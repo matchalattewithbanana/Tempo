@@ -4,6 +4,11 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.2.4 — Desktop Link connection recovery
+
+- Fixed the erroneous scanner transition and hidden errors after manual pairing failure. Preserved manual entry during connection attempts.
+- Added direct token-based enrollment that does not require an inbound desktop callback. [Release notes](docs/releases/v5.2.4.md).
+
 ## 5.2.3 — Desktop Link reliability (release requested 2026-11-29)
 
 - Fixed QR key decoding and encrypted HTTP response bodies for SpoTracker/desktop interoperability.
