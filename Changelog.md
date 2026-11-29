@@ -4,6 +4,12 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.2.3 — Desktop Link reliability (release requested 2026-11-29)
+
+- Fixed QR key decoding and encrypted HTTP response bodies for SpoTracker/desktop interoperability.
+- Failed desktop callbacks no longer appear as successful pairings.
+- Prepared matching Android and browser bundles with version code 4826. Publication remains gated on the stable release workflow. [Release notes](docs/releases/v5.2.3.md).
+
 ### Beta release candidate — 4.10.25-beta (2026-11-21)
 
 - Prepared a coordinated **Android + Chromium + Firefox** prerelease candidate on `main` for the source changes since stable v4.9.9; this is *not* the completion of the future Material 3 Expressive roadmap.

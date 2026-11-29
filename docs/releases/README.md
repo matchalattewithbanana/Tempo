@@ -1,9 +1,11 @@
 # Release catalog
 
-**Reviewed:** 21 November 2026. See [Latest stable release](https://github.com/matchalattewithbanana/Tempo/releases/latest) for the current published download.
+**Reviewed:** 29 November 2026. See [Latest stable release](https://github.com/matchalattewithbanana/Tempo/releases/latest) for the current published download.
 
 | Version | Android code | Published | Purpose | Source / notes |
 | --- | --- | --- | --- | --- |
+| 5.2.3 | 4826 | Release requested; see workflow | Desktop Link reliability | [notes](v5.2.3.md) |
+| [5.2.2](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.2) | 4825 | 23 Nov 2026 IST | Expressive UI and Settings restoration | [notes](v5.2.2.md) |
 | [4.10.25-beta](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.10.25-beta) | 4821 | 21 Nov 2026 IST | Material 3 Expressive and personalization beta with coordinated Android/browser packages | `fbdfd57` · [notes](v4.10.25-beta.md) · [validation](https://github.com/matchalattewithbanana/Tempo/actions/runs/44825331651) |
 | 4.9.9 | 4820 | See GitHub | First joint Android and browser bundle | [notes](v4.9.9.md) |
 | [4.9.0](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.9.0) | 4819 | 19 Nov 2026 IST | First stable GitHub release | `e0887af` · [notes](v4.9.0.md) |
