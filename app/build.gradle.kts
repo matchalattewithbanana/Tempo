@@ -22,8 +22,8 @@ val localProperties =
 // cannot be read back, so these two must never drift apart.
 // versionCode is a monotonically increasing Android install version, independent
 // from the SemVer display/tag version. Never decrement it when changing branches.
-val appVersionCode = 4827
-val appVersionName = "5.2.4"
+val appVersionCode = 4828
+val appVersionName = "5.2.5"
 
 android {
     namespace = "me.avinas.tempo"

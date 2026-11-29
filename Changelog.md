@@ -4,6 +4,10 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.2.5 — Automatic desktop pairing
+
+- Eliminated the blocked Android HTTP callback from SpoTracker's recommended QR workflow using authenticated phone discovery. No manual endpoint or token entry normally required. [Release notes](docs/releases/v5.2.5.md).
+
 ## 5.2.4 — Desktop Link connection recovery
 
 - Fixed the erroneous scanner transition and hidden errors after manual pairing failure. Preserved manual entry during connection attempts.
