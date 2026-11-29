@@ -252,7 +252,7 @@ class DesktopLinkViewModel @Inject constructor(
                 if (!callbackSuccess) {
                     // Do not leave the phone claiming to be paired when no desktop
                     // received the derived key. A retry must start a new handshake.
-                    throw IllegalStateException("Desktop did not confirm pairing at ${qrData.ip}:${qrData.port}. Check that the desktop pairing command is running, or use Direct connection (no desktop callback).")
+                    throw IllegalStateException("Desktop callback failed at ${qrData.ip}:${qrData.port}. Android blocks HTTP callbacks. Update SpoTracker and use its automatic QR discovery instead.")
                 } else {
                     Log.d(TAG, "Desktop callback successful")
                 }

@@ -243,6 +243,7 @@ class DesktopSatelliteServer @Inject constructor(
                 }
 
                 val response = when {
+                    session.method == Method.GET && session.uri == "/api/pair/probe" -> handlePairProbe(session)
                     session.method == Method.GET && session.uri == "/api/ping" -> handlePing(session)
                     session.method == Method.GET && session.uri == "/api/battery" -> handleBattery(session)
                     session.method == Method.GET && session.uri == "/api/sync-stats" -> handleSyncStats(session)
@@ -328,6 +329,28 @@ class DesktopSatelliteServer @Inject constructor(
             if (!isValidSignature(headerToken, signedMessage.toByteArray(Charsets.UTF_8), signature)) return null
             if (!validateNonce(nonce)) return null
             return headerToken
+        }
+
+        private fun handlePairProbe(session: IHTTPSession): Response {
+            val nonce = session.headers["x-tempo-probe-nonce"].orEmpty()
+            val proof = session.headers["x-tempo-probe-proof"].orEmpty()
+            if (!DesktopDiscoveryProof.validNonce(nonce) || proof.length != 64)
+                return errorResponse(Response.Status.BAD_REQUEST, "invalid_probe")
+            if (isRateLimited(session.remoteIpAddress ?: "unknown", pairConfirmAttempts, MAX_PAIR_CONFIRM_PER_MINUTE))
+                return errorResponse(Response.Status.TOO_MANY_REQUESTS, "rate_limited")
+            val active = pairingManager.getActiveSessionBlocking()
+                ?: return errorResponse(Response.Status.UNAUTHORIZED, "not_paired")
+            val token = TokenEncryptor.decrypt(active.authToken) ?: active.authToken
+            if (!DesktopDiscoveryProof.matches(token, nonce, proof))
+                return errorResponse(Response.Status.UNAUTHORIZED, "invalid_proof")
+            if (isBatteryCriticalCached())
+                return errorResponse(Response.Status.SERVICE_UNAVAILABLE, "battery_critical")
+            val response = JSONObject().apply {
+                put("ok", true)
+                put("proof", DesktopDiscoveryProof.response(token, nonce))
+                put("device_name", Build.MODEL)
+            }
+            return newFixedLengthResponse(Response.Status.OK, MIME_JSON, response.toString())
         }
 
         private fun handlePing(session: IHTTPSession): Response {
