@@ -54,6 +54,7 @@ import java.util.*
 @Composable
 internal fun DesktopScanningScreen(
     scannerKey: Int,
+    errorMessage: String? = null,
     onQrDetected: (String) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -111,6 +112,7 @@ internal fun DesktopScanningScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
+                        errorMessage?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium) }
                         if (cameraFailed) {
                             Button(
                                 onClick = { cameraFailed = false },
@@ -146,6 +148,14 @@ internal fun UnpairedContent(
     onScanClick: () -> Unit,
     onManualConnect: (ip: String, port: String, token: String) -> Unit
 ) {
+    val connecting = uiState.phase == PairingPhase.PROCESSING
+    uiState.errorMessage?.let { error ->
+        Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+    }
+    if (connecting) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text("Connecting to desktop…", modifier = Modifier.padding(vertical = 8.dp))
+    }
     // Scan button card
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -182,6 +192,7 @@ internal fun UnpairedContent(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onScanClick,
+                enabled = !connecting,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -200,16 +211,18 @@ internal fun UnpairedContent(
     Spacer(modifier = Modifier.height(16.dp))
 
     // Manual entry (collapsible)
-    ManualEntrySection(onConnect = onManualConnect)
+    ManualEntrySection(connecting = connecting, onConnect = onManualConnect)
 }
 
 @Composable
 private fun ManualEntrySection(
+    connecting: Boolean,
     onConnect: (ip: String, port: String, token: String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     var ip by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf("8765") }
+    var port by remember { mutableStateOf("8766") }
+    var direct by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
 
     GlassCard(
@@ -240,6 +253,13 @@ private fun ManualEntrySection(
             }
             if (expanded) {
                 Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = direct, onCheckedChange = { direct = it }, enabled = !connecting)
+                    Text("Direct connection (no desktop callback)")
+                }
+                if (direct) {
+                    Text("Enter the token shown by spotracker pair --direct. The desktop connects to this phone instead.", style = MaterialTheme.typography.bodySmall)
+                } else {
                 DesktopTextField(
                     value = ip,
                     onValueChange = { ip = it },
@@ -253,6 +273,7 @@ private fun ManualEntrySection(
                     label = stringResource(R.string.desktop_port_hint),
                     keyboardType = KeyboardType.Number
                 )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 DesktopTextField(
                     value = token,
@@ -262,7 +283,8 @@ private fun ManualEntrySection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
-                    onClick = { onConnect(ip, port, token) },
+                    onClick = { onConnect(if (direct) "" else ip, if (direct) "" else port, token) },
+                    enabled = !connecting,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth()
                 ) {

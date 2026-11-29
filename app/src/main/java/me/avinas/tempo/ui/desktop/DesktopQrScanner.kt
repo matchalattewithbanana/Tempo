@@ -17,6 +17,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
@@ -88,7 +90,7 @@ fun QrScannerView(
                                 bytes, image.width, image.height,
                                 0, 0, image.width, image.height, false,
                             )
-                            val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)))
+                            val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)))
                             mainExecutor.execute {
                                 if (!disposed && !delivered) {
                                     delivered = true

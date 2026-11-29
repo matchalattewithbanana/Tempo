@@ -77,6 +77,7 @@ fun DesktopLinkScreen(
     if (uiState.phase == PairingPhase.SCANNING) {
         DesktopScanningScreen(
             scannerKey = uiState.scannerKey,
+            errorMessage = uiState.errorMessage,
             onQrDetected = viewModel::onQrScanned,
             onCancel = viewModel::cancelScanning
         )
@@ -145,7 +146,7 @@ fun DesktopLinkScreen(
                         }
                     }
 
-                    PairingPhase.UNPAIRED -> {
+                    PairingPhase.UNPAIRED, PairingPhase.PROCESSING -> {
                         UnpairedContent(
                             uiState = uiState,
                             onScanClick = {
@@ -175,40 +176,10 @@ fun DesktopLinkScreen(
 
                     PairingPhase.SCANNING -> Unit // handled above as an early return
                     
-                    PairingPhase.PROCESSING -> {
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(20.dp),
-                            variant = GlassCardVariant.LowProminence
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                CircularProgressIndicator(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    strokeWidth = 3.dp,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = "Processing QR code...",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Please wait while we connect to your device",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
+
                 }
 
-                uiState.errorMessage?.let { error ->
+                if (uiState.phase == PairingPhase.PAIRED) uiState.errorMessage?.let { error ->
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = error,

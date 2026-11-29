@@ -90,7 +90,7 @@ class DesktopPairingManager @Inject constructor(
                 }
             }
         } catch (e: JSONException) {
-            Log.w(TAG, "Invalid QR payload: $json", e)
+            Log.w(TAG, "Invalid QR payload")
             null
         }
     }

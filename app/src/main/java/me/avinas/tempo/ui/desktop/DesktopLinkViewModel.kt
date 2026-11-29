@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.Immutable
@@ -146,11 +149,11 @@ class DesktopLinkViewModel @Inject constructor(
      */
     fun onQrScanned(rawText: String) {
         viewModelScope.launch {
-            Log.d(TAG, "QR scanned: $rawText")
+            if (_uiState.value.phase != PairingPhase.SCANNING) return@launch
             
             val qrData = pairingManager.parseDesktopQrPayload(rawText)
             if (qrData == null) {
-                Log.w(TAG, "Invalid QR payload: $rawText")
+                Log.w(TAG, "Invalid desktop QR payload")
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.SCANNING,
@@ -161,22 +164,23 @@ class DesktopLinkViewModel @Inject constructor(
                 return@launch
             }
             
-            Log.d(TAG, "QR parsed successfully: version=${qrData.version}, token=${qrData.token?.take(8)}..., ip=${qrData.ip}, port=${qrData.port}")
+            Log.d(TAG, "QR parsed successfully: version=${qrData.version}")
             completePairing(qrData)
         }
     }
 
     fun connectManually(ip: String, port: String, token: String) {
+        if (_uiState.value.phase != PairingPhase.UNPAIRED) return
         val portInt = port.trim().toIntOrNull()
-        if (ip.isBlank() || portInt == null || portInt <= 0 || token.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Please enter a valid IP address, port, and token.") }
+        if (!validManualPairing(ip, port, token)) {
+            _uiState.update { it.copy(errorMessage = "Enter the desktop IPv4 address, callback port (1–65535), and a token of 16–128 characters. For direct connection, leave both address and port blank.") }
             return
         }
         viewModelScope.launch {
             completePairing(
                 DesktopQrData(
                     token = token.trim(),
-                    ip = ip.trim(),
+                    ip = ip.trim().ifBlank { null },
                     port = portInt
                 )
             )
@@ -212,13 +216,14 @@ class DesktopLinkViewModel @Inject constructor(
 
     private suspend fun completePairingInternal(qrData: DesktopQrData) {
         // So the user sees an attempt is in flight while the callback runs.
+        if (_uiState.value.phase !in setOf(PairingPhase.SCANNING, PairingPhase.UNPAIRED)) return
         _uiState.update { it.copy(phase = PairingPhase.PROCESSING, errorMessage = null) }
-        
+        var sessionCreated = false
         try {
             if (BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)) {
                 _uiState.update {
                     it.copy(
-                        phase = PairingPhase.SCANNING,
+                        phase = PairingPhase.UNPAIRED,
                         errorMessage = "Desktop sync is unavailable while battery is 20% or below. Charge your phone and try again."
                     )
                 }
@@ -227,9 +232,11 @@ class DesktopLinkViewModel @Inject constructor(
 
             Log.d(TAG, "Starting pairing process...")
             val session = pairingManager.completePairingFromDesktopQr(qrData)
+            sessionCreated = true
             Log.d(TAG, "Session created, starting server...")
             
             server.start(DesktopPairingManager.SERVER_PORT)
+            check(server.isRunning) { "Phone receiver could not start on port 8765. Reopen Desktop Link and retry." }
             mdnsManager.register(DesktopPairingManager.SERVER_PORT)
             val phoneIp = pairingManager.getLocalIpAddress()
 
@@ -245,10 +252,7 @@ class DesktopLinkViewModel @Inject constructor(
                 if (!callbackSuccess) {
                     // Do not leave the phone claiming to be paired when no desktop
                     // received the derived key. A retry must start a new handshake.
-                    pairingManager.deactivate()
-                    mdnsManager.unregister()
-                    server.stop()
-                    throw IllegalStateException("Desktop did not confirm pairing. Check Wi-Fi and desktop firewall, then scan a fresh QR.")
+                    throw IllegalStateException("Desktop did not confirm pairing at ${qrData.ip}:${qrData.port}. Check that the desktop pairing command is running, or use Direct connection (no desktop callback).")
                 } else {
                     Log.d(TAG, "Desktop callback successful")
                 }
@@ -269,16 +273,17 @@ class DesktopLinkViewModel @Inject constructor(
             }
             Log.d(TAG, "Pairing complete!")
         } catch (e: Exception) {
-            Log.e(TAG, "Pairing failed", e)
-            _uiState.update {
-                it.copy(
-                    phase = PairingPhase.SCANNING,
-                    isServerRunning = server.isRunning,
-                    session = null,
-                    errorMessage = "Could not connect: ${e.localizedMessage}",
-                    scannerKey = it.scannerKey + 1 // Remount scanner for retry
-                )
+            if (sessionCreated) {
+                withContext(NonCancellable) {
+                    runCatching { pairingManager.deactivate() }
+                    runCatching { mdnsManager.unregister() }
+                    runCatching { server.stop() }
+                }
             }
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Pairing failed", e)
+            _uiState.update { it.copy(phase = PairingPhase.UNPAIRED, isServerRunning = server.isRunning,
+                session = null, errorMessage = "Could not connect: ${e.localizedMessage}") }
         }
     }
 
@@ -354,4 +359,12 @@ class DesktopLinkViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** Direct enrollment omits the callback endpoint entirely; partial endpoints are invalid. */
+internal fun validManualPairing(ip: String, port: String, token: String): Boolean {
+    if (token.trim().length !in 16..128) return false
+    if (ip.isBlank() && port.isBlank()) return true
+    val parts = ip.trim().split('.')
+    return parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.all(Char::isDigit) && (part.toIntOrNull() ?: -1) in 0..255 } && (port.trim().toIntOrNull() ?: 0) in 1..65535
 }
