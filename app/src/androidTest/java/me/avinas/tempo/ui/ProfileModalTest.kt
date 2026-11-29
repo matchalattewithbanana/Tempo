@@ -1,11 +1,15 @@
 package me.avinas.tempo.ui
 
+import android.view.KeyEvent
+import android.view.View
 import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
 import me.avinas.tempo.ui.profile.ProfileModal
 import org.junit.Rule
 import org.junit.Test
@@ -16,31 +20,50 @@ class ProfileModalTest {
     @Test fun backDismissesOnlyTheTopModal() {
         val detailOpen = mutableStateOf(true)
         val shareOpen = mutableStateOf(true)
+        var detailView: View? = null
+        var shareView: View? = null
         compose.setContent {
             Text("Profile content")
             if (detailOpen.value) {
                 ProfileModal("Badge details", onDismiss = { detailOpen.value = false }) {
+                    val view = LocalView.current
+                    SideEffect { detailView = view }
                     Text("Details content")
                 }
             }
             if (shareOpen.value) {
                 ProfileModal("Share preview", onDismiss = { shareOpen.value = false }) {
+                    val view = LocalView.current
+                    SideEffect { shareView = view }
                     Text("Share content")
                 }
             }
         }
 
         compose.onNodeWithText("Share content").assertExists()
-        // Espresso targets the focused Android dialog window and synchronizes
-        // with the main thread. A shell keyevent can race with window focus and
-        // composition, even when its file descriptor has already been read.
-        Espresso.pressBackUnconditionally()
+        // Espresso's default root matcher can select the underlying Activity
+        // instead of either dialog. Wait for actual dialog focus and inject a
+        // real system Back key, keeping the production dismissal path intact.
+        pressBackWhenFocused { shareView }
         awaitDismissed("Share content")
         compose.onNodeWithText("Details content").assertExists()
 
-        Espresso.pressBackUnconditionally()
+        pressBackWhenFocused { detailView }
         awaitDismissed("Details content")
         compose.onNodeWithText("Profile content").assertExists()
+    }
+
+    private fun pressBackWhenFocused(view: () -> View?) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.waitUntil(timeoutMillis = 15_000L) {
+            var focused = false
+            instrumentation.runOnMainSync {
+                focused = view()?.let { it.isAttachedToWindow && it.hasWindowFocus() } == true
+            }
+            focused
+        }
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
     }
 
     private fun awaitDismissed(text: String) {
