@@ -20,10 +20,8 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
-import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -348,10 +346,9 @@ class DesktopSatelliteServer @Inject constructor(
                 Response.Status.OK, MIME_JSON,
                 """{"ok":true,"device_name":${JSONObject.quote(deviceName)}}"""
             )
-            if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
-                encryptResponse(response, token)
-            }
-            return response
+            return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
+                DesktopEncryptedResponse.wrap(response, token)
+            } else response
         }
 
         private fun handleBattery(session: IHTTPSession): Response {
@@ -373,10 +370,9 @@ class DesktopSatelliteServer @Inject constructor(
             }
             
             val response = newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
-            if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
-                encryptResponse(response, token)
-            }
-            return response
+            return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
+                DesktopEncryptedResponse.wrap(response, token)
+            } else response
         }
 
         private fun handleSyncStats(session: IHTTPSession): Response {
@@ -396,10 +392,9 @@ class DesktopSatelliteServer @Inject constructor(
                 put("battery_threshold", getBatteryThreshold())
             }
             val response = newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
-            if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
-                encryptResponse(response, token)
-            }
-            return response
+            return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
+                DesktopEncryptedResponse.wrap(response, token)
+            } else response
         }
 
         private fun handlePairConfirm(session: IHTTPSession): Response {
@@ -467,8 +462,7 @@ class DesktopSatelliteServer @Inject constructor(
             val deviceName = Build.MODEL
             val responseBody = """{"ok":true,"device_name":${JSONObject.quote(deviceName)}}"""
             val response = newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseBody)
-            if (isEncrypted) encryptResponse(response, token)
-            return response
+            return if (isEncrypted) DesktopEncryptedResponse.wrap(response, token) else response
         }
 
         private fun handlePlays(session: IHTTPSession): Response {
@@ -603,8 +597,7 @@ class DesktopSatelliteServer @Inject constructor(
                 MIME_JSON,
                 outcome?.body ?: """{"ok":false,"error":"processing_timeout"}"""
             )
-            if (isEncrypted) encryptResponse(response, token)
-            return response
+            return if (isEncrypted) DesktopEncryptedResponse.wrap(response, token) else response
         }
 
         private fun errorResponse(status: Response.Status, code: String): Response {
@@ -747,19 +740,6 @@ class DesktopSatelliteServer @Inject constructor(
             return cipher.doFinal(ciphertext)
         }
 
-        private fun encryptBody(plaintext: ByteArray, token: String): ByteArray {
-            val iv = ByteArray(GCM_IV_LENGTH).also { SecureRandom().nextBytes(it) }
-            val key = SecretKeySpec(deriveEncryptionKey(token), "AES")
-            val cipher = Cipher.getInstance(AES_GCM)
-            cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH, iv))
-            val ciphertext = cipher.doFinal(plaintext)
-            val combined = ByteArray(iv.size + ciphertext.size)
-            System.arraycopy(iv, 0, combined, 0, iv.size)
-            System.arraycopy(ciphertext, 0, combined, iv.size, ciphertext.size)
-            return Base64.encodeToString(combined, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-                .toByteArray(Charsets.UTF_8)
-        }
-
         private fun gzipDecompress(data: ByteArray): ByteArray {
             val bais = ByteArrayInputStream(data)
             val baos = ByteArrayOutputStream()
@@ -773,32 +753,10 @@ class DesktopSatelliteServer @Inject constructor(
             return baos.toByteArray()
         }
 
-        private fun gzipCompress(data: ByteArray): ByteArray {
-            val baos = ByteArrayOutputStream()
-            GZIPOutputStream(baos).use { gos -> gos.write(data) }
-            return baos.toByteArray()
-        }
-
         private fun decryptBodyCompressed(encryptedBytes: ByteArray, token: String): ByteArray {
             val decrypted = decryptBody(encryptedBytes, token)
             return gzipDecompress(decrypted)
         }
 
-        private fun encryptResponse(response: Response, token: String) {
-            try {
-                val originalData = response.data ?: return
-                val plaintext = originalData.readBytes()
-                val toEncrypt = if (plaintext.size > 1024) {
-                    response.addHeader(COMPRESSED_HEADER, "1")
-                    gzipCompress(plaintext)
-                } else {
-                    plaintext
-                }
-                val encrypted = encryptBody(toEncrypt, token)
-                response.addHeader(ENCRYPTED_HEADER, "1")
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to encrypt response body", e)
-            }
-        }
     }
 }

@@ -243,7 +243,12 @@ class DesktopLinkViewModel @Inject constructor(
                     authToken = authToken
                 )
                 if (!callbackSuccess) {
-                    Log.w(TAG, "Desktop pairing callback failed — desktop may not have confirmed this session")
+                    // Do not leave the phone claiming to be paired when no desktop
+                    // received the derived key. A retry must start a new handshake.
+                    pairingManager.deactivate()
+                    mdnsManager.unregister()
+                    server.stop()
+                    throw IllegalStateException("Desktop did not confirm pairing. Check Wi-Fi and desktop firewall, then scan a fresh QR.")
                 } else {
                     Log.d(TAG, "Desktop callback successful")
                 }
@@ -268,6 +273,8 @@ class DesktopLinkViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     phase = PairingPhase.SCANNING,
+                    isServerRunning = server.isRunning,
+                    session = null,
                     errorMessage = "Could not connect: ${e.localizedMessage}",
                     scannerKey = it.scannerKey + 1 // Remount scanner for retry
                 )

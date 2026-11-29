@@ -72,6 +72,7 @@ object EcdhKeyExchange {
         return try {
             val bytes = decodeBase64Flexible(base64)
             if (bytes.isNotEmpty() && bytes[0] == SEC1_UNCOMPRESSED_PREFIX) {
+                require(bytes.size == 65) { "Invalid SEC1 public key length" }
                 // SEC1 uncompressed point format — reconstruct X.509 SubjectPublicKeyInfo
                 val ecSpec = ECGenParameterSpec(CURVE_NAME)
                 val keyFactory = KeyFactory.getInstance(CURVE)
@@ -160,7 +161,7 @@ object EcdhKeyExchange {
     /** Accepts URL-safe or standard base64, padded or not. */
     private fun decodeBase64Flexible(base64: String): ByteArray {
         val noPad = base64.trimEnd('=')
-            .replace('+', '-')
+            .replace('-', '+')
             .replace('_', '/')
         val paddingNeeded = (4 - noPad.length % 4) % 4
         val padded = noPad + "=".repeat(paddingNeeded)
