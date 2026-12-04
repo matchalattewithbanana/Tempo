@@ -22,3 +22,7 @@ Fixtures: 1k, 25k, 100k, 500k and 1M listening events, mixed sources, timestamp 
 - #109: defer pending crash-signature reporting to the application IO scope; serialize pending-file access with fatal recording so new signatures remain for the next process.
 
 Android compilation, Room query verification, runtime benchmarks, CI and release are deliberately pending.
+
+## Host-only query regression
+
+Run `python3 tools/performance/mood_query_parity.py --events 100000` from a checkout. Repeat with 1k, 25k, 500k and 1M events as appropriate. This opt-in script extracts the original and paged SQL directly from the current DAO and compares payload multisets, timestamp tie handling, empty/boundary ranges and the 512-row page bound. Timings are host-only observations, not Android/Room benchmark results. Kotlin reducer, concurrent mutation and crash recovery still need Android regression tests.
