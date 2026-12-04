@@ -24,6 +24,9 @@ class CrashSignatureRecorder @Inject constructor(
     private val tracker: AnalyticsTracker
 ) {
 
+    private val pendingLock = Any()
+    private var recordedThisProcess = false
+
     private val pendingFile: File
         get() = File(context.filesDir, FILE_NAME)
 
@@ -51,12 +54,16 @@ class CrashSignatureRecorder @Inject constructor(
 
     /** Reports a crash recorded by a previous run, if any. Safe to call on every start. */
     fun reportPending() {
-        val file = pendingFile
-        if (!file.exists()) return
-
-        val lines = runCatching { file.readLines() }.getOrDefault(emptyList())
-        // Delete first: a signature that cannot be constructed must never be retried forever.
-        file.delete()
+        val lines = synchronized(pendingLock) {
+            // A fatal error may race with deferred startup reporting. Never consume a
+            // signature just recorded by this process; it belongs to the next launch.
+            if (recordedThisProcess) return
+            val file = pendingFile
+            if (!file.exists()) return
+            val previous = runCatching { file.readLines() }.getOrDefault(emptyList())
+            file.delete()
+            previous
+        }
 
         if (lines.size < 2) return
         runCatching {
@@ -72,7 +79,10 @@ class CrashSignatureRecorder @Inject constructor(
 
     private fun persist(error: Throwable) {
         val (className, frame) = CrashSignature.of(error)
-        pendingFile.writeText("$className\n$frame\n")
+        synchronized(pendingLock) {
+            recordedThisProcess = true
+            pendingFile.writeText("$className\n$frame\n")
+        }
     }
 
     private companion object {

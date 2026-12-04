@@ -468,6 +468,32 @@ interface StatsTemporalQueries {
         endTime: Long,
     ): List<MoodRawData>
 
+    /** Bounded, deterministic scan; preserves one mood sample per eligible listening event. */
+    @Query(
+        """
+        SELECT le.id AS eventId, le.timestamp AS eventTimestamp,
+            em.audio_features_json AS json, em.tags, em.genres
+        FROM listening_events le
+        INNER JOIN tracks t ON le.track_id = t.id
+        INNER JOIN enriched_metadata em ON t.id = em.track_id
+        WHERE le.timestamp >= :afterTimestamp AND le.timestamp <= :endTime
+        AND (le.timestamp > :afterTimestamp OR le.id > :afterId)
+        AND (
+            em.audio_features_json IS NOT NULL
+            OR (em.tags IS NOT NULL AND em.tags != '' AND em.tags != '[]')
+            OR (em.genres IS NOT NULL AND em.genres != '' AND em.genres != '[]')
+        )
+        ORDER BY le.timestamp, le.id
+        LIMIT :pageSize
+    """,
+    )
+    suspend fun getMoodRawPage(
+        afterTimestamp: Long,
+        afterId: Long,
+        endTime: Long,
+        pageSize: Int,
+    ): List<MoodPageRow>
+
     /**
      * New artist discovery over time, grouped by month for the long-term trend.
      */
@@ -723,3 +749,12 @@ interface StatsTemporalQueries {
         endTime: Long,
     ): List<TempoDistributionRaw>
 }
+
+/** Cursor and payload for one listening-event mood sample. */
+data class MoodPageRow(
+    val eventId: Long,
+    val eventTimestamp: Long,
+    val json: String?,
+    val tags: String?,
+    val genres: String?,
+)

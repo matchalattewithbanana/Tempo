@@ -125,7 +125,7 @@ class TempoApplication :
         // Installed before anything else so a crash during start-up is still captured, then
         // any signature left by the previous run is reported.
         crashSignatureRecorder.install()
-        crashSignatureRecorder.reportPending()
+        applicationScope.launch { crashSignatureRecorder.reportPending() }
 
         // Installed after recorder so genuine crashes are still captured; filters QueuedWork framework race (b/257513022).
         FrameworkRaceGuard.install()
