@@ -15,7 +15,7 @@ private const val MOOD_PAGE_SIZE = 512
  * Query ordering and cursor ownership stay here, outside the repository facade.
  */
 internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long, endTime: Long): MoodAggregates? {
-    
+
     var totalValence = 0.0
     var totalEnergy = 0.0
     var totalDanceability = 0.0
@@ -25,7 +25,7 @@ internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long
     var estimatedCount = 0
     var tempoRealCount = 0 // Only count tempo from verified sources
     var failureCount = 0
-    
+
     var processed = 0L
     var afterTimestamp = startTime
     var afterId = Long.MIN_VALUE
@@ -37,7 +37,7 @@ internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long
             processed++
             var hasData = false
             var isRealData = false
-        
+
             // Try reading from JSON (Spotify/ReccoBeats features - REAL DATA)
             if (!item.json.isNullOrBlank()) {
                 try {
@@ -60,26 +60,26 @@ internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long
                     Log.w(TAG, "Failed to parse audio features JSON, attempting fallback", e)
                 }
             }
-        
+
             // Fallback estimation if no real data found (ESTIMATED DATA)
             if (!hasData) {
                 try {
                     val tags = item.tags?.split("|||")?.filter { it.isNotBlank() } ?: emptyList()
                     val genres = item.genres?.split("|||")?.filter { it.isNotBlank() } ?: emptyList()
-                
+
                     if (tags.isNotEmpty() || genres.isNotEmpty()) {
                         totalValence += TagBasedMoodAnalyzer.analyzeValence(tags, genres).toDouble()
                         val energy = TagBasedMoodAnalyzer.analyzeEnergy(tags, genres).value
-                    totalEnergy += energy.toDouble()
+                        totalEnergy += energy.toDouble()
                         totalDanceability += TagBasedMoodAnalyzer.analyzeDanceability(tags, genres).toDouble()
                         totalAcousticness += TagBasedMoodAnalyzer.analyzeAcousticness(tags, genres).toDouble()
                         // NOTE: DO NOT estimate Tempo - it cannot be reliably inferred from genre
                         hasData = true
                         // isRealData remains false - this is estimated
-                    
+
                         // Log sporadic debug info for fallback validation
                         if (estimatedCount < 3) {
-                             Log.d(TAG, "Estimated mood for track: energy=$energy (tags: ${tags.take(3)})")
+                            Log.d(TAG, "Estimated mood for track: energy=$energy (tags: ${tags.take(3)})")
                         }
                     }
                 } catch (e: Exception) {
@@ -88,7 +88,7 @@ internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long
                     failureCount++
                 }
             }
-        
+
             if (hasData) {
                 if (isRealData) realCount++ else estimatedCount++
             }
@@ -97,17 +97,17 @@ internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long
         afterTimestamp = page.last().eventTimestamp
         afterId = page.last().eventId
     }
-    
+
     if (failureCount > 0) {
         Log.w(TAG, "Mood aggregation completed with $failureCount failures out of $processed items")
     }
-    
+
     val totalCount = realCount + estimatedCount
     if (totalCount == 0) return null
-    
+
     Log.d(TAG, "Mood stats: $realCount real + $estimatedCount estimated = $totalCount total")
-    
-    return me.avinas.tempo.data.stats.MoodAggregates(
+
+    return MoodAggregates(
         avg_valence = (totalValence / totalCount).toFloat(),
         avg_energy = (totalEnergy / totalCount).toFloat(),
         avg_danceability = (totalDanceability / totalCount).toFloat(),

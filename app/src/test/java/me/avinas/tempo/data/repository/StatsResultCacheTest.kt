@@ -1,0 +1,75 @@
+package me.avinas.tempo.data.repository
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class StatsResultCacheTest {
+    @Test
+    fun concurrentReadersShareOneComputation() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val gate = CompletableDeferred<Unit>()
+        var calls = 0
+        val first = async { cache.getOrCompute("today") { calls++; gate.await(); 42 } }
+        runCurrent()
+        val second = async { cache.getOrCompute("today") { calls++; -1 } }
+        runCurrent()
+        gate.complete(Unit)
+        assertEquals(42, first.await())
+        assertEquals(42, second.await())
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun retiredProducerCannotOverwriteFreshResult() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val gate = CompletableDeferred<Unit>()
+        val old = async { cache.getOrCompute("today") { gate.await(); 1 } }
+        runCurrent()
+        cache.invalidateAll()
+        assertEquals(2, cache.getOrCompute("today") { 2 })
+        gate.complete(Unit)
+        assertEquals(1, old.await())
+        assertEquals(2, cache.getOrCompute("today") { -1 })
+    }
+
+    @Test
+    fun selectiveInvalidationRetainsOtherEntries() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        cache.getOrCompute("totals_TODAY") { 1 }
+        cache.getOrCompute("totals_THIS_YEAR") { 2 }
+        cache.invalidate { it.endsWith("TODAY") }
+        assertEquals(3, cache.getOrCompute("totals_TODAY") { 3 })
+        assertEquals(2, cache.getOrCompute("totals_THIS_YEAR") { -1 })
+    }
+
+    @Test
+    fun ttlAndLruDoNotRetainUnboundedEntries() = runTest {
+        var now = 0L
+        val cache = StatsResultCache(2, 100) { now }
+        cache.getOrCompute("a") { 1 }
+        cache.getOrCompute("b") { 2 }
+        assertEquals(1, cache.getOrCompute("a") { -1 })
+        cache.getOrCompute("c") { 3 }
+        assertEquals(4, cache.getOrCompute("b") { 4 })
+        now = 101
+        assertEquals(5, cache.getOrCompute("b") { 5 })
+    }
+
+    @Test
+    fun cancellationDoesNotPoisonKey() = runTest {
+        val cache = StatsResultCache(2, 100) { testScheduler.currentTime }
+        val gate = CompletableDeferred<Unit>()
+        val leader = async { cache.getOrCompute("a") { gate.await(); 1 } }
+        runCurrent()
+        val follower = async { cache.getOrCompute("a") { 2 } }
+        runCurrent()
+        leader.cancel()
+        assertEquals(2, follower.await())
+        assertEquals(2, cache.getOrCompute("a") { -1 })
+    }
+}

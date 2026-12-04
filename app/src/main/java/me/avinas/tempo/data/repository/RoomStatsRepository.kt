@@ -3,7 +3,6 @@ package me.avinas.tempo.data.repository
 import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
 
 import android.util.Log
-import android.util.LruCache
 import me.avinas.tempo.data.local.DeviceTimeZone
 import me.avinas.tempo.data.local.dao.*
 import me.avinas.tempo.data.local.entities.Artist
@@ -12,7 +11,6 @@ import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.stats.*
 import me.avinas.tempo.utils.ArtistParser
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Dispatchers
@@ -33,15 +31,12 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.ConcurrentHashMap
 import me.avinas.tempo.domain.insights.InsightGenerator
 import me.avinas.tempo.data.stats.InsightCardData
 import me.avinas.tempo.data.stats.AudioFeaturesStats
@@ -74,26 +69,11 @@ class RoomStatsRepository @Inject constructor(
     companion object {
         private const val TAG = "StatsRepository"
         private const val SESSION_PAGE_SIZE = 512
-        private const val CACHE_TTL_MS = 5 * 60 * 1000L // 5 minutes
-        private const val MAX_CACHE_SIZE = 64 // LRU cache max entries
-        private const val CACHE_SIZE_BYTES = 4 * 1024 * 1024 // 4MB max cache memory
         private const val MAX_ARTIST_IMAGE_SEARCH_CACHE = 2_048
         private const val USER_PREFS_TTL_MS = 5_000L // memoize content-filter preference reads
     }
 
-    // Thread-safe LRU cache with expiration
-    private val cache = object : LruCache<String, CachedValue<*>>(MAX_CACHE_SIZE) {
-        override fun sizeOf(key: String, value: CachedValue<*>): Int = 1
-    }
-    private val cacheMutex = Mutex()
-
-    // In-flight computation per cache key, for single-flight coalescing: when several
-    // coroutines miss the same cold key at once (the Home screen does this on every
-    // load), only the first runs `compute` and the rest await its result instead of
-    // issuing the same multi-second aggregate again. Values are held as Any? because
-    // the cache is generic; they are cast back to T on retrieval, exactly like the
-    // cached values themselves.
-    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<Any?>>()
+    private val cache = StatsResultCache(maxEntries = 64, ttlMillis = 5 * 60 * 1000L)
 
     // Memoized content-filter preferences read. userPreferencesDao.getSync() is a
     // single-row query but runs several times per reload (once per getListeningOverview
@@ -131,154 +111,15 @@ class RoomStatsRepository @Inject constructor(
         Log.d(TAG, "Metadata update emitted")
     }
 
-    // Track last event timestamp for smart invalidation
-    @Volatile
-    private var lastKnownEventTimestamp: Long = 0
-    
-    // Cache hit/miss stats for debugging
-    @Volatile
-    private var cacheHits: Long = 0
-    @Volatile
-    private var cacheMisses: Long = 0
-
-    // Cache Management
-
-    private data class CachedValue<T>(
-        val value: T,
-        val timestamp: Long = System.currentTimeMillis(),
-        val eventTimestamp: Long // Last event timestamp when cached
-    ) {
-        fun isExpired(): Boolean = System.currentTimeMillis() - timestamp > CACHE_TTL_MS
-        fun isStale(currentEventTimestamp: Long): Boolean = eventTimestamp < currentEventTimestamp
-    }
-
-    private suspend fun <T> getCached(
-        key: String,
-        compute: suspend () -> T
-    ): T = withContext(Dispatchers.IO) {
-        getCachedSingleFlight(key, compute)
-    }
-
-    /**
-     * Cache lookup with per-key single-flight computation (the body of [getCached]).
-     *
-     * The first caller to miss [key] becomes the leader and runs [compute]; callers
-     * that miss while that computation is running await the leader's result instead of
-     * duplicating the query. Once the leader publishes its result, a late caller reads
-     * it from the cache as a normal hit.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private suspend fun <T> getCachedSingleFlight(
-        key: String,
-        compute: suspend () -> T
-    ): T {
-        while (true) {
-            val cached = cache.get(key) as? CachedValue<T>
-
-            // Return cached value if valid and not stale due to new events
-            if (cached != null && !cached.isExpired() && !cached.isStale(lastKnownEventTimestamp)) {
-                cacheHits++
-                return cached.value
-            }
-
-            val leader = inFlight[key]
-            if (leader != null) {
-                try {
-                    val joined = leader.await()
-                    // Served by the leader's computation rather than a duplicate query,
-                    // so it counts as a hit (this caller never touched the database).
-                    cacheHits++
-                    return joined as T
-                } catch (e: CancellationException) {
-                    // The leader was cancelled (its caller went away) — which is not the
-                    // same as us being cancelled. If we were cancelled too, ensureActive()
-                    // rethrows so cancellation propagates normally; otherwise retry: the
-                    // failed leader removed its entry, so we either hit the cache, join a
-                    // new leader, or become the leader ourselves.
-                    currentCoroutineContext().ensureActive()
-                }
-                continue
-            }
-
-            val mine = CompletableDeferred<Any?>()
-            if (inFlight.putIfAbsent(key, mine) == null) {
-                // Capture the event watermark BEFORE computing: if a new listening event
-                // lands mid-computation, the result must not be recorded as though it had
-                // included that event (isStale() then forces the next caller to recompute).
-                val eventTimestamp = lastKnownEventTimestamp
-                cacheMisses++
-                try {
-                    // Compute new value
-                    val value = compute()
-
-                    // Invalidating a key retires its leader. A computation started
-                    // before that change must not overwrite a newer cached result.
-                    cacheMutex.withLock {
-                        if (inFlight[key] === mine) {
-                            cache.put(key, CachedValue(value, eventTimestamp = eventTimestamp))
-                        }
-                    }
-
-                    // Log cache stats periodically
-                    if ((cacheHits + cacheMisses) % 100 == 0L) {
-                        val hitRate = if (cacheHits + cacheMisses > 0) {
-                            (cacheHits * 100) / (cacheHits + cacheMisses)
-                        } else 0
-                        Log.d(TAG, "Cache stats: hits=$cacheHits, misses=$cacheMisses, hitRate=$hitRate%, size=${cache.size()}")
-                    }
-
-                    mine.complete(value)
-                    return value
-                } catch (t: Throwable) {
-                    // Drop the in-flight entry before failing so a failed computation does
-                    // not poison the key: the next caller retries instead of awaiting a
-                    // permanently failed deferred.
-                    inFlight.remove(key, mine)
-                    mine.completeExceptionally(t)
-                    throw t
-                } finally {
-                    inFlight.remove(key, mine)
-                }
-            }
-            // Lost the leadership race; loop to await the winner's computation.
-        }
-    }
-    
-    /**
-     * Get cached value without computing if missing.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun <T> peekCached(key: String): T? {
-        val cached = cache.get(key) as? CachedValue<T>
-        return if (cached != null && !cached.isExpired() && !cached.isStale(lastKnownEventTimestamp)) {
-            cached.value
-        } else null
-    }
+    private suspend fun <T> getCached(key: String, compute: suspend () -> T): T =
+        withContext(Dispatchers.IO) { cache.getOrCompute(key, compute) }
 
     override fun invalidateCache() {
-        cache.evictAll()
-        // Also drop in-flight computations: they were started against the pre-invalidation
-        // data, so a caller arriving after this point must not join them and receive that
-        // value (callers already awaiting a deferred still get it — nothing can retract a
-        // result they asked for before this call).
-        inFlight.clear()
-        lastKnownEventTimestamp = System.currentTimeMillis()
-        cacheHits = 0
-        cacheMisses = 0
-        Log.d(TAG, "Cache invalidated")
-        // Don't notify UI here - let callers decide when to notify
-        // This prevents global UI refreshes on background enrichment
+        cache.invalidateAll()
     }
-    
+
     override fun invalidateCache(timeRange: TimeRange) {
-        // Remove all cache entries for this time range
-        val snapshot = cache.snapshot()
-        val keysToRemove = snapshot.keys.filter { key -> key.contains(timeRange.name) }
-        keysToRemove.forEach { key -> cache.remove(key) }
-        // Drop matching in-flight computations too, for the same reason as invalidateCache():
-        // their results were computed before this invalidation.
-        inFlight.keys.filter { key -> key.contains(timeRange.name) }.forEach { key -> inFlight.remove(key) }
-        Log.d(TAG, "Cache invalidated for $timeRange: ${keysToRemove.size} entries removed")
+        cache.invalidate { key -> key.contains(timeRange.name) }
     }
 
     override fun clearArtistImageSearchCache() {
@@ -355,20 +196,10 @@ class RoomStatsRepository @Inject constructor(
      * Call this when a new listening event is added to trigger smart invalidation.
      */
     fun onNewListeningEvent(timestamp: Long) {
-        lastKnownEventTimestamp = timestamp
-        // Invalidate TODAY and THIS_WEEK caches immediately as they're most affected
-        invalidateCache(TimeRange.TODAY)
-        invalidateCache(TimeRange.THIS_WEEK)
-        // Also invalidate THIS_MONTH for near real-time updates
-        invalidateCache(TimeRange.THIS_MONTH)
-        // Invalidate THIS_YEAR and ALL_TIME so Spotlight reflects updated top tracks
-        invalidateCache(TimeRange.THIS_YEAR)
-        invalidateCache(TimeRange.ALL_TIME)
-        // Clear artist details cache entries for real-time updates
-        val snapshot = cache.snapshot()
-        val artistCacheKeys = snapshot.keys.filter { key -> key.startsWith("artist_details") || key.startsWith("top_artists") }
-        artistCacheKeys.forEach { key -> cache.remove(key) }
-        Log.d(TAG, "Cache invalidated for new event at $timestamp: cleared ${artistCacheKeys.size} artist cache entries, cache size=${cache.size()}")
+        // Until typed dependency keys exist, a history mutation must also invalidate
+        // unscoped details, comparisons and older imported events.
+        invalidateCache()
+        Log.d(TAG, "Cache invalidated for new event at $timestamp")
     }
 
     // Overview Stats
