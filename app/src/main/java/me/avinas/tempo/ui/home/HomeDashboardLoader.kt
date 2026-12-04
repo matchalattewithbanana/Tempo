@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -36,7 +37,7 @@ import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
 /**
  * Owns Home's database fan-out and pacing policy.
  *
- * Home asks for one semantic dashboard snapshot; callers do not need to know how many Room
+ * Home receives coherent dashboard sections; callers do not need to know how many Room
  * statements, which queries can share results, or how concurrency is bounded. That keeps query
  * executor tuning and dashboard composition in one place instead of leaking them into UI state.
  */
@@ -54,31 +55,37 @@ class HomeDashboardLoader @Inject constructor(
         val showSummaryChart: Boolean,
     )
 
-    data class Data(
-        val totals: CombinedBasicStats,
-        val periodComparison: PeriodComparison?,
-        val dailyListening: List<DailyListening>,
-        val chartLabels: List<String>,
-        val activeDaysCount: Int,
-        val totalDaysCount: Int,
-        val peakDayMs: Long,
-        val topTrack: TopTrack?,
-        val topArtist: TopArtist?,
-        val spotlightTopTrack: TopTrack?,
-        val audioFeatures: AudioFeaturesStats?,
-        val insights: List<InsightCardData>,
-        val userName: String,
-        val profileImagePath: String?,
-        val isNewUser: Boolean,
-        val isGamificationEnabled: Boolean,
-        val todayOverview: ListeningOverview?,
-        val todayTopTrack: TopTrack?,
-        val todayTopArtist: TopArtist?,
-        val todayHourlyDistribution: List<HourlyDistribution>,
-        val todayPeriodComparison: PeriodComparison?,
-    ) {
-        val dailyAverageMs: Long
-            get() = preciseDailyAverageMs(totals.totalTimeMs, activeDaysCount)
+    sealed interface Section {
+        data class Totals(val value: CombinedBasicStats) : Section
+        data class Summary(
+            val comparison: PeriodComparison?,
+            val dailyListening: List<DailyListening>,
+            val chartLabels: List<String>,
+            val activeDaysCount: Int,
+            val totalDaysCount: Int,
+            val peakDayMs: Long,
+            val dailyAverageMs: Long,
+        ) : Section
+        data class Identity(
+            val userName: String,
+            val profileImagePath: String?,
+            val isNewUser: Boolean,
+            val isGamificationEnabled: Boolean,
+        ) : Section
+        data class Today(
+            val overview: ListeningOverview?,
+            val topTrack: TopTrack?,
+            val topArtist: TopArtist?,
+            val hourlyDistribution: List<HourlyDistribution>,
+            val comparison: PeriodComparison?,
+        ) : Section
+        data class Highlights(
+            val topTrack: TopTrack?,
+            val topArtist: TopArtist?,
+            val spotlightTopTrack: TopTrack?,
+            val audioFeatures: AudioFeaturesStats?,
+        ) : Section
+        data class Insights(val items: List<InsightCardData>) : Section
     }
 
     data class TodayDetails(
@@ -86,14 +93,11 @@ class HomeDashboardLoader @Inject constructor(
         val artists: List<TopArtist>,
     )
 
-    /**
-     * Called as soon as the primary totals query completes, before secondary insights finish.
-     * This preserves Home's fast first metric without exposing the rest of the query graph.
-     */
+    /** Emits each coherent section as soon as its own dependencies are ready. */
     suspend fun load(
         request: Request,
-        onTotalsReady: (CombinedBasicStats) -> Unit,
-    ): Data = coroutineScope {
+        onSectionReady: suspend (Section) -> Unit,
+    ): Unit = coroutineScope {
         val loadSummary = AppearanceHomeSection.SUMMARY !in request.hiddenSections
         val loadChart = loadSummary && request.showSummaryChart
         val loadToday = AppearanceHomeSection.TODAY !in request.hiddenSections
@@ -175,12 +179,6 @@ class HomeDashboardLoader @Inject constructor(
             }
         val audioFeaturesDeferred =
             async { db { statsRepository.getAudioFeaturesStats(request.timeRange, withLeeway = false) } }
-        val insightsDeferred =
-            if (loadInsights) {
-                async { db { statsRepository.getInsights(request.timeRange, withLeeway = false) } }
-            } else {
-                null
-            }
         val profileDeferred = async { profileIdentityManager.getProfileIdentity() }
         val earliestDeferred = async { db { statsRepository.getEarliestDataTimestamp() } }
 
@@ -258,69 +256,91 @@ class HomeDashboardLoader @Inject constructor(
                 null
             }
 
-        val totals = totalsDeferred.await()
-        onTotalsReady(totals)
+        val insightsDeferred =
+            if (loadInsights) {
+                async { db { statsRepository.getInsights(request.timeRange, withLeeway = false) } }
+            } else {
+                null
+            }
 
-        val profile = profileDeferred.await()
-        val rawDaily = rawDailyDeferred?.await()
-        val chart =
-            if (rawDaily != null) {
+        // Each publisher waits only for its own dependencies. Structured concurrency
+        // still owns all queries and publishers, including cancellation on navigation.
+        launch {
+            onSectionReady(Section.Totals(totalsDeferred.await()))
+        }
+        launch {
+            val rawDaily = rawDailyDeferred?.await()
+            val chart = if (rawDaily != null) {
                 withContext(Dispatchers.Default) {
                     HomeChartProcessor.process(request.timeRange, rawDaily)
                 }
             } else {
                 HomeChartProcessor.Result(emptyList(), emptyList())
             }
-
-        val gamificationEnabled = gamificationEnabledDeferred.await()
-        val combinedInsights = mutableListOf<InsightCardData>()
-        if (gamificationEnabled && loadInsights) {
-            val level = db { gamificationRepository.getUserLevel() }
-            val nextBadge = db { gamificationRepository.getNextEarnableBadge() }
-            combinedInsights +=
-                InsightCardData(
+            val activeDays = activeDaysDeferred?.await() ?: 0
+            onSectionReady(
+                Section.Summary(
+                    comparison = periodComparisonDeferred?.await(),
+                    dailyListening = chart.data,
+                    chartLabels = chart.labels,
+                    activeDaysCount = activeDays,
+                    totalDaysCount = totalDays(request.timeRange, LocalDate.now(), earliestDeferred.await()),
+                    peakDayMs = peakDayDeferred?.await() ?: 0L,
+                    dailyAverageMs = preciseDailyAverageMs(totalsDeferred.await().totalTimeMs, activeDays),
+                ),
+            )
+        }
+        launch {
+            val profile = profileDeferred.await()
+            onSectionReady(
+                Section.Identity(
+                    userName = profile.userName.takeIf { it.isNotBlank() }
+                        ?: tokenStorage.getUserDisplayName()?.split(" ")?.firstOrNull()
+                        ?: "User",
+                    profileImagePath = profile.profileImagePath,
+                    isNewUser = earliestDeferred.await() == null,
+                    isGamificationEnabled = gamificationEnabledDeferred.await(),
+                ),
+            )
+        }
+        launch {
+            onSectionReady(
+                Section.Today(
+                    overview = todayOverviewDeferred?.await(),
+                    topTrack = todayTrackDeferred?.await()?.items?.firstOrNull(),
+                    topArtist = todayArtistDeferred?.await()?.items?.firstOrNull(),
+                    hourlyDistribution = todayHourlyDeferred?.await().orEmpty(),
+                    comparison = todayComparisonDeferred?.await(),
+                ),
+            )
+        }
+        launch {
+            onSectionReady(
+                Section.Highlights(
+                    topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
+                    topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
+                    spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull(),
+                    audioFeatures = audioFeaturesDeferred.await(),
+                ),
+            )
+        }
+        launch {
+            val combinedInsights = mutableListOf<InsightCardData>()
+            if (loadInsights && gamificationEnabledDeferred.await()) {
+                val level = db { gamificationRepository.getUserLevel() }
+                val nextBadge = db { gamificationRepository.getNextEarnableBadge() }
+                combinedInsights += InsightCardData(
                     title = "Level Progress",
                     description = "Your current level and next badge",
                     type = InsightType.LOYALTY,
-                    payload =
-                        InsightPayload.GamificationProgress(
-                            level = level,
-                            nextBadge = nextBadge,
-                        ),
+                    payload = InsightPayload.GamificationProgress(level = level, nextBadge = nextBadge),
                 )
+            }
+            combinedInsights += insightsDeferred?.await().orEmpty()
+            onSectionReady(Section.Insights(combinedInsights.toList()))
         }
-        combinedInsights += insightsDeferred?.await().orEmpty()
-
-        val earliestTimestamp = earliestDeferred.await()
-        val activeDays = activeDaysDeferred?.await() ?: 0
-        val today = LocalDate.now()
-
-        Data(
-            totals = totals,
-            periodComparison = periodComparisonDeferred?.await(),
-            dailyListening = chart.data,
-            chartLabels = chart.labels,
-            activeDaysCount = activeDays,
-            totalDaysCount = totalDays(request.timeRange, today, earliestTimestamp),
-            peakDayMs = peakDayDeferred?.await() ?: 0L,
-            topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
-            topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
-            spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull(),
-            audioFeatures = audioFeaturesDeferred.await(),
-            insights = combinedInsights,
-            userName =
-                profile.userName.takeIf { it.isNotBlank() }
-                    ?: tokenStorage.getUserDisplayName()?.split(" ")?.firstOrNull()
-                    ?: "User",
-            profileImagePath = profile.profileImagePath,
-            isNewUser = earliestTimestamp == null,
-            isGamificationEnabled = gamificationEnabled,
-            todayOverview = todayOverviewDeferred?.await(),
-            todayTopTrack = todayTrackDeferred?.await()?.items?.firstOrNull(),
-            todayTopArtist = todayArtistDeferred?.await()?.items?.firstOrNull(),
-            todayHourlyDistribution = todayHourlyDeferred?.await().orEmpty(),
-            todayPeriodComparison = todayComparisonDeferred?.await(),
-        )
+        // Return Unit, not a partial dashboard snapshot; completion means all children finished.
+        Unit
     }
 
     suspend fun loadTodayDetails(): TodayDetails = coroutineScope {

@@ -21,6 +21,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import me.avinas.tempo.ui.appearance.AppearanceHomeSection
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -258,51 +260,16 @@ class HomeViewModel @Inject constructor(
                     hiddenSections = hiddenSections,
                     showSummaryChart = showSummaryChart,
                 )
-            val data =
-                dashboardLoader.load(request) { totals ->
-                    // Keep the primary metric responsive while secondary rankings and insights
-                    // are still loading.
-                    if (totals.playCount > 0) {
-                        _uiState.update {
-                            it.copy(
-                                totalListeningTimeMs = totals.totalTimeMs,
-                                hasData = true,
-                                loadFailed = false,
-                            )
-                        }
-                    }
+            dashboardLoader.load(request) { section ->
+                currentCoroutineContext().ensureActive()
+                _uiState.update { current ->
+                    if (current.selectedTimeRange == request.timeRange) {
+                        current.withDashboardSection(section)
+                    } else current
                 }
-
-            _uiState.update {
-                it.copy(
-                    totalListeningTimeMs = data.totals.totalTimeMs,
-                    periodComparison = data.periodComparison,
-                    chartLabels = data.chartLabels,
-                    dailyListening = data.dailyListening,
-                    dailyAvgMs = data.dailyAverageMs,
-                    activeDaysCount = data.activeDaysCount,
-                    totalDaysCount = data.totalDaysCount,
-                    peakDayMs = data.peakDayMs,
-                    topTrack = data.topTrack,
-                    topArtist = data.topArtist,
-                    spotlightTopTrack = data.spotlightTopTrack,
-                    audioFeatures = data.audioFeatures,
-                    insights = data.insights,
-                    userName = data.userName,
-                    profileImagePath = data.profileImagePath,
-                    hasData = data.totals.playCount > 0,
-                    loadFailed = false,
-                    isNewUser = data.isNewUser,
-                    isGamificationEnabled = data.isGamificationEnabled,
-                    todayOverview = data.todayOverview,
-                    todayTopTrack = data.todayTopTrack,
-                    todayTopArtist = data.todayTopArtist,
-                    todayTopTracks = listOfNotNull(data.todayTopTrack),
-                    todayTopArtists = listOfNotNull(data.todayTopArtist),
-                    todayHourlyDistribution = data.todayHourlyDistribution,
-                    todayPeriodComparison = data.todayPeriodComparison,
-                )
             }
+            currentCoroutineContext().ensureActive()
+            _uiState.update { it.copy(loadFailed = false) }
             _flagsState.update { it.copy(isLoading = false) }
 
             if (!_flagsState.value.showRateAppPopup && shouldShowRateApp()) {
