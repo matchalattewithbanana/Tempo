@@ -6,14 +6,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import coil3.BitmapImage
 import coil3.compose.AsyncImagePainter
@@ -91,7 +94,7 @@ fun AlbumArtImage(
 
         // Create a stable, cacheable image request with aggressive caching
         val imageRequest =
-            remember(urlToLoad, cacheKey, targetSizePx) {
+            remember(context, urlToLoad, cacheKey, targetSizePx) {
                 // Caller-supplied edge, so bound it: an unbounded request would decode (and then
                 // hand to this composable's painter) a bitmap of the source's own dimensions.
                 val boundedEdge = safeBitmapEdge(targetSizePx)
@@ -122,26 +125,26 @@ fun AlbumArtImage(
                 contentScale = contentScale,
             )
 
-        // painter.state is NOT composition-reactive in this Coil/Compose combo
-        // (the painter draws fine, but reading .value in composition never
-        // recomposes). Drive all load-state logic from local state instead.
-        var painterState by remember(painter) { mutableStateOf<AsyncImagePainter.State?>(null) }
+        // Coil exposes a StateFlow, not Compose snapshot state. Collect the flow
+        // directly so fallback, errors and success callbacks receive real changes.
+        val painterState by painter.state.collectAsState()
+        val latestLoaded by rememberUpdatedState(onImageLoaded)
+        val latestError by rememberUpdatedState(onImageError)
+        val latestHotlink by rememberUpdatedState(onHotlinkSuccess)
+        val latestPalette by rememberUpdatedState(onPaletteExtracted)
+        val latestArtwork by rememberUpdatedState(onArtworkReady)
         val hasCanvasCallbacks = onPaletteExtracted != null || onArtworkReady != null
-        LaunchedEffect(painter) {
-            snapshotFlow { painter.state.value }.collect { painterState = it }
-        }
 
-        // Handle load state callbacks in a standalone effect
-        LaunchedEffect(painterState, urlToLoad) {
-            when (val s = painterState) {
+        LaunchedEffect(painterState, imageRequest) {
+            when (val state = painterState) {
                 is AsyncImagePainter.State.Success -> {
-                    onImageLoaded?.invoke()
+                    latestLoaded?.invoke()
                     if (isHotlink && !localArtUrl.isNullOrBlank() && localArtUrl.startsWith("file://")) {
-                        onHotlinkSuccess?.invoke(albumArtUrl!!)
+                        latestHotlink?.invoke(albumArtUrl!!)
                     }
                 }
                 is AsyncImagePainter.State.Error -> {
-                    onImageError?.invoke(s.result.throwable)
+                    latestError?.invoke(state.result.throwable)
                     if (isHotlink && !localArtUrl.isNullOrBlank()) {
                         Log.w(TAG, "Hotlink failed: $urlToLoad, falling back to local")
                         useLocalFallback = true
@@ -151,32 +154,21 @@ fun AlbumArtImage(
             }
         }
 
-        // Palette extraction in a standalone effect - never nested in the
-        // conditional composition so it cannot be skipped by recomposition order.
-        LaunchedEffect(painterState) {
-            val s = painterState
-            if (s is AsyncImagePainter.State.Success && hasCanvasCallbacks) {
-                val image = s.result.image
-                val bitmap = (image as? BitmapImage)?.bitmap
-                bitmap?.let {
-                    // Coil caches HARDWARE bitmaps - Palette can't read their pixels.
-                    val software =
-                        if (it.config == android.graphics.Bitmap.Config.HARDWARE) {
-                            it.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                        } else {
-                            it
-                        }
-                    Palette.from(software).generate { palette ->
-                        // Palette can come back empty for flat/low-saturation
-                        // art (e.g. white covers) - fall back to the bitmap's
-                        // average color so callbacks ALWAYS fire.
-                        val dominant = palette?.dominantSwatch?.rgb ?: averageColor(software)
-                        onPaletteExtracted?.invoke(Color(dominant))
-                        // The bitmap always goes to the canvas, palette or not.
-                        onArtworkReady?.invoke(software, palette)
-                    }
-                }
+        // Keep CPU-heavy bitmap copying and palette analysis off the UI thread.
+        // A changed request or disposed composable cancels publication of stale colors.
+        LaunchedEffect(painterState, imageRequest, hasCanvasCallbacks) {
+            val state = painterState as? AsyncImagePainter.State.Success ?: return@LaunchedEffect
+            if (!hasCanvasCallbacks) return@LaunchedEffect
+            val bitmap = (state.result.image as? BitmapImage)?.bitmap ?: return@LaunchedEffect
+            val result = withContext(Dispatchers.Default) {
+                val software = if (bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
+                    bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                } else bitmap
+                val palette = Palette.from(software).generate()
+                Triple(software, palette, palette.dominantSwatch?.rgb ?: averageColor(software))
             }
+            latestPalette?.invoke(Color(result.third))
+            latestArtwork?.invoke(result.first, result.second)
         }
 
         if (painterState is AsyncImagePainter.State.Error &&
@@ -203,7 +195,8 @@ private fun averageColor(bitmap: android.graphics.Bitmap): Int {
     var g = 0L
     var b = 0L
     var n = 0L
-    val step = maxOf(1, bitmap.width / 8)
+    val stepX = maxOf(1, bitmap.width / 8)
+    val stepY = maxOf(1, bitmap.height / 8)
     var x = 0
     while (x < bitmap.width) {
         var y = 0
@@ -213,9 +206,9 @@ private fun averageColor(bitmap: android.graphics.Bitmap): Int {
             g += android.graphics.Color.green(c)
             b += android.graphics.Color.blue(c)
             n++
-            y += step
+            y += stepY
         }
-        x += step
+        x += stepX
     }
     return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
 }
@@ -229,24 +222,20 @@ fun AlbumArtPlaceholder(
     emoji: String = "🎵",
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    Box(
-        modifier =
-            modifier
-                .background(
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                Color(0xFFF59E0B).copy(alpha = 0.2f),
-                                Color(0xFFD97706).copy(alpha = 0.1f),
-                            ),
-                    ),
-                ),
+    BoxWithConstraints(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
+        val style = if (minOf(maxWidth, maxHeight) < 64.dp) {
+            MaterialTheme.typography.titleMedium
+        } else {
+            MaterialTheme.typography.headlineMedium
+        }
         Text(
             text = emoji,
-            fontSize = 48.sp,
-            color = Color.White.copy(alpha = 0.8f),
+            style = style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
 }
