@@ -9,7 +9,6 @@ import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.stats.*
-import me.avinas.tempo.utils.ArtistParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -74,6 +73,7 @@ class RoomStatsRepository @Inject constructor(
     }
 
     private val cache = StatsResultCache(maxEntries = 64, ttlMillis = 5 * 60 * 1000L)
+    private val artistRanking = CanonicalArtistRanking(artistDao, artistAliasDao)
 
     // Memoized content-filter preferences read. userPreferencesDao.getSync() is a
     // single-row query but runs several times per reload (once per getListeningOverview
@@ -377,181 +377,36 @@ class RoomStatsRepository @Inject constructor(
         pageSize: Int,
         withLeeway: Boolean
     ): PaginatedResult<TopArtist> {
-        // Get user content filtering preferences for cache key
-        val prefs = getCachedUserPrefs()
-        val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
-        val key = "top_artists_${timeRange.name}_${startTime}_${sortBy.name}_${page}_${pageSize}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
-            computeTopArtists(startTime, endTime, sortBy, page, pageSize, prefs.filterPodcasts, prefs.filterAudiobooks)
-        }
-    }
-
-    private suspend fun computeTopArtists(
-        startTime: Long,
-        endTime: Long,
-        sortBy: SortBy,
-        page: Int,
-        pageSize: Int,
-        filterPodcasts: Boolean,
-        filterAudiobooks: Boolean,
-    ): PaginatedResult<TopArtist> {
-        val offset = page * pageSize
-        
-        // Get raw artist stats from database with content filtering
-        // Limit to top 100 artists by raw play count - users rarely scroll past this
-        // This significantly reduces memory and CPU usage during aggregation
-        val maxArtistsToProcess = 100 + (page * pageSize) // Fetch enough for requested page + buffer
-        val rawStats = statsDao.getAllArtistStatsRawFiltered(startTime, endTime, filterPodcasts, filterAudiobooks, maxArtistsToProcess)
-        
-        // Aggregate by individual canonical artist (merging aliases and normalized case variations)
-        val aggregatedArtists = aggregateArtistStats(rawStats)
-        val sortedArtists = sortTopArtists(aggregatedArtists, sortBy)
-        
-        val totalCount = sortedArtists.size
-        
-        // Apply pagination
-        val paginatedItems = sortedArtists
-            .drop(offset)
-            .take(pageSize)
-        
-        val itemsWithImages = enrichTopArtistsWithMetadata(paginatedItems)
-
+        require(page >= 0 && pageSize > 0)
+        val ranked = rankedArtists(timeRange, sortBy, withLeeway)
+        val offset = (page.toLong() * pageSize).coerceAtMost(ranked.size.toLong()).toInt()
+        val items = enrichTopArtistsWithMetadata(ranked.drop(offset).take(pageSize))
         return PaginatedResult(
-            items = itemsWithImages,
-            totalCount = totalCount,
+            items = items,
+            totalCount = ranked.size,
             page = page,
             pageSize = pageSize,
-            hasMore = (page + 1) * pageSize < totalCount
+            hasMore = offset.toLong() + items.size < ranked.size,
         )
     }
 
-    /**
-     * Canonical artist resolution result.
-     */
-    private data class ResolvedArtistInfo(
-        val canonicalKey: String,
-        val canonicalName: String,
-        val artistId: Long?,
-        val imageUrl: String?,
-        val country: String?
-    )
-
-    /**
-     * Aggregates raw artist stats by individual artist, resolving aliases and canonical artist identities
-     * from the database so that name variations (e.g. case differences like "System of A Down" vs "System of a Down")
-     * and aliases are merged into a single canonical entry with aggregated play count and duration.
-     */
-    private suspend fun aggregateArtistStats(rawStats: List<RawArtistStats>): List<TopArtist> {
-        if (rawStats.isEmpty()) return emptyList()
-
-        // 1. Parse all individual artists from raw strings
-        val parsedRows = rawStats.map { raw ->
-            val artists = ArtistParser.getAllArtists(raw.artist)
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-            raw to artists
-        }
-
-        // 2. Collect all distinct normalized names
-        val allNormalizedNames = parsedRows.flatMap { (_, artists) ->
-            artists.map { me.avinas.tempo.data.local.entities.Artist.normalizeName(it) }
-        }.filter { it.isNotBlank() }.distinct()
-
-        // 3. Load aliases and pre-fetch matching artist entities in batch
-        val aliases = artistAliasDao.getAllSync()
-        val aliasMap = aliases.associateBy({ it.originalNameNormalized }, { it.targetArtistId })
-
-        val aliasTargetIds = allNormalizedNames.mapNotNull { aliasMap[it] }.distinct()
-        val unaliasedNames = allNormalizedNames.filter { it !in aliasMap }
-
-        // Batch query artists from database
-        val dbArtistsByNormalized = if (unaliasedNames.isNotEmpty()) {
-            artistDao.getArtistsByNormalizedNames(unaliasedNames)?.associateBy { it.normalizedName } ?: emptyMap()
-        } else {
-            emptyMap()
-        }
-
-        // Also fetch any target artists for aliases
-        val dbArtistsById = if (aliasTargetIds.isNotEmpty()) {
-            artistDao.getArtistsByIds(aliasTargetIds)?.associateBy { it.id } ?: emptyMap()
-        } else {
-            emptyMap()
-        }
-
-        val resolutionCache = mutableMapOf<String, ResolvedArtistInfo>()
-        suspend fun resolveArtist(trimmedName: String): ResolvedArtistInfo {
-            val normalizedName = me.avinas.tempo.data.local.entities.Artist.normalizeName(trimmedName)
-            resolutionCache[normalizedName]?.let { return it }
-
-            val targetArtistId = aliasMap[normalizedName]
-            val artistEntity = if (targetArtistId != null) {
-                dbArtistsById[targetArtistId]
-                    ?: dbArtistsByNormalized.values.find { it.id == targetArtistId }
-                    ?: artistDao.getArtistById(targetArtistId)
-            } else {
-                dbArtistsByNormalized[normalizedName]
-                    ?: artistDao.getArtistByNormalizedName(normalizedName)
-                    ?: artistDao.getArtistByName(trimmedName)
-            }
-
-            val resolved = if (artistEntity != null) {
-                ResolvedArtistInfo(
-                    canonicalKey = "id:${artistEntity.id}",
-                    canonicalName = artistEntity.name,
-                    artistId = artistEntity.id,
-                    imageUrl = artistEntity.imageUrl,
-                    country = artistEntity.country
-                )
-            } else {
-                ResolvedArtistInfo(
-                    canonicalKey = "norm:$normalizedName",
-                    canonicalName = trimmedName,
-                    artistId = null,
-                    imageUrl = null,
-                    country = null
-                )
-            }
-            resolutionCache[normalizedName] = resolved
-            return resolved
-        }
-
-        // 4. Aggregate stats by canonical key
-        val artistStatsMap = mutableMapOf<String, ArtistAggregator>()
-
-        for ((raw, individualArtists) in parsedRows) {
-            val seenKeysInTrack = mutableSetOf<String>()
-
-            for (artistName in individualArtists) {
-                val resolved = resolveArtist(artistName)
-                if (seenKeysInTrack.add(resolved.canonicalKey)) {
-                    val aggregator = artistStatsMap.getOrPut(resolved.canonicalKey) {
-                        ArtistAggregator(
-                            name = resolved.canonicalName,
-                            artistId = resolved.artistId,
-                            imageUrl = resolved.imageUrl,
-                            country = resolved.country
-                        )
-                    }
-                    aggregator.addStats(raw, artistName)
-                }
-            }
-        }
-
-        return artistStatsMap.values.map { it.toTopArtist() }
-    }
-
-    private fun sortTopArtists(artists: List<TopArtist>, sortBy: SortBy): List<TopArtist> {
-        return when (sortBy) {
-            SortBy.PLAY_COUNT -> artists.sortedByDescending { it.playCount }
-            SortBy.TOTAL_TIME -> artists.sortedByDescending { it.totalTimeMs }
-            SortBy.COMBINED_SCORE -> {
-                val maxPlays = artists.maxOfOrNull { it.playCount } ?: 1
-                val maxTime = artists.maxOfOrNull { it.totalTimeMs } ?: 1L
-                artists.sortedByDescending { artist ->
-                    (0.5 * artist.playCount.toDouble() / maxPlays) +
-                    (0.5 * artist.totalTimeMs.toDouble() / maxTime)
-                }
-            }
+    /** Share one complete canonical ranking across pagination and search. */
+    private suspend fun rankedArtists(
+        timeRange: TimeRange,
+        sortBy: SortBy,
+        withLeeway: Boolean,
+    ): List<TopArtist> {
+        val prefs = getCachedUserPrefs()
+        val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
+        val key = "artist_ranking_${timeRange.name}_${startTime}_${endTime}_${sortBy.name}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}"
+        return getCached(key) {
+            // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
+            // not individual listening events. A play-count cap loses duration winners
+            // and collaboration/alias contributions before canonical aggregation.
+            val raw = statsDao.getAllArtistStatsRawFiltered(
+                startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, -1,
+            )
+            artistRanking.sort(artistRanking.aggregate(raw), sortBy)
         }
     }
 
@@ -586,45 +441,6 @@ class RoomStatsRepository @Inject constructor(
         }.awaitAll()
     }
 
-    /** Aggregator for per-artist listening metrics. */
-    private class ArtistAggregator(
-        var name: String,
-        val artistId: Long? = null,
-        val imageUrl: String? = null,
-        val country: String? = null
-    ) {
-        var playCount: Int = 0
-        var totalTimeMs: Long = 0
-        var uniqueTracks: Int = 0
-        var firstPlayed: Long = Long.MAX_VALUE
-        var lastPlayed: Long = 0
-        
-        fun addStats(raw: RawArtistStats, sourceArtistName: String) {
-            playCount += raw.playCount
-            totalTimeMs += raw.totalTimeMs
-            uniqueTracks += raw.uniqueTracks
-            if (raw.firstPlayed > 0 && raw.firstPlayed < firstPlayed) firstPlayed = raw.firstPlayed
-            if (raw.lastPlayed > lastPlayed) lastPlayed = raw.lastPlayed
-
-            // If we don't have a verified canonical artist ID from the DB, prefer a name casing with uppercase letters
-            if (artistId == null && name.all { !it.isLetter() || it.isLowerCase() } && sourceArtistName.any { it.isUpperCase() }) {
-                name = sourceArtistName
-            }
-        }
-        
-        fun toTopArtist(): TopArtist = TopArtist(
-            artistId = artistId,
-            artist = name,
-            playCount = playCount,
-            totalTimeMs = totalTimeMs,
-            uniqueTracks = uniqueTracks,
-            firstPlayed = if (firstPlayed == Long.MAX_VALUE) 0L else firstPlayed,
-            lastPlayed = lastPlayed,
-            imageUrl = imageUrl,
-            country = country
-        )
-    }
-    
     /**
      * Get artist image URL with fallback.
      *
@@ -865,15 +681,7 @@ class RoomStatsRepository @Inject constructor(
         }
     }
 
-    /**
-     * Search the artist ranking.
-     *
-     * Unlike tracks/albums, artist stats must go through the split/aggregate/alias
-     * pipeline (multi-artist strings, renamed/merged artists), so SQL-side filtering
-     * is not possible without breaking alias resolution. Instead we scan a bounded
-     * raw set (top 1000 by play count — the same cap the list view uses, extended
-     * for search depth), aggregate, then filter + rank in Kotlin.
-     */
+    /** Search the same complete canonical ranking used for pagination. */
     override suspend fun searchTopArtists(
         timeRange: TimeRange,
         sortBy: SortBy,
@@ -882,33 +690,13 @@ class RoomStatsRepository @Inject constructor(
         withLeeway: Boolean
     ): List<TopArtist> {
         val trimmed = query.trim()
-        if (trimmed.isEmpty()) return emptyList()
-
-        val prefs = getCachedUserPrefs()
-        val key = "search_artists_${timeRange.name}_${sortBy.name}_${trimmed.lowercase()}_${limit}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
-            val startTime = timeRange.getStartTimestamp(withLeeway = withLeeway)
-            val endTime = timeRange.getEndTimestamp(withLeeway = withLeeway)
-
-            // Bounded scan: top 1000 raw artist strings by play count
-            val rawStats = statsDao.getAllArtistStatsRawFiltered(
-                startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, 1000
-            )
-
-            val aggregatedArtists = aggregateArtistStats(rawStats)
-            val sortedArtists = sortTopArtists(aggregatedArtists, sortBy)
-
-            val queryLower = trimmed.lowercase()
-            val matches = sortedArtists
-                // Rank is assigned at construction, not mutated in place: TopArtist is @Immutable,
-                // so an in-place `rank =` write would change the object without ever invalidating
-                // a reader that already holds it (see StatsModels.TopTrack.rank).
-                .mapIndexed { index, artist -> artist.copy(rank = index + 1) }
-                .filter { it.artist.lowercase().contains(queryLower) }
-                .take(limit)
-
-            enrichTopArtistsWithMetadata(matches)
-        }
+        if (trimmed.isEmpty() || limit <= 0) return emptyList()
+        val matches = rankedArtists(timeRange, sortBy, withLeeway)
+            .asSequence()
+            .filter { it.artist.contains(trimmed, ignoreCase = true) }
+            .take(limit)
+            .toList()
+        return enrichTopArtistsWithMetadata(matches)
     }
 
     /**

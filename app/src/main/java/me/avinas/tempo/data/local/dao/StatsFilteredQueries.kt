@@ -149,8 +149,8 @@ interface StatsFilteredQueries {
     ): Int
 
     /**
-     * Raw rows for splitting multi-artist entries and re-aggregating. Capped at the top N
-     * artists by play count.
+     * Raw grouped artist rows for canonical re-aggregation. Use -1 for a complete ranking;
+     * a positive cap is suitable only for explicitly approximate callers.
      */
     @Query(
         """
@@ -167,7 +167,7 @@ interface StatsFilteredQueries {
             AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
         GROUP BY t.artist
-        ORDER BY play_count DESC
+        ORDER BY play_count DESC, t.artist ASC
         LIMIT :maxArtists
     """,
     )
