@@ -7,8 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
@@ -138,12 +137,14 @@ fun AlbumArtImage(
         LaunchedEffect(painterState, imageRequest) {
             when (val state = painterState) {
                 is AsyncImagePainter.State.Success -> {
+                    if (state.result.request.data != imageRequest.data) return@LaunchedEffect
                     latestLoaded?.invoke()
                     if (isHotlink && !localArtUrl.isNullOrBlank() && localArtUrl.startsWith("file://")) {
                         latestHotlink?.invoke(albumArtUrl!!)
                     }
                 }
                 is AsyncImagePainter.State.Error -> {
+                    if (state.result.request.data != imageRequest.data) return@LaunchedEffect
                     latestError?.invoke(state.result.throwable)
                     if (isHotlink && !localArtUrl.isNullOrBlank()) {
                         Log.w(TAG, "Hotlink failed: $urlToLoad, falling back to local")
@@ -158,14 +159,21 @@ fun AlbumArtImage(
         // A changed request or disposed composable cancels publication of stale colors.
         LaunchedEffect(painterState, imageRequest, hasCanvasCallbacks) {
             val state = painterState as? AsyncImagePainter.State.Success ?: return@LaunchedEffect
-            if (!hasCanvasCallbacks) return@LaunchedEffect
+            if (!hasCanvasCallbacks || state.result.request.data != imageRequest.data) return@LaunchedEffect
             val bitmap = (state.result.image as? BitmapImage)?.bitmap ?: return@LaunchedEffect
-            val result = withContext(Dispatchers.Default) {
-                val software = if (bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
-                    bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                } else bitmap
-                val palette = Palette.from(software).generate()
-                Triple(software, palette, palette.dominantSwatch?.rgb ?: averageColor(software))
+            val result = try {
+                withContext(Dispatchers.Default) {
+                    val software = if (bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
+                        bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                    } else bitmap
+                    val palette = Palette.from(software).generate()
+                    Triple(software, palette, palette.dominantSwatch?.rgb ?: averageColor(software))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Could not analyze album artwork", failure)
+                return@LaunchedEffect
             }
             latestPalette?.invoke(Color(result.third))
             latestArtwork?.invoke(result.first, result.second)
@@ -222,18 +230,13 @@ fun AlbumArtPlaceholder(
     emoji: String = "🎵",
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    BoxWithConstraints(
+    Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
-        val style = if (minOf(maxWidth, maxHeight) < 64.dp) {
-            MaterialTheme.typography.titleMedium
-        } else {
-            MaterialTheme.typography.headlineMedium
-        }
         Text(
             text = emoji,
-            style = style,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )

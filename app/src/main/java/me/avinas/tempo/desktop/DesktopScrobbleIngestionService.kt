@@ -14,6 +14,8 @@ import me.avinas.tempo.data.repository.ListeningRepository
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import me.avinas.tempo.data.repository.StatsRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.utils.ArtistParser
 import me.avinas.tempo.utils.BatteryUtils
@@ -91,8 +93,12 @@ class DesktopPlayIngestionService @Inject constructor(
         var duplicates = 0
         var failed = 0
         val newTrackIds = mutableSetOf<Long>()
+        // A request-local memo avoids repeated identity resolution and enrichment
+        // preparation for repeated songs; it never spans independent syncs.
+        val preparedTracks = LinkedHashMap<Pair<String, String>, Long>()
 
         for (i in 0 until playsArray.length()) {
+            currentCoroutineContext().ensureActive()
             val entry = playsArray.optJSONObject(i) ?: continue
 
             val title = entry.optString("title").trim().takeIf { it.isNotBlank() } ?: continue
@@ -116,46 +122,57 @@ class DesktopPlayIngestionService @Inject constructor(
             }
 
             try {
-                val trackResolution = findOrCreateTrack(title, artist, album, durationMs)
-                val trackId = trackResolution.id
-                if (trackResolution.isNew) {
-                    // Link artists (creates Artist records and TrackArtist relationships)
-                    if (!ArtistParser.isUnknownArtist(artist)) {
-                        try {
-                            artistLinkingService.linkArtistsForTrack(
-                                trackResolution.track ?: Track(
-                                    id = trackId,
-                                    title = title,
-                                    artist = artist,
-                                    album = album,
-                                    duration = durationMs.takeIf { it > 0L },
-                                    albumArtUrl = null,
-                                    spotifyId = null,
-                                    musicbrainzId = null,
-                                    contentType = "MUSIC"
+                val key = title to artist
+                val trackId = preparedTracks[key] ?: run {
+                    val trackResolution = findOrCreateTrack(title, artist, album, durationMs)
+                    val resolvedId = trackResolution.id
+                    if (trackResolution.isNew) {
+                        // Link artists (creates Artist records and TrackArtist relationships)
+                        if (!ArtistParser.isUnknownArtist(artist)) {
+                            try {
+                                artistLinkingService.linkArtistsForTrack(
+                                    trackResolution.track ?: Track(
+                                        id = resolvedId,
+                                        title = title,
+                                        artist = artist,
+                                        album = album,
+                                        duration = durationMs.takeIf { it > 0L },
+                                        albumArtUrl = null,
+                                        spotifyId = null,
+                                        musicbrainzId = null,
+                                        contentType = "MUSIC"
+                                    )
                                 )
-                            )
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Failed to link artists for track $trackId", e)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Failed to link artists for track $resolvedId", e)
+                            }
+                        }
+                        enrichedMetadataRepository.createPendingIfNotExists(resolvedId)
+                        newTrackIds.add(resolvedId)
+                    } else {
+                        // Existing track: if album art is still missing (enrichment never succeeded
+                        // or failed previously) re-queue it so it gets another attempt.
+                        // This is the common case when a desktop sync resends a track that was
+                        // ingested before but whose EnrichmentWorker run produced no art.
+                        val existingMeta = enrichedMetadataRepository.forTrackSync(resolvedId)
+                        if (existingMeta == null || existingMeta.albumArtUrl.isNullOrBlank()) {
+                            if (existingMeta == null) {
+                                enrichedMetadataRepository.createPendingIfNotExists(resolvedId)
+                            } else {
+                                // Reset status to PENDING so the worker picks it up again
+                                enrichedMetadataRepository.markForReEnrichment(resolvedId)
+                            }
+                            newTrackIds.add(resolvedId)
                         }
                     }
-                    enrichedMetadataRepository.createPendingIfNotExists(trackId)
-                    newTrackIds.add(trackId)
-                } else {
-                    // Existing track: if album art is still missing (enrichment never succeeded
-                    // or failed previously) re-queue it so it gets another attempt.
-                    // This is the common case when a desktop sync resends a track that was
-                    // ingested before but whose EnrichmentWorker run produced no art.
-                    val existingMeta = enrichedMetadataRepository.forTrackSync(trackId)
-                    if (existingMeta == null || existingMeta.albumArtUrl.isNullOrBlank()) {
-                        if (existingMeta == null) {
-                            enrichedMetadataRepository.createPendingIfNotExists(trackId)
-                        } else {
-                            // Reset status to PENDING so the worker picks it up again
-                            enrichedMetadataRepository.markForReEnrichment(trackId)
-                        }
-                        newTrackIds.add(trackId)
+                    // Bound retention even if a nonstandard client sends a large payload.
+                    if (preparedTracks.size >= 256) {
+                        preparedTracks.remove(preparedTracks.keys.first())
                     }
+                    preparedTracks[key] = resolvedId
+                    resolvedId
                 }
 
                  val completionPct = if (durationMs > 0L) {
