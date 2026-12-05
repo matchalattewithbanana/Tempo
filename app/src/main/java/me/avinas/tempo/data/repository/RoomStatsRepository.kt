@@ -444,30 +444,41 @@ class RoomStatsRepository @Inject constructor(
     private suspend fun enrichTopArtistsWithMetadata(
         artists: List<TopArtist>
     ): List<TopArtist> = coroutineScope {
+        // Fetch only the visible page's current artist entities. The complete
+        // cached ranking deliberately contains no artwork, so image-only writes
+        // can leave the expensive numerical ranking intact.
+        val currentArtists = artists.mapNotNull { it.artistId }.distinct()
+            .chunked(400).flatMap { artistDao.getArtistsByIds(it) }.associateBy { it.id }
+        val permits = kotlinx.coroutines.sync.Semaphore(4)
         artists.map { artist ->
             async {
-                val imageUrl = artist.imageUrl?.takeIf { it.isNotBlank() }
-                    ?: getArtistImageUrlWithFallback(artist.artist, dbOnly = true)
-                val country = artist.country?.takeIf { it.isNotBlank() }
-                    ?: statsDao.getArtistCountry(artist.artist)
-                val artistId = artist.artistId ?: run {
-                    val normalizedName = me.avinas.tempo.data.local.entities.Artist.normalizeName(artist.artist)
-                    val alias = artistAliasDao.findAlias(normalizedName)
-                    if (alias != null) {
-                        artistDao.getArtistById(alias.targetArtistId)?.id
-                    } else {
-                        artistDao.getArtistByNormalizedName(normalizedName)?.id
-                            ?: artistDao.getArtistByName(artist.artist)?.id
+                permits.acquire()
+                try {
+                    val imageUrl = artist.artistId?.let { currentArtists[it]?.imageUrl }?.takeIf { it.isNotBlank() }
+                        ?: getArtistImageUrlWithFallback(artist.artist, dbOnly = true)
+                    val country = artist.country?.takeIf { it.isNotBlank() }
+                        ?: statsDao.getArtistCountry(artist.artist)
+                    val artistId = artist.artistId ?: run {
+                        val normalizedName = me.avinas.tempo.data.local.entities.Artist.normalizeName(artist.artist)
+                        val alias = artistAliasDao.findAlias(normalizedName)
+                        if (alias != null) {
+                            artistDao.getArtistById(alias.targetArtistId)?.id
+                        } else {
+                            artistDao.getArtistByNormalizedName(normalizedName)?.id
+                                ?: artistDao.getArtistByName(artist.artist)?.id
+                        }
                     }
+                    artist.copy(
+                        artistId = artistId,
+                        imageUrl = imageUrl,
+                        country = country,
+                        // Carried through construction: rank is a val, so it cannot be written after
+                        // the fact (see StatsModels.TopTrack.rank for why).
+                        rank = artist.rank,
+                    )
+                } finally {
+                    permits.release()
                 }
-                artist.copy(
-                    artistId = artistId,
-                    imageUrl = imageUrl,
-                    country = country,
-                    // Carried through construction: rank is a val, so it cannot be written after
-                    // the fact (see StatsModels.TopTrack.rank for why).
-                    rank = artist.rank,
-                )
             }
         }.awaitAll()
     }

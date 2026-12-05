@@ -510,6 +510,7 @@ class TopArtistStatsAggregationTest {
             )
         }
         var rawQueries = 0
+        var replacementImage: String? = null
         val repository = createRepository(
             statsDao = createDaoProxy<StatsDao> { method, args ->
                 if (method == "getAllArtistStatsRawFiltered") {
@@ -519,10 +520,19 @@ class TopArtistStatsAggregationTest {
                 } else null
             },
             artistDao = createDaoProxy<ArtistDao> { method, args ->
-                if (method == "getArtistsByNormalizedNames") {
-                    val names = args?.get(0) as List<*>
-                    entities.filter { it.normalizedName in names }
-                } else null
+                when (method) {
+                    "getArtistsByNormalizedNames" -> {
+                        val names = args?.get(0) as List<*>
+                        entities.filter { it.normalizedName in names }
+                    }
+                    "getArtistsByIds" -> {
+                        val ids = args?.get(0) as List<*>
+                        entities.filter { it.id in ids }.map {
+                            if (it.id == 130L && replacementImage != null) it.copy(imageUrl = replacementImage) else it
+                        }
+                    }
+                    else -> null
+                }
             },
             aliasDao = createDaoProxy { method, _ ->
                 if (method == "getAllSync") emptyList<ArtistAlias>() else null
@@ -542,6 +552,11 @@ class TopArtistStatsAggregationTest {
         assertEquals(false, last.hasMore)
         assertEquals(130, last.totalCount)
         assertEquals(1, matches.single().rank)
+        assertEquals("https://example.com/130.jpg", first.items.first().imageUrl)
+        replacementImage = "https://example.com/new.jpg"
+        val refreshed = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
+        assertEquals(replacementImage, refreshed.items.first().imageUrl)
+        assertEquals(first.items.first().copy(imageUrl = replacementImage), refreshed.items.first())
         assertEquals(1, rawQueries)
     }
 }

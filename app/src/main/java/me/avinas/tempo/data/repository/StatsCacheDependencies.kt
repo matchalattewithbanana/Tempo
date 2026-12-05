@@ -12,7 +12,7 @@ internal object StatsCacheDependencies {
         "most_active_hour_", "most_active_day_", "period_comp_",
     )
     private val artworkIndependentPrefixes = listOf(
-        "totals_", "overview_", "daily_", "monthly_", "yoy_",
+        "totals_", "overview_", "daily_", "monthly_", "yoy_", "artist_ranking_",
     )
 
     // Filter changes preserve only the already-audited raw temporal families.

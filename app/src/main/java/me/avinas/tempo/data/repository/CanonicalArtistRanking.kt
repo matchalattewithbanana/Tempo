@@ -21,7 +21,6 @@ internal class CanonicalArtistRanking(
         val canonicalKey: String,
         val canonicalName: String,
         val artistId: Long?,
-        val imageUrl: String?,
         val country: String?
     )
 
@@ -88,7 +87,6 @@ internal class CanonicalArtistRanking(
                     canonicalKey = "id:${artistEntity.id}",
                     canonicalName = artistEntity.name,
                     artistId = artistEntity.id,
-                    imageUrl = artistEntity.imageUrl,
                     country = artistEntity.country
                 )
             } else {
@@ -96,7 +94,6 @@ internal class CanonicalArtistRanking(
                     canonicalKey = "norm:$normalizedName",
                     canonicalName = trimmedName,
                     artistId = null,
-                    imageUrl = null,
                     country = null
                 )
             }
@@ -118,7 +115,6 @@ internal class CanonicalArtistRanking(
                         ArtistAggregator(
                             name = resolved.canonicalName,
                             artistId = resolved.artistId,
-                            imageUrl = resolved.imageUrl,
                             country = resolved.country
                         )
                     }
@@ -149,7 +145,6 @@ internal class CanonicalArtistRanking(
     private class ArtistAggregator(
         var name: String,
         val artistId: Long? = null,
-        val imageUrl: String? = null,
         val country: String? = null
     ) {
         var playCount: Int = 0
@@ -179,7 +174,6 @@ internal class CanonicalArtistRanking(
             uniqueTracks = uniqueTracks,
             firstPlayed = if (firstPlayed == Long.MAX_VALUE) 0L else firstPlayed,
             lastPlayed = lastPlayed,
-            imageUrl = imageUrl,
             country = country
         )
     }

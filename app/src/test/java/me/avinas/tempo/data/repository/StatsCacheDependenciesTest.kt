@@ -17,10 +17,10 @@ class StatsCacheDependenciesTest {
 
     @Test
     fun confirmedArtworkWritePreservesNumericalTotalsButInvalidatesRankings() {
-        for (key in listOf("totals_TODAY", "overview_THIS_WEEK", "daily_ALL_TIME", "monthly_ALL_TIME", "yoy_2026")) {
+        for (key in listOf("totals_TODAY", "overview_THIS_WEEK", "daily_ALL_TIME", "monthly_ALL_TIME", "yoy_2026", "artist_ranking_ALL_TIME")) {
             assertFalse(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = true))
         }
-        for (key in listOf("artist_details_42", "artist_ranking_ALL_TIME", "top_tracks_TODAY", "history_live_", "unknown")) {
+        for (key in listOf("artist_details_42", "top_tracks_TODAY", "history_live_", "unknown")) {
             assertTrue(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = true))
         }
     }
