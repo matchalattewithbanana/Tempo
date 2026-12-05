@@ -10,7 +10,6 @@ import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.SpotifyEnrichmentStatus
 import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.remote.spotify.PlayHistoryObject
 import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
@@ -106,12 +105,21 @@ class SpotifyImportService @Inject constructor(
         afterCursor: Long? = null,
         onProgress: ((imported: Int, total: Int) -> Unit)? = null
     ): ImportResult = importMutex.withLock {
-        importRecentlyPlayedLocked(limit, afterCursor, onProgress)
+        importRecentlyPlayedLocked(limit, afterCursor, userPreferencesDao.getSync()?.spotifyImportCursor, onProgress)
+    }
+
+    /** Polls read the cursor after acquiring the same lock used by manual imports. */
+    suspend fun pollRecentlyPlayed(): ImportResult = importMutex.withLock {
+        val prefs = userPreferencesDao.getSync()
+        if (prefs?.spotifyApiOnlyMode != true) return@withLock ImportResult(0, 0, 0, emptyList())
+        val cursor = prefs.spotifyImportCursor
+        importRecentlyPlayedLocked(50, cursor?.toLongOrNull(), cursor, null)
     }
 
     private suspend fun importRecentlyPlayedLocked(
         limit: Int,
         afterCursor: Long?,
+        expectedCursor: String?,
         onProgress: ((imported: Int, total: Int) -> Unit)?
     ): ImportResult {
         // A Spotify account must be connected; Spotify itself controls API allowlisting.
@@ -173,10 +181,10 @@ class SpotifyImportService @Inject constructor(
                 val valid = records.mapNotNull { entry ->
                     entry.playedAtMillis.takeIf { it > 0L }?.let { it to entry }
                 }
-                if (valid.isEmpty()) {
-                    incomplete = true
-                    break
-                }
+                // A malformed entry must not be silently skipped when advancing
+                // the cursor, even when the other entries in its page are valid.
+                if (valid.size != records.size) incomplete = true
+                if (valid.isEmpty()) break
 
                 val oldest = valid.minOf { it.first }
                 latestSeen = maxOf(latestSeen ?: 0L, valid.maxOf { it.first })
@@ -217,7 +225,7 @@ class SpotifyImportService @Inject constructor(
                 if (incomplete) {
                     return ImportResult.error("Spotify recently-played pages were malformed or inaccessible")
                 }
-                return ImportResult(0, 0, 0, emptyList(), latestSeen?.toString())
+                return ImportResult(0, 0, 0, emptyList())
             }
 
             // Process each play history item
@@ -280,11 +288,16 @@ class SpotifyImportService @Inject constructor(
             onProgress?.invoke(items.size, items.size)
 
             // Save cursor for future polling
-            val newCursor = latestSeen?.let { latest ->
-                maxOf(latest, afterCursor ?: 0L).toString()
+            val candidate = latestSeen?.let { latest ->
+                maxOf(latest, afterCursor ?: 0L, expectedCursor?.toLongOrNull() ?: 0L).toString()
             }
-            if (newCursor != null && errors.isEmpty() && !incomplete) {
-                saveCursor(newCursor)
+            var newCursor: String? = null
+            if (candidate != null && errors.isEmpty() && !incomplete) {
+                if (saveCursor(expectedCursor, candidate)) {
+                    newCursor = candidate
+                } else {
+                    errors.add("Spotify import cursor changed or could not be saved. Retry to verify imported plays.")
+                }
             }
             
             // Imported plays are persisted directly via the DAO (not through the
@@ -419,23 +432,18 @@ class SpotifyImportService @Inject constructor(
     /**
      * Save cursor for future incremental polling.
      */
-    private suspend fun saveCursor(cursor: String) {
-        try {
-            val prefs = userPreferencesDao.getSync() ?: UserPreferences()
-            userPreferencesDao.upsert(
-                prefs.copy(
-                    spotifyImportCursor = cursor,
-                    lastSpotifyImportTimestamp = System.currentTimeMillis()
-                )
-            )
-            Log.d(TAG, "Saved import cursor: $cursor")
+    private suspend fun saveCursor(expected: String?, cursor: String): Boolean {
+        return try {
+            if (!authManager.isConnected()) return false
+            userPreferencesDao.saveSpotifyImportCursor(expected, cursor, System.currentTimeMillis())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to save import cursor", e)
+            false
         }
     }
-    
+
     /**
      * Get saved cursor for incremental polling.
      * Returns the cursor as a Long timestamp for the Spotify API's 'after' parameter.

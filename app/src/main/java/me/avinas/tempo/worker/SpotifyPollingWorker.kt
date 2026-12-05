@@ -117,16 +117,10 @@ class SpotifyPollingWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        // Get cursor for incremental polling
-        val cursor = prefs.spotifyImportCursor?.toLongOrNull()
-        
         return try {
-            Log.i(TAG, "Polling Spotify for new plays (cursor=$cursor)")
-            
-            val result = spotifyImportService.importRecentlyPlayed(
-                limit = 50,
-                afterCursor = cursor
-            )
+            // The service rechecks enablement and reads the latest cursor
+            // inside its import mutex, after any manual sync has completed.
+            val result = spotifyImportService.pollRecentlyPlayed()
             
             if (result.isSuccess) {
                 Log.i(TAG, "Polling complete: ${result.eventsCreated} new events, ${result.duplicatesSkipped} duplicates")
@@ -136,7 +130,9 @@ class SpotifyPollingWorker @AssistedInject constructor(
                 Log.e(TAG, "Polling failed: $error")
                 
                 // Retry on transient errors, fail on auth errors
-                if (error.contains("history window is incomplete", ignoreCase = true)) {
+                if (result.errors.isNotEmpty() && result.errors.all {
+                        it.contains("history window is incomplete", ignoreCase = true)
+                    }) {
                     // Partial recent history was already imported. Retrying
                     // immediately cannot extend Spotify's accessible window;
                     // let the next 20-minute sync try normally.

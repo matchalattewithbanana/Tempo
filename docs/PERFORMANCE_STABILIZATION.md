@@ -109,3 +109,7 @@ Rscript tools/performance/report_period.R period.jsonl period.csv
 ```
 
 Install jsonlite in an existing R environment first. Older JSONL reports have only medians and cannot support paired analysis; the script rejects missing samples. These repeated host measurements are descriptive, not independent device samples or confidence intervals for Android performance. R runtime unavailable in the editing environment; report script unexecuted. No Gradle or Android dependency added.
+
+## Spotify cursor ownership follow-up
+
+Recent-history polling now reads cursor and enablement inside the same service mutex as manual import. Cursor updates are narrow Room writes with a null-safe expected-cursor comparison, rather than whole-row preference replacement. An observed newer cursor is never regressed; a changed/reset cursor rejects the old import acknowledgement. Mixed malformed pages retain valid items without advancing, partial write failures are not hidden by incomplete-window handling, and newCursor is only returned after a successful persisted update. A failed cursor save preserves imported event counts and surfaces a retryable error. No changes to Spotify's overlap, reconciliation, API request limits or actual duration inference. Account-generation fencing across a disconnect/reconnect with an unchanged cursor and other full-row preference writers remain open risks. New Room persistence fixture unexecuted; no Android build, CI or release.
