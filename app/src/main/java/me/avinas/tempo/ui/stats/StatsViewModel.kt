@@ -15,12 +15,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import me.avinas.tempo.ui.appearance.*
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.repository.TrackArtworkRepository
+import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.StatItem
 import me.avinas.tempo.data.stats.TimeRange
@@ -33,9 +36,14 @@ class StatsViewModel
     constructor(
         private val statsRepository: StatsRepository,
         private val appearancePreferences: AppearancePreferencesRepository,
+        artwork: TrackArtworkRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(StatsUiState())
         val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
+
+        val trackArtwork = artwork.observe(uiState.map { state ->
+            state.items.filterIsInstance<TopTrack>().map { it.trackId }.toSet()
+        })
 
         private var loadJob: Job? = null
         private var visibleScope: CoroutineScope? = null

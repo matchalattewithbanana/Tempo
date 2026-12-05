@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.stats
 
+import me.avinas.tempo.data.repository.withCurrentArtwork
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -69,7 +70,15 @@ fun StatsScreen(
     widgetPeriod: TimeRange? = null,
     onWidgetPeriodHandled: () -> Unit = {},
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val rankedState by viewModel.uiState.collectAsStateWithLifecycle()
+    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val uiState = remember(rankedState, trackArtwork) {
+        if (trackArtwork.isEmpty()) rankedState else rankedState.copy(
+            items = rankedState.items.map { item ->
+                if (item is TopTrack) item.withCurrentArtwork(trackArtwork) else item
+            },
+        )
+    }
     val appearance = LocalTempoAppearance.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {

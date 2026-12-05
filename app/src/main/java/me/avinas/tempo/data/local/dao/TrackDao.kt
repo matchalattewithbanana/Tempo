@@ -22,6 +22,15 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     suspend fun getTracksByIds(ids: List<Long>): List<Track>
 
+    @Query("""
+        SELECT t.id AS trackId,
+               COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) AS artworkUrl
+        FROM tracks t
+        LEFT JOIN enriched_metadata em ON em.track_id = t.id
+        WHERE t.id IN (:trackIds)
+    """)
+    fun observeArtwork(trackIds: List<Long>): Flow<List<TrackArtworkRow>>
+
     @Query("SELECT * FROM tracks WHERE spotify_id = :spotifyId LIMIT 1")
     suspend fun findBySpotifyId(spotifyId: String): Track?
 
@@ -607,3 +616,5 @@ internal fun shouldPreserveLocalTrackBackup(
     source.isApiSource() &&
         isRemoteArtwork(canonicalArtworkUrl) &&
         isLocalBackupArtwork(currentTrackArtworkUrl)
+
+data class TrackArtworkRow(val trackId: Long, val artworkUrl: String?)

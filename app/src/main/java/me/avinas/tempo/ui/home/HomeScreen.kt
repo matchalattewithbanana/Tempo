@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.home
 
+import me.avinas.tempo.data.repository.withCurrentArtwork
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.effects.tempoListMotion
@@ -81,7 +82,16 @@ fun HomeScreen(
     onNavigateToSupportedApps: () -> Unit,
     onNavigateToProfile: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val dashboardState by viewModel.uiState.collectAsStateWithLifecycle()
+    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val uiState = remember(dashboardState, trackArtwork) {
+        if (trackArtwork.isEmpty()) dashboardState else dashboardState.copy(
+            topTrack = dashboardState.topTrack?.withCurrentArtwork(trackArtwork),
+            spotlightTopTrack = dashboardState.spotlightTopTrack?.withCurrentArtwork(trackArtwork),
+            todayTopTrack = dashboardState.todayTopTrack?.withCurrentArtwork(trackArtwork),
+            todayTopTracks = dashboardState.todayTopTracks.map { it.withCurrentArtwork(trackArtwork) },
+        )
+    }
     val flags by viewModel.flagsState.collectAsStateWithLifecycle()
     val analyticsDisclosure by analyticsDisclosureViewModel.uiState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current

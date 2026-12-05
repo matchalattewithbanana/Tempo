@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import me.avinas.tempo.BuildConfig
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.repository.TrackArtworkRepository
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.onboarding.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,6 +42,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    artwork: TrackArtworkRepository,
     private val statsRepository: StatsRepository,
     private val preferencesRepository: me.avinas.tempo.data.repository.PreferencesRepository,
     private val listeningEventDao: ListeningEventDao,
@@ -49,6 +52,10 @@ class HomeViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    val trackArtwork = artwork.observe(uiState.map { state ->
+        (listOfNotNull(state.topTrack, state.spotlightTopTrack, state.todayTopTrack) + state.todayTopTracks)
+            .map { it.trackId }.toSet()
+    })
 
     private val _flagsState = MutableStateFlow(HomeFlags())
     val flagsState: StateFlow<HomeFlags> = _flagsState.asStateFlow()
