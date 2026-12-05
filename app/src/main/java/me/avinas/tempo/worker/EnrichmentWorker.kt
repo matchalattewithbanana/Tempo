@@ -89,6 +89,7 @@ class EnrichmentWorker
 
         companion object {
             private const val TAG = "EnrichmentWorker"
+            private val trackWorkGate = EnrichmentTrackGate()
             private const val WORK_NAME = "music_enrichment"
             private const val WORK_NAME_IMMEDIATE = "music_enrichment_immediate"
             private const val WORK_NAME_POST_IMPORT = "music_enrichment_post_import"
@@ -489,7 +490,10 @@ class EnrichmentWorker
             }
         }
 
-        private suspend fun enrichSpecificTrack(trackId: Long) {
+        private suspend fun enrichSpecificTrack(trackId: Long) =
+            trackWorkGate.run(trackId) { enrichTrackUnderGate(trackId) }
+
+        private suspend fun enrichTrackUnderGate(trackId: Long) {
             val existing = trackDao.getTrackById(trackId)
             val track = if (existing != null && existing.primaryArtistId == null) try {
                 artistLinkingService.linkUnlinkedTrack(trackId)
