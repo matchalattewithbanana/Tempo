@@ -6,13 +6,14 @@ The supplied reference archive is `Android & Material UI Kit (Community).fig.zip
 
 ## Applicable asset inventory
 
-The supplied archive contains an editable canvas and 191 raster images (131 PNG and 60 JPEG). The canvas names Material Symbols Rounded, app bars, cards, lists, filter chips, outlined fields, dialogs, sheets, search, navigation rails, progress indicators, and snackbars. The raster images are pending provenance and intended-use review.
+The supplied archive contains an editable canvas and 191 raster images (131 PNG and 60 JPEG). The canvas names Material Symbols Rounded, app bars, cards, lists, filter chips, outlined fields, dialogs, sheets, search, navigation rails, progress indicators, and snackbars. A visual pass reviewed all 191 raster entries. See the raster audit below for which groups fit Tempo and what needs source verification.
 
 | Kit role | Tempo surface | Adoption |
 | --- | --- | --- |
 | Material Symbols Rounded · Share | Profile, Stats, History, Song and Artist Details, Spotlight, Share Canvas | Unfilled action icon with each screen’s existing localized label |
 | Material Symbols Rounded · Settings | Profile, Home | Unfilled glyph on the existing Settings action |
 | Material Symbols Rounded · Search | Album and merge search, Stats, History, Settings, Supported Apps | Unfilled glyph, decorative where the field supplies the label |
+| Material Symbols Rounded · Filter List (upstream companion glyph) | History | Filter action reuses the existing active-state styling and accessibility description |
 | Material Symbols Rounded · Home, Leaderboard, History | Bottom bar, rail | Home and Leaderboard fill on selection. History uses one glyph because the source paths are identical. |
 | Top app bar, tonal icon button, section headings | Profile, Home | Compose controls and Tempo theme |
 | Outlined fields, modal dialog, feedback | Album metadata | Keyboard progression between fields, shared busy progress, live lookup and save feedback, and theme error roles |
@@ -24,6 +25,22 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 | List groups and radio selection | Settings | Compose headings and selectable radio rows |
 
 The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web). Tempo's drawables preserve the source paths and translate their viewport to Android's coordinate convention. The license and attribution are included under `app/src/main/assets/licenses`.
+
+## Raster audit
+
+The 191 entries were reviewed as four contact sheets, in ZIP order. They include multiple sizes of the same artwork.
+
+| Group | Finding for Tempo |
+| --- | --- |
+| Illustrated avatars | Could fit an opt-in avatar gallery. Tempo already uses a user photo or an initial, and this kit export does not identify the illustrator or a separate asset license. |
+| Neutral placeholders | The geometric placeholders are possible empty-image references. Tempo already has content-specific artwork fallbacks that follow the theme. |
+| Album and podcast examples | The sample covers are examples of media content. Tempo displays the artwork for the user's actual library. |
+| News, payment, and product logos | These examples illustrate branded use cases outside Tempo's current screens. |
+| Photos, wallpapers, maps, screenshots, and QR examples | These demonstrate content or platform UI. Tempo's share canvas uses its own backgrounds and artwork, and Desktop Link generates its own pairing codes. |
+
+The editable canvas links the inspected representative avatar to `3d_avatar_2` and two neutral placeholders to `placeholder-1`. Those layer names make the examples findable without copying the raster files into the app.
+
+The archive provides hashed raster filenames and a canvas, but no separate raster attribution manifest. Figma documents a general CC BY 4.0 policy for free Community files. The creator and terms for the exact listing and the embedded examples could not be confirmed from the accessible listing, so this pass did not add raster resources. [Figma Community licensing](https://help.figma.com/hc/en-us/articles/360042296374-Figma-Community-copyright-and-licensing)
 
 ## Remaining destination checks
 

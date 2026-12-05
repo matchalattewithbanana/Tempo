@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
@@ -283,7 +282,7 @@ fun HistoryScreen(
                                     ),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.List,
+                                        painter = painterResource(R.drawable.material_symbol_filter_list),
                                         contentDescription = stringResource(R.string.history_filter_title),
                                         modifier = Modifier.size(20.dp),
                                     )
