@@ -1,0 +1,17 @@
+<journey name="Album metadata edit and persistence">
+   <description>Use an authorized test instance with English UI and a disposable album named Fixture Album with at least one linked track. Start on that album's details. The fixture artist must have no album named Fixture Album Edited.</description>
+   <actions>
+      <action>Verify that Fixture Album and its linked track are visible in Album Details</action>
+      <action>Tap Edit album</action>
+      <action>Verify that Edit Album offers Album title, Release year, Release type, and Find metadata on MusicBrainz</action>
+      <action>Replace the Album title input with Fixture Album Edited</action>
+      <action>Replace the Release year input with 2002</action>
+      <action>Replace the Release type input with EP</action>
+      <action>Tap Save</action>
+      <action>Verify that the album shows Fixture Album Edited, 2002, and EP and still lists the original linked track</action>
+      <action>Tap Edit album</action>
+      <action>Verify that the three saved fields appear in the editor</action>
+      <action>Tap Cancel</action>
+      <action>Verify that Album Details still shows Fixture Album Edited</action>
+   </actions>
+</journey>

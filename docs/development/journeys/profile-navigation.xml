@@ -1,0 +1,14 @@
+<journey name="Profile tabs and navigation">
+   <description>Use an authorized test instance with English UI and the Profile screen open. Execute separately on compact portrait and a wide window. Repeat at increased font scale using the device test setup.</description>
+   <actions>
+      <action>Verify that Profile loaded and its header and Back action are visible</action>
+      <action>Scroll until the Challenges and Badges tabs are visible</action>
+      <action>Verify that both native tab labels are readable and within the Profile content area</action>
+      <action>Tap Badges</action>
+      <action>Verify that Badges is selected and its collection or empty state is visible</action>
+      <action>Tap Challenges</action>
+      <action>Verify that Challenges is selected and its list or empty state is visible</action>
+      <action>Tap Back</action>
+      <action>Verify that the previous Tempo screen is visible</action>
+   </actions>
+</journey>

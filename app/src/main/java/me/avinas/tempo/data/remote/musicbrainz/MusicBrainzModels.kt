@@ -88,7 +88,11 @@ data class MBAlias(
 // Release (Album) Models
 
 @JsonClass(generateAdapter = true)
-data class ReleaseSearchResponse(val releases: List<MBRelease> = emptyList())
+data class ReleaseGroupSearchResponse(
+    val count: Int,
+    val offset: Int,
+    @field:Json(name = "release-groups") val releaseGroups: List<MBReleaseGroup> = emptyList(),
+)
 
 @JsonClass(generateAdapter = true)
 data class MBRelease(
@@ -120,7 +124,8 @@ data class MBReleaseGroup(
     @field:Json(name = "first-release-date") val firstReleaseDate: String? = null,
     val disambiguation: String? = null,
     val tags: List<MBTag>? = null,
-    val genres: List<MBGenre>? = null
+    val genres: List<MBGenre>? = null,
+    @field:Json(name = "artist-credit") val artistCredit: List<MBArtistCredit>? = null
 )
 
 @JsonClass(generateAdapter = true)

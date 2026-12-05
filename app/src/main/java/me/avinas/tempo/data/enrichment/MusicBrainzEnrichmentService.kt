@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.enrichment
 
 import android.util.Log
+import android.util.LruCache
 import me.avinas.tempo.data.local.dao.AlbumDao
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.ArtistDao
@@ -82,6 +83,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         }
     }
 
+    private val knownReleaseGroups = LruCache<String, String>(128)
     private val musicBrainzRequestMutex = Mutex()
     private var lastMusicBrainzRequestStartedAtNanos = 0L
 
@@ -754,6 +756,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     artistType = primaryArtist.type,
                     albumTitle = track.album?.takeIf(String::isNotBlank) ?: primaryRelease.title,
                     albumMbid = primaryRelease.id,
+                    releaseGroup = primaryRelease.releaseGroup,
                     releaseYear = releaseYear,
                     releaseType = primaryRelease.releaseGroup?.primaryType,
                     albumArtUrl = albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge,
@@ -805,17 +808,12 @@ class MusicBrainzEnrichmentService @Inject constructor(
             }
         }
 
-        val query = "release:\"${escapeLucene(title)}\" AND artistname:\"${escapeLucene(artist)}\""
-        val response = withMusicBrainzRateLimit { musicBrainzApi.searchReleases(query) }
-        check(response.isSuccessful) { "MusicBrainz release search failed: ${response.code()}" }
-        val matches = response.body()?.releases.orEmpty().filter {
-            matchesAlbumTitle(title, it.title, it.releaseGroup?.title) &&
-                matchesAlbumArtist(artist, it.artistCredit.orEmpty())
-        }
-        if (matches.map { it.releaseGroup?.id ?: it.id }.distinct().size != 1) return null
-        val release = rankMusicBrainzReleases(matches, title).first()
-        val year = (release.releaseGroup?.firstReleaseDate ?: release.date)?.take(4)?.toIntOrNull()
-        val type = release.releaseGroup?.primaryType
+        val query = "releasegroup:\"${escapeLucene(title)}\" AND artistname:\"${escapeLucene(artist)}\""
+        val response = withMusicBrainzRateLimit { musicBrainzApi.searchReleaseGroups(query) }
+        check(response.isSuccessful) { "MusicBrainz release-group search failed: ${response.code()}" }
+        val group = response.body()?.let { selectUniqueAlbumGroup(it, title, artist) } ?: return null
+        val year = group.firstReleaseDate?.take(4)?.toIntOrNull()
+        val type = group.primaryType
         return if (year != null || !type.isNullOrBlank()) AlbumSuggestion(year, type) else null
     }
 
@@ -830,6 +828,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         artistType: String?,
         albumTitle: String,
         albumMbid: String,
+        releaseGroup: MBReleaseGroup?,
         releaseYear: Int?,
         releaseType: String?,
         albumArtUrl: String?,
@@ -896,9 +895,25 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 album = newAlbum.copy(id = albumId)
                 Log.i(TAG, "Created new album: '$albumTitle' by '$primaryArtistName' (id=$albumId, type=$releaseType)")
             } else {
-                albumDao.fillMissingReleaseMetadata(
-                    album.id, album.title, releaseYear, releaseType, albumArtUrl, albumMbid,
-                )
+                val storedRelease = album.musicbrainzId
+                if (storedRelease == null || storedRelease == albumMbid) {
+                    albumDao.fillMissingReleaseMetadata(
+                        album.id, album.title, releaseYear, releaseType, albumArtUrl, albumMbid,
+                    )
+                } else if (releaseGroup != null) {
+                    val groupYear = releaseGroup.firstReleaseDate?.take(4)?.toIntOrNull()
+                    val groupType = releaseGroup.primaryType
+                    if ((album.releaseYear == null && groupYear != null) ||
+                        (album.releaseType == null && !groupType.isNullOrBlank())
+                    ) {
+                        if (isSameAlbumReleaseGroup(getBoundReleaseGroup(storedRelease), releaseGroup.id)) {
+                            // Edition-specific artwork and the bound release ID stay with the original edition.
+                            albumDao.fillMissingReleaseMetadata(
+                                album.id, album.title, groupYear, groupType, null, storedRelease,
+                            )
+                        }
+                    }
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -906,6 +921,18 @@ class MusicBrainzEnrichmentService @Inject constructor(
             // Don't fail the enrichment if album association fails
             Log.e(TAG, "Failed to create album association for '$albumTitle'", e)
         }
+    }
+
+    private suspend fun getBoundReleaseGroup(releaseId: String): String? {
+        knownReleaseGroups.get(releaseId)?.let { return it }
+        val response = withMusicBrainzRateLimit {
+            musicBrainzApi.lookupRelease(releaseId, inc = "release-groups")
+        }
+        val release = response.body()
+        if (!response.isSuccessful || release == null || release.id != releaseId) return null
+        val group = release.releaseGroup?.id?.takeIf(String::isNotBlank) ?: return null
+        knownReleaseGroups.put(releaseId, group)
+        return group
     }
 
     /**
@@ -1272,6 +1299,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     artistType = primaryArtist.type,
                     albumTitle = track.album,
                     albumMbid = primaryRelease.id,
+                    releaseGroup = primaryRelease.releaseGroup,
                     releaseYear = (primaryRelease.releaseGroup?.firstReleaseDate ?: primaryRelease.date)
                         ?.take(4)?.toIntOrNull(),
                     releaseType = primaryRelease.releaseGroup?.primaryType,
@@ -1355,6 +1383,21 @@ private fun matchesAlbumArtist(
 ): Boolean = credits.any { credit ->
     listOfNotNull(credit.name, credit.artist?.name).any { ArtistParser.isStrictSameArtist(artist, it) }
 }
+
+internal fun selectUniqueAlbumGroup(
+    response: ReleaseGroupSearchResponse,
+    title: String,
+    artist: String,
+): MBReleaseGroup? {
+    if (response.offset != 0 || response.count != response.releaseGroups.size) return null
+    return response.releaseGroups.singleOrNull {
+        it.title?.let { groupTitle -> matchesAlbumTitle(title, groupTitle, null) } == true &&
+            matchesAlbumArtist(artist, it.artistCredit.orEmpty())
+    }
+}
+
+internal fun isSameAlbumReleaseGroup(bound: String?, candidate: String): Boolean =
+    !bound.isNullOrBlank() && bound == candidate
 
 internal fun selectMusicBrainzAlbumRelease(releases: List<MBRelease>, albumHint: String?): MBRelease? {
     val candidates = if (albumHint.isNullOrBlank()) releases else releases.filter {

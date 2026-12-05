@@ -1,12 +1,54 @@
 package me.avinas.tempo.data.enrichment
 
+import com.squareup.moshi.Moshi
 import me.avinas.tempo.data.remote.musicbrainz.MBCoverArtArchive
 import me.avinas.tempo.data.remote.musicbrainz.MBRelease
 import me.avinas.tempo.data.remote.musicbrainz.MBReleaseGroup
+import me.avinas.tempo.data.remote.musicbrainz.ReleaseGroupSearchResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MusicBrainzCoverSelectionTest {
+
+    @Test
+    fun albumSuggestionRequiresAllResultsAndAnExactArtistAndTitle() {
+        val response = requireNotNull(
+            Moshi.Builder().build().adapter(ReleaseGroupSearchResponse::class.java).fromJson(
+                """
+                {
+                  "count": 1,
+                  "offset": 0,
+                  "release-groups": [{
+                    "id": "album-group",
+                    "title": "Example",
+                    "first-release-date": "2002-04-02",
+                    "primary-type": "Album",
+                    "artist-credit": [{"artist": {"id": "artist", "name": "Fixture Artist"}}]
+                  }]
+                }
+                """.trimIndent(),
+            ),
+        )
+        val group = requireNotNull(selectUniqueAlbumGroup(response, "Example", "Fixture Artist"))
+        assertEquals("2002-04-02", group.firstReleaseDate)
+        assertEquals("Album", group.primaryType)
+        assertNull(selectUniqueAlbumGroup(response.copy(count = 2), "Example", "Fixture Artist"))
+        assertNull(selectUniqueAlbumGroup(response.copy(offset = 1), "Example", "Fixture Artist"))
+        assertNull(selectUniqueAlbumGroup(response, "Example", "Different Artist"))
+        val duplicates = response.copy(count = 2, releaseGroups = listOf(group, group.copy(id = "other")))
+        assertNull(selectUniqueAlbumGroup(duplicates, "Example", "Fixture Artist"))
+    }
+
+    @Test
+    fun differentEditionsRequireAConfirmedSharedReleaseGroup() {
+        assertTrue(isSameAlbumReleaseGroup("same-group", "same-group"))
+        assertFalse(isSameAlbumReleaseGroup("other-group", "same-group"))
+        assertFalse(isSameAlbumReleaseGroup(null, "same-group"))
+        assertFalse(isSameAlbumReleaseGroup("", ""))
+    }
 
     @Test
     fun automaticAlbumMetadataRejectsAnUnrelatedReleaseEvenWhenItHasArt() {

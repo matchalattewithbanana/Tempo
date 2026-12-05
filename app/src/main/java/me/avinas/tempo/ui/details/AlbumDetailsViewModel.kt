@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import me.avinas.tempo.R
+import me.avinas.tempo.data.repository.AlbumMetadataFields
 import me.avinas.tempo.data.repository.AlbumMetadataRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.AlbumDetails
@@ -36,6 +37,7 @@ class AlbumDetailsViewModel @Inject constructor(
     // in state, so a plain Job is the smallest thing that debounces without a Flow pipeline.
     private var searchJob: Job? = null
     private var detailsJob: Job? = null
+    private var originalMetadata: AlbumMetadataFields? = null
 
     init {
         loadAlbumDetails()
@@ -81,6 +83,7 @@ class AlbumDetailsViewModel @Inject constructor(
 
     fun openMetadataEditor() {
         val album = _uiState.value.albumDetails?.album ?: return
+        originalMetadata = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType)
         _uiState.update {
             it.copy(metadataDraft = AlbumMetadataDraft(album.title, album.releaseYear?.toString().orEmpty(), album.releaseType.orEmpty()))
         }
@@ -123,11 +126,13 @@ class AlbumDetailsViewModel @Inject constructor(
 
     fun saveAlbumMetadata() {
         val draft = _uiState.value.metadataDraft ?: return
+        val original = originalMetadata ?: return
         if (!draft.isValid || _uiState.value.metadataBusy) return
         _uiState.update { it.copy(metadataBusy = true, metadataMessage = null) }
         viewModelScope.launch {
             try {
-                if (albumMetadata.save(albumId, draft.title, draft.year.trim().toIntOrNull(), draft.type)) {
+                val edited = AlbumMetadataFields(draft.title, draft.year.trim().toIntOrNull(), draft.type)
+                if (albumMetadata.save(albumId, original, edited)) {
                     _uiState.update { it.copy(metadataDraft = null) }
                     loadAlbumDetails()
                 } else {
