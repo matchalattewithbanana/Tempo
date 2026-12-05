@@ -6,7 +6,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import me.avinas.tempo.data.analytics.NoOpAnalyticsTracker
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.Album
@@ -46,6 +52,42 @@ class ArtworkPersistenceIntegrationTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun albumCoverObserverTracksArtworkChangesWithoutReadingPlaybackHistory() = runBlocking {
+        val artistId = database.artistDao().insert(Artist(name = "Fixture Artist"))
+        val albums = database.albumDao()
+        val album = Album(
+            title = "Fixture Album", artistId = artistId, releaseYear = null, artworkUrl = null,
+        )
+        val albumId = albums.insert(album)
+        val tracks = database.trackDao()
+        val trackId = tracks.insert(Track(
+            title = "Fixture Song", artist = "Fixture Artist", album = album.title, duration = null,
+            albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = artistId,
+        ))
+        val observed = Channel<AlbumCoverArtwork>(Channel.UNLIMITED)
+        val collector = launch {
+            albums.observeCoverArtwork(albumId).distinctUntilChanged().collect { observed.send(it) }
+        }
+        try {
+            withTimeout(5_000L) {
+                assertNull(observed.receive().artworkUrl)
+                val trackCover = "https://example.test/track.jpg"
+                tracks.updateAlbumArtUrl(trackId, trackCover)
+                assertEquals(trackCover, observed.receive().artworkUrl)
+                val albumCover = "https://example.test/album.jpg"
+                albums.update(album.copy(id = albumId, artworkUrl = albumCover))
+                assertEquals(albumCover, observed.receive().artworkUrl)
+                albums.update(album.copy(id = albumId))
+                assertEquals(trackCover, observed.receive().artworkUrl)
+                tracks.updateAlbumArtUrl(trackId, null)
+                assertNull(observed.receive().artworkUrl)
+            }
+        } finally {
+            collector.cancelAndJoin()
+        }
     }
 
     @Test

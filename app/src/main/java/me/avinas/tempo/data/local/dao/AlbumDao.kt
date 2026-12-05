@@ -9,6 +9,31 @@ interface AlbumDao {
     @Query("SELECT * FROM albums WHERE id = :id")
     fun getById(id: Long): Flow<Album?>
 
+    // Resolve only artwork. The fallback matches Album Details membership and
+    // prefers remote artwork, then the same title order as the track list.
+    @Query("""
+        SELECT (
+            SELECT COALESCE(
+                CASE WHEN TRIM(a.artwork_url) <> '' THEN a.artwork_url END,
+                (
+                    SELECT COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, ''))
+                    FROM tracks t
+                    LEFT JOIN enriched_metadata em ON em.track_id = t.id
+                    WHERE t.album = a.title
+                      AND (t.primary_artist_id = a.artist_id OR LOWER(t.artist) = LOWER(ar.name))
+                      AND TRIM(COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, ''))) <> ''
+                    ORDER BY CASE WHEN COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, ''))
+                        GLOB 'http*' THEN 0 ELSE 1 END, t.title ASC, t.id ASC
+                    LIMIT 1
+                )
+            )
+            FROM albums a
+            JOIN artists ar ON ar.id = a.artist_id
+            WHERE a.id = :albumId
+        ) AS artworkUrl
+    """)
+    fun observeCoverArtwork(albumId: Long): Flow<AlbumCoverArtwork>
+
     @Query("SELECT * FROM albums WHERE id = :id")
     suspend fun getAlbumById(id: Long): Album?
 
@@ -143,6 +168,9 @@ interface AlbumDao {
     @Query("SELECT artwork_url FROM albums WHERE artwork_url LIKE 'file://%'")
     suspend fun getLocalImageUrls(): List<String>
 }
+
+/** A missing URL is an observed empty state, distinct from observing nothing yet. */
+data class AlbumCoverArtwork(val artworkUrl: String?)
 
 data class AlbumSearchResult(
     val id: Long,

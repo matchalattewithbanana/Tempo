@@ -9,6 +9,7 @@ import me.avinas.tempo.data.repository.AlbumMetadataRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
+import me.avinas.tempo.data.local.dao.AlbumDao
 import me.avinas.tempo.data.local.entities.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -19,6 +20,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,6 +30,7 @@ import javax.inject.Inject
 class AlbumDetailsViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
     private val albumMetadata: AlbumMetadataRepository,
+    albumDao: AlbumDao,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -34,6 +38,14 @@ class AlbumDetailsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AlbumDetailsUiState())
     val uiState: StateFlow<AlbumDetailsUiState> = _uiState.asStateFlow()
+
+    val coverArtwork = albumDao.observeCoverArtwork(albumId)
+        .distinctUntilChanged()
+        .retryWhen { failure, attempt ->
+            if (failure !is Exception || failure is CancellationException) return@retryWhen false
+            delay(1_000L shl attempt.coerceAtMost(5).toInt())
+            true
+        }
 
     // ponytail: single debounce job instead of a Flow; the query is a string field
     // in state, so a plain Job is the smallest thing that debounces without a Flow pipeline.

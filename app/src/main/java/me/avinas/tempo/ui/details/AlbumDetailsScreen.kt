@@ -99,7 +99,13 @@ fun AlbumDetailsScreen(
 ) {
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val albumDetails = uiState.albumDetails
+    val coverArtwork by viewModel.coverArtwork.collectAsStateWithLifecycle(initialValue = null)
+    val albumDetails = remember(uiState.albumDetails, coverArtwork) {
+        uiState.albumDetails?.let { details ->
+            val artwork = coverArtwork ?: return@let details
+            details.copy(album = details.album.copy(artworkUrl = artwork.artworkUrl))
+        }
+    }
 
     when {
         uiState.isLoading -> AlbumDetailsLoadingSkeleton()
