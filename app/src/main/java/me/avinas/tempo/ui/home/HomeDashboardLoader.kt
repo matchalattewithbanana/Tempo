@@ -270,88 +270,88 @@ class HomeDashboardLoader @Inject constructor(
         // still owns all queries and publishers, including cancellation on navigation.
         publishers += launch {
             failures.capture {
-            onSectionReady(Section.Totals(totalsDeferred.await()))
+                onSectionReady(Section.Totals(totalsDeferred.await()))
             }
         }
         publishers += launch {
             failures.capture {
-            val rawDaily = rawDailyDeferred?.await()
-            val chart = if (rawDaily != null) {
-                withContext(Dispatchers.Default) {
-                    HomeChartProcessor.process(request.timeRange, rawDaily)
+                val rawDaily = rawDailyDeferred?.await()
+                val chart = if (rawDaily != null) {
+                    withContext(Dispatchers.Default) {
+                        HomeChartProcessor.process(request.timeRange, rawDaily)
+                    }
+                } else {
+                    HomeChartProcessor.Result(emptyList(), emptyList())
                 }
-            } else {
-                HomeChartProcessor.Result(emptyList(), emptyList())
-            }
-            val activeDays = activeDaysDeferred?.await() ?: 0
-            onSectionReady(
-                Section.Summary(
-                    comparison = periodComparisonDeferred?.await(),
-                    dailyListening = chart.data,
-                    chartLabels = chart.labels,
-                    activeDaysCount = activeDays,
-                    totalDaysCount = totalDays(request.timeRange, LocalDate.now(), earliestDeferred.await()),
-                    peakDayMs = peakDayDeferred?.await() ?: 0L,
-                    dailyAverageMs = preciseDailyAverageMs(totalsDeferred.await().totalTimeMs, activeDays),
-                ),
-            )
-            }
-        }
-        publishers += launch {
-            failures.capture {
-            val profile = profileDeferred.await()
-            onSectionReady(
-                Section.Identity(
-                    userName = profile.userName.takeIf { it.isNotBlank() }
-                        ?: tokenStorage.getUserDisplayName()?.split(" ")?.firstOrNull()
-                        ?: "User",
-                    profileImagePath = profile.profileImagePath,
-                    isNewUser = earliestDeferred.await() == null,
-                    isGamificationEnabled = gamificationEnabledDeferred.await(),
-                ),
-            )
-            }
-        }
-        publishers += launch {
-            failures.capture {
-            onSectionReady(
-                Section.Today(
-                    overview = todayOverviewDeferred?.await(),
-                    topTrack = todayTrackDeferred?.await()?.items?.firstOrNull(),
-                    topArtist = todayArtistDeferred?.await()?.items?.firstOrNull(),
-                    hourlyDistribution = todayHourlyDeferred?.await().orEmpty(),
-                    comparison = todayComparisonDeferred?.await(),
-                ),
-            )
-            }
-        }
-        publishers += launch {
-            failures.capture {
-            onSectionReady(
-                Section.Highlights(
-                    topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
-                    topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
-                    spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull(),
-                    audioFeatures = audioFeaturesDeferred.await(),
-                ),
-            )
-            }
-        }
-        publishers += launch {
-            failures.capture {
-            val combinedInsights = mutableListOf<InsightCardData>()
-            if (loadInsights && gamificationEnabledDeferred.await()) {
-                val level = db { gamificationRepository.getUserLevel() }
-                val nextBadge = db { gamificationRepository.getNextEarnableBadge() }
-                combinedInsights += InsightCardData(
-                    title = "Level Progress",
-                    description = "Your current level and next badge",
-                    type = InsightType.LOYALTY,
-                    payload = InsightPayload.GamificationProgress(level = level, nextBadge = nextBadge),
+                val activeDays = activeDaysDeferred?.await() ?: 0
+                onSectionReady(
+                    Section.Summary(
+                        comparison = periodComparisonDeferred?.await(),
+                        dailyListening = chart.data,
+                        chartLabels = chart.labels,
+                        activeDaysCount = activeDays,
+                        totalDaysCount = totalDays(request.timeRange, LocalDate.now(), earliestDeferred.await()),
+                        peakDayMs = peakDayDeferred?.await() ?: 0L,
+                        dailyAverageMs = preciseDailyAverageMs(totalsDeferred.await().totalTimeMs, activeDays),
+                    ),
                 )
             }
-            combinedInsights += insightsDeferred?.await().orEmpty()
-            onSectionReady(Section.Insights(combinedInsights.toList()))
+        }
+        publishers += launch {
+            failures.capture {
+                val profile = profileDeferred.await()
+                onSectionReady(
+                    Section.Identity(
+                        userName = profile.userName.takeIf { it.isNotBlank() }
+                            ?: tokenStorage.getUserDisplayName()?.split(" ")?.firstOrNull()
+                            ?: "User",
+                        profileImagePath = profile.profileImagePath,
+                        isNewUser = earliestDeferred.await() == null,
+                        isGamificationEnabled = gamificationEnabledDeferred.await(),
+                    ),
+                )
+            }
+        }
+        publishers += launch {
+            failures.capture {
+                onSectionReady(
+                    Section.Today(
+                        overview = todayOverviewDeferred?.await(),
+                        topTrack = todayTrackDeferred?.await()?.items?.firstOrNull(),
+                        topArtist = todayArtistDeferred?.await()?.items?.firstOrNull(),
+                        hourlyDistribution = todayHourlyDeferred?.await().orEmpty(),
+                        comparison = todayComparisonDeferred?.await(),
+                    ),
+                )
+            }
+        }
+        publishers += launch {
+            failures.capture {
+                onSectionReady(
+                    Section.Highlights(
+                        topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
+                        topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
+                        spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull(),
+                        audioFeatures = audioFeaturesDeferred.await(),
+                    ),
+                )
+            }
+        }
+        publishers += launch {
+            failures.capture {
+                val combinedInsights = mutableListOf<InsightCardData>()
+                if (loadInsights && gamificationEnabledDeferred.await()) {
+                    val level = db { gamificationRepository.getUserLevel() }
+                    val nextBadge = db { gamificationRepository.getNextEarnableBadge() }
+                    combinedInsights += InsightCardData(
+                        title = "Level Progress",
+                        description = "Your current level and next badge",
+                        type = InsightType.LOYALTY,
+                        payload = InsightPayload.GamificationProgress(level = level, nextBadge = nextBadge),
+                    )
+                }
+                combinedInsights += insightsDeferred?.await().orEmpty()
+                onSectionReady(Section.Insights(combinedInsights.toList()))
             }
         }
         // Let independent sections finish before surfacing the first error.

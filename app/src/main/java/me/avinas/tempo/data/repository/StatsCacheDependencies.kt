@@ -16,7 +16,8 @@ internal object StatsCacheDependencies {
     )
 
     fun affectedByMetadata(key: String, artworkOnly: Boolean): Boolean {
-        if (key == "streak" || key == "earliest_data_timestamp") return false
+        val familyKey = key.substringBeforeLast("|calendar:")
+        if (familyKey == "streak" || familyKey == "earliest_data_timestamp") return false
         if (eventOnlyPrefixes.any(key::startsWith)) return false
         if (artworkOnly && artworkIndependentPrefixes.any(key::startsWith)) return false
         return true

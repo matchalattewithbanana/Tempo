@@ -116,8 +116,11 @@ class RoomStatsRepository @Inject constructor(
         Log.d(TAG, "Metadata update emitted")
     }
 
-    private suspend fun <T> getCached(key: String, compute: suspend () -> T): T =
-        withContext(Dispatchers.IO) { cache.getOrCompute(key, compute) }
+    private suspend fun <T> getCached(key: String, compute: suspend () -> T): T {
+        val zone = ZoneId.systemDefault()
+        val calendarKey = "$key|calendar:${LocalDate.now(zone)}:${zone.id}"
+        return withContext(Dispatchers.IO) { cache.getOrCompute(calendarKey, compute) }
+    }
 
     override fun invalidateCache() {
         cache.invalidateAll()
@@ -1682,8 +1685,8 @@ class RoomStatsRepository @Inject constructor(
         pageSize: Int
     ): PaginatedResult<HistoryItem> {
         // Construct separate cache key for each filter combination
-        val rangeKey = timeRange?.name ?: "custom_${startTime}_${endTime}"
-        val queryKey = searchQuery?.lowercase() ?: "all"
+        val rangeKey = "${timeRange?.name}_${startTime}_${endTime}"
+        val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_${rangeKey}_${queryKey}_${skipKey}_${filterKey}_${page}_$pageSize"
@@ -1727,7 +1730,7 @@ class RoomStatsRepository @Inject constructor(
         page: Int,
         pageSize: Int
     ): PaginatedResult<HistoryItem> {
-        val queryKey = searchQuery?.lowercase() ?: "all"
+        val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_live_${queryKey}_${startTime}_${endTime}_${skipKey}_${filterKey}_${page}_$pageSize"
@@ -1768,7 +1771,7 @@ class RoomStatsRepository @Inject constructor(
         page: Int,
         pageSize: Int
     ): PaginatedResult<HistoryItem> {
-        val queryKey = searchQuery?.lowercase() ?: "all"
+        val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_lastfm_${queryKey}_${startTime}_${endTime}_${skipKey}_${filterKey}_${page}_$pageSize"
@@ -1910,7 +1913,7 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getArtistPlayCountsBatch(artistNames: List<String>): Map<String, Int> {
         if (artistNames.isEmpty()) return emptyMap()
         
-        val key = "artist_playcounts_batch_${artistNames.hashCode()}"
+        val key = "artist_playcounts_batch_${StatsCacheKeyParts.names(artistNames)}"
         return getCached(key) {
             // Batch approach: resolve all names to artist IDs with ~3 queries,
             // then fetch all play counts in 1 query.
@@ -1920,13 +1923,14 @@ class RoomStatsRepository @Inject constructor(
             val uniqueNormalized = normalizedNames.values.distinct()
             
             // 1. Batch fetch aliases for all normalized names
-            val aliases = artistAliasDao.findAliasesByNormalizedNames(uniqueNormalized)
+            val aliases = uniqueNormalized.chunked(400).flatMap { artistAliasDao.findAliasesByNormalizedNames(it) }
             val aliasMap = aliases.associateBy { it.originalNameNormalized }
             
             // 2. For names without aliases, batch fetch artists by normalized name
             val namesNeedingArtistLookup = uniqueNormalized.filter { it !in aliasMap }
             val artistsByNormalizedName = if (namesNeedingArtistLookup.isNotEmpty()) {
-                artistDao.getArtistsByNormalizedNames(namesNeedingArtistLookup).associateBy { it.normalizedName }
+                namesNeedingArtistLookup.chunked(400)
+                    .flatMap { artistDao.getArtistsByNormalizedNames(it) }.associateBy { it.normalizedName }
             } else {
                 emptyMap()
             }
@@ -1963,7 +1967,8 @@ class RoomStatsRepository @Inject constructor(
             // 5. Batch fetch play counts for all resolved artist IDs
             val artistIds = nameToArtistId.values.distinct()
             val playCountMap = if (artistIds.isNotEmpty()) {
-                statsDao.getArtistPlayCountsByIds(artistIds).associate { it.artistId to it.playCount }
+                artistIds.chunked(400).flatMap { statsDao.getArtistPlayCountsByIds(it) }
+                    .associate { it.artistId to it.playCount }
             } else {
                 emptyMap()
             }
@@ -1976,7 +1981,13 @@ class RoomStatsRepository @Inject constructor(
                     playCountMap[artistId] ?: 0
                 } else {
                     // Fallback to partial match for parsed artists not in DB
-                    try { statsDao.getArtistPlayCountByPartialMatch(name) } catch (_: Exception) { 0 }
+                    try {
+                        statsDao.getArtistPlayCountByPartialMatch(name)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        0
+                    }
                 }
             }
             result
