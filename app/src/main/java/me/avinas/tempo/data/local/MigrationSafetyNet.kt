@@ -33,25 +33,26 @@ object MigrationSafetyNet {
     private const val PREFS_NAME = "migration_safety_net"
     private const val KEY_SNAPSHOT_DONE_FOR_VERSION = "snapshot_done_for_version"
 
-    /**
-     * The schema version this safety net guards. Bump when the next risky migration ships.
-     *
-     * 55 is what v4.8.11 shipped and therefore what every existing install is on, so the net now
-     * fires once for the whole 55 -> 58 upgrade. It sat at 52 while the two riskiest steps in
-     * that upgrade were still local-only, which meant a user already past schema 52 got no
-     * snapshot at all -- including before the tz_offset_minutes backfill, which rewrites every
-     * row of the largest table in the database.
-     */
-    private const val GUARDED_VERSION = 55
+    // The marker identifies the target, not the oldest source schema. A marker
+    // from a previous migration must not suppress protection for a newer target.
+    private const val GUARDED_VERSION = AppDatabase.VERSION
 
     /** Raw suffixes Room/SQLite may have created next to the main database file. */
     private val DB_FILE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
 
+    @Synchronized
     fun snapshotBeforeMigrationIfNeeded(context: Context) {
         try {
             val dbFile = context.getDatabasePath("tempo.db")
             if (!dbFile.exists()) {
                 // Fresh install — nothing to protect.
+                return
+            }
+
+            // On a checkpointed database, the header is enough to avoid copying
+            // a current-schema library. With a nonempty WAL/journal the header
+            // alone is not authoritative, so preserve the conservative snapshot.
+            if (MigrationSnapshotFiles.currentCheckpointedVersion(dbFile)?.let { it >= GUARDED_VERSION } == true) {
                 return
             }
 
@@ -65,10 +66,12 @@ object MigrationSafetyNet {
             check(snapshotDir.mkdir()) { "Unable to create migration snapshot directory" }
             var complete = false
             try {
-                val sources = DB_FILE_SUFFIXES.map { File(dbFile.parentFile, "tempo.db$it") }
+                fun inventory() = DB_FILE_SUFFIXES.map { File(dbFile.parentFile, "tempo.db$it") }
                     .filter { it.exists() }
-                check(sources.any { it == dbFile }) { "Database disappeared before snapshot" }
-                sources.forEach { source ->
+                    .associateWith { MigrationSnapshotFiles.Stamp(it.length(), it.lastModified()) }
+                val sources = inventory()
+                check(dbFile in sources) { "Database disappeared before snapshot" }
+                sources.forEach { (source, stamp) ->
                     val target = File(snapshotDir, source.name)
                     source.inputStream().use { input ->
                         java.io.FileOutputStream(target).use { output ->
@@ -76,8 +79,9 @@ object MigrationSafetyNet {
                             output.fd.sync()
                         }
                     }
-                    check(target.length() == source.length()) { "Incomplete migration snapshot" }
+                    check(target.length() == stamp.size) { "Incomplete migration snapshot" }
                 }
+                check(inventory() == sources) { "Database files changed during snapshot" }
                 check(prefs.edit().putInt(KEY_SNAPSHOT_DONE_FOR_VERSION, GUARDED_VERSION).commit()) {
                     "Unable to record complete migration snapshot"
                 }

@@ -15,6 +15,7 @@ import org.junit.Test
 class MusicTrackingManagerSessionDedupTest {
 
     private val insertedRows = mutableListOf<ListeningEvent>()
+    private var failWrites = false
 
     @Suppress("UNCHECKED_CAST")
     private fun fakeRepository(): ListeningRepository =
@@ -24,11 +25,13 @@ class MusicTrackingManagerSessionDedupTest {
         ) { _, method, args ->
             when (method.name) {
                 "insertAll" -> {
+                    if (failWrites) error("fixture write failure")
                     val events = args[0] as List<ListeningEvent>
                     insertedRows.addAll(events)
                     events.map { insertedRows.size.toLong() }
                 }
                 "insert" -> {
+                    if (failWrites) error("fixture write failure")
                     insertedRows.add(args[0] as ListeningEvent)
                     insertedRows.size.toLong()
                 }
@@ -147,5 +150,13 @@ class MusicTrackingManagerSessionDedupTest {
         assertEquals(2, insertedRows.size)
     }
 
+    @Test
+    fun `shutdown without durable storage fails when pending events cannot be saved`() = runTest {
+        failWrites = true
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope)
+        assertTrue(manager.queueEvent(event(), "sess-1"))
+        val result = runCatching { manager.flushAll() }
+        assertTrue(result.isFailure)
+        assertEquals(0, insertedRows.size)
+    }
 }
-
