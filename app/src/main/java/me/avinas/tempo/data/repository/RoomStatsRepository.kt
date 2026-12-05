@@ -1642,20 +1642,13 @@ class RoomStatsRepository @Inject constructor(
     }
 
     override suspend fun addTrackToAlbum(albumId: Long, trackId: Long) {
-        val album = albumDao.getAlbumById(albumId) ?: return
-        val artist = artistDao.getArtistById(album.artistId) ?: return
-        val track = trackDao.getTrackById(trackId) ?: return
-        // Feat. tracks keep the album artist as primary_artist_id even though their
-        // raw artist string differs ("Caskets feat. X"), so match on that first.
-        if (track.primaryArtistId == artist.id || track.artist.equals(artist.name, ignoreCase = true)) {
-            trackDao.setTrackAlbum(trackId, album.title)
-            invalidateCache()
-            notifyMetadataUpdate()
-        }
+        check(trackDao.assignTrackToAlbum(trackId, albumId) == 1)
+        invalidateCache()
+        notifyMetadataUpdate()
     }
 
     override suspend fun removeTrackFromAlbum(albumId: Long, trackId: Long) {
-        trackDao.setTrackAlbum(trackId, null)
+        check(trackDao.removeTrackFromAlbum(trackId, albumId) == 1)
         invalidateCache()
         notifyMetadataUpdate()
     }

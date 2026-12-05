@@ -27,6 +27,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -58,6 +61,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -260,4 +264,72 @@ internal fun formatDuration(ms: Long): String {
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
     return "%d:%02d".format(minutes, seconds)
+}
+
+
+@Composable
+internal fun AlbumMetadataDialog(
+    draft: AlbumMetadataDraft,
+    busy: Boolean,
+    message: Int?,
+    onDraftChange: (AlbumMetadataDraft) -> Unit,
+    onFetch: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.album_edit_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedTextField(
+                    value = draft.title,
+                    onValueChange = { onDraftChange(draft.copy(title = it)) },
+                    label = { Text(stringResource(R.string.album_metadata_title)) },
+                    enabled = !busy,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = draft.year,
+                    onValueChange = { onDraftChange(draft.copy(year = it)) },
+                    label = { Text(stringResource(R.string.album_metadata_year)) },
+                    enabled = !busy,
+                    isError = !draft.isYearValid,
+                    supportingText = {
+                        if (!draft.isYearValid) Text(stringResource(R.string.album_metadata_invalid_year))
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = draft.type,
+                    onValueChange = { onDraftChange(draft.copy(type = it)) },
+                    label = { Text(stringResource(R.string.album_metadata_type)) },
+                    enabled = !busy,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = onFetch, enabled = !busy && draft.title.isNotBlank()) {
+                    Text(stringResource(R.string.album_metadata_fetch))
+                }
+                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                if (message != null) Text(stringResource(message))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onSave, enabled = !busy && draft.isValid) {
+                Text(stringResource(R.string.settings_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) {
+                Text(stringResource(R.string.settings_cancel))
+            }
+        },
+    )
 }

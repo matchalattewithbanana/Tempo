@@ -9,6 +9,21 @@ import org.junit.Test
 class MusicBrainzCoverSelectionTest {
 
     @Test
+    fun automaticAlbumMetadataRejectsAnUnrelatedReleaseEvenWhenItHasArt() {
+        val compilation = release(id = "compilation", title = "Dance Anthems", front = true)
+        val original = release(id = "original", title = "Future Nostalgia", front = false)
+
+        assertEquals(original, selectMusicBrainzAlbumRelease(listOf(compilation, original), "Future Nostalgia"))
+        assertEquals(null, selectMusicBrainzAlbumRelease(listOf(compilation), "Future Nostalgia"))
+    }
+
+    @Test
+    fun automaticAlbumMetadataAcceptsAnExactReleaseGroupTitle() {
+        val deluxe = release(id = "deluxe", title = "Future Nostalgia (Deluxe)", groupTitle = "Future Nostalgia")
+        assertEquals(deluxe, selectMusicBrainzAlbumRelease(listOf(deluxe), "Future Nostalgia"))
+    }
+
+    @Test
     fun exactAlbumHintBeatsEarlierCompilationResult() {
         val compilation = release(
             id = "comp",

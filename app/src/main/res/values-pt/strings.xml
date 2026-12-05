@@ -284,6 +284,7 @@
     <string name="engagement_your_engagement">Seu envolvimento</string>
 
     <!-- Profile screen -->
+    <string name="profile_challenges">Desafios</string>
     <string name="profile_badges">Emblemas</string>
     <string name="profile_no_badges">Não há emblemas para mostrar</string>
     <string name="profile_collected">%1$d / %2$d coletado</string>

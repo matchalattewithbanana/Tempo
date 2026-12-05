@@ -191,10 +191,43 @@ interface TrackDao {
     @Query("UPDATE tracks SET youtube_id = :youtubeId WHERE id = :trackId AND (youtube_id IS NULL OR youtube_id = '')")
     suspend fun updateYoutubeIdIfMissing(trackId: Long, youtubeId: String): Int
 
+    @Query("""
+        UPDATE tracks
+        SET musicbrainz_id = :recordingId, album = CASE
+            WHEN album IS :expectedAlbum AND (album IS NULL OR album = '') THEN :albumTitle
+            ELSE album END
+        WHERE id = :trackId
+    """)
+    suspend fun saveMusicBrainzRecording(
+        trackId: Long, recordingId: String, albumTitle: String?, expectedAlbum: String?,
+    )
+
     // ponytail: album membership is denormalized via the `album` string column, matched
     // against (album title, artist name) in StatsDao. Null = not on any album.
     @Query("UPDATE tracks SET album = :albumTitle WHERE id = :trackId")
     suspend fun setTrackAlbum(trackId: Long, albumTitle: String?)
+
+    @Query("""
+        UPDATE tracks SET album = (
+            SELECT title FROM albums WHERE id = :albumId
+        )
+        WHERE id = :trackId AND EXISTS (
+            SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
+            WHERE a.id = :albumId
+              AND (tracks.primary_artist_id = ar.id OR LOWER(tracks.artist) = LOWER(ar.name))
+        )
+    """)
+    suspend fun assignTrackToAlbum(trackId: Long, albumId: Long): Int
+
+    @Query("""
+        UPDATE tracks SET album = NULL
+        WHERE id = :trackId AND EXISTS (
+            SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
+            WHERE a.id = :albumId AND tracks.album = a.title
+              AND (tracks.primary_artist_id = ar.id OR LOWER(tracks.artist) = LOWER(ar.name))
+        )
+    """)
+    suspend fun removeTrackFromAlbum(trackId: Long, albumId: Long): Int
 
     // ponytail: match on primary_artist_id (feat. tracks keep the main artist as
     // primary) with exact-string fallback for legacy unlinked tracks.

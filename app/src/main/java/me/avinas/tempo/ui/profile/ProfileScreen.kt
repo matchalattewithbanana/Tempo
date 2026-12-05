@@ -121,8 +121,8 @@ fun ProfileScreen(
             val sidePadding = adaptiveLayout.contentMarginDp.dp
             val contentModifier =
                 Modifier
-                    .fillMaxWidth()
                     .then(if (expanded) Modifier.widthIn(max = ProfileMaxContentWidth) else Modifier)
+                    .fillMaxWidth()
                     .padding(horizontal = sidePadding)
             val badgeColumns =
                 when (adaptiveLayout.widthClass) {
@@ -132,8 +132,12 @@ fun ProfileScreen(
                     TempoWidthClass.LARGE,
                     TempoWidthClass.EXTRA_LARGE -> 4
                 }
-            val tabs = if (compact) listOf("Quests", "Badges") else listOf("Challenges", "Badges")
+            val tabs = listOf(
+                stringResource(R.string.profile_challenges),
+                stringResource(R.string.profile_badges),
+            )
             val heroTopClearance = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp
+            val bottomClearance = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp
 
             Box(modifier = Modifier.fillMaxSize()) {
                 // Ambient atmosphere layer linked to avatar image if present
@@ -152,14 +156,14 @@ fun ProfileScreen(
                     if (uiState.isLoading) {
                         ProfileLoadingSkeleton(
                             compact = compact,
-                            contentModifier = contentModifier,
+                            contentModifier = Modifier.align(Alignment.TopCenter).then(contentModifier),
                             heroTopClearance = heroTopClearance,
                         )
                     } else {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 132.dp),
+                            contentPadding = PaddingValues(bottom = bottomClearance),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             item(key = "hero") {

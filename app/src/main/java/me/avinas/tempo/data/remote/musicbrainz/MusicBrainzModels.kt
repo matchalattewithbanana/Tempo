@@ -88,6 +88,9 @@ data class MBAlias(
 // Release (Album) Models
 
 @JsonClass(generateAdapter = true)
+data class ReleaseSearchResponse(val releases: List<MBRelease> = emptyList())
+
+@JsonClass(generateAdapter = true)
 data class MBRelease(
     val id: String,
     val title: String,

@@ -556,9 +556,11 @@ internal fun TabSwitcher(
                     selected = selectedTab == index,
                     onClick = { if (selectedTab != index) onTabSelected(index) },
                     text = {
-                        Text(title, maxLines = 1,
+                        Text(
+                            text = title,
                             style = MaterialTheme.typography.labelLarge,
-                            overflow = TextOverflow.Ellipsis)
+                            textAlign = TextAlign.Center,
+                        )
                     },
                 )
             }

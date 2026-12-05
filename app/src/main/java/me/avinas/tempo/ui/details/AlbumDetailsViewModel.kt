@@ -3,11 +3,14 @@ package me.avinas.tempo.ui.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import me.avinas.tempo.R
+import me.avinas.tempo.data.repository.AlbumMetadataRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
 import me.avinas.tempo.data.local.entities.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AlbumDetailsViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
+    private val albumMetadata: AlbumMetadataRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -31,14 +35,16 @@ class AlbumDetailsViewModel @Inject constructor(
     // ponytail: single debounce job instead of a Flow; the query is a string field
     // in state, so a plain Job is the smallest thing that debounces without a Flow pipeline.
     private var searchJob: Job? = null
+    private var detailsJob: Job? = null
 
     init {
         loadAlbumDetails()
     }
 
     private fun loadAlbumDetails() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+        detailsJob?.cancel()
+        detailsJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = it.albumDetails == null, error = null) }
             try {
                 val details = statsRepository.getAlbumDetails(albumId)
                 // Deduplicate tracks once in ViewModel instead of on every recomposition
@@ -52,6 +58,8 @@ class AlbumDetailsViewModel @Inject constructor(
                         albumDetails = deduplicatedDetails
                     )
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -69,6 +77,70 @@ class AlbumDetailsViewModel @Inject constructor(
 
     fun toggleEditMode() {
         _uiState.update { it.copy(isEditMode = !it.isEditMode) }
+    }
+
+    fun openMetadataEditor() {
+        val album = _uiState.value.albumDetails?.album ?: return
+        _uiState.update {
+            it.copy(metadataDraft = AlbumMetadataDraft(album.title, album.releaseYear?.toString().orEmpty(), album.releaseType.orEmpty()))
+        }
+    }
+
+    fun closeMetadataEditor() {
+        _uiState.update { if (it.metadataBusy) it else it.copy(metadataDraft = null, metadataMessage = null) }
+    }
+
+    fun updateMetadataDraft(draft: AlbumMetadataDraft) {
+        _uiState.update { if (it.metadataBusy) it else it.copy(metadataDraft = draft, metadataMessage = null) }
+    }
+
+    fun fetchAlbumMetadata() {
+        val draft = _uiState.value.metadataDraft ?: return
+        if (draft.title.isBlank() || _uiState.value.metadataBusy) return
+        _uiState.update { it.copy(metadataBusy = true, metadataMessage = null) }
+        viewModelScope.launch {
+            try {
+                val match = albumMetadata.suggest(albumId, draft.title)
+                _uiState.update {
+                    if (match == null) it.copy(metadataMessage = R.string.album_metadata_no_match)
+                    else it.copy(
+                        metadataDraft = draft.copy(
+                            year = match.releaseYear?.toString() ?: draft.year,
+                            type = match.releaseType ?: draft.type,
+                        ),
+                        metadataMessage = R.string.album_metadata_review_match,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(metadataMessage = R.string.album_metadata_fetch_error) }
+            } finally {
+                _uiState.update { it.copy(metadataBusy = false) }
+            }
+        }
+    }
+
+    fun saveAlbumMetadata() {
+        val draft = _uiState.value.metadataDraft ?: return
+        if (!draft.isValid || _uiState.value.metadataBusy) return
+        _uiState.update { it.copy(metadataBusy = true, metadataMessage = null) }
+        viewModelScope.launch {
+            try {
+                if (albumMetadata.save(albumId, draft.title, draft.year.trim().toIntOrNull(), draft.type)) {
+                    _uiState.update { it.copy(metadataDraft = null) }
+                    loadAlbumDetails()
+                } else {
+                    _uiState.update { it.copy(metadataMessage = R.string.album_metadata_title_conflict) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(metadataMessage = R.string.album_metadata_save_error) }
+            } finally {
+                _uiState.update { it.copy(metadataBusy = false) }
+            }
+        }
     }
 
     fun openAddDialog() {
@@ -113,12 +185,18 @@ class AlbumDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 statsRepository.addTrackToAlbum(albumId, track.id)
-                _uiState.update { it.copy(addDialogVisible = false) }
+                closeAddDialog()
                 loadAlbumDetails()
-            } catch (e: Exception) {
-                // ponytail: local DB update rarely fails; leave dialog open so user can retry.
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(membershipError = R.string.album_membership_save_error) }
             }
         }
+    }
+
+    fun clearMembershipError() {
+        _uiState.update { it.copy(membershipError = null) }
     }
 
     fun requestRemove(track: TrackWithStats) {
@@ -136,8 +214,10 @@ class AlbumDetailsViewModel @Inject constructor(
                 statsRepository.removeTrackFromAlbum(albumId, track.track.id)
                 _uiState.update { it.copy(pendingRemove = null) }
                 loadAlbumDetails()
-            } catch (e: Exception) {
-                _uiState.update { it.copy(pendingRemove = null) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(pendingRemove = null, membershipError = R.string.album_membership_save_error) }
             }
         }
     }
@@ -153,5 +233,15 @@ data class AlbumDetailsUiState(
     val addQuery: String = "",
     val addResults: List<Track> = emptyList(),
     val isSearching: Boolean = false,
-    val pendingRemove: TrackWithStats? = null
+    val pendingRemove: TrackWithStats? = null,
+    val metadataDraft: AlbumMetadataDraft? = null,
+    val metadataBusy: Boolean = false,
+    val metadataMessage: Int? = null,
+    val membershipError: Int? = null,
 )
+
+@androidx.compose.runtime.Immutable
+data class AlbumMetadataDraft(val title: String, val year: String, val type: String) {
+    val isYearValid: Boolean get() = year.isBlank() || year.trim().toIntOrNull()?.let { it in 1..9999 } == true
+    val isValid: Boolean get() = title.isNotBlank() && isYearValid
+}

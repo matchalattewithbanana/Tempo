@@ -632,8 +632,9 @@ class MusicBrainzEnrichmentService @Inject constructor(
             val recordingDetails = fetchRecordingDetails(recording.id)
             
             // Get primary release (album)
-            val primaryRelease = recordingDetails?.releases?.firstOrNull()
-                ?: recording.releases?.firstOrNull()
+            val primaryRelease = selectMusicBrainzAlbumRelease(
+                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(), track.album,
+            )
             
             // Get artist info - collect all artists for better metadata
             val artistCredits = recordingDetails?.artistCredit ?: recording.artistCredit
@@ -683,8 +684,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 .map { it.name }
             
             // Parse release year
-            val releaseDate = primaryRelease?.date 
-                ?: primaryRelease?.releaseGroup?.firstReleaseDate
+            val releaseDate = primaryRelease?.releaseGroup?.firstReleaseDate
+                ?: primaryRelease?.date
                 ?: recording.firstReleaseDate
             val releaseYear = releaseDate?.take(4)?.toIntOrNull()
             
@@ -751,7 +752,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     artistMbid = primaryArtist.id,
                     artistCountry = primaryArtist.country,
                     artistType = primaryArtist.type,
-                    albumTitle = primaryRelease.title,
+                    albumTitle = track.album?.takeIf(String::isNotBlank) ?: primaryRelease.title,
                     albumMbid = primaryRelease.id,
                     releaseYear = releaseYear,
                     releaseType = primaryRelease.releaseGroup?.primaryType,
@@ -769,23 +770,55 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 track.albumArtUrl ?: (albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge)
             }
             
-            val updatedTrack = track.copy(
-                musicbrainzId = recording.id,
-                album = if (track.album.isNullOrBlank()) primaryRelease?.title else track.album
-            )
-            trackDao.updatePreservingManualArtwork(updatedTrack)
+            trackDao.saveMusicBrainzRecording(track.id, recording.id, primaryRelease?.title, track.album)
             if (!finalAlbumArtUrl.isNullOrBlank()) {
                 trackDao.updateAutomaticAlbumArtUrl(track.id, finalAlbumArtUrl)
             }
             
             return EnrichmentResult.Success(metadata)
             
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching metadata details", e)
             return EnrichmentResult.Error(e.message ?: "Unknown error", retryable = true)
         }
     }
     
+    data class AlbumSuggestion(val releaseYear: Int?, val releaseType: String?)
+
+    suspend fun findAlbumMetadata(title: String, artist: String, releaseId: String?): AlbumSuggestion? {
+        if (!releaseId.isNullOrBlank()) {
+            val response = withMusicBrainzRateLimit {
+                musicBrainzApi.lookupRelease(releaseId, inc = "artists+release-groups")
+            }
+            if (!response.isSuccessful && response.code() != 404) {
+                error("MusicBrainz release lookup failed: ${response.code()}")
+            }
+            val release = response.body()
+            if (release != null && matchesAlbumTitle(title, release.title, release.releaseGroup?.title) &&
+                matchesAlbumArtist(artist, release.artistCredit.orEmpty())
+            ) {
+                val year = (release.releaseGroup?.firstReleaseDate ?: release.date)?.take(4)?.toIntOrNull()
+                val type = release.releaseGroup?.primaryType
+                if (year != null || !type.isNullOrBlank()) return AlbumSuggestion(year, type)
+            }
+        }
+
+        val query = "release:\"${escapeLucene(title)}\" AND artistname:\"${escapeLucene(artist)}\""
+        val response = withMusicBrainzRateLimit { musicBrainzApi.searchReleases(query) }
+        check(response.isSuccessful) { "MusicBrainz release search failed: ${response.code()}" }
+        val matches = response.body()?.releases.orEmpty().filter {
+            matchesAlbumTitle(title, it.title, it.releaseGroup?.title) &&
+                matchesAlbumArtist(artist, it.artistCredit.orEmpty())
+        }
+        if (matches.map { it.releaseGroup?.id ?: it.id }.distinct().size != 1) return null
+        val release = rankMusicBrainzReleases(matches, title).first()
+        val year = (release.releaseGroup?.firstReleaseDate ?: release.date)?.take(4)?.toIntOrNull()
+        val type = release.releaseGroup?.primaryType
+        return if (year != null || !type.isNullOrBlank()) AlbumSuggestion(year, type) else null
+    }
+
     /**
      * Resolves and links [Artist] and [Album] records for a MusicBrainz release,
      * associating artwork and MBIDs.
@@ -863,33 +896,12 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 album = newAlbum.copy(id = albumId)
                 Log.i(TAG, "Created new album: '$albumTitle' by '$primaryArtistName' (id=$albumId, type=$releaseType)")
             } else {
-                // Update album with missing data
-                var needsUpdate = false
-                var updatedAlbum = album
-                
-                if (album.artworkUrl == null && albumArtUrl != null) {
-                    updatedAlbum = updatedAlbum.copy(artworkUrl = albumArtUrl)
-                    needsUpdate = true
-                }
-                if (album.musicbrainzId == null) {
-                    updatedAlbum = updatedAlbum.copy(musicbrainzId = albumMbid)
-                    needsUpdate = true
-                }
-                if (album.releaseYear == null && releaseYear != null) {
-                    updatedAlbum = updatedAlbum.copy(releaseYear = releaseYear)
-                    needsUpdate = true
-                }
-                if (album.releaseType == null && releaseType != null) {
-                    updatedAlbum = updatedAlbum.copy(releaseType = releaseType)
-                    needsUpdate = true
-                }
-                
-                if (needsUpdate) {
-                    albumDao.update(updatedAlbum)
-                    Log.d(TAG, "Updated album: '$albumTitle' with enriched metadata")
-                }
+                albumDao.fillMissingReleaseMetadata(
+                    album.id, album.title, releaseYear, releaseType, albumArtUrl, albumMbid,
+                )
             }
-            
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             // Don't fail the enrichment if album association fails
             Log.e(TAG, "Failed to create album association for '$albumTitle'", e)
@@ -1199,8 +1211,9 @@ class MusicBrainzEnrichmentService @Inject constructor(
             }
 
             // Get release info for additional data
-            val primaryRelease = recordingDetails?.releases?.firstOrNull()
-                ?: recording.releases?.firstOrNull()
+            val primaryRelease = selectMusicBrainzAlbumRelease(
+                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(), track.album,
+            )
 
             // Determine if MusicBrainz genres should replace existing
             // Replace if: (1) no existing genres, OR (2) existing are from lower priority source
@@ -1251,6 +1264,25 @@ class MusicBrainzEnrichmentService @Inject constructor(
             )
 
             enrichedMetadataDao.upsertFromAutomaticEnrichment(supplementedMetadata)
+            if (primaryRelease != null && primaryArtist != null && !track.album.isNullOrBlank()) {
+                createOrUpdateAlbumAssociation(
+                    artistName = track.artist,
+                    artistMbid = primaryArtist.id,
+                    artistCountry = primaryArtist.country,
+                    artistType = primaryArtist.type,
+                    albumTitle = track.album,
+                    albumMbid = primaryRelease.id,
+                    releaseYear = (primaryRelease.releaseGroup?.firstReleaseDate ?: primaryRelease.date)
+                        ?.take(4)?.toIntOrNull(),
+                    releaseType = primaryRelease.releaseGroup?.primaryType,
+                    albumArtUrl = existingMetadata.albumArtUrl.takeIf {
+                        existingMetadata.albumTitle?.let { title ->
+                            matchesAlbumTitle(track.album, title, null)
+                        } == true
+                    },
+                    genres = genres,
+                )
+            }
             
             // Only log if we actually added something useful
             val tagsCount = tags.size
@@ -1272,6 +1304,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 recordLabel = supplementedMetadata.recordLabel
             )
 
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Error supplementing metadata from MusicBrainz", e)
             return SupplementResult.Error(e.message ?: "Unknown error")
@@ -1307,6 +1341,27 @@ class MusicBrainzEnrichmentService @Inject constructor(
     )
 }
 
+
+internal fun matchesAlbumTitle(hint: String, title: String, groupTitle: String?): Boolean {
+    val expected = ArtistParser.normalizeForSearch(hint)
+    return expected.isNotBlank() &&
+        (ArtistParser.normalizeForSearch(title) == expected ||
+            groupTitle?.let(ArtistParser::normalizeForSearch) == expected)
+}
+
+private fun matchesAlbumArtist(
+    artist: String,
+    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>,
+): Boolean = credits.any { credit ->
+    listOfNotNull(credit.name, credit.artist?.name).any { ArtistParser.isStrictSameArtist(artist, it) }
+}
+
+internal fun selectMusicBrainzAlbumRelease(releases: List<MBRelease>, albumHint: String?): MBRelease? {
+    val candidates = if (albumHint.isNullOrBlank()) releases else releases.filter {
+        matchesAlbumTitle(albumHint, it.title, it.releaseGroup?.title)
+    }
+    return rankMusicBrainzReleases(candidates, albumHint).firstOrNull()
+}
 
 /**
  * Rank MusicBrainz releases for cover selection instead of trusting API order.

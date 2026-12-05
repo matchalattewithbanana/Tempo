@@ -301,6 +301,7 @@
     <string name="engagement_your_engagement">Ваша вовлеченность</string>
 
     <!-- Profile screen -->
+    <string name="profile_challenges">Испытания</string>
     <string name="profile_badges">Значки</string>
     <string name="profile_no_badges">Нет значков для отображения</string>
     <string name="profile_collected">Получено: %1$d / %2$d</string>

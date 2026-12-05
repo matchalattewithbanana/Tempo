@@ -35,6 +35,25 @@ interface AlbumDao {
     @Update
     suspend fun update(album: Album)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM albums WHERE artist_id = :artistId AND id != :albumId AND title = :title COLLATE NOCASE)")
+    suspend fun hasConflictingTitle(albumId: Long, artistId: Long, title: String): Boolean
+
+    @Query("""
+        UPDATE albums
+        SET release_year = COALESCE(release_year, :year),
+            release_type = COALESCE(release_type, :type),
+            artwork_url = COALESCE(NULLIF(artwork_url, ''), :artwork),
+            musicbrainz_id = COALESCE(musicbrainz_id, :releaseId)
+        WHERE id = :albumId AND title = :expectedTitle
+          AND (musicbrainz_id IS NULL OR musicbrainz_id = :releaseId)
+          AND NOT EXISTS (
+              SELECT 1 FROM albums other WHERE other.musicbrainz_id = :releaseId AND other.id != :albumId
+          )
+    """)
+    suspend fun fillMissingReleaseMetadata(
+        albumId: Long, expectedTitle: String, year: Int?, type: String?, artwork: String?, releaseId: String,
+    ): Int
+
     @Delete
     suspend fun delete(album: Album)
 

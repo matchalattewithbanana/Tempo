@@ -284,6 +284,7 @@
     <string name="engagement_your_engagement">A te aktivitásod</string>
 
     <!-- Profile screen -->
+    <string name="profile_challenges">Kihívások</string>
     <string name="profile_badges">Jelvények</string>
     <string name="profile_no_badges">Még nincsenek jelvényeid</string>
     <string name="profile_collected">%1$d / %2$d megszerzett</string>

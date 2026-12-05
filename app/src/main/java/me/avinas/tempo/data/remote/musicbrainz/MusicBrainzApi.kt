@@ -61,6 +61,13 @@ interface MusicBrainzApi {
 
     // Release (Album) Search & Lookup
 
+    @GET("release")
+    suspend fun searchReleases(
+        @Query("query") query: String,
+        @Query("limit") limit: Int = 20,
+        @Query("fmt") format: String = "json",
+    ): Response<ReleaseSearchResponse>
+
     @GET("release/{mbid}")
     suspend fun lookupRelease(
         @Path("mbid") mbid: String,

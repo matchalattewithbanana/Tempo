@@ -111,6 +111,7 @@ fun AlbumDetailsScreen(
             onNavigateToArtist = onNavigateToArtist,
             onNavigateToAlbum = onNavigateToAlbum,
             onToggleEdit = viewModel::toggleEditMode,
+            onEditMetadata = viewModel::openMetadataEditor,
             onAddClick = viewModel::openAddDialog,
             onRemoveTrack = viewModel::requestRemove,
         )
@@ -146,7 +147,31 @@ fun AlbumDetailsScreen(
         }
     }
 
-    if (uiState.addDialogVisible) {
+    uiState.metadataDraft?.let { draft ->
+        AlbumMetadataDialog(
+            draft = draft,
+            busy = uiState.metadataBusy,
+            message = uiState.metadataMessage,
+            onDraftChange = viewModel::updateMetadataDraft,
+            onFetch = viewModel::fetchAlbumMetadata,
+            onSave = viewModel::saveAlbumMetadata,
+            onDismiss = viewModel::closeMetadataEditor,
+        )
+    }
+
+    uiState.membershipError?.let { error ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearMembershipError,
+            text = { Text(stringResource(error)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::clearMembershipError) {
+                    Text(stringResource(R.string.common_done))
+                }
+            },
+        )
+    }
+
+    if (uiState.addDialogVisible && uiState.membershipError == null) {
         AddTrackToAlbumDialog(
             query = uiState.addQuery,
             results = uiState.addResults,
@@ -203,6 +228,7 @@ private fun AlbumDetailsContent(
     onNavigateToArtist: (Long) -> Unit,
     onNavigateToAlbum: (Long) -> Unit,
     onToggleEdit: () -> Unit,
+    onEditMetadata: () -> Unit,
     onAddClick: () -> Unit,
     onRemoveTrack: (TrackWithStats) -> Unit,
 ) {
@@ -352,7 +378,7 @@ private fun AlbumDetailsContent(
                 artist = albumDetails.artistName,
                 isEditMode = isEditMode,
                 onNavigateBack = onNavigateBack,
-                onToggleEdit = onToggleEdit,
+                onToggleEdit = if (isEditMode) onToggleEdit else onEditMetadata,
                 onAddClick = onAddClick,
                 onMenuClick = { showMenu = true },
             )
@@ -367,6 +393,14 @@ private fun AlbumDetailsContent(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false }
                 ) {
+                    TempoDropdownMenuItem(
+                        title = stringResource(if (isEditMode) R.string.common_done else R.string.album_edit_track_list),
+                        leadingIcon = Icons.Rounded.Edit,
+                        onClick = {
+                            showMenu = false
+                            onToggleEdit()
+                        },
+                    )
                     TempoDropdownMenuItem(
                         title = stringResource(R.string.share_album),
                         leadingIcon = Icons.Filled.Share,

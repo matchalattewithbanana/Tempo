@@ -298,6 +298,18 @@
 
     <!-- Album editor -->
     <string name="album_edit_title">Edit Album</string>
+    <string name="album_edit_track_list">Edit track list</string>
+    <string name="album_membership_save_error">Could not update the album track list. Try again.</string>
+    <string name="album_metadata_title">Album title</string>
+    <string name="album_metadata_year">Release year</string>
+    <string name="album_metadata_type">Release type</string>
+    <string name="album_metadata_invalid_year">Enter a year from 1 to 9999.</string>
+    <string name="album_metadata_fetch">Find metadata on MusicBrainz</string>
+    <string name="album_metadata_no_match">No unambiguous release was found for this album and artist.</string>
+    <string name="album_metadata_review_match">MusicBrainz suggestions are ready. Review the fields before saving.</string>
+    <string name="album_metadata_fetch_error">Could not look up this album. Try again.</string>
+    <string name="album_metadata_save_error">Could not save album metadata. Try again.</string>
+    <string name="album_metadata_title_conflict">Another album by this artist has a matching title. Use Merge albums to combine them.</string>
     <string name="album_add_song">Add Song</string>
     <string name="album_add_song_title">Add song to album</string>
     <string name="album_add_song_desc">Songs by %1$s not on this album</string>
@@ -344,6 +356,7 @@
     <string name="engagement_your_engagement">Your Engagement</string>
 
     <!-- Profile screen -->
+    <string name="profile_challenges">Challenges</string>
     <string name="profile_badges">Badges</string>
     <string name="profile_no_badges">No badges to show</string>
     <string name="profile_collected">%1$d / %2$d collected</string>
