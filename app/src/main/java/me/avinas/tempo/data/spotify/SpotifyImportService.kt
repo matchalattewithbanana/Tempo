@@ -22,6 +22,8 @@ import me.avinas.tempo.data.repository.TrackResolver
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -139,7 +141,7 @@ class SpotifyImportService @Inject constructor(
             var pageCount = 0
             var reachedBoundary = false
             var incomplete = false
-            val allItems = ArrayList<PlayHistoryObject>()
+            val allItems = ArrayList<Pair<Long, PlayHistoryObject>>()
             val seenPlays = HashSet<String>()
 
             while (pageCount < MAX_PAGES_PER_SYNC) {
@@ -184,7 +186,7 @@ class SpotifyImportService @Inject constructor(
                     if ((lowerBound == null || timestamp > lowerBound) &&
                         seenPlays.add("${entry.track.id}|${entry.playedAt}")
                     ) {
-                        allItems.add(entry)
+                        allItems.add(timestamp to entry)
                     }
                 }
                 val decision = SpotifyRecentHistoryPagingPolicy.afterPage(
@@ -208,7 +210,8 @@ class SpotifyImportService @Inject constructor(
             if (incomplete) {
                 Log.w(TAG, "Spotify history pagination incomplete. Importing accessible items but NOT advancing cursor.")
             }
-            val items = allItems.sortedBy { it.playedAtMillis }
+            // Keep the validated epoch timestamp instead of reparsing ISO text in sorting and event creation.
+            val items = allItems.sortedBy { it.first }
             Log.i(TAG, "Fetched ${items.size} unique recent tracks in $pageCount Spotify page(s)")
             if (items.isEmpty()) {
                 if (incomplete) {
@@ -248,31 +251,33 @@ class SpotifyImportService @Inject constructor(
                     pending.clear()
                 }
             }
-            items.forEachIndexed { index, playHistory ->
+            items.forEachIndexed { index, (timestamp, playHistory) ->
+                currentCoroutineContext().ensureActive()
                 try {
-                    if (playHistory.playedAtMillis <= 0L) {
-                        duplicatesSkipped++
-                    } else {
-                        val track = playHistory.track
-                        val spotifyId = track.id.takeIf { it.isNotBlank() }
-                        val cachedId = spotifyId?.let(resolvedTracks::get)
-                        val trackId = cachedId ?: resolveTrack(track).let { resolution ->
-                            if (resolution.isNewTrack) tracksImported++
-                            if (spotifyId != null) resolvedTracks[spotifyId] = resolution.trackId
-                            resolution.trackId
-                        }
-                        pending.add(createListeningEvent(playHistory, trackId))
-                        if (pending.size == WRITE_BATCH_SIZE) flush()
+                    val track = playHistory.track
+                    val spotifyId = track.id.takeIf { it.isNotBlank() }
+                    val cachedId = spotifyId?.let(resolvedTracks::get)
+                    val trackId = cachedId ?: resolveTrack(track).let { resolution ->
+                        if (resolution.isNewTrack) tracksImported++
+                        if (spotifyId != null) resolvedTracks[spotifyId] = resolution.trackId
+                        resolution.trackId
                     }
+                    pending.add(createListeningEvent(playHistory, trackId, timestamp))
+                    if (pending.size == WRITE_BATCH_SIZE) flush()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Error processing Spotify play", e)
                     errors.add("Failed to import a Spotify play")
                 }
-                onProgress?.invoke(index + 1, items.size)
+                val processed = index + 1
+                // Coalesce progress events; always publish the last count after the final flush.
+                if (processed == 1 || (processed % 16 == 0 && processed < items.size)) {
+                    if (processed < items.size) onProgress?.invoke(processed, items.size)
+                }
             }
             flush()
+            onProgress?.invoke(items.size, items.size)
 
             // Save cursor for future polling
             val newCursor = latestSeen?.let { latest ->
@@ -338,13 +343,13 @@ class SpotifyImportService @Inject constructor(
         return resolution
     }
 
-    private fun createListeningEvent(playHistory: PlayHistoryObject, trackId: Long): ListeningEvent {
+    private fun createListeningEvent(playHistory: PlayHistoryObject, trackId: Long, timestamp: Long): ListeningEvent {
         // /recently-played supplies an exact played_at timestamp and catalog duration
         // but NO observed listening duration or completion percentage. Do not
         // invent an 80% play or add fictional listening minutes.
         return ListeningEvent(
             track_id = trackId,
-            timestamp = playHistory.playedAtMillis,
+            timestamp = timestamp,
             playDuration = 0L,
             completionPercentage = 0,
             source = IMPORT_SOURCE,

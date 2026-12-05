@@ -291,7 +291,7 @@ async function pingPhone(
     return { ok: response.ok, authFailed: response.status === 401 || response.status === 403 };
   } catch {
     return { ok: false, authFailed: false };
-   } finally {
+  } finally {
     clearTimeout(timeout);
   }
 }
@@ -389,7 +389,7 @@ async function checkPhoneBattery(ip: string, port: number, authToken?: string): 
     return true;
   } catch {
     return true;
-   } finally {
+  } finally {
     clearTimeout(timeout);
   }
 }
@@ -431,7 +431,7 @@ async function pingPhoneViaMdns(port: number, authToken?: string): Promise<strin
     return MDNS_HOSTNAME;
   } catch {
     return null;
-   } finally {
+  } finally {
     clearTimeout(timeout);
   }
 }
