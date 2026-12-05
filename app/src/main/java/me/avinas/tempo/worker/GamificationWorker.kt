@@ -108,7 +108,7 @@ class GamificationWorker
                 // complaint. Doing it here keeps challenges current even when the
                 // app is only running its background workers.
                 try {
-                    challengeRepository.refreshChallengeProgress()
+                    challengeRepository.refreshChallengeProgress(recomputeLevel = false)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {

@@ -202,7 +202,7 @@ class ProfileViewModel @Inject constructor(
     /** Refresh gamification without showing the full loading indicator. */
     private suspend fun silentRefresh() {
         try {
-            challengeRepository.refreshChallengeProgress()
+            challengeRepository.refreshChallengeProgress(recomputeLevel = false)
             gamificationRepository.fullRefresh()
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -226,7 +226,7 @@ class ProfileViewModel @Inject constructor(
 
     private suspend fun refreshProfileData(refreshChallenges: Boolean = true) {
         try {
-            if (refreshChallenges) challengeRepository.refreshChallengeProgress()
+            if (refreshChallenges) challengeRepository.refreshChallengeProgress(recomputeLevel = false)
             gamificationRepository.fullRefresh()
             setProblem(ProfileProblem.REFRESH, false)
         } catch (cancelled: CancellationException) {

@@ -221,6 +221,9 @@ interface GamificationDao {
     @Query("SELECT * FROM daily_challenges WHERE is_completed = 1")
     suspend fun getAllCompletedChallenges(): List<DailyChallenge>
 
+    @Query("SELECT COALESCE(SUM(xp_reward), 0) FROM daily_challenges WHERE is_completed = 1")
+    suspend fun sumCompletedChallengeXp(): Long
+
     // Challenge Progress Trackers (since start of day)
 
     @Query(

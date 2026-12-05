@@ -64,7 +64,14 @@ class GamificationRepository
                 var deleted = 0
                 appDatabase.withTransaction {
                     val banked = gamificationDao.sumCompletedXpBefore(cutoffDate)
-                    if (banked > 0) gamificationDao.addBankedChallengeXp(banked)
+                    if (banked > 0) {
+                        // Restored challenge rows can exist before a level row does.
+                        // Never delete completed challenges before their XP has a bank.
+                        if (gamificationDao.getUserLevel() == null) {
+                            gamificationDao.upsertUserLevel(UserLevel())
+                        }
+                        gamificationDao.addBankedChallengeXp(banked)
+                    }
                     deleted = gamificationDao.deleteChallengesOlderThan(cutoffDate)
                     if (deleted > 0) recomputeXpAndLevel()
                 }
@@ -81,7 +88,7 @@ class GamificationRepository
          * Recompute XP and level from listening history and update the database.
          * Returns the previous level for level-up detection.
          */
-        suspend fun recomputeXpAndLevel(): LevelUpResult {
+        suspend fun recomputeXpAndLevel(): LevelUpResult = appDatabase.withTransaction {
             val previousLevel = gamificationDao.getUserLevel()
             val previousLevelNum = previousLevel?.currentLevel ?: 0
 
@@ -91,11 +98,8 @@ class GamificationRepository
             var totalXp = GamificationEngine.calculateXp(fullPlays, partialPlays, uniqueArtists)
 
             // Add bonus XP from completed challenges
-            // Since challenges aren't bound to specific play events, we query all completed challenges
-            // Note: For a true deterministic calc, we might need a separate table or query, but
-            // counting completed challenges in daily_challenges is sufficient.
-            val completedChallenges = gamificationDao.getAllCompletedChallenges()
-            val challengeBonusXp = completedChallenges.sumOf { it.xpReward.toLong() }
+            // Sum in SQLite rather than allocating every completed challenge.
+            val challengeBonusXp = gamificationDao.sumCompletedChallengeXp()
             totalXp += challengeBonusXp
 
             // Add XP banked from pruned challenges. Pruning deletes old challenge rows, so their
@@ -155,7 +159,7 @@ class GamificationRepository
                     "badges=$badgeBonusXp, streak=${streakInfo.currentStreak})",
             )
 
-            return LevelUpResult(
+            LevelUpResult(
                 previousLevel = previousLevelNum,
                 newLevel = levelState.level,
                 totalXp = totalXp,

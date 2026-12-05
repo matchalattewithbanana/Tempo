@@ -125,9 +125,10 @@ class ChallengeRepository
             Unit
         }
 
-        suspend fun refreshChallengeProgress() = refreshChallengeProgress(ChallengeDay.now())
+        suspend fun refreshChallengeProgress(recomputeLevel: Boolean = true) =
+            refreshChallengeProgress(ChallengeDay.now(), recomputeLevel)
 
-        internal suspend fun refreshChallengeProgress(day: ChallengeDay) {
+        internal suspend fun refreshChallengeProgress(day: ChallengeDay, recomputeLevel: Boolean = true) {
             val startOfDayMs = day.date.atStartOfDay(day.zone).toInstant().toEpochMilli()
             val endOfDayMs = day.date.plusDays(1).atStartOfDay(day.zone).toInstant().toEpochMilli()
             var madeChanges = false
@@ -212,7 +213,7 @@ class ChallengeRepository
             }
 
             // If progress changed, make sure gamification levels sync to account for new data
-            if (madeChanges) {
+            if (madeChanges && recomputeLevel) {
                 gamificationRepository.recomputeXpAndLevel()
             }
         }
