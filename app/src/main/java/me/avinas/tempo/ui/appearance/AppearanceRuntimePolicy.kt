@@ -6,7 +6,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.os.PowerManager
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -62,13 +66,13 @@ fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRun
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
     }
     var powerSave by remember { mutableStateOf(power.isPowerSaveMode) }
-    var animations by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
+    var animations by remember(context) { mutableStateOf(systemMotionEnabled(context)) }
     var thermal by remember { mutableStateOf(false) }
     var foreground by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
     DisposableEffect(context, owner, power) {
         fun refresh() {
             powerSave = power.isPowerSaveMode
-            animations = ValueAnimator.areAnimatorsEnabled()
+            animations = systemMotionEnabled(context)
             foreground = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if (Build.VERSION.SDK_INT >= 29) thermal = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
         }
@@ -78,8 +82,28 @@ fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRun
         ContextCompat.registerReceiver(context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         val observer = LifecycleEventObserver { _, _ -> refresh() }
         owner.lifecycle.addObserver(observer)
+        // Accessibility settings can change while this window remains resumed.
+        // Read the actual scale rather than relying on notification ordering
+        // between our observer and ValueAnimator's own cached scale.
+        val animationObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                animations = systemMotionEnabled(context)
+            }
+        }
+        val resolver = context.contentResolver
+        val observingScale = try {
+            resolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                animationObserver,
+            )
+            true
+        } catch (_: SecurityException) {
+            false // Lifecycle and power callbacks remain available.
+        }
         refresh()
         onDispose {
+            if (observingScale) resolver.unregisterContentObserver(animationObserver)
             owner.lifecycle.removeObserver(observer)
             context.unregisterReceiver(receiver)
         }
@@ -94,4 +118,18 @@ fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRun
         }
     }
     return AppearanceRuntimePolicy.resolve(settings, animations, powerSave, lowRam, thermal, foreground)
+}
+
+/** Power and thermal restrictions are applied separately by the runtime policy. */
+private fun systemMotionEnabled(context: Context): Boolean {
+    val fallback = ValueAnimator.areAnimatorsEnabled()
+    return try {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            if (fallback) 1f else 0f,
+        ) > 0f
+    } catch (_: SecurityException) {
+        fallback
+    }
 }
