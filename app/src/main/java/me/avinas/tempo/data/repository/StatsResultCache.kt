@@ -14,17 +14,21 @@ import kotlinx.coroutines.ensureActive
 internal class StatsResultCache(
     private val maxEntries: Int,
     private val ttlMillis: Long,
+    private val maxWeight: Int = maxEntries,
+    private val weigh: (Any?) -> Int = { 1 },
     private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     init {
         require(maxEntries > 0)
         require(ttlMillis > 0)
+        require(maxWeight > 0)
     }
 
-    private data class Entry(val value: Any?, val storedAt: Long)
+    private data class Entry(val value: Any?, val storedAt: Long, val weight: Int)
     private val lock = Any()
     private val entries = LinkedHashMap<String, Entry>(16, 0.75f, true)
     private val flights = mutableMapOf<String, CompletableDeferred<Any?>>()
+    private var retainedWeight = 0L
 
     @Suppress("UNCHECKED_CAST")
     suspend fun <T> getOrCompute(key: String, compute: suspend () -> T): T {
@@ -35,7 +39,7 @@ internal class StatsResultCache(
                 val cached = entries[key]
                 if (cached != null) {
                     if (nowMillis() - cached.storedAt <= ttlMillis) return cached.value as T
-                    entries.remove(key)
+                    removeEntry(key)
                 }
                 flights[key] ?: CompletableDeferred<Any?>().also {
                     flights[key] = it
@@ -55,13 +59,16 @@ internal class StatsResultCache(
 
             try {
                 val value = compute()
+                val weight = weigh(value).coerceAtLeast(1)
                 currentCoroutineContext().ensureActive()
                 synchronized(lock) {
                     // An invalidation may have retired this flight while it was computing.
-                    if (flights[key] === flight) {
-                        entries[key] = Entry(value, nowMillis())
-                        while (entries.size > maxEntries) {
-                            entries.remove(entries.keys.first())
+                    if (flights[key] === flight && weight <= maxWeight) {
+                        removeEntry(key)
+                        entries[key] = Entry(value, nowMillis(), weight)
+                        retainedWeight += weight
+                        while (entries.size > maxEntries || retainedWeight > maxWeight) {
+                            removeEntry(entries.keys.first())
                         }
                     }
                 }
@@ -80,15 +87,21 @@ internal class StatsResultCache(
     fun invalidateAll() {
         synchronized(lock) {
             entries.clear()
+            retainedWeight = 0
             flights.clear()
         }
     }
 
     fun invalidate(matches: (String) -> Boolean) {
         synchronized(lock) {
-            entries.keys.removeAll(matches)
+            entries.keys.filter(matches).forEach(::removeEntry)
             flights.keys.removeAll(matches)
         }
+    }
+
+    /** Must be called while holding the monitor. */
+    private fun removeEntry(key: String) {
+        entries.remove(key)?.let { retainedWeight -= it.weight }
     }
 
     private fun retire(key: String, flight: CompletableDeferred<Any?>) {

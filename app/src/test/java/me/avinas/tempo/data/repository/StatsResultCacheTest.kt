@@ -72,4 +72,35 @@ class StatsResultCacheTest {
         assertEquals(2, follower.await())
         assertEquals(2, cache.getOrCompute("a") { -1 })
     }
+
+    @Test
+    fun weightedBudgetEvictsLeastRecentAndDoesNotRetainOversizedResults() = runTest {
+        val cache = StatsResultCache(10, 1_000, maxWeight = 5, weigh = ::estimateStatsResultWeight) {
+            testScheduler.currentTime
+        }
+        val a = listOf(1, 2, 3)
+        val b = listOf(4, 5, 6)
+        cache.getOrCompute("a") { a }
+        cache.getOrCompute("b") { b }
+        assertEquals(b, cache.getOrCompute("b") { emptyList<Int>() })
+        assertEquals(listOf(7), cache.getOrCompute("a") { listOf(7) })
+        val oversized = (1..6).toList()
+        assertEquals(oversized, cache.getOrCompute("large") { oversized })
+        assertEquals(listOf(8), cache.getOrCompute("large") { listOf(8) })
+    }
+
+    @Test
+    fun invalidatingAndExpiringEntriesReturnsTheirWeightBudget() = runTest {
+        var now = 0L
+        val cache = StatsResultCache(10, 10, maxWeight = 4, weigh = ::estimateStatsResultWeight) { now }
+        cache.getOrCompute("old") { listOf(1, 2, 3) }
+        cache.invalidate { it == "old" }
+        cache.getOrCompute("a") { listOf(4, 5) }
+        cache.getOrCompute("b") { listOf(6, 7) }
+        assertEquals(listOf(4, 5), cache.getOrCompute("a") { emptyList<Int>() })
+        now = 11
+        assertEquals(listOf(8), cache.getOrCompute("a") { listOf(8) })
+        cache.getOrCompute("c") { listOf(9, 10, 11) }
+        assertEquals(listOf(8), cache.getOrCompute("a") { emptyList<Int>() })
+    }
 }

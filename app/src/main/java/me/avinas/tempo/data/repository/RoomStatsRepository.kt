@@ -72,7 +72,12 @@ class RoomStatsRepository @Inject constructor(
         private const val USER_PREFS_TTL_MS = 5_000L // memoize content-filter preference reads
     }
 
-    private val cache = StatsResultCache(maxEntries = 64, ttlMillis = 5 * 60 * 1000L)
+    private val cache = StatsResultCache(
+        maxEntries = 64,
+        ttlMillis = 5 * 60 * 1000L,
+        maxWeight = 16_384,
+        weigh = ::estimateStatsResultWeight,
+    )
     private val artistRanking = CanonicalArtistRanking(artistDao, artistAliasDao)
 
     // Memoized content-filter preferences read. userPreferencesDao.getSync() is a
