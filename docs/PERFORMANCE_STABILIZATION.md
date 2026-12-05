@@ -74,3 +74,19 @@ Production period comparison now computes play count and exact milliseconds toge
 - Tests: expanded Room rollup fixture for extreme timestamps and added migration header/sidecar tests and shutdown missing-durable-store test. These Android/JVM tests have not been run. No build, CI, release or version bump.
 
 Host follow-up: executed equivalent snapshot-gated SQL on SQLite 3.46.1 with 100,000 synthetic initial events, seven ranges, four filter combinations and five mutation/check stages. All 140/140 results matched the grouped raw query (76 raw-branch and 64 rollup-branch comparisons). Included cross-day REPLACE, timestamp/duration edits, cascade deletion, content-type changes and a removed trigger. This is standalone SQL parity, not Room execution, concurrent-device validation or a measured speedup.
+
+## December 5: repeatable period-query benchmark
+
+`python3 tools/performance/period_benchmark.py` extracts the production getPeriodTotals statement and verifies it against the previous four count/sum reads on deterministic synthetic listening events. JSONL output includes SQLite version, fixture seed, per-size parity checks, median query latency and query plan. No Gradle or device required. Host run against the source SQL excerpt, SQLite 3.46.1, five alternating repetitions, full-year plus quarter ranges:
+
+| Events | Old median ms | New median ms | Parity |
+|---:|---:|---:|---:|
+| 1,000 | 0.123 | 0.304 | 30/30 |
+| 25,000 | 3.024 | 2.470 | 30/30 |
+| 100,000 | 12.606 | 9.577 | 30/30 |
+| 500,000 | 60.938 | 45.569 | 30/30 |
+| 1,000,000 | 122.217 | 92.795 | 30/30 |
+
+150/150 comparisons passed. Two covering-index range searches at every fixture size. Tiny-library timing was worse, by 0.181 ms on this run; 1M fixture median was approximately 24% lower. In-memory host SQLite, simplified fixture schema, no Android IPC/Room, storage, cold start, frame timing or battery measurements. These numbers are a reproducible baseline, not release acceptance thresholds or a device speed claim.
+
+Cache flight invalidation now wakes retired waiters and retries producers whose computation was invalidated before publication. Publication is linearized under the monitor; no query or coroutine completion runs inside it. Two coroutine tests added and the old producer expectation updated; tests not executed. Continuous mutation can cause repeated computations; measure this under imports and consider generation-specific retry policy before broadening refresh frequency.
