@@ -162,6 +162,7 @@ class HistoryViewModel @Inject constructor(
 
     /** Pull-to-refresh handler. */
     suspend fun refresh() {
+        if (_uiState.value.isRefreshing) return
         if (!viewModeInitialized) {
             initializeViewMode()
             viewModeInitJob?.join()

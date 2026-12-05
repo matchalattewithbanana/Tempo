@@ -139,7 +139,7 @@ fun StatsScreen(
         }
     }
 
-    LaunchedEffect(listState, isAtBottom, uiState.isLoading, uiState.page) {
+    LaunchedEffect(listState, isAtBottom, uiState.isLoading, uiState.isRefreshing, uiState.page) {
         if (isAtBottom) {
             viewModel.loadMore()
         }

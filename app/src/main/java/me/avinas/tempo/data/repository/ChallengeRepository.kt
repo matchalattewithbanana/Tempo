@@ -5,6 +5,8 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.Converters
 import me.avinas.tempo.data.local.dao.GamificationDao
@@ -28,6 +30,10 @@ class ChallengeRepository
             private const val TAG = "ChallengeRepo"
         }
 
+        // The profile and scheduled worker share this singleton. Check existing rows
+        // after acquiring the lock, before either starts expensive calibration scans.
+        private val generationLock = Mutex()
+
         fun observeChallenges(date: LocalDate): Flow<List<DailyChallenge>> {
             return gamificationDao.observeChallengesForDate(date.toString()).map { challenges ->
                 // Sort by isCompleted (false first), then difficulty (EASY, MEDIUM, HARD)
@@ -45,10 +51,10 @@ class ChallengeRepository
             }
         }
 
-        suspend fun generateDailyChallengesIfNeeded(today: LocalDate = ChallengeDay.now().date) {
+        suspend fun generateDailyChallengesIfNeeded(today: LocalDate = ChallengeDay.now().date) = generationLock.withLock {
             val todayStr = today.toString()
 
-            if (gamificationDao.getChallengesForDate(todayStr).isNotEmpty()) return
+            if (gamificationDao.getChallengesForDate(todayStr).isNotEmpty()) return@withLock
 
             // Gather metrics OUTSIDE the transaction (read-only, no lock needed).
             val endMs = System.currentTimeMillis()
@@ -116,6 +122,7 @@ class ChallengeRepository
                 gamificationDao.insertChallengesIgnore(newChallenges)
                 Log.i(TAG, "Generated ${newChallenges.size} challenges (yesterdayTypes=$yesterdayTypes).")
             }
+            Unit
         }
 
         suspend fun refreshChallengeProgress() = refreshChallengeProgress(ChallengeDay.now())

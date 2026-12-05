@@ -117,7 +117,7 @@ fun HistoryScreen(
     val sheetState = rememberModalBottomSheetState()
     var showFilterSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(listState, isAtBottom) {
+    LaunchedEffect(listState, isAtBottom, uiState.isLoading, uiState.isRefreshing, uiState.page) {
         if (isAtBottom) {
             viewModel.loadMore()
         }

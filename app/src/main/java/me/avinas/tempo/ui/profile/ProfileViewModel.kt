@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -191,6 +192,7 @@ class ProfileViewModel @Inject constructor(
         launch {
             refreshCoordinator.refreshEvents
                 .debounce(1_000) // Wait 1s to batch rapid events
+                .conflate() // A newer event replaces queued redundant refresh requests.
                 .collect {
                     silentRefresh()
                 }
@@ -204,8 +206,9 @@ class ProfileViewModel @Inject constructor(
             gamificationRepository.fullRefresh()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            // Silent — don't show errors for background refreshes
+        } catch (failure: Exception) {
+            // Keep the current profile visible, but leave diagnostics for a failed refresh.
+            Log.w("ProfileViewModel", "Background refresh failed", failure)
         }
     }
     
