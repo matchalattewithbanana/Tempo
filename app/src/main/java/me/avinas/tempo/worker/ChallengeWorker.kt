@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import me.avinas.tempo.data.local.dao.StatsDao
@@ -111,6 +112,8 @@ class ChallengeWorker
                 }
 
                 Result.success()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Error generating daily challenges", e)
                 Result.retry()
@@ -141,7 +144,7 @@ class ChallengeWorker
             val now = System.currentTimeMillis()
             val isStoredHourValid = storedHour != null && storedHour in 7..21
 
-            if (isStoredHourValid && (now - storedCalcTime) < RECALC_INTERVAL_MS) {
+            if (isStoredHourValid && now - storedCalcTime in 0 until RECALC_INTERVAL_MS) {
                 Log.d(TAG, "Reusing cached smart notification hour: $storedHour")
                 return storedHour!!
             }
@@ -154,6 +157,8 @@ class ChallengeWorker
                 try {
                     val hourly = statsDao.getTypicalStartHour(startMs, now)
                     hourly?.hour ?: DEFAULT_NOTIF_HOUR
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "Could not query typical start hour, using default", e)
                     DEFAULT_NOTIF_HOUR
@@ -167,15 +172,11 @@ class ChallengeWorker
 
             // Persist for future use
             try {
-                val updatedPrefs =
-                    (
-                        prefs ?: me.avinas.tempo.data.local.entities
-                            .UserPreferences()
-                    ).copy(
-                        smartChallengeNotifHour = clampedHour,
-                        smartChallengeNotifCalcTime = now,
-                    )
-                userPreferencesDao.upsert(updatedPrefs)
+                // A background calculation must not replace preferences changed
+                // while its historical listening query was running.
+                userPreferencesDao.saveSmartChallengeNotification(clampedHour, now)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Could not persist smart notification hour", e)
             }
