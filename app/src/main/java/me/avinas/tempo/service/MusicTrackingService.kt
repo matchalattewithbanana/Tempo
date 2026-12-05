@@ -2127,7 +2127,7 @@ class MusicTrackingService : NotificationListenerService() {
      * cancelled; durable session state is checkpointed first so a process kill remains
      * recoverable without blocking the lifecycle thread.
      */
-    private suspend fun saveListeningEventSuspend(session: PlaybackSession) {
+    private suspend fun saveListeningEventSuspend(session: PlaybackSession, requireFinalization: Boolean = false) {
         val playDuration = session.calculateCurrentPlayDuration()
 
         // Don't save plays shorter than the configured minimum.
@@ -2172,8 +2172,11 @@ class MusicTrackingService : NotificationListenerService() {
                     val track = getOrInsertTrack(session.title, session.artist, session.album)
                     Log.d(TAG, "Found/created track ${track.id} for deferred save of '${session.title}'")
                     trackId = track.id
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save deferred listening event for '${session.title}'", e)
+                    if (requireFinalization) throw e
                     return
                 }
             } else {
@@ -2193,6 +2196,8 @@ class MusicTrackingService : NotificationListenerService() {
                         ?.duration
                         ?.takeIf { it > 0L }
                         ?: getTrackDurationFromMetadata(trackId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     null
                 }
@@ -2379,6 +2384,8 @@ class MusicTrackingService : NotificationListenerService() {
                 // The manager refreshes statistics only AFTER the event is
                 // actually committed to Room (rather than while it sits queued).
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Failed to queue listening event, falling back to direct insert", e)
             // Fallback to direct insert — routed through the manager so the
@@ -3235,7 +3242,7 @@ class MusicTrackingService : NotificationListenerService() {
                         // entry has reached durable database/offline storage.
                         sessionJournal.checkpointSnapshot(recoverySnapshot)
                         playbackSnapshot.forEach { session ->
-                            saveListeningEventSuspend(session)
+                            saveListeningEventSuspend(session, requireFinalization = true)
                         }
                         trackingManager.flushAll()
                         true

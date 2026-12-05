@@ -70,6 +70,7 @@ class MusicTrackingManager(
     private val isProcessing = MutableStateFlow(false)
     private val processingMutex = Mutex()
     private var batchJob: Job? = null
+    private var offlineJob: Job? = null
     
     private val restoreJob = scope.launch(Dispatchers.IO) {
         // Restore events that failed to persist in a previous process lifetime.
@@ -81,6 +82,8 @@ class MusicTrackingManager(
                     restored.forEach { pending -> offlineQueue[pending.key()] = pending }
                     Log.i(TAG, "Restored ${restored.size} offline events from durable storage")
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to restore offline events", e)
             }
@@ -244,11 +247,14 @@ class MusicTrackingManager(
         // Wait for batch processor to finish
         batchJob?.join()
 
-        // Process any remaining offline queue
+        // Stop the background retry loop before its final checkpoint; it must
+        // not change the queue after shutdown declares it durable.
+        offlineJob?.cancelAndJoin()
         processOfflineQueue()
 
-        // Persist whatever could still not be saved so it survives process death
-        persistOfflineQueue()
+        // Unlike routine checkpoints, failure here must propagate to the
+        // session journal so it cannot mark an incomplete shutdown clean.
+        persistOfflineQueue(requireDurable = true)
 
         Log.i(TAG, "Flush complete. Metrics: ${_metrics.value}")
     }
@@ -410,6 +416,8 @@ class MusicTrackingManager(
         return try {
             listeningRepository.getEventsBySessionId(identity.first)
                 .any { it.track_id == identity.second && it.timestamp == identity.third }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Session dedup lookup failed for ${identity.first}; letting event through", e)
             false
@@ -431,6 +439,8 @@ class MusicTrackingManager(
                 listeningRepository.getEventsBySessionId(sid).forEach { row ->
                     persistedKeys.add(Triple(sid, row.track_id, row.timestamp))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Session dedup lookup failed for $sid; letting batch through", e)
                 return candidates
@@ -472,19 +482,25 @@ class MusicTrackingManager(
         offlineWakeup.trySend(Unit)
     }
 
-    /** Mirror the in-memory offline queue to durable storage (best effort). */
-    private fun persistOfflineQueue() {
+    /** Routine checkpoints are best effort; shutdown requires durable acknowledgement. */
+    private fun persistOfflineQueue(requireDurable: Boolean = false) {
         try {
             synchronized(offlineStorageLock) {
-                offlineEventStore?.save(offlineQueue.values)
+                val store = offlineEventStore
+                if (store != null) {
+                    store.save(offlineQueue.values)
+                } else if (requireDurable && offlineQueue.isNotEmpty()) {
+                    error("No durable store for pending listening events")
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to persist offline queue", e)
+            if (requireDurable) throw e
         }
     }
     
     private fun startOfflineQueueProcessor() {
-        scope.launch {
+        offlineJob = scope.launch {
             restoreJob.join()
             var consecutiveEmptyChecks = 0
             while (isActive) {

@@ -134,8 +134,11 @@ class OfflineEventStore(context: Context) {
         if (unreadable.isNotEmpty()) {
             db.transaction {
                 unreadable.forEach { (key, payload) ->
-                    execSQL("INSERT INTO quarantine(payload) VALUES (?)", arrayOf(payload))
-                    delete("pending", "event_key = ?", arrayOf(key))
+                    // A different store instance may have replaced the unreadable
+                    // row since this cursor observed it. Only quarantine the exact
+                    // payload that is still present, never a newly staged play.
+                    val removed = delete("pending", "event_key = ? AND payload = ?", arrayOf(key, payload))
+                    if (removed == 1) execSQL("INSERT INTO quarantine(payload) VALUES (?)", arrayOf(payload))
                 }
             }
         }
