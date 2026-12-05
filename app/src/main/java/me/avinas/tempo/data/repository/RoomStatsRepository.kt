@@ -123,6 +123,14 @@ class RoomStatsRepository @Inject constructor(
         cache.invalidateAll()
     }
 
+    override fun invalidateMetadataCache() {
+        cache.invalidate { StatsCacheDependencies.affectedByMetadata(it, artworkOnly = false) }
+    }
+
+    private fun invalidateArtworkCache() {
+        cache.invalidate { StatsCacheDependencies.affectedByMetadata(it, artworkOnly = true) }
+    }
+
     override fun invalidateCache(timeRange: TimeRange) {
         cache.invalidate { key -> key.contains(timeRange.name) }
     }
@@ -167,7 +175,7 @@ class RoomStatsRepository @Inject constructor(
             if (!fromITunes.isNullOrBlank()) {
                 Log.d(TAG, "refreshArtistImageDirectly: Found image from iTunes for '$artistName'")
                 artistDao.updateImageUrl(artistId, fromITunes)
-                invalidateCache()
+                invalidateArtworkCache()
                 return@withContext fromITunes
             }
         }
@@ -178,7 +186,7 @@ class RoomStatsRepository @Inject constructor(
             if (!fromSpotify.isNullOrBlank()) {
                 Log.d(TAG, "refreshArtistImageDirectly: Found image from Spotify for '$artistName'")
                 artistDao.updateImageUrl(artistId, fromSpotify)
-                invalidateCache()
+                invalidateArtworkCache()
                 return@withContext fromSpotify
             }
         }
@@ -188,12 +196,12 @@ class RoomStatsRepository @Inject constructor(
         if (!fromTrackArtists.isNullOrBlank()) {
             Log.d(TAG, "refreshArtistImageDirectly: Found image from track_artists for '$artistName'")
             artistDao.updateImageUrl(artistId, fromTrackArtists)
-            invalidateCache()
+            invalidateArtworkCache()
             return@withContext fromTrackArtists
         }
 
         Log.w(TAG, "refreshArtistImageDirectly: No image found for '$artistName' (ID=$artistId)")
-        invalidateCache()
+        invalidateArtworkCache()
         null
     }
 
@@ -212,6 +220,16 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getListeningTotals(timeRange: TimeRange, withLeeway: Boolean): CombinedBasicStats {
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
+        return listeningTotals(timeRange, startTime, endTime, withLeeway, prefs)
+    }
+
+    private suspend fun listeningTotals(
+        timeRange: TimeRange,
+        startTime: Long,
+        endTime: Long,
+        withLeeway: Boolean,
+        prefs: UserPreferences,
+    ): CombinedBasicStats {
         val key = "totals_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
         return getCached(key) {
             statsDao.getCombinedBasicStatsFiltered(startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks)
@@ -290,16 +308,14 @@ class RoomStatsRepository @Inject constructor(
     override fun observeListeningStatsChanges(): Flow<Unit> = listeningStatsChanges
 
     private suspend fun computeListeningOverview(timeRange: TimeRange, withLeeway: Boolean = true): ListeningOverview {
-        val startTime = timeRange.getStartTimestamp(withLeeway = withLeeway)
-        val endTime = timeRange.getEndTimestamp(withLeeway = withLeeway)
-        
-        // Get user content filtering preferences
+        val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
+
         val prefs = getCachedUserPrefs()
         val filterPodcasts = prefs.filterPodcasts
         val filterAudiobooks = prefs.filterAudiobooks
 
-        // Use combined query with content filtering to reduce database round trips
-        val combinedStats = statsDao.getCombinedBasicStatsFiltered(startTime, endTime, filterPodcasts, filterAudiobooks)
+        // Home totals and overview share the same cached computation and filter snapshot.
+        val combinedStats = listeningTotals(timeRange, startTime, endTime, withLeeway, prefs)
 
         val accumulator = ListeningSessionAggregator.Accumulator()
         var afterTimestamp = startTime

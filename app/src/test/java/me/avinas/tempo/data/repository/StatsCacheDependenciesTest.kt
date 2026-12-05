@@ -1,0 +1,27 @@
+package me.avinas.tempo.data.repository
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StatsCacheDependenciesTest {
+    @Test
+    fun generalEnrichmentPreservesOnlyAuditedEventOnlyFamilies() {
+        for (key in listOf("hourly_dist_TODAY", "dow_dist_THIS_WEEK", "streak", "earliest_data_timestamp", "period_comp_THIS_WEEK_leeway0")) {
+            assertFalse(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = false))
+        }
+        for (key in listOf("totals_TODAY", "overview_ALL_TIME", "daily_THIS_WEEK", "artist_ranking_ALL_TIME", "top_albums_TODAY", "insights_TODAY", "unknown")) {
+            assertTrue(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = false))
+        }
+    }
+
+    @Test
+    fun confirmedArtworkWritePreservesNumericalTotalsButInvalidatesRankings() {
+        for (key in listOf("totals_TODAY", "overview_THIS_WEEK", "daily_ALL_TIME", "monthly_ALL_TIME", "yoy_2026")) {
+            assertFalse(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = true))
+        }
+        for (key in listOf("artist_details_42", "artist_ranking_ALL_TIME", "top_tracks_TODAY", "history_live_", "unknown")) {
+            assertTrue(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = true))
+        }
+    }
+}

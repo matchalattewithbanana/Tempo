@@ -377,8 +377,9 @@ class EnrichmentWorker
 
                 Log.i(TAG, "Enrichment work completed successfully")
 
-                // Invalidate stats cache so screens reload updated metadata immediately
-                statsRepository.invalidateCache()
+                // Metadata changes can alter album/artist/genre statistics, but cannot
+                // alter event-only temporal statistics. Preserve those cached results.
+                statsRepository.invalidateMetadataCache()
 
                 // Only notify UI for user-triggered enrichments (e.g., refresh artist image)
                 // Background batch enrichments should not trigger global UI refreshes
@@ -481,6 +482,8 @@ class EnrichmentWorker
                 }
 
                 Log.i(TAG, "Backfilled album art for ${tracksToBackfill.size} tracks")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Error backfilling album art", e)
             }
@@ -654,6 +657,8 @@ class EnrichmentWorker
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to propagate album art to Track entity", e)
             }
@@ -942,6 +947,8 @@ class EnrichmentWorker
                     processedIds.add(metadata.trackId)
                     try {
                         enrichSpecificTrack(metadata.trackId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         // One bad track must not abort the whole sweep. Mark it FAILED so
                         // it leaves PENDING (the periodic worker retries it later) and move on.
@@ -973,7 +980,6 @@ class EnrichmentWorker
                     kotlinx.coroutines.delay(INTER_TRACK_DELAY_MS)
                 }
             }
-            statsRepository.invalidateCache()
             val remaining = enrichedMetadataDao.countByStatus(EnrichmentStatus.PENDING)
             setProgress(
                 workDataOf(

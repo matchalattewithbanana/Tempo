@@ -323,6 +323,9 @@ interface StatsRepository {
      */
     fun invalidateCache()
 
+    /** Enrichment can change identities and genres, but not raw listening events. */
+    fun invalidateMetadataCache() = invalidateCache()
+
     /** Compute listening insights for a time range. */
     suspend fun getInsights(
         timeRange: TimeRange,
