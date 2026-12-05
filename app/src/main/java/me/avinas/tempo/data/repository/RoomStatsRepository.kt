@@ -237,11 +237,11 @@ class RoomStatsRepository @Inject constructor(
     }
 
     override suspend fun getListeningOverview(timeRange: TimeRange, withLeeway: Boolean): ListeningOverview {
-        // Get user content filtering preferences for cache key
         val prefs = getCachedUserPrefs()
-        val key = "overview_${timeRange.name}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
+        val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
+        val key = "overview_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
         return getCached(key) {
-            computeListeningOverview(timeRange, withLeeway)
+            computeListeningOverview(timeRange, startTime, endTime, withLeeway, prefs)
         }
     }
 
@@ -307,10 +307,13 @@ class RoomStatsRepository @Inject constructor(
 
     override fun observeListeningStatsChanges(): Flow<Unit> = listeningStatsChanges
 
-    private suspend fun computeListeningOverview(timeRange: TimeRange, withLeeway: Boolean = true): ListeningOverview {
-        val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
-
-        val prefs = getCachedUserPrefs()
+    private suspend fun computeListeningOverview(
+        timeRange: TimeRange,
+        startTime: Long,
+        endTime: Long,
+        withLeeway: Boolean,
+        prefs: UserPreferences,
+    ): ListeningOverview {
         val filterPodcasts = prefs.filterPodcasts
         val filterAudiobooks = prefs.filterAudiobooks
 
