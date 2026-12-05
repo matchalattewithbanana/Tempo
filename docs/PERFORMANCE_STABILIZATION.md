@@ -26,3 +26,15 @@ Android compilation, Room query verification, runtime benchmarks, CI and release
 ## Host-only query regression
 
 Run `python3 tools/performance/mood_query_parity.py --events 100000` from a checkout. Repeat with 1k, 25k, 500k and 1M events as appropriate. This opt-in script extracts the original and paged SQL directly from the current DAO and compares payload multisets, timestamp tie handling, empty/boundary ranges and the 512-row page bound. Timings are host-only observations, not Android/Room benchmark results. Kotlin reducer, concurrent mutation and crash recovery still need Android regression tests.
+
+## Incremental statistics foundation (#101)
+
+The production filtered totals query now groups event counts and exact milliseconds by track before joining current track identities. Album eligibility is shared with the existing album ranking query. The existing history schema remains unchanged.
+
+Run `python3 tools/performance/rollup_parity.py --events 100000` to compare the previous raw SQL, the equivalent grouped SQL, and a **host-only** dirty UTC-day/track rollup prototype. The fixture uses a simplified schema with a unique enriched-metadata row per track and a listening-event primary key. It is not a production migration or a substitute for Room integration testing.
+
+The prototype stores derived counts and milliseconds keyed by UTC day and track ID, then reads current metadata and filters at query time. Fully covered days use the rollup; partial boundary days use raw events. Distinct artists, tracks and qualifying albums are counted only after combining the ranges, never summed across days. Dirty-day triggers mark old and new buckets on edits, deletes and inserts. A before-insert marker catches old primary-key buckets during SQLite REPLACE even when recursive triggers are off. Ignored conflicting inserts may cause a harmless extra rebuild. Rebuild and read occur transactionally.
+
+The 100k fixture produced 360 matching comparisons across nine time ranges, four filter combinations, two implementations and five mutation stages. A single duration edit rebuilt one bucket. The initial broad-range median of five host reads was approximately 103 ms raw, 35 ms grouped, 27 ms clean rollup. These timings exclude rollup construction and are not Android speedup or battery claims.
+
+Before activation on Android: audit actual unique constraints, restore and import paths, schema installation and recovery, database/WAL replacement, overflow and time-boundary arithmetic, trigger health, and every event mutation; bound dirty rebuild transactions and implement raw-query fallback during invalid/rebuilding state. Verify disk overhead and write amplification on 500k/1M events, sustained live tracking and import; run actual Room parity and concurrent-read/restart tests. Keep derived data disposable and do not remove raw history. Do not enable the rollup until that gate is satisfied.
