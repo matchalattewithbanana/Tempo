@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.updates
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -35,6 +38,22 @@ fun UpdateCenterScreen(
     val context = LocalContext.current
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            state.error?.let { message ->
+                Surface(
+                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                ) {
+                    Text(
+                        text = message,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
         topBar = {
             MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.update_center_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
@@ -203,15 +222,6 @@ fun UpdateCenterScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.update_view_on_github)) }
                         }
-                    }
-                }
-            }
-            state.error?.let { message ->
-                item(key = "error") {
-                    Surface(shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.errorContainer) {
-                        Text(message, modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }

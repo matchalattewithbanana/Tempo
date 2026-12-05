@@ -1,8 +1,9 @@
 package me.avinas.tempo.ui.branding
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import android.widget.ImageView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,36 +29,39 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import me.avinas.tempo.R
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(LauncherLogoManager.selected(context)) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val logoApplyFailedLabel = stringResource(R.string.logo_picker_apply_failed)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.logo_picker_title)) },
@@ -72,7 +76,7 @@ fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 152.dp),
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).selectableGroup(),
             contentPadding = PaddingValues(18.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -94,18 +98,14 @@ fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {
-                            this.selected = isSelected
-                            contentDescription = title
-                        }
-                        .clickable(role = Role.RadioButton) {
-                            error = null
+                        .selectable(selected = isSelected, role = Role.RadioButton) {
+                            snackbarHostState.currentSnackbarData?.dismiss()
                             try {
                                 LauncherLogoManager.select(context, logo)
                                 selected = LauncherLogoManager.selected(context)
                             } catch (failure: Exception) {
-                                error = failure.localizedMessage ?:
-                                    logoApplyFailedLabel
+                                val message = failure.localizedMessage ?: logoApplyFailedLabel
+                                scope.launch { snackbarHostState.showSnackbar(message) }
                             }
                         },
                     colors = CardDefaults.cardColors(
@@ -140,12 +140,6 @@ fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             minLines = 2)
                     }
-                }
-            }
-            error?.let { message ->
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                    Text(message, color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

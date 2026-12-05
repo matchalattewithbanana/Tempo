@@ -84,7 +84,7 @@ internal fun AppearanceSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    stringResource(title), modifier = Modifier.weight(1f),
+                    stringResource(title), modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = colors.onSurface,
                 )

@@ -1,5 +1,9 @@
 package me.avinas.tempo.ui.settings
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,7 +38,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -239,25 +242,27 @@ internal fun AppDurationDialog(
         title = { Text(stringResource(R.string.tracking_app_duration_limit, app.displayName)) },
         text = {
             Column {
-                DurationModeRow(
-                    selected = mode == DurationMode.GLOBAL,
-                    title = stringResource(R.string.tracking_use_global_limit),
-                    subtitle = trackingRules.defaultMaxMusicDurationMs?.let(::formatDuration)
-                        ?: stringResource(R.string.tracking_no_limit),
-                    onClick = { mode = DurationMode.GLOBAL }
-                )
-                DurationModeRow(
-                    selected = mode == DurationMode.NO_LIMIT,
-                    title = stringResource(R.string.tracking_no_limit),
-                    subtitle = stringResource(R.string.tracking_no_limit_app_description),
-                    onClick = { mode = DurationMode.NO_LIMIT }
-                )
-                DurationModeRow(
-                    selected = mode == DurationMode.CUSTOM,
-                    title = stringResource(R.string.tracking_custom_limit),
-                    subtitle = stringResource(R.string.tracking_custom_limit_description),
-                    onClick = { mode = DurationMode.CUSTOM }
-                )
+                Column(modifier = Modifier.selectableGroup()) {
+                    DurationModeRow(
+                        selected = mode == DurationMode.GLOBAL,
+                        title = stringResource(R.string.tracking_use_global_limit),
+                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let(::formatDuration)
+                            ?: stringResource(R.string.tracking_no_limit),
+                        onClick = { mode = DurationMode.GLOBAL }
+                    )
+                    DurationModeRow(
+                        selected = mode == DurationMode.NO_LIMIT,
+                        title = stringResource(R.string.tracking_no_limit),
+                        subtitle = stringResource(R.string.tracking_no_limit_app_description),
+                        onClick = { mode = DurationMode.NO_LIMIT }
+                    )
+                    DurationModeRow(
+                        selected = mode == DurationMode.CUSTOM,
+                        title = stringResource(R.string.tracking_custom_limit),
+                        subtitle = stringResource(R.string.tracking_custom_limit_description),
+                        onClick = { mode = DurationMode.CUSTOM }
+                    )
+                }
                 if (mode == DurationMode.CUSTOM) {
                     Spacer(modifier = Modifier.height(8.dp))
                     DurationFields(
@@ -303,11 +308,12 @@ internal fun DurationModeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null)
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -410,18 +416,20 @@ internal fun ContentOverridesDialog(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
-            DurationModeRow(
-                selected = type == ContentOverrideType.MUSIC,
-                title = stringResource(R.string.tracking_always_music),
-                subtitle = stringResource(R.string.tracking_always_music_description),
-                onClick = { type = ContentOverrideType.MUSIC }
-            )
-            DurationModeRow(
-                selected = type == ContentOverrideType.VIDEO,
-                title = stringResource(R.string.tracking_video_non_music),
-                subtitle = stringResource(R.string.tracking_video_non_music_description),
-                onClick = { type = ContentOverrideType.VIDEO }
-            )
+            Column(modifier = Modifier.selectableGroup()) {
+                DurationModeRow(
+                    selected = type == ContentOverrideType.MUSIC,
+                    title = stringResource(R.string.tracking_always_music),
+                    subtitle = stringResource(R.string.tracking_always_music_description),
+                    onClick = { type = ContentOverrideType.MUSIC }
+                )
+                DurationModeRow(
+                    selected = type == ContentOverrideType.VIDEO,
+                    title = stringResource(R.string.tracking_video_non_music),
+                    subtitle = stringResource(R.string.tracking_video_non_music_description),
+                    onClick = { type = ContentOverrideType.VIDEO }
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -578,7 +586,11 @@ internal fun AddAppDialog(
                             )
                         },
                         leadingIcon = {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(
+                                painterResource(R.drawable.material_symbol_search),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,

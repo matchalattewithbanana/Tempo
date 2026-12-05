@@ -12,7 +12,7 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 | --- | --- | --- |
 | Material Symbols Rounded · Share | Profile, Stats, History | Unfilled action icon with each screen’s existing localized label |
 | Material Symbols Rounded · Settings | Profile, Home | Unfilled glyph on the existing Settings action |
-| Material Symbols Rounded · Search | Album track search, Stats, History | Unfilled glyph, decorative where the field supplies the label |
+| Material Symbols Rounded · Search | Album track search, Stats, History, Supported Apps | Unfilled glyph, decorative where the field supplies the label |
 | Material Symbols Rounded · Home, Leaderboard, History | Bottom bar, rail | Home and Leaderboard fill on selection. History uses one glyph because the source paths are identical. |
 | Top app bar, tonal icon button, section headings | Profile, Home | Compose controls and Tempo theme |
 | Outlined fields, modal dialog, feedback | Album metadata | Existing fields, busy progress, live lookup and save feedback, and theme error roles |
@@ -24,11 +24,11 @@ The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://g
 
 | Destination | Kit reference and next visual check |
 | --- | --- |
-| Appearance | Grouped lists and selection controls. Check preview and selected state for each theme option. |
-| Launcher Logo Picker | Selectable cards. Check labels and selected state for each Tempo icon. |
-| Update Center | Progress and status. Check update availability, progress, and failure messages. |
+| Appearance | Grouped lists and selection controls. Expandable section titles expose heading semantics. Check preview and selected state for each theme option on device. |
+| Launcher Logo Picker | Selectable cards. The grid exposes a selection group, and each card reports its selected state. A snackbar reports failed changes. Check labels and selection with TalkBack. |
+| Update Center | Progress and status. Download progress stays in context, and errors stay visible below the scroll content in a polite live region. Check announcements on device. |
 | Backup & Restore | Lists, confirmation dialog, and progress. Check action hierarchy and interruptible states. |
-| Supported Apps | Lists, switches, and dialogs. Check app names and toggle semantics. |
+| Supported Apps | Lists, switches, and dialogs. Duration and content choices use one selectable radio row per option. Check app names, focus order, and toggle semantics on device. |
 | Background Protection | Settings rows. Check instructions and Android permission handoff. |
 | Last.fm Import | Text fields, progress, and validation. Check idle, running, and failure states. |
 | Spotify JSON Import | File action and progress. Check picker return, progress, and completion feedback. |
