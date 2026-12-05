@@ -42,4 +42,22 @@ class HomeDashboardSectionTest {
             initial.withDashboardSection(summary).withDashboardSection(identity),
         )
     }
+
+    @Test
+    fun todayPreviewDoesNotReplaceExtendedRankings() {
+        val artist = me.avinas.tempo.data.stats.TopArtist(
+            artist = "Detailed artist",
+            playCount = 5,
+            totalTimeMs = 120_000L,
+            uniqueTracks = 3,
+            firstPlayed = 1L,
+            lastPlayed = 2L,
+        )
+        val initial = HomeUiState(todayTopArtists = listOf(artist))
+        val preview = artist.copy(artist = "Preview artist")
+        val update = HomeDashboardLoader.Section.Today(null, null, preview, emptyList(), null)
+        val result = initial.withDashboardSection(update)
+        assertEquals(listOf(artist), result.todayTopArtists)
+        assertEquals(preview, result.todayTopArtist)
+    }
 }

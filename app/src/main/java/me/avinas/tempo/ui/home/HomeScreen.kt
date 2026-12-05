@@ -88,8 +88,13 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var isLaunchingReview by remember { mutableStateOf(false) }
     var showTodaysOverview by remember { mutableStateOf(false) }
-    LaunchedEffect(showTodaysOverview, uiState.todayOverview?.totalListeningTimeMs) {
+    LaunchedEffect(
+        showTodaysOverview,
+        uiState.todayOverview?.totalListeningTimeMs,
+        uiState.todayOverview?.totalPlayCount,
+    ) {
         if (showTodaysOverview) viewModel.loadTodayDetails()
+        else viewModel.clearTodayDetails()
     }
     // Saved in DataStore so a compact or expanded Home remains your choice.
     val showExtendedInsights by viewModel.expandedInsights.collectAsStateWithLifecycle()
@@ -506,8 +511,8 @@ item(key = "insights_feed") {
         if (showTodaysOverview && uiState.todayOverview != null) {
             TodaysOverviewOverlay(
                 overview = uiState.todayOverview,
-                topTracks = uiState.todayTopTracks,
-                topArtists = uiState.todayTopArtists,
+                topTracks = uiState.todayTopTracks.ifEmpty { listOfNotNull(uiState.todayTopTrack) },
+                topArtists = uiState.todayTopArtists.ifEmpty { listOfNotNull(uiState.todayTopArtist) },
                 hourlyDistribution = uiState.todayHourlyDistribution,
                 periodComparison = uiState.todayPeriodComparison,
                 onDismiss = { showTodaysOverview = false },

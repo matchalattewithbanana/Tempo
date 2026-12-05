@@ -190,13 +190,12 @@ class HomeViewModel @Inject constructor(
                 val today = java.time.LocalDate.now()
                 try {
                     val details = dashboardLoader.loadTodayDetails()
+                    currentCoroutineContext().ensureActive()
                     if (java.time.LocalDate.now() == today) {
                         _uiState.update { state ->
                             state.copy(
                                 todayTopTracks = details.tracks,
                                 todayTopArtists = details.artists,
-                                todayTopTrack = details.tracks.firstOrNull(),
-                                todayTopArtist = details.artists.firstOrNull(),
                             )
                         }
                     }
@@ -206,6 +205,13 @@ class HomeViewModel @Inject constructor(
                     // The lightweight preview remains available if extended rankings fail.
                 }
             }
+    }
+
+    /** The sheet owns the extended rankings; previews must not overwrite them. */
+    fun clearTodayDetails() {
+        todayDetailsJob?.cancel()
+        todayDetailsJob = null
+        _uiState.update { it.copy(todayTopTracks = emptyList(), todayTopArtists = emptyList()) }
     }
 
     fun onTimeRangeSelected(timeRange: TimeRange) {

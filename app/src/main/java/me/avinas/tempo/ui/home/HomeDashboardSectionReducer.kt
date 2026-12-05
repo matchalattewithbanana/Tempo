@@ -27,8 +27,6 @@ internal fun HomeUiState.withDashboardSection(section: HomeDashboardLoader.Secti
             todayOverview = section.overview,
             todayTopTrack = section.topTrack,
             todayTopArtist = section.topArtist,
-            todayTopTracks = listOfNotNull(section.topTrack),
-            todayTopArtists = listOfNotNull(section.topArtist),
             todayHourlyDistribution = section.hourlyDistribution,
             todayPeriodComparison = section.comparison,
         )
