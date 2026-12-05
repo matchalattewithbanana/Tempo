@@ -1,0 +1,15 @@
+<journey name="Album track search error and retry">
+   <description>Use an authorized English Tempo test instance with a disposable album and a linked test artist. Configure a local test fixture so the album candidate query fails once, then succeeds. Include candidates titled Fixture One and Fixture Two. Start on the fixture Album Details and do not change track memberships.</description>
+   <actions>
+      <action>Tap Add song</action>
+      <action>Verify that the query failure shows a Retry action instead of a no-results message</action>
+      <action>Tap Retry</action>
+      <action>Verify that the search field and both fixture candidates are shown</action>
+      <action>Enter Fixture One and immediately replace the query with Fixture Two</action>
+      <action>Verify that only Fixture Two is selectable once the search settles</action>
+      <action>Enter a query with no matching fixture track</action>
+      <action>Verify that the no-results message appears without a Retry action</action>
+      <action>Tap Close</action>
+      <action>Verify that Album Details returns without a track-list change</action>
+   </actions>
+</journey>

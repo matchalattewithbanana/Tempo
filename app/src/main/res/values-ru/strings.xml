@@ -302,6 +302,9 @@
 
     <!-- Profile screen -->
     <string name="profile_challenges">Испытания</string>
+    <string name="album_track_search_failed">Не удалось загрузить треки этого альбома.</string>
+    <string name="profile_streak_warning_message">Включите трек в течение %1$s, чтобы сохранить серию.</string>
+    <string name="profile_bento_streak_warning">Серия под угрозой</string>
     <string name="profile_badges">Значки</string>
     <string name="profile_badges_all">Все</string>
     <string name="profile_badge_category_milestones">Вехи</string>

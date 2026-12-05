@@ -180,6 +180,8 @@ fun AlbumDetailsScreen(
             query = uiState.addQuery,
             results = uiState.addResults,
             isSearching = uiState.isSearching,
+            searchFailed = uiState.addSearchFailed,
+            onRetry = viewModel::retryAddSearch,
             artistName = albumDetails?.artistName.orEmpty(),
             onQueryChange = viewModel::onAddQueryChange,
             onTrackSelected = viewModel::addTrackToAlbum,

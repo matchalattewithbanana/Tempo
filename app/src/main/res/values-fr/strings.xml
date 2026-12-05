@@ -285,6 +285,9 @@
 
     <!-- Profile screen -->
     <string name="profile_challenges">Défis</string>
+    <string name="album_track_search_failed">Impossible de charger les titres de cet album.</string>
+    <string name="profile_streak_warning_message">Écoutez un titre dans les %1$s qui viennent pour préserver votre série.</string>
+    <string name="profile_bento_streak_warning">Série menacée</string>
     <string name="profile_badges">Badges</string>
     <string name="profile_badges_all">Tous</string>
     <string name="profile_badge_category_milestones">Jalons</string>

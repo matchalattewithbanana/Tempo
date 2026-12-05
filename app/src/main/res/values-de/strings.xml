@@ -285,6 +285,9 @@
 
     <!-- Profile screen -->
     <string name="profile_challenges">Herausforderungen</string>
+    <string name="album_track_search_failed">Die Titel für dieses Album konnten nicht geladen werden.</string>
+    <string name="profile_streak_warning_message">Spiele in den nächsten %1$s einen Titel ab, um deine Serie fortzusetzen.</string>
+    <string name="profile_bento_streak_warning">Serie in Gefahr</string>
     <string name="profile_badges">Abzeichen</string>
     <string name="profile_badges_all">Alle</string>
     <string name="profile_badge_category_milestones">Meilensteine</string>

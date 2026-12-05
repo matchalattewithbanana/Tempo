@@ -105,7 +105,6 @@ fun ProfileScreen(
         uiState.userLevel, streakNow, uiState.streakAnchorZone ?: ZoneId.systemDefault()
     )
     val streakMinutes = streak.minutesUntilExpiry
-    val streakTimeRemaining = streakMinutes?.let { "${it / 60}h ${it % 60}m" }.orEmpty()
 
 
     val tierAccent =
@@ -203,7 +202,7 @@ fun ProfileScreen(
                                 ) {
                                     if (appearance.showProfileStreakWarning && streakMinutes != null) {
                                         StreakRiskBanner(
-                                            timeRemaining = streakTimeRemaining,
+                                            minutesRemaining = streakMinutes,
                                         )
                                     }
 

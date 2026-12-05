@@ -177,39 +177,50 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun openAddDialog() {
-        _uiState.update { it.copy(addDialogVisible = true, addQuery = "", addResults = emptyList()) }
+        _uiState.update { it.copy(addDialogVisible = true) }
         searchCandidates("")
     }
 
     fun closeAddDialog() {
         searchJob?.cancel()
-        _uiState.update { it.copy(addDialogVisible = false, addQuery = "", addResults = emptyList()) }
+        _uiState.update {
+            it.copy(
+                addDialogVisible = false,
+                addQuery = "",
+                addResults = emptyList(),
+                isSearching = false,
+                addSearchFailed = false,
+            )
+        }
     }
 
     fun onAddQueryChange(query: String) {
-        _uiState.update { it.copy(addQuery = query) }
-        searchCandidates(query)
+        if (_uiState.value.addQuery != query) searchCandidates(query)
     }
 
-    private fun searchCandidates(query: String) {
+    fun retryAddSearch() {
+        if (_uiState.value.addSearchFailed) searchCandidates(_uiState.value.addQuery, debounce = false)
+    }
+
+    private fun searchCandidates(query: String, debounce: Boolean = true) {
         searchJob?.cancel()
+        _uiState.update {
+            it.copy(addQuery = query, addResults = emptyList(), isSearching = true, addSearchFailed = false)
+        }
         searchJob = viewModelScope.launch {
-            // ponytail: fixed 220ms debounce; skip leading-edge for blank queries so the
-            // dialog shows all candidates immediately on open.
-            if (query.isNotBlank()) delay(220)
-            _uiState.update { it.copy(isSearching = true) }
+            if (debounce && query.isNotBlank()) delay(220)
             try {
                 val results = statsRepository.getCandidateTracksForAlbum(albumId, query)
-                val existingIds = _uiState.value.albumDetails
-                    ?.tracks?.map { it.track.id }?.toSet() ?: emptySet()
+                currentCoroutineContext().ensureActive()
+                val existingIds = _uiState.value.albumDetails?.tracks?.map { it.track.id }?.toSet().orEmpty()
                 _uiState.update {
-                    it.copy(
-                        addResults = results.filter { track -> track.id !in existingIds },
-                        isSearching = false
-                    )
+                    it.copy(addResults = results.filter { track -> track.id !in existingIds }, isSearching = false)
                 }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isSearching = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.update { it.copy(isSearching = false, addSearchFailed = true) }
             }
         }
     }
@@ -266,6 +277,7 @@ data class AlbumDetailsUiState(
     val addQuery: String = "",
     val addResults: List<Track> = emptyList(),
     val isSearching: Boolean = false,
+    val addSearchFailed: Boolean = false,
     val pendingRemove: TrackWithStats? = null,
     val metadataDraft: AlbumMetadataDraft? = null,
     val metadataLookingUp: Boolean = false,

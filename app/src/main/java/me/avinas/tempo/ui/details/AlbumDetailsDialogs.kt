@@ -78,6 +78,7 @@ import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.theme.*
 import me.avinas.tempo.ui.components.TempoDropdownMenu
@@ -96,6 +97,8 @@ internal fun AddTrackToAlbumDialog(
     query: String,
     results: List<Track>,
     isSearching: Boolean,
+    searchFailed: Boolean,
+    onRetry: () -> Unit,
     artistName: String,
     onQueryChange: (String) -> Unit,
     onTrackSelected: (Track) -> Unit,
@@ -126,7 +129,7 @@ internal fun AddTrackToAlbumDialog(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(GlassFrostSoft)
                     ) {
@@ -153,12 +156,7 @@ internal fun AddTrackToAlbumDialog(
                     value = query,
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.album_add_song_search),
-                            color = appearancePalette.mutedText,
-                        )
-                    },
+                    label = { Text(stringResource(R.string.album_add_song_search)) },
                     leadingIcon = {
                         Icon(
                             Icons.Rounded.Search,
@@ -188,6 +186,11 @@ internal fun AddTrackToAlbumDialog(
                             CircularProgressIndicator(color = appearancePalette.accent)
                         }
                     }
+
+                    searchFailed -> LoadErrorNotice(
+                        message = stringResource(R.string.album_track_search_failed),
+                        onRetry = onRetry,
+                    )
 
                     results.isEmpty() -> {
                         Box(

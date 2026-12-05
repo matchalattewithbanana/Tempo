@@ -285,6 +285,9 @@
 
     <!-- Profile screen -->
     <string name="profile_challenges">Kihívások</string>
+    <string name="album_track_search_failed">Nem sikerült betölteni az album számait.</string>
+    <string name="profile_streak_warning_message">Játssz le egy számot a következő %1$s során, hogy megmaradjon a sorozatod.</string>
+    <string name="profile_bento_streak_warning">Veszélyben a sorozatod</string>
     <string name="profile_badges">Jelvények</string>
     <string name="profile_badges_all">Összes</string>
     <string name="profile_badge_category_milestones">Mérföldkövek</string>

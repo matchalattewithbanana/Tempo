@@ -285,6 +285,9 @@
 
     <!-- Profile screen -->
     <string name="profile_challenges">Desafios</string>
+    <string name="album_track_search_failed">Não foi possível carregar as faixas deste álbum.</string>
+    <string name="profile_streak_warning_message">Reproduza uma faixa nos próximos %1$s para manter a sua sequência.</string>
+    <string name="profile_bento_streak_warning">Sequência em risco</string>
     <string name="profile_badges">Emblemas</string>
     <string name="profile_badges_all">Todos</string>
     <string name="profile_badge_category_milestones">Marcos</string>

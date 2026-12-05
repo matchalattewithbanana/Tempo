@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.profile
 import me.avinas.tempo.ui.util.observableLocale
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -484,9 +487,18 @@ internal fun MasterStatMasthead(
 }
 
 @Composable
-internal fun StreakRiskBanner(
-    timeRemaining: String,
-) {
+internal fun StreakRiskBanner(minutesRemaining: Long) {
+    val locale = observableLocale()
+    val timeRemaining = remember(minutesRemaining, locale) {
+        val format = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+        val hours = minutesRemaining / 60
+        val minutes = minutesRemaining % 60
+        when {
+            hours == 0L -> format.formatMeasures(Measure(minutes, MeasureUnit.MINUTE))
+            minutes == 0L -> format.formatMeasures(Measure(hours, MeasureUnit.HOUR))
+            else -> format.formatMeasures(Measure(hours, MeasureUnit.HOUR), Measure(minutes, MeasureUnit.MINUTE))
+        }
+    }
     // A status warning needs a legible paired color, not an always-dark glass
     // card with accent-colored text that can disappear in light or OLED themes.
     val scheme = MaterialTheme.colorScheme
@@ -512,13 +524,13 @@ internal fun StreakRiskBanner(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "Streak at risk",
+                    text = stringResource(R.string.profile_bento_streak_warning),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onErrorContainer,
                 )
                 Text(
-                    text = "Play a track in the next $timeRemaining to keep your streak alive.",
+                    text = stringResource(R.string.profile_streak_warning_message, timeRemaining),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onErrorContainer,
                 )
