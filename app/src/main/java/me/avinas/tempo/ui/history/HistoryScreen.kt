@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.history
 
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -256,14 +257,18 @@ fun HistoryScreen(
                                 }
 
                                 // Filter Button
-                                val isFilterActive = uiState.startDate != null || !uiState.showSkips
+                                val isFilterActive = uiState.startDate != null || uiState.endDate != null || !uiState.showSkips
+                                val filterState = stringResource(
+                                    if (isFilterActive) R.string.history_filters_active
+                                    else R.string.history_filters_inactive,
+                                )
 
                                 IconButton(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         showFilterSheet = true
                                     },
-                                    modifier = Modifier.size(48.dp),
+                                    modifier = Modifier.size(48.dp).semantics { stateDescription = filterState },
                                     colors = IconButtonDefaults.iconButtonColors(
                                         containerColor = if (isFilterActive) {
                                             MaterialTheme.colorScheme.secondaryContainer

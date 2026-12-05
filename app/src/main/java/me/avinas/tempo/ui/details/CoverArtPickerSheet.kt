@@ -2,6 +2,11 @@
 
 package me.avinas.tempo.ui.details
 
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -36,7 +41,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,7 +71,6 @@ import me.avinas.tempo.ui.components.AlbumArtImage
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
@@ -253,7 +256,7 @@ internal fun CoverArtPickerSheet(
                     val columns = resolveCoverPickerColumnCount(maxWidth.value)
                     val cardWidth = (maxWidth - (spacing * (columns - 1))) / columns
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(spacing),
                         verticalArrangement = Arrangement.spacedBy(spacing),
                         maxItemsInEachRow = columns,
@@ -270,6 +273,8 @@ internal fun CoverArtPickerSheet(
                                 candidate = candidate,
                                 status = status,
                                 selected = selectedProvider == provider && candidate != null,
+                                actionEnabled = coverChangeEnabled &&
+                                    (candidate != null || !state.isLoadingCoverCandidates),
                                 onClick = {
                                     if (candidate != null && !state.isSavingCover && !state.isResettingCover) {
                                         onSelectProvider(provider)
@@ -297,6 +302,7 @@ internal fun CoverArtPickerSheet(
                     state.coverPickerError?.let { error ->
                         Text(
                             text = error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -323,8 +329,9 @@ internal fun CoverArtPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isSavingCover) {
-                    CircularProgressIndicator(
+                    TempoCircularLoadingIndicator(
                         modifier = Modifier.size(18.dp),
+                        color = LocalContentColor.current,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -343,8 +350,9 @@ internal fun CoverArtPickerSheet(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     if (state.isResettingCover) {
-                        CircularProgressIndicator(
+                        TempoCircularLoadingIndicator(
                             modifier = Modifier.size(18.dp),
+                            color = LocalContentColor.current,
                             strokeWidth = 2.dp,
                         )
                     } else {
@@ -368,6 +376,7 @@ private fun CoverProviderCard(
     candidate: CoverArtCandidate?,
     status: CoverArtLookupStatus,
     selected: Boolean,
+    actionEnabled: Boolean,
     onClick: () -> Unit,
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -405,25 +414,27 @@ private fun CoverProviderCard(
         append(statusDescription)
     }
 
+    val isRetry = status == CoverArtLookupStatus.ERROR && candidate == null
+    val action = if (candidate != null || isRetry) {
+        Modifier.clickable(
+            enabled = actionEnabled,
+            role = if (isRetry) Role.Button else Role.RadioButton,
+            onClickLabel = if (isRetry) stringResource(R.string.details_cover_retry_source) else providerName,
+            onClick = onClick,
+        )
+    } else {
+        Modifier
+    }
     Column(
         modifier = modifier
             .clip(shape)
             .background(containerColor)
             .border(if (selected) 2.dp else 1.dp, borderColor, shape)
             .semantics {
-                role = Role.RadioButton
-                this.selected = selected
+                if (candidate != null) this.selected = selected
                 this.contentDescription = cardContentDescription
             }
-            .clickable(
-                enabled = candidate != null || status == CoverArtLookupStatus.ERROR,
-                onClickLabel = if (status == CoverArtLookupStatus.ERROR) {
-                    stringResource(R.string.details_cover_retry_source)
-                } else {
-                    providerName
-                },
-                onClick = onClick,
-            )
+            .then(action)
             .padding(10.dp),
     ) {
         Box(
@@ -459,7 +470,7 @@ private fun CoverProviderCard(
                     }
                 }
                 status == CoverArtLookupStatus.LOADING -> {
-                    CircularProgressIndicator(
+                    TempoCircularLoadingIndicator(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary,

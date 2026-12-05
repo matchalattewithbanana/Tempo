@@ -2,6 +2,8 @@
 
 package me.avinas.tempo.ui.details
 
+import androidx.compose.ui.text.input.ImeAction
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -296,6 +298,7 @@ internal fun AlbumMetadataDialog(
                     value = draft.title,
                     onValueChange = { onDraftChange(draft.copy(title = it)) },
                     label = { Text(stringResource(R.string.album_metadata_title)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     enabled = !busy,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -309,7 +312,7 @@ internal fun AlbumMetadataDialog(
                     supportingText = {
                         if (!draft.isYearValid) Text(stringResource(R.string.album_metadata_invalid_year))
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -317,6 +320,7 @@ internal fun AlbumMetadataDialog(
                     value = draft.type,
                     onValueChange = { onDraftChange(draft.copy(type = it)) },
                     label = { Text(stringResource(R.string.album_metadata_type)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     enabled = !busy,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -324,7 +328,7 @@ internal fun AlbumMetadataDialog(
                 TextButton(onClick = onFetch, enabled = !busy && draft.title.isNotBlank()) {
                     Text(stringResource(R.string.album_metadata_fetch))
                 }
-                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                if (busy) TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
                 if (message != null) {
                     val isError = message == R.string.album_metadata_fetch_error ||
                         message == R.string.album_metadata_save_error ||

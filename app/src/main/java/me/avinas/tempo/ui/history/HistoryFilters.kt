@@ -1,15 +1,16 @@
 package me.avinas.tempo.ui.history
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.heading
 import me.avinas.tempo.ui.util.observableLocale
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -23,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.*
 import me.avinas.tempo.ui.theme.*
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +41,7 @@ fun HistoryFilterSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
             .padding(bottom = 28.dp)
             .navigationBarsPadding()
@@ -53,25 +54,21 @@ fun HistoryFilterSheetContent(
         ) {
             Text(
                 text = stringResource(R.string.history_filter_title),
+                modifier = Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
-                text = stringResource(R.string.history_reset),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selectedRange != "All Time" || !showSkips) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        selectedRange = "All Time"
-                        showSkips = true
-                        onReset()
-                    }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
+            TextButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onReset()
+                },
+                enabled = currentStartDate != null || currentEndDate != null || !currentShowSkips ||
+                    selectedRange != "All Time" || !showSkips,
+            ) {
+                Text(stringResource(R.string.history_reset))
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -94,7 +91,7 @@ fun HistoryFilterSheetContent(
             "Last 30 Days" to stringResource(R.string.history_30_days_abbr),
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             ranges.forEachIndexed { index, (key, label) ->
@@ -115,7 +112,7 @@ fun HistoryFilterSheetContent(
                         .semantics { role = Role.RadioButton },
                 ) {
                     Text(label, style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -130,11 +127,14 @@ fun HistoryFilterSheetContent(
         Spacer(modifier = Modifier.height(10.dp))
 
         Surface(
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                showSkips = !showSkips
-            },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = showSkips,
+                role = Role.Switch,
+                onValueChange = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showSkips = it
+                },
+            ),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -150,17 +150,14 @@ fun HistoryFilterSheetContent(
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = "Include songs skipped during playback",
+                        text = stringResource(R.string.history_show_skipped_description),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 Switch(
                     checked = showSkips,
-                    onCheckedChange = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showSkips = it
-                    },
+                    onCheckedChange = null,
                 )
             }
         }

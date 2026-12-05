@@ -15,7 +15,9 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 | Material Symbols Rounded · Search | Album and merge search, Stats, History, Settings, Supported Apps | Unfilled glyph, decorative where the field supplies the label |
 | Material Symbols Rounded · Home, Leaderboard, History | Bottom bar, rail | Home and Leaderboard fill on selection. History uses one glyph because the source paths are identical. |
 | Top app bar, tonal icon button, section headings | Profile, Home | Compose controls and Tempo theme |
-| Outlined fields, modal dialog, feedback | Album metadata | Existing fields, busy progress, live lookup and save feedback, and theme error roles |
+| Outlined fields, modal dialog, feedback | Album metadata | Keyboard progression between fields, shared busy progress, live lookup and save feedback, and theme error roles |
+| Selection cards, buttons, and retry | Album cover picker | Grouped provider choices, distinct retry semantics, and shared progress. Confirmation remains the point that applies a cover. |
+| Segmented choices and labeled switch | History filters | Scrollable filter sheet, grouped time ranges, a single skip switch target, and an accessible applied-filter state |
 | List groups and radio selection | Settings | Compose headings and selectable radio rows |
 
 The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web). Tempo's drawables preserve the source paths and translate their viewport to Android's coordinate convention. The license and attribution are included under `app/src/main/assets/licenses`.

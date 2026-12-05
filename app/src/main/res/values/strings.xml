@@ -1090,6 +1090,9 @@
     <string name="history_last_30_days">Last 30 Days</string>
     <string name="history_playback">Playback</string>
     <string name="history_show_skipped">Show Skipped Songs</string>
+    <string name="history_show_skipped_description">Include songs skipped during playback</string>
+    <string name="history_filters_active">Filters active</string>
+    <string name="history_filters_inactive">No active filters</string>
     <string name="history_reset">Reset</string>
     <string name="history_apply_filters">Apply Filters</string>
     <string name="history_delete_dialog_title">Delete from history?</string>
