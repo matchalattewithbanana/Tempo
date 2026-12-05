@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.settings
 
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dagger.Lazy
@@ -41,6 +42,7 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.enrichment.CoverArtSourcePreference
+import me.avinas.tempo.data.repository.ListeningHistoryMaintenance
 import me.avinas.tempo.data.reset.AppDataResetter
 import me.avinas.tempo.data.profile.ProfileIdentityManager
 import me.avinas.tempo.ui.onboarding.dataStore
@@ -61,8 +63,7 @@ class SettingsViewModel
     constructor(
         @param:ApplicationContext private val context: Context,
         private val database: AppDatabase,
-        private val statsRepository: me.avinas.tempo.data.repository.StatsRepository,
-        private val refreshCoordinator: me.avinas.tempo.data.repository.RefreshCoordinator,
+        private val historyMaintenance: ListeningHistoryMaintenance,
         private val importExportManager: ImportExportManager,
         private val profileIdentityManager: ProfileIdentityManager,
         private val userPreferencesDao: me.avinas.tempo.data.local.dao.UserPreferencesDao,
@@ -678,88 +679,52 @@ class SettingsViewModel
             _profileImageMessage.value = null
         }
 
-        fun scanHistoryQuality() {
+        fun scanHistoryQuality() =
+            runHistoryQualityOperation("Unable to scan history", reset = true) {
+                historyMaintenance.scan().toUiState()
+            }
+
+        /** Called after the backup confirmation dialog. Clears unsupported estimates. */
+        fun repairHistoryAfterBackupConfirmation() =
+            runHistoryQualityOperation("Unable to repair history") {
+                val result = historyMaintenance.clearSpotifyEstimates()
+                result.counts.toUiState().copy(repairedCount = result.affectedRows)
+            }
+
+        /** Called after the backup confirmation dialog. Removes exact duplicates only. */
+        fun repairExactDuplicatesAfterBackupConfirmation() =
+            runHistoryQualityOperation("Unable to repair duplicate history") {
+                val result = historyMaintenance.removeExactDuplicates()
+                result.counts.toUiState().copy(repairedDuplicatesCount = result.affectedRows)
+            }
+
+        private fun runHistoryQualityOperation(
+            fallbackError: String,
+            reset: Boolean = false,
+            operation: suspend () -> HistoryQualityUiState,
+        ) {
             viewModelScope.launch {
-                _historyQuality.value = HistoryQualityUiState(isLoading = true)
+                val previous = if (reset) HistoryQualityUiState() else _historyQuality.value
+                _historyQuality.value = previous.copy(isLoading = true)
                 try {
-                    val dao = database.listeningEventDao()
-                    val api = withContext(Dispatchers.IO) { dao.countUnverifiableSpotifyApiPlays() }
-                    val reconstructed = withContext(Dispatchers.IO) { dao.countReconstructedHistoryPlays() }
-                    val exactDuplicates = withContext(Dispatchers.IO) { dao.countExactFingerprintDuplicates() }
-                    _historyQuality.value = HistoryQualityUiState(
-                        apiEstimatedCount = api,
-                        reconstructedCount = reconstructed,
-                        exactDuplicateCount = exactDuplicates,
+                    _historyQuality.value = operation()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    val current = if (reset) previous else _historyQuality.value
+                    _historyQuality.value = current.copy(
+                        isLoading = false,
+                        error = failure.message ?: fallbackError,
                     )
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _historyQuality.value = HistoryQualityUiState(error = e.message ?: "Unable to scan history")
                 }
             }
         }
 
-        /**
-         * Only call from the explicit backed-up + confirmed Settings dialog.
-         * Do not delete any songs or events: only nullify invented API
-         * listening minutes/completion and invalidate saved-stat aggregates.
-         */
-        fun repairHistoryAfterBackupConfirmation() {
-            viewModelScope.launch {
-                _historyQuality.value = _historyQuality.value.copy(isLoading = true)
-                try {
-                    val updated = withContext(Dispatchers.IO) {
-                        database.listeningEventDao().clearUnverifiableSpotifyApiEstimates()
-                    }
-                    statsRepository.invalidateCache()
-                    refreshCoordinator.notifyNewTrackRecorded()
-                    val reconstructed = withContext(Dispatchers.IO) {
-                        database.listeningEventDao().countReconstructedHistoryPlays()
-                    }
-                    _historyQuality.value = HistoryQualityUiState(
-                        apiEstimatedCount = 0,
-                        reconstructedCount = reconstructed,
-                        exactDuplicateCount = database.listeningEventDao().countExactFingerprintDuplicates(),
-                        repairedCount = updated,
-                    )
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _historyQuality.value = _historyQuality.value.copy(
-                        isLoading = false, error = e.message ?: "Unable to repair history"
-                    )
-                }
-            }
-        }
-        /** Delete only proven, same-fingerprint duplicate event rows after the
-         * user has exported a backup and explicitly requested this operation.
-         * Older rows without fingerprints are intentionally left untouched.
-         */
-        fun repairExactDuplicatesAfterBackupConfirmation() {
-            viewModelScope.launch {
-                _historyQuality.value = _historyQuality.value.copy(isLoading = true)
-                try {
-                    val removed = withContext(Dispatchers.IO) {
-                        database.listeningEventDao().deleteExactFingerprintDuplicates()
-                    }
-                    statsRepository.invalidateCache()
-                    refreshCoordinator.notifyNewTrackRecorded()
-                    val dao = database.listeningEventDao()
-                    _historyQuality.value = HistoryQualityUiState(
-                        apiEstimatedCount = withContext(Dispatchers.IO) { dao.countUnverifiableSpotifyApiPlays() },
-                        reconstructedCount = withContext(Dispatchers.IO) { dao.countReconstructedHistoryPlays() },
-                        exactDuplicateCount = 0,
-                        repairedDuplicatesCount = removed,
-                    )
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    _historyQuality.value = _historyQuality.value.copy(
-                        isLoading = false, error = e.message ?: "Unable to repair duplicate history"
-                    )
-                }
-            }
-        }
+        private fun ListeningHistoryMaintenance.Counts.toUiState() = HistoryQualityUiState(
+            apiEstimatedCount = apiEstimated,
+            reconstructedCount = reconstructed,
+            exactDuplicateCount = exactDuplicates,
+        )
     }
 
 @Immutable
