@@ -1,6 +1,11 @@
 package me.avinas.tempo.data.local
 
 import androidx.room.withTransaction
+import android.database.sqlite.SQLiteException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import androidx.sqlite.db.SupportSQLiteDatabase
 import me.avinas.tempo.data.local.dao.RANKED_ALBUM_ELIGIBILITY
 import me.avinas.tempo.data.stats.CombinedBasicStats
@@ -9,8 +14,8 @@ import me.avinas.tempo.data.stats.CombinedBasicStats
  * Opt-in integration candidate for derived UTC-day/track totals.
  *
  * Not wired into production startup or statistics reads. Raw history remains
- * authoritative. Every operation uses a Room transaction; dirty ranges fall
- * back to the existing DAO rather than returning incomplete aggregates.
+ * authoritative. Rebuilds use short Room transactions; reads use one SQLite
+ * snapshot, with raw history selected whenever an interior day is dirty.
  * Installation/reset is explicit, never performed on the first UI query.
  */
 internal class ListeningTotalsRollup(private val database: AppDatabase) {
@@ -73,81 +78,123 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
         """.trimIndent())
     }
 
-    /** Bound each call by days, not total library size. One busy day can still be large. */
-    suspend fun rebuildSome(maxDays: Int = 4): Int = database.withTransaction {
+    /**
+     * Bound each call by days and release the writer between buckets.
+     * Days whose midnight boundaries cannot fit in a Long remain dirty;
+     * no supported aggregate range can include those full days.
+     */
+    suspend fun rebuildSome(maxDays: Int = 4): Int {
         require(maxDays in 1..32)
-        val db = database.openHelper.writableDatabase
-        if (!available(db)) return@withTransaction 0
-        val days = db.query("SELECT day FROM $DIRTY ORDER BY day DESC LIMIT ?", arrayOf<Any>(maxDays)).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+        var rebuilt = 0
+        repeat(maxDays) {
+            currentCoroutineContext().ensureActive()
+            val processed = database.withTransaction {
+                val db = database.openHelper.writableDatabase
+                if (!available(db)) return@withTransaction false
+                val day = db.query(
+                    "SELECT day FROM $DIRTY WHERE day >= ? AND day <= ? ORDER BY day ASC LIMIT 1",
+                    arrayOf<Any>(Long.MIN_VALUE / DAY_MS, Long.MAX_VALUE / DAY_MS - 1),
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                    ?: return@withTransaction false
+                val start = Math.multiplyExact(day, DAY_MS)
+                val end = Math.addExact(start, DAY_MS)
+                db.execSQL("DELETE FROM $ROLLUP WHERE day = ?", arrayOf<Any>(day))
+                db.execSQL("""
+                    INSERT INTO $ROLLUP
+                    SELECT ?, track_id, COUNT(*), SUM(playDuration)
+                    FROM listening_events WHERE timestamp >= ? AND timestamp < ?
+                    GROUP BY track_id
+                """.trimIndent(), arrayOf<Any>(day, start, end))
+                db.execSQL("DELETE FROM $DIRTY WHERE day = ?", arrayOf<Any>(day))
+                true
+            }
+            if (!processed) return rebuilt
+            rebuilt++
         }
-        for (day in days) {
-            val start = Math.multiplyExact(day, DAY_MS)
-            val end = Math.addExact(start, DAY_MS)
-            db.execSQL("DELETE FROM $ROLLUP WHERE day = ?", arrayOf<Any>(day))
-            db.execSQL("""
-                INSERT INTO $ROLLUP
-                SELECT ?, track_id, COUNT(*), SUM(playDuration)
-                FROM listening_events WHERE timestamp >= ? AND timestamp < ?
-                GROUP BY track_id
-            """.trimIndent(), arrayOf<Any>(day, start, end))
-            db.execSQL("DELETE FROM $DIRTY WHERE day = ?", arrayOf<Any>(day))
-        }
-        days.size
+        return rebuilt
     }
 
     data class Read(val totals: CombinedBasicStats, val usedRollup: Boolean)
 
     suspend fun read(start: Long, end: Long, filterPodcasts: Boolean, filterAudiobooks: Boolean): Read =
-        database.withTransaction {
-            val db = database.openHelper.writableDatabase
-            val days = fullDays(start, end)
-            if (days == null || !available(db) || hasDirtyDay(db, days)) {
-                return@withTransaction Read(
-                    database.statsDao().getCombinedBasicStatsFiltered(start, end, filterPodcasts, filterAudiobooks),
-                    false,
-                )
-            }
+        withContext(Dispatchers.IO) {
+            suspend fun raw() = Read(
+                database.statsDao().getCombinedBasicStatsFiltered(start, end, filterPodcasts, filterAudiobooks),
+                false,
+            )
+            val days = fullDays(start, end) ?: return@withContext raw()
             val (first, last) = days
+            val db = database.openHelper.readableDatabase
+            if (!available(db)) return@withContext raw()
             val args = arrayOf<Any>(
-                first, last, start, first * DAY_MS, last * DAY_MS, end,
+                first, last, start, end,
+                first * DAY_MS, last * DAY_MS,
                 if (filterPodcasts) 1 else 0, if (filterAudiobooks) 1 else 0,
             )
-            val totals = db.query("""
-                WITH pieces AS (
-                    SELECT track_id, plays, millis FROM $ROLLUP WHERE day >= ? AND day < ?
-                    UNION ALL
-                    SELECT track_id, COUNT(*), SUM(playDuration) FROM listening_events
-                    WHERE timestamp >= ? AND timestamp < ? GROUP BY track_id
-                    UNION ALL
-                    SELECT track_id, COUNT(*), SUM(playDuration) FROM listening_events
-                    WHERE timestamp >= ? AND timestamp <= ? GROUP BY track_id
-                ), played AS (
-                    SELECT track_id, SUM(plays) AS plays, SUM(millis) AS millis
-                    FROM pieces GROUP BY track_id
-                ), eligible AS (
-                    SELECT p.track_id, p.plays, p.millis, t.artist, t.album
-                    FROM played p JOIN tracks t ON p.track_id = t.id
-                    WHERE (? = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
-                      AND (? = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
-                )
-                SELECT COALESCE(SUM(millis), 0), COALESCE(SUM(plays), 0), COUNT(*), COUNT(DISTINCT artist),
-                    (SELECT COUNT(*) FROM (
-                        SELECT 1 FROM eligible t LEFT JOIN enriched_metadata em ON t.track_id = em.track_id
-                        WHERE $RANKED_ALBUM_ELIGIBILITY
-                        GROUP BY t.album, t.artist HAVING COUNT(DISTINCT t.track_id) > 1
-                    ))
-                FROM eligible
-            """.trimIndent(), args).use { cursor ->
-                check(cursor.moveToFirst())
-                CombinedBasicStats(cursor.getLong(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4))
+            try {
+                // The eligibility check and both branches share one statement snapshot.
+                // No write transaction is needed to keep a concurrent insert from
+                // slipping between a cleanliness check and the aggregate read.
+                db.query("""
+                    WITH bounds AS (
+                        SELECT ? AS first_day, ? AS last_day, ? AS start_ms, ? AS end_ms,
+                               ? AS first_ms, ? AS last_ms, ? AS pod, ? AS audio
+                    ), gate AS (
+                        SELECT CASE WHEN NOT EXISTS (
+                            SELECT 1 FROM $DIRTY d, bounds b
+                            WHERE d.day >= b.first_day AND d.day < b.last_day
+                        ) AND (SELECT COUNT(*) FROM sqlite_master
+                            WHERE type = 'trigger' AND tbl_name = 'listening_events'
+                              AND name IN ('stats_rollup_before_insert_v1', 'stats_rollup_insert_v1',
+                                           'stats_rollup_update_v1', 'stats_rollup_delete_v1')) = 4
+                        THEN 1 ELSE 0 END AS clean
+                    ), pieces AS (
+                        SELECT r.track_id, r.plays, r.millis FROM $ROLLUP r, bounds b, gate g
+                        WHERE g.clean = 1 AND r.day >= b.first_day AND r.day < b.last_day
+                        UNION ALL
+                        SELECT le.track_id, COUNT(*), SUM(le.playDuration)
+                        FROM listening_events le, bounds b, gate g
+                        WHERE g.clean = 1 AND le.timestamp >= b.start_ms AND le.timestamp < b.first_ms
+                        GROUP BY le.track_id
+                        UNION ALL
+                        SELECT le.track_id, COUNT(*), SUM(le.playDuration)
+                        FROM listening_events le, bounds b, gate g
+                        WHERE g.clean = 1 AND le.timestamp >= b.last_ms AND le.timestamp <= b.end_ms
+                        GROUP BY le.track_id
+                        UNION ALL
+                        SELECT le.track_id, COUNT(*), SUM(le.playDuration)
+                        FROM listening_events le, bounds b, gate g
+                        WHERE g.clean = 0 AND le.timestamp >= b.start_ms AND le.timestamp <= b.end_ms
+                        GROUP BY le.track_id
+                    ), played AS (
+                        SELECT track_id, SUM(plays) AS plays, SUM(millis) AS millis
+                        FROM pieces GROUP BY track_id
+                    ), eligible AS (
+                        SELECT p.track_id, p.plays, p.millis, t.artist, t.album
+                        FROM played p JOIN tracks t ON p.track_id = t.id CROSS JOIN bounds b
+                        WHERE (b.pod = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+                          AND (b.audio = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
+                    )
+                    SELECT COALESCE(SUM(millis), 0), COALESCE(SUM(plays), 0), COUNT(*), COUNT(DISTINCT artist),
+                        (SELECT COUNT(*) FROM (
+                            SELECT 1 FROM eligible t LEFT JOIN enriched_metadata em ON t.track_id = em.track_id
+                            WHERE $RANKED_ALBUM_ELIGIBILITY
+                            GROUP BY t.album, t.artist HAVING COUNT(DISTINCT t.track_id) > 1
+                        )), (SELECT clean FROM gate)
+                    FROM eligible
+                """.trimIndent(), args).use { cursor ->
+                    check(cursor.moveToFirst())
+                    Read(
+                        CombinedBasicStats(cursor.getLong(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4)),
+                        cursor.getInt(5) == 1,
+                    )
+                }
+            } catch (_: SQLiteException) {
+                // Derived tables may have been removed by a recovery operation.
+                // Do not swallow cancellation or fail the authoritative read.
+                raw()
             }
-            Read(totals, true)
         }
-
-    private fun hasDirtyDay(db: SupportSQLiteDatabase, days: Pair<Long, Long>): Boolean =
-        db.query("SELECT EXISTS(SELECT 1 FROM $DIRTY WHERE day >= ? AND day < ?)", arrayOf<Any>(days.first, days.second))
-            .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) != 0 }
 
     // Detect absent tables/triggers before selecting derived rows. This is
     // not a complete recovery/integrity check; reset after any external DB swap.

@@ -67,6 +67,13 @@ class ListeningTotalsRollupIntegrationTest {
             check(-day, 3 * day - 1, false)
             assertTrue(rollup.rebuildSome() > 0)
             check(-day, 3 * day - 1, true)
+            write(4, a, Long.MIN_VALUE, 1)
+            write(5, b, Long.MAX_VALUE, 2)
+            write(6, a, day, 60_000)
+            assertEquals(1, rollup.rebuildSome())
+            assertEquals(0, rollup.rebuildSome())
+            check(-day, 3 * day - 1, true)
+            check(Long.MIN_VALUE, Long.MAX_VALUE, false)
             sql.execSQL("DROP TRIGGER stats_rollup_update_v1")
             check(-day, 3 * day - 1, false)
         } finally {
