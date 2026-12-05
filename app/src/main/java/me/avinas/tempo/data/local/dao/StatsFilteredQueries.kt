@@ -306,17 +306,31 @@ interface StatsFilteredQueries {
 
     @Query(
         """
-        SELECT 
-            COALESCE(SUM(le.playDuration), 0) as total_time_ms,
-            COUNT(le.id) as play_count,
-            COUNT(DISTINCT le.track_id) as unique_tracks,
-            COUNT(DISTINCT t.artist) as unique_artists,
-            ($RANKED_ALBUM_COUNT) as unique_albums
-        FROM listening_events le
-        INNER JOIN tracks t ON le.track_id = t.id
-        WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-            AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
-            AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
+        WITH played AS (
+            SELECT track_id, COUNT(*) AS plays, SUM(playDuration) AS millis
+            FROM listening_events
+            WHERE timestamp >= :startTime AND timestamp <= :endTime
+            GROUP BY track_id
+        ), eligible AS (
+            SELECT p.track_id, p.plays, p.millis, t.artist, t.album
+            FROM played p
+            INNER JOIN tracks t ON p.track_id = t.id
+            WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+              AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
+        )
+        SELECT
+            COALESCE(SUM(millis), 0) AS total_time_ms,
+            COALESCE(SUM(plays), 0) AS play_count,
+            COUNT(*) AS unique_tracks,
+            COUNT(DISTINCT artist) AS unique_artists,
+            (SELECT COUNT(*) FROM (
+                SELECT 1 FROM eligible t
+                LEFT JOIN enriched_metadata em ON t.track_id = em.track_id
+                WHERE $RANKED_ALBUM_ELIGIBILITY
+                GROUP BY t.album, t.artist
+                HAVING COUNT(DISTINCT t.track_id) > 1
+            )) AS unique_albums
+        FROM eligible
     """,
     )
     suspend fun getCombinedBasicStatsFiltered(
