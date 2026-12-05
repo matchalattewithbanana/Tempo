@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.details
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,7 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -129,7 +129,7 @@ fun AlbumMergeSearchDialog(
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = appearancePalette.mutedText)
+                    Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText)
                 },
                 trailingIcon = {
                     if (uiState.query.isNotEmpty()) {

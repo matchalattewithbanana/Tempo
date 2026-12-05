@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.spotlight
 
+import me.avinas.tempo.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.ui.theme.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -13,12 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,8 +107,8 @@ fun DashboardNewObsessionCard(
                             .background(paperColor.copy(alpha = 0.1f), CircleShape)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share",
+                            painter = painterResource(R.drawable.material_symbol_share),
+                            contentDescription = stringResource(R.string.share_content_description),
                             tint = paperColor,
                             modifier = Modifier.size(16.dp)
                         )

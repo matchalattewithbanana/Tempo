@@ -1,5 +1,7 @@
 package me.avinas.tempo.ui.details
 
+import me.avinas.tempo.R
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -118,7 +119,7 @@ fun ArtistMergeSearchDialog(
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search for target artist...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = appearancePalette.mutedText) },
+                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(

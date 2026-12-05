@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.lastfm
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -294,7 +297,8 @@ internal fun ConnectedContent(
                             text = error,
                             style = MaterialTheme.typography.bodySmall,
                             color = TempoError,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         IconButton(onClick = onClearError, modifier = Modifier.size(24.dp)) {
                             Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant)

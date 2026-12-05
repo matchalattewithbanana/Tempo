@@ -10,9 +10,9 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 
 | Kit role | Tempo surface | Adoption |
 | --- | --- | --- |
-| Material Symbols Rounded · Share | Profile, Stats, History | Unfilled action icon with each screen’s existing localized label |
+| Material Symbols Rounded · Share | Profile, Stats, History, Song and Artist Details, Spotlight, Share Canvas | Unfilled action icon with each screen’s existing localized label |
 | Material Symbols Rounded · Settings | Profile, Home | Unfilled glyph on the existing Settings action |
-| Material Symbols Rounded · Search | Album track search, Stats, History, Supported Apps | Unfilled glyph, decorative where the field supplies the label |
+| Material Symbols Rounded · Search | Album and merge search, Stats, History, Settings, Supported Apps | Unfilled glyph, decorative where the field supplies the label |
 | Material Symbols Rounded · Home, Leaderboard, History | Bottom bar, rail | Home and Leaderboard fill on selection. History uses one glyph because the source paths are identical. |
 | Top app bar, tonal icon button, section headings | Profile, Home | Compose controls and Tempo theme |
 | Outlined fields, modal dialog, feedback | Album metadata | Existing fields, busy progress, live lookup and save feedback, and theme error roles |
@@ -30,13 +30,13 @@ The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://g
 | Backup & Restore | Lists, confirmation dialog, and progress. Check action hierarchy and interruptible states. |
 | Supported Apps | Lists, switches, and dialogs. Duration and content choices use one selectable radio row per option. Check app names, focus order, and toggle semantics on device. |
 | Background Protection | Settings rows. Check instructions and Android permission handoff. |
-| Last.fm Import | Text fields, progress, and validation. Check idle, running, and failure states. |
-| Spotify JSON Import | File action and progress. Check picker return, progress, and completion feedback. |
-| Deezer Import | Text fields and feedback. Check validation and retry. |
-| Apple Music Import | File action and progress. Check picker return and import status. |
-| YouTube Music Import | File action and progress. Check picker return and import status. |
-| Musicolet Import | File action and progress. Check picker return and import status. |
-| Extension Import | File action and progress. Check picker return and import status. |
+| Last.fm Import | Text fields, progress, and validation. Check idle, running, and failure states. Import errors use a polite live region. |
+| Spotify JSON Import | File action and progress. Check picker return, progress, and completion feedback. Import errors use a polite live region. |
+| Deezer Import | Text fields and feedback. Check validation and retry. Import errors use a polite live region. |
+| Apple Music Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
+| YouTube Music Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
+| Musicolet Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
+| Extension Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
 | Desktop Link | Fields and confirmation. Check entry, pairing progress, and failure. |
 | Enrichment Report | Lists and progress. Check scan and aggregate status readability. |
 | Your Data | Grouped list and destructive confirmation. Check action labels and confirmation hierarchy. |

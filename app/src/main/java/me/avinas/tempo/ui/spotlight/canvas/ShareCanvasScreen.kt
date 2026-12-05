@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.spotlight.canvas
 
+import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
@@ -17,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
@@ -482,7 +482,7 @@ fun ShareCanvasScreen(
                                 onClick = { showExportMenu = true },
                             ) {
                                 if (shareActions.busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                else Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_export_options))
+                                else Icon(painter = painterResource(R.drawable.material_symbol_share), contentDescription = stringResource(R.string.share_export_options))
                             }
                             DropdownMenu(expanded = showExportMenu, onDismissRequest = { showExportMenu = false }) {
                                 fun clearSelection() {

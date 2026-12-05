@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.details
 
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.effects.tempoListMotion
@@ -43,7 +44,6 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.*
 import me.avinas.tempo.ui.components.TempoDropdownMenu
@@ -530,11 +530,12 @@ private fun ArtistTopBarNavigation(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FrostedHeaderButton(
-                icon = Icons.Rounded.Share,
-                contentDescription = stringResource(R.string.share_content_description),
-                onClick = onShare,
-            )
+            FilledTonalIconButton(onClick = onShare) {
+                Icon(
+                    painter = painterResource(R.drawable.material_symbol_share),
+                    contentDescription = stringResource(R.string.share_content_description),
+                )
+            }
             FrostedHeaderButton(
                 icon = Icons.Default.MoreVert,
                 contentDescription = stringResource(R.string.details_action_song_options),

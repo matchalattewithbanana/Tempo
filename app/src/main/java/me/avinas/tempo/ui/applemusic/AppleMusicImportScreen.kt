@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.applemusic
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -141,7 +144,11 @@ fun AppleMusicImportScreen(
                             AppleMusicImportService.Problem.UNREADABLE ->
                                 R.string.apple_music_import_unreadable
                         }
-                        Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = stringResource(message),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                        )
                         if (current.summary.imported > 0) ImportSummary(current.summary)
                         Button(onClick = viewModel::reset) {
                             Text(stringResource(R.string.apple_music_import_another))

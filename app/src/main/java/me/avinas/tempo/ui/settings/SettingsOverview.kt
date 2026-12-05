@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +58,7 @@ internal fun SettingsOverview(
                 value = query,
                 onValueChange = onQueryChange,
                 label = { Text(stringResource(R.string.settings_search_label)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null) },
                 trailingIcon = if (query.isBlank()) {
                     null
                 } else {

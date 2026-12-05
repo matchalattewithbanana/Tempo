@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.lastfm
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -253,7 +256,13 @@ private fun UsernameInputContent(
             isError = error != null,
             supportingText =
                 if (error != null) {
-                    { Text(error, color = MaterialTheme.colorScheme.error) }
+                    {
+                        Text(
+                            text = error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 } else {
                     null
                 },

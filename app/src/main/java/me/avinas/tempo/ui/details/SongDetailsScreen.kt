@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.details
 
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 
@@ -71,7 +72,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.WbSunny
@@ -681,11 +681,12 @@ private fun TopBarNavigation(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FrostedIconButton(
-                icon = Icons.Rounded.Share,
-                contentDescription = stringResource(R.string.details_action_share_card),
-                onClick = onShare,
-            )
+            FilledTonalIconButton(onClick = onShare) {
+                Icon(
+                    painter = painterResource(R.drawable.material_symbol_share),
+                    contentDescription = stringResource(R.string.details_action_share_card),
+                )
+            }
 
             FrostedIconButton(
                 icon = Icons.Rounded.MoreVert,
