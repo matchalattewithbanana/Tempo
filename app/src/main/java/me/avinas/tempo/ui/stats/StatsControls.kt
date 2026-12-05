@@ -2,6 +2,8 @@
 
 package me.avinas.tempo.ui.stats
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.theme.TextOnAccent
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
@@ -90,7 +92,7 @@ fun StatsTabSelector(selectedTab: StatsTab, onTabSelected: (StatsTab) -> Unit) {
 internal fun StatsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholder: String,
+    fieldLabel: String,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
     onClose: (() -> Unit)? = null,
@@ -104,11 +106,7 @@ internal fun StatsSearchField(
             .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
         singleLine = true,
         shape = MaterialTheme.shapes.extraLarge,
-        placeholder = {
-            Text(placeholder, maxLines = 1,
-                style = MaterialTheme.typography.bodyLarge,
-                overflow = TextOverflow.Ellipsis)
-        },
+        label = { Text(fieldLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             if (onClose != null) {
                 IconButton(onClick = onClose) {
@@ -190,6 +188,7 @@ internal fun StatsErrorState(message: String, onRetry: () -> Unit, modifier: Mod
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = message,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

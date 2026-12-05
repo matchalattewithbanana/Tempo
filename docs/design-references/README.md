@@ -18,6 +18,9 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 | Outlined fields, modal dialog, feedback | Album metadata | Keyboard progression between fields, shared busy progress, live lookup and save feedback, and theme error roles |
 | Selection cards, buttons, and retry | Album cover picker | Grouped provider choices, distinct retry semantics, and shared progress. Confirmation remains the point that applies a cover. |
 | Segmented choices and labeled switch | History filters | Scrollable filter sheet, grouped time ranges, a single skip switch target, and an accessible applied-filter state |
+| Connected period choices | Home, Stats, Spotlight | One semantic group measured against its content width, with support for wrapped labels |
+| Filter chips and progress | Profile | Wrapping badge categories and determinate progress semantics |
+| Search and feedback | Stats | Persistent field label and polite load-error feedback |
 | List groups and radio selection | Settings | Compose headings and selectable radio rows |
 
 The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web). Tempo's drawables preserve the source paths and translate their viewport to Android's coordinate convention. The license and attribution are included under `app/src/main/assets/licenses`.

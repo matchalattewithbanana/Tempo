@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,56 +49,59 @@ fun TimePeriodSelector(
     val widthDp = LocalConfiguration.current.screenWidthDp
     val fontScale = LocalDensity.current.fontScale
     val haptic = LocalHapticFeedback.current
-    val maxPerRow = connectedChoiceColumns(widthDp, fontScale, availableRanges.size)
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        availableRanges.chunked(maxPerRow).forEach { rowRanges ->
-            Row(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                rowRanges.forEachIndexed { index, range ->
-                    val label = when (range) {
-                        TimeRange.TODAY -> stringResource(R.string.stats_share_period_today)
-                        TimeRange.THIS_WEEK -> stringResource(R.string.stats_range_week)
-                        TimeRange.THIS_MONTH -> stringResource(R.string.stats_range_month)
-                        TimeRange.THIS_YEAR -> stringResource(R.string.stats_range_year)
-                        TimeRange.ALL_TIME -> stringResource(R.string.stats_range_all_time)
-                    }
-                    ToggleButton(
-                        checked = range == selectedRange,
-                        onCheckedChange = {
-                            if (range != selectedRange) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onRangeSelected(range)
-                            }
-                        },
-                        shapes = when {
-                            rowRanges.size == 1 -> ToggleButtonShapes(
-                                shape = ToggleButtonDefaults.shape,
-                                pressedShape = ToggleButtonDefaults.pressedShape,
-                                checkedShape = ToggleButtonDefaults.checkedShape,
-                            )
-                            index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            index == rowRanges.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .semantics {
-                                role = Role.RadioButton
-                                selected = range == selectedRange
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val contentWidthDp = if (constraints.hasBoundedWidth) maxWidth.value.toInt() else widthDp
+        val maxPerRow = connectedChoiceColumns(contentWidthDp, fontScale, availableRanges.size)
+        Column(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            availableRanges.chunked(maxPerRow).forEach { rowRanges ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    rowRanges.forEachIndexed { index, range ->
+                        val label = when (range) {
+                            TimeRange.TODAY -> stringResource(R.string.stats_share_period_today)
+                            TimeRange.THIS_WEEK -> stringResource(R.string.stats_range_week)
+                            TimeRange.THIS_MONTH -> stringResource(R.string.stats_range_month)
+                            TimeRange.THIS_YEAR -> stringResource(R.string.stats_range_year)
+                            TimeRange.ALL_TIME -> stringResource(R.string.stats_range_all_time)
+                        }
+                        ToggleButton(
+                            checked = range == selectedRange,
+                            onCheckedChange = {
+                                if (range != selectedRange) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onRangeSelected(range)
+                                }
                             },
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                            shapes = when {
+                                rowRanges.size == 1 -> ToggleButtonShapes(
+                                    shape = ToggleButtonDefaults.shape,
+                                    pressedShape = ToggleButtonDefaults.pressedShape,
+                                    checkedShape = ToggleButtonDefaults.checkedShape,
+                                )
+                                index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                index == rowRanges.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = range == selectedRange
+                                },
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

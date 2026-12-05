@@ -1300,4 +1300,5 @@
     <string name="appearance_backdrop_flat">Einfarbig</string>
     <string name="appearance_backdrop_wash">Akzentschimmer</string>
     <string name="appearance_presets">Vorlagen</string>
+    <string name="profile_xp_to_next_level">Noch %1$s XP bis zur nächsten Stufe</string>
 </resources>

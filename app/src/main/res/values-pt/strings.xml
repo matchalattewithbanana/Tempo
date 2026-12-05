@@ -1409,4 +1409,5 @@
     <string name="appearance_backdrop_flat">Liso</string>
     <string name="appearance_backdrop_wash">Tonalizado</string>
     <string name="appearance_presets">Predefinições</string>
+    <string name="profile_xp_to_next_level">Faltam %1$s XP para o próximo nível</string>
 </resources>

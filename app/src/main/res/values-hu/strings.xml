@@ -934,4 +934,5 @@
     <string name="appearance_backdrop_flat">Egyszínű</string>
     <string name="appearance_backdrop_wash">Színezett</string>
     <string name="appearance_presets">Előbeállítások</string>
+    <string name="profile_xp_to_next_level">A következő szintig még %1$s XP</string>
 </resources>

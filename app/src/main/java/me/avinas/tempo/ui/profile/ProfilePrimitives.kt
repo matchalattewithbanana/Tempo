@@ -1,4 +1,5 @@
 package me.avinas.tempo.ui.profile
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.ui.semantics.heading
 import me.avinas.tempo.ui.util.observableLocale
 
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.semantics
@@ -242,16 +245,24 @@ internal fun ProgressTrack(
 ) {
     val track = profileIndicatorColor(LocalTempoPalette.current.border)
     val fill = profileIndicatorColor(color)
+    val fraction = progress.coerceIn(0f, 1f)
     Box(
         modifier = modifier
+            .progressSemantics(fraction)
             .height(height)
             .clip(CircleShape)
             .border(1.dp, track, CircleShape)
             .drawBehind {
-                val p = progress.coerceIn(0f, 1f)
-                if (p > 0f) {
+                if (fraction > 0f) {
                     val cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
-                    drawRoundRect(color = fill, size = Size(size.width * p, size.height), cornerRadius = cornerRadius)
+                    val fillWidth = size.width * fraction
+                    val startX = if (layoutDirection == LayoutDirection.Rtl) size.width - fillWidth else 0f
+                    drawRoundRect(
+                        color = fill,
+                        topLeft = Offset(startX, 0f),
+                        size = Size(fillWidth, size.height),
+                        cornerRadius = cornerRadius,
+                    )
                 }
             },
     )

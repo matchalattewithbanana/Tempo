@@ -186,7 +186,10 @@ internal fun HeroProfileSection(
                     color = swatch.foreground,
                 )
                 Text(
-                    text = String.format(observableLocale(), "%,d XP to next level", userLevel.xpRemaining),
+                    text = stringResource(
+                        R.string.profile_xp_to_next_level,
+                        String.format(observableLocale(), "%,d", userLevel.xpRemaining),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = swatch.foreground,
                     modifier = Modifier.weight(1f),

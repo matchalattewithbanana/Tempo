@@ -1,4 +1,5 @@
 package me.avinas.tempo.ui.profile
+import androidx.compose.foundation.selection.selectableGroup
 import me.avinas.tempo.ui.util.observableLocale
 
 import me.avinas.tempo.ui.effects.tempoListMotion
@@ -6,11 +7,9 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -77,6 +76,7 @@ internal fun getCategoryLabel(category: String): String =
 // Trophy Room (Badges) Section
 // ──────────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.badgeSection(
     filteredBadges: List<Badge>,
     categories: List<String>,
@@ -112,11 +112,8 @@ internal fun LazyListScope.badgeSection(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Category Filter Chips
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(

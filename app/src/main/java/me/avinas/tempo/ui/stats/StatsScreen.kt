@@ -224,7 +224,7 @@ fun StatsScreen(
                             StatsSearchField(
                                 query = uiState.searchQuery,
                                 onQueryChange = viewModel::onSearchQueryChanged,
-                                placeholder = stringResource(
+                                fieldLabel = stringResource(
                                     when (uiState.selectedTab) {
                                         StatsTab.TOP_SONGS -> R.string.stats_search_hint_songs
                                         StatsTab.TOP_ARTISTS -> R.string.stats_search_hint_artists

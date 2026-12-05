@@ -1526,4 +1526,5 @@
     <string name="appearance_backdrop_flat">Однотонный</string>
     <string name="appearance_backdrop_wash">С оттенком акцента</string>
     <string name="appearance_presets">Готовые темы</string>
+    <string name="profile_xp_to_next_level">До следующего уровня: %1$s XP</string>
 </resources>

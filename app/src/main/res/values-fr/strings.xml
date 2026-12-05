@@ -1298,4 +1298,5 @@
     <string name="appearance_backdrop_flat">Uni</string>
     <string name="appearance_backdrop_wash">Voile coloré</string>
     <string name="appearance_presets">Préréglages</string>
+    <string name="profile_xp_to_next_level">%1$s XP avant le niveau suivant</string>
 </resources>
