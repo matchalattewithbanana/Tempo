@@ -380,7 +380,10 @@ class RoomStatsRepository @Inject constructor(
         require(page >= 0 && pageSize > 0)
         val ranked = rankedArtists(timeRange, sortBy, withLeeway)
         val offset = (page.toLong() * pageSize).coerceAtMost(ranked.size.toLong()).toInt()
-        val items = enrichTopArtistsWithMetadata(ranked.drop(offset).take(pageSize))
+        val end = (offset.toLong() + pageSize).coerceAtMost(ranked.size.toLong()).toInt()
+        val items = withContext(Dispatchers.IO) {
+            enrichTopArtistsWithMetadata(ranked.subList(offset, end))
+        }
         return PaginatedResult(
             items = items,
             totalCount = ranked.size,
@@ -398,7 +401,9 @@ class RoomStatsRepository @Inject constructor(
     ): List<TopArtist> {
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
-        val key = "artist_ranking_${timeRange.name}_${startTime}_${endTime}_${sortBy.name}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}"
+        // The live end bound is the current instant, so including it would defeat cache reuse.
+        // History invalidation and TTL control freshness, just like the other ranking queries.
+        val key = "artist_ranking_${timeRange.name}_${startTime}_${sortBy.name}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
         return getCached(key) {
             // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
             // not individual listening events. A play-count cap loses duration winners
@@ -696,7 +701,7 @@ class RoomStatsRepository @Inject constructor(
             .filter { it.artist.contains(trimmed, ignoreCase = true) }
             .take(limit)
             .toList()
-        return enrichTopArtistsWithMetadata(matches)
+        return withContext(Dispatchers.IO) { enrichTopArtistsWithMetadata(matches) }
     }
 
     /**

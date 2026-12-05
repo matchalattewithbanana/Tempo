@@ -485,4 +485,63 @@ class TopArtistStatsAggregationTest {
         assertEquals("System of a Down should have combined plays (15 + 35)", 50, soad?.playCount)
         assertEquals("Serj Tankian should have collaboration plays", 15, serj?.playCount)
     }
+
+    @Test
+    fun `duration winner outside old cap is ranked and pages share full snapshot`() = runTest {
+        val entities = (1..130).map { id ->
+            Artist(
+                id = id.toLong(),
+                name = "Artist ${id.toString().padStart(3, '0')}",
+                normalizedName = "artist ${id.toString().padStart(3, '0')}",
+                imageUrl = "https://example.com/$id.jpg",
+                musicbrainzId = null,
+                spotifyId = null,
+                country = "US",
+            )
+        }
+        val raw = entities.map { artist ->
+            RawArtistStats(
+                artist = artist.name,
+                playCount = if (artist.id == 130L) 1 else 20,
+                totalTimeMs = if (artist.id == 130L) 900_000L else 60_000L,
+                uniqueTracks = 1,
+                firstPlayed = 1000L,
+                lastPlayed = 2000L,
+            )
+        }
+        var rawQueries = 0
+        val repository = createRepository(
+            statsDao = createDaoProxy<StatsDao> { method, args ->
+                if (method == "getAllArtistStatsRawFiltered") {
+                    rawQueries++
+                    val limit = args?.get(4) as Int
+                    if (limit < 0) raw else raw.take(limit)
+                } else null
+            },
+            artistDao = createDaoProxy<ArtistDao> { method, args ->
+                if (method == "getArtistsByNormalizedNames") {
+                    val names = args?.get(0) as List<*>
+                    entities.filter { it.normalizedName in names }
+                } else null
+            },
+            aliasDao = createDaoProxy { method, _ ->
+                if (method == "getAllSync") emptyList<ArtistAlias>() else null
+            },
+        )
+        val first = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
+        val second = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 1, 10, false)
+        val last = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 12, 10, false)
+        val matches = repository.searchTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, "Artist 130", 10, false)
+
+        assertEquals(130, first.totalCount)
+        assertEquals(130L, first.items.first().artistId)
+        assertEquals(1, first.items.first().rank)
+        assertEquals((11..20).toList(), second.items.map { it.rank })
+        assertEquals(emptySet<Long>(), first.items.mapNotNull { it.artistId }.toSet()
+            .intersect(second.items.mapNotNull { it.artistId }.toSet()))
+        assertEquals(false, last.hasMore)
+        assertEquals(130, last.totalCount)
+        assertEquals(1, matches.single().rank)
+        assertEquals(1, rawQueries)
+    }
 }
