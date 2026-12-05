@@ -20,12 +20,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -78,7 +79,6 @@ class HistoryViewModel @Inject constructor(
 
     init {
         initializeViewMode()
-        observeDataChanges()
     }
     
     /**
@@ -133,19 +133,31 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
-    private fun observeDataChanges() {
-        viewModelScope.launch {
-            merge(
-                listeningRepository.recentEvents(1).map { Unit },
-                refreshCoordinator.refreshEvents.map { Unit },
-            )
-                .debounce(300)
-                .collect {
-                    if (_uiState.value.page == 0 && !suppressObserverRefresh) {
-                        loadHistory()
-                    }
+    /** Retained navigation destinations should not run passive history queries offscreen. */
+    suspend fun observeWhileVisible() {
+        merge(
+            listeningRepository.recentEvents(1).map { Unit },
+            refreshCoordinator.refreshEvents.map { Unit },
+        )
+            .debounce(300)
+            .conflate()
+            .collect {
+                val generation = loadGeneration
+                viewModeInitJob?.join()
+                searchJob?.join()
+                historyLoadJob?.join()
+                archiveLoadJob?.join()
+                if (generation != loadGeneration) return@collect
+                val state = _uiState.value
+                if (viewModeInitialized && state.page == 0 && state.lastFmPage == 0 &&
+                    !state.searchPending && !state.isRefreshing && !state.isMarking &&
+                    !suppressObserverRefresh
+                ) {
+                    loadHistory()
+                    historyLoadJob?.join()
+                    archiveLoadJob?.join()
                 }
-        }
+            }
     }
 
     /** Pull-to-refresh handler. */
@@ -158,18 +170,16 @@ class HistoryViewModel @Inject constructor(
         searchJob?.cancel()
         invalidateHistoryLoads()
         val generation = loadGeneration
-        _uiState.update { it.copy(isRefreshing = true, searchPending = false) }
-        val startTime = System.currentTimeMillis()
+        _uiState.update { it.copy(
+            isRefreshing = true,
+            searchPending = false,
+            isLoading = it.rawItems.isEmpty() && it.lastFmItems.isEmpty() && it.archiveItems.isEmpty(),
+        ) }
         try {
-            _uiState.update { it.copy(isLoading = true) }
-            // Fetch data inline so we actually wait for it before clearing isRefreshing
             fetchHistoryForRefresh(generation)
         } finally {
-            // Keep spinner visible for at least 600ms to prevent flicker
-            val elapsed = System.currentTimeMillis() - startTime
-            if (elapsed < 600) delay(600 - elapsed)
             if (generation == loadGeneration) {
-                _uiState.update { it.copy(isRefreshing = false) }
+                _uiState.update { it.copy(isRefreshing = false, isLoading = false) }
             }
         }
     }
@@ -187,64 +197,17 @@ class HistoryViewModel @Inject constructor(
             val filterAudiobooks = prefs.filterAudiobooks
             val searchQuery = currentState.searchQuery.takeIf { it.isNotBlank() }
 
-            if (currentState.viewMode == HistoryViewMode.SEPARATED && hasLastFmImport) {
-                val result = statsRepository.getHistoryExcludingLastFm(
+            val separated = currentState.viewMode == HistoryViewMode.SEPARATED && hasLastFmImport
+            val window = loadHistoryWindow(currentState.page) { page ->
+                if (separated) statsRepository.getHistoryExcludingLastFm(
                     searchQuery = searchQuery,
                     startTime = currentState.startDate,
                     endTime = currentState.endDate,
                     includeSkips = currentState.showSkips,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
-                    page = 0
-                )
-                val shouldShowCoachMark = checkShouldShowCoachMark(result.items)
-                if (generation != loadGeneration) return
-                _uiState.update { state ->
-                    if (generation != loadGeneration) return@update state
-                    state.copy(
-                        rawItems = result.items,
-                        groupedItems = groupHistoryItems(result.items),
-                        isLoading = false,
-                        isLoadingMore = false,
-                        loadFailed = false,
-                        pageFailed = false,
-                        page = 0,
-                        hasMore = result.hasMore,
-                        showCoachMark = shouldShowCoachMark
-                    )
-                }
-
-                loadingLastFm = true
-                val lastFmResult = statsRepository.getHistoryLastFmOnly(
-                    searchQuery = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
-                    includeSkips = currentState.showSkips,
-                    filterPodcasts = filterPodcasts,
-                    filterAudiobooks = filterAudiobooks,
-                    page = 0
-                )
-                val archiveItems = loadArchiveItems(
-                    query = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
-                    page = 0
-                )
-                if (generation != loadGeneration) return
-                _uiState.update { state ->
-                    if (generation != loadGeneration) return@update state
-                    state.copy(
-                        lastFmItems = lastFmResult.items,
-                        lastFmGroupedItems = groupHistoryItems(lastFmResult.items),
-                        archiveItems = archiveItems,
-                        isLoadingMoreLastFm = false,
-                        lastFmFailedPage = null,
-                        lastFmPage = 0,
-                        hasMoreLastFm = lastFmResult.hasMore
-                    )
-                }
-            } else {
-                val result = statsRepository.getHistory(
+                    page = page,
+                ) else statsRepository.getHistory(
                     timeRange = TimeRange.ALL_TIME,
                     searchQuery = searchQuery,
                     startTime = currentState.startDate,
@@ -252,22 +215,56 @@ class HistoryViewModel @Inject constructor(
                     includeSkips = currentState.showSkips,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
-                    page = 0
+                    page = page,
                 )
-                val shouldShowCoachMark = checkShouldShowCoachMark(result.items)
+            }
+            val shouldShowCoachMark = checkShouldShowCoachMark(window.items)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            if (generation != loadGeneration) return
+            _uiState.update { state ->
+                state.copy(
+                    rawItems = window.items,
+                    groupedItems = groupHistoryItems(window.items),
+                    isLoading = false,
+                    isLoadingMore = false,
+                    loadFailed = false,
+                    pageFailed = false,
+                    page = window.lastPage,
+                    hasMore = window.hasMore,
+                    showCoachMark = shouldShowCoachMark,
+                )
+            }
+
+            if (separated) {
+                loadingLastFm = true
+                val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
+                    statsRepository.getHistoryLastFmOnly(
+                        searchQuery = searchQuery,
+                        startTime = currentState.startDate,
+                        endTime = currentState.endDate,
+                        includeSkips = currentState.showSkips,
+                        filterPodcasts = filterPodcasts,
+                        filterAudiobooks = filterAudiobooks,
+                        page = page,
+                    )
+                }
+                val archiveItems = loadArchiveItems(
+                    query = searchQuery,
+                    startTime = currentState.startDate,
+                    endTime = currentState.endDate,
+                    page = 0,
+                )
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 if (generation != loadGeneration) return
                 _uiState.update { state ->
-                    if (generation != loadGeneration) return@update state
                     state.copy(
-                        rawItems = result.items,
-                        groupedItems = groupHistoryItems(result.items),
-                        isLoading = false,
-                        isLoadingMore = false,
-                        loadFailed = false,
-                        pageFailed = false,
-                        page = 0,
-                        hasMore = result.hasMore,
-                        showCoachMark = shouldShowCoachMark
+                        lastFmItems = lastFm.items,
+                        lastFmGroupedItems = groupHistoryItems(lastFm.items),
+                        archiveItems = archiveItems,
+                        isLoadingMoreLastFm = false,
+                        lastFmFailedPage = null,
+                        lastFmPage = lastFm.lastPage,
+                        hasMoreLastFm = lastFm.hasMore,
                     )
                 }
             }
@@ -365,7 +362,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun loadMore() {
-        if (_uiState.value.let { it.isLoading || it.isLoadingMore || it.loadFailed || it.pageFailed || !it.hasMore }) return
+        if (_uiState.value.let { it.isLoading || it.isRefreshing || it.searchPending || it.isLoadingMore || it.loadFailed || it.pageFailed || !it.hasMore }) return
         _uiState.update { it.copy(isLoadingMore = true) }
         loadHistory(isLoadMore = true)
     }
@@ -387,7 +384,7 @@ class HistoryViewModel @Inject constructor(
      * Load more items for the Last.fm history section (separate pagination).
      */
     fun loadMoreLastFmHistory() {
-        if (_uiState.value.isLoading || _uiState.value.isLoadingMoreLastFm || !_uiState.value.hasMoreLastFm || _uiState.value.lastFmFailedPage != null) return
+        if (_uiState.value.let { it.isLoading || it.isRefreshing || it.searchPending || it.isLoadingMoreLastFm || !it.hasMoreLastFm || it.lastFmFailedPage != null }) return
         _uiState.update { it.copy(isLoadingMoreLastFm = true) }
         loadLastFmHistory(isLoadMore = true)
     }
