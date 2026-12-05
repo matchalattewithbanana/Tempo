@@ -1,5 +1,9 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -145,16 +149,24 @@ fun EnrichmentReportScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.titleSmall
                             )
-                            LinearProgressIndicator(
-                                progress = { if (progress.total > 0) (progress.processed.toFloat() / progress.total).coerceIn(0f, 1f) else 0f },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    "${progress.percent}%",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
+                            if (progress.total > 0) {
+                                TempoLinearLoadingIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    progress = { progress.processed.toFloat() / progress.total },
                                 )
+                            } else {
+                                TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (progress.total > 0) {
+                                    Text(
+                                        "${progress.percent}%",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                                 OutlinedButton(onClick = { viewModel.cancelEnrichAll() }) {
                                     Text(stringResource(R.string.enrichment_report_cancel))
                                 }
@@ -205,6 +217,7 @@ fun EnrichmentReportScreen(
                     if (progress.isDone && stats.totalTracks > 0) {
                         Text(
                             text = stringResource(R.string.enrichment_report_complete),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             style = MaterialTheme.typography.bodySmall
                         )

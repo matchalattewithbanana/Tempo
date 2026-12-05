@@ -1,5 +1,13 @@
 package me.avinas.tempo.ui.desktop
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -108,11 +116,19 @@ internal fun DesktopScanningScreen(
                             text = stringResource(
                                 if (cameraFailed) R.string.desktop_scan_camera_unavailable else R.string.desktop_scan_instruction
                             ),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = scannerForeground,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
-                        errorMessage?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium) }
+                        errorMessage?.let { error ->
+                            Text(
+                                text = error,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                         if (cameraFailed) {
                             Button(
                                 onClick = { cameraFailed = false },
@@ -149,11 +165,18 @@ internal fun UnpairedContent(
     onManualConnect: (ip: String, port: String, token: String) -> Unit
 ) {
     val connecting = uiState.phase == PairingPhase.PROCESSING
+    val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
     uiState.errorMessage?.let { error ->
-        Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+        Text(
+            text = error,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
     if (connecting) {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
+        TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
         Text("Connecting to desktop…", modifier = Modifier.padding(vertical = 8.dp))
     }
     // Scan button card
@@ -166,7 +189,7 @@ internal fun UnpairedContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize()
+                .then(if (reduceMotion) Modifier else Modifier.animateContentSize())
         ) {
             Icon(
                 Icons.Filled.QrCodeScanner,
@@ -220,6 +243,10 @@ private fun ManualEntrySection(
     onConnect: (ip: String, port: String, token: String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
+    val expansionLabel = stringResource(
+        if (expanded) R.string.appearance_section_expanded else R.string.appearance_section_collapsed,
+    )
     var ip by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("8766") }
     var direct by remember { mutableStateOf(false) }
@@ -230,9 +257,12 @@ private fun ManualEntrySection(
         contentPadding = PaddingValues(16.dp),
         variant = GlassCardVariant.LowProminence
     ) {
-        Column(modifier = Modifier.animateContentSize()) {
+        Column(modifier = if (reduceMotion) Modifier else Modifier.animateContentSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { stateDescription = expansionLabel }
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -242,14 +272,12 @@ private fun ManualEntrySection(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             if (expanded) {
                 Spacer(modifier = Modifier.height(12.dp))

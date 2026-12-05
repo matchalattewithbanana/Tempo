@@ -1,5 +1,12 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.layout.heightIn
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -23,7 +30,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -223,13 +229,14 @@ fun YourDataScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                                TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
                             }
                         }
 
                         report == null -> {
                             Text(
                                 text = stringResource(R.string.diagnostics_failed),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                             )
@@ -305,6 +312,9 @@ private fun CollapsibleCard(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val latestOnExpand by rememberUpdatedState(onExpand)
+    val expansionLabel = stringResource(
+        if (expanded) R.string.appearance_section_expanded else R.string.appearance_section_collapsed,
+    )
     val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
     LaunchedEffect(expanded) {
         if (expanded) latestOnExpand()
@@ -322,7 +332,10 @@ private fun CollapsibleCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { stateDescription = expansionLabel }
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -27,9 +27,9 @@ The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://g
 | Appearance | Grouped lists and selection controls. Expandable section titles expose heading semantics. Check preview and selected state for each theme option on device. |
 | Launcher Logo Picker | Selectable cards. The grid exposes a selection group, and each card reports its selected state. A snackbar reports failed changes. Check labels and selection with TalkBack. |
 | Update Center | Progress and status. Download progress stays in context, and errors stay visible below the scroll content in a polite live region. Check announcements on device. |
-| Backup & Restore | Lists, confirmation dialog, and progress. Check action hierarchy and interruptible states. |
+| Backup & Restore | Active local and Drive operations use Tempo’s shared progress indicators. Check action hierarchy and interruptible states on device. |
 | Supported Apps | Lists, switches, and dialogs. Duration and content choices use one selectable radio row per option. Check app names, focus order, and toggle semantics on device. |
-| Background Protection | Settings rows. Check instructions and Android permission handoff. |
+| Background Protection | Setup step labels expose headings. Check instructions and Android permission handoff on device. |
 | Last.fm Import | Text fields, progress, and validation. Check idle, running, and failure states. Import errors use a polite live region. |
 | Spotify JSON Import | File action and progress. Check picker return, progress, and completion feedback. Import errors use a polite live region. |
 | Deezer Import | Text fields and feedback. Check validation and retry. Import errors use a polite live region. |
@@ -37,9 +37,9 @@ The symbols use Google's Apache-2.0 source SVGs at revision [10ecc147](https://g
 | YouTube Music Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
 | Musicolet Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
 | Extension Import | File action and progress. Check picker return and import status. Import errors use a polite live region. |
-| Desktop Link | Fields and confirmation. Check entry, pairing progress, and failure. |
-| Enrichment Report | Lists and progress. Check scan and aggregate status readability. |
-| Your Data | Grouped list and destructive confirmation. Check action labels and confirmation hierarchy. |
+| Desktop Link | Pairing uses shared progress and marks connection errors for polite announcements. Check scanner, manual pairing, and paired-session feedback on device. |
+| Enrichment Report | Active scans show indeterminate progress until a track total is available. Coverage remains determinate. Check cancel and completion announcements on device. |
+| Your Data | Expandable cards expose state and a button role. Diagnostics use shared loading and polite failure feedback. Check expansion and confirmation hierarchy on device. |
 | Song Details | App bar and cards. Check artwork fallback, primary action, and accessibility heading order. |
 | Artist Details | App bar and lists. Check artwork fallback and navigation to albums and songs. |
 | Spotlight | Cards and progress. Check motion preference and readable story controls. |

@@ -1,5 +1,9 @@
 package me.avinas.tempo.ui.desktop
 
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -132,7 +136,7 @@ fun DesktopLinkScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                CircularProgressIndicator(
+                                TempoCircularLoadingIndicator(
                                     color = MaterialTheme.colorScheme.primary,
                                     strokeWidth = 2.dp,
                                     modifier = Modifier.size(24.dp)
@@ -187,6 +191,7 @@ fun DesktopLinkScreen(
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
 

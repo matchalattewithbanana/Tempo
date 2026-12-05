@@ -24,7 +24,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -352,11 +351,10 @@ fun BackupRestoreScreen(
                     if (progress.isIndeterminate || progress.total <= 0) {
                         TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
                     } else {
-                        LinearProgressIndicator(
+                        TempoLinearLoadingIndicator(
                             progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                            modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = GlassFrostSoft
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -489,7 +487,7 @@ fun BackupRestoreScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                        TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
                     }
                 },
                 confirmButton = { }
@@ -506,11 +504,10 @@ fun BackupRestoreScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        LinearProgressIndicator(
+                        TempoLinearLoadingIndicator(
                             progress = { op.progress.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                            modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = GlassFrostSoft
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -530,11 +527,10 @@ fun BackupRestoreScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        LinearProgressIndicator(
+                        TempoLinearLoadingIndicator(
                             progress = { op.progress.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                            modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = GlassFrostSoft
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -579,7 +575,7 @@ private fun DataOverviewSection(uiState: BackupRestoreUiState) {
                     .height(80.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             }
         }
     }
