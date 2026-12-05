@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -541,6 +542,7 @@ internal fun FontStyleCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = MaterialTheme.shapes.large
     val scheme = MaterialTheme.colorScheme
@@ -564,11 +566,13 @@ internal fun FontStyleCard(
                 if (selected) scheme.primary else scheme.outlineVariant,
                 shape,
             )
-            .clickable(onClick = onClick)
-            .semantics {
-                role = Role.RadioButton
-                this.selected = selected
-            }
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .heightIn(min = 48.dp)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

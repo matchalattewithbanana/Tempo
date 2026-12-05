@@ -19,6 +19,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -268,10 +269,14 @@ fun AppearanceScreen(
                 }
             }
             item(key = "preset_collection") {
+                val presetsExpandedLabel = stringResource(R.string.appearance_section_expanded)
+                val presetsCollapsedLabel = stringResource(R.string.appearance_section_collapsed)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
                         onClick = { presetsExpanded = !presetsExpanded },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            stateDescription = if (presetsExpanded) presetsExpandedLabel else presetsCollapsedLabel
+                        },
                         shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -411,14 +416,18 @@ fun AppearanceScreen(
                 AppearanceSection(R.string.appearance_layout_heading) {
                 BoxWithConstraints {
                     val columns = if (maxWidth < 290.dp || LocalDensity.current.fontScale >= 1.4f) 1 else 2
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AppearanceFontStyle.entries.chunked(columns).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 row.forEach { style ->
                                     FontStyleCard(
                                         style, draft.fontStyle == style,
-                                        onClick = { if (!busy) draft = draft.copy(fontStyle = style) },
+                                        onClick = { draft = draft.copy(fontStyle = style) },
                                         modifier = Modifier.weight(1f),
+                                        enabled = !busy,
                                     )
                                 }
                             }
