@@ -1356,18 +1356,17 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getPeriodComparison(timeRange: TimeRange, withLeeway: Boolean): PeriodComparison {
         val key = "period_comp_${timeRange.name}_leeway${if (withLeeway) 1 else 0}"
         return getCached(key) {
-            val currentStart = timeRange.getStartTimestamp(withLeeway = withLeeway)
-            val currentEnd = timeRange.getEndTimestamp(withLeeway = withLeeway)
+            val (currentStart, currentEnd) = getTimeRangeBounds(timeRange, withLeeway)
             val duration = currentEnd - currentStart
             
             val previousEnd = currentStart - 1
             val previousStart = previousEnd - duration
 
-            val currentPlayCount = statsDao.getTotalPlayCount(currentStart, currentEnd)
-            val previousPlayCount = statsDao.getTotalPlayCount(previousStart, previousEnd)
-            
-            val currentTime = statsDao.getTotalListeningTime(currentStart, currentEnd)
-            val previousTime = statsDao.getTotalListeningTime(previousStart, previousEnd)
+            val totals = statsDao.getPeriodTotals(currentStart, currentEnd, previousStart, previousEnd)
+            val currentPlayCount = totals.currentPlayCount
+            val previousPlayCount = totals.previousPlayCount
+            val currentTime = totals.currentTimeMs
+            val previousTime = totals.previousTimeMs
 
             val playCountChange = if (previousPlayCount > 0) {
                 ((currentPlayCount - previousPlayCount).toDouble() / previousPlayCount) * 100

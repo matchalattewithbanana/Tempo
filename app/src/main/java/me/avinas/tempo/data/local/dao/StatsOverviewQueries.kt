@@ -31,6 +31,25 @@ interface StatsOverviewQueries {
 
     // Basic Stats Queries
 
+    /** Two independent indexed ranges, with count and exact milliseconds computed together. */
+    @Query(
+        """
+        WITH current_period AS (
+            SELECT COUNT(*) AS plays, COALESCE(SUM(playDuration), 0) AS millis
+            FROM listening_events WHERE timestamp >= :currentStart AND timestamp <= :currentEnd
+        ), previous_period AS (
+            SELECT COUNT(*) AS plays, COALESCE(SUM(playDuration), 0) AS millis
+            FROM listening_events WHERE timestamp >= :previousStart AND timestamp <= :previousEnd
+        )
+        SELECT c.plays AS currentPlayCount, p.plays AS previousPlayCount,
+               c.millis AS currentTimeMs, p.millis AS previousTimeMs
+        FROM current_period c CROSS JOIN previous_period p
+        """,
+    )
+    suspend fun getPeriodTotals(
+        currentStart: Long, currentEnd: Long, previousStart: Long, previousEnd: Long,
+    ): PeriodTotals
+
     @Query(
         """
         SELECT COALESCE(SUM(playDuration), 0) 

@@ -101,6 +101,13 @@ data class CombinedBasicStats(
     @ColumnInfo(name = "unique_albums") val uniqueAlbums: Int
 )
 
+data class PeriodTotals(
+    val currentPlayCount: Int,
+    val previousPlayCount: Int,
+    val currentTimeMs: Long,
+    val previousTimeMs: Long,
+)
+
 data class SessionPoint(
     val timestamp: Long,
     val playDuration: Long,
