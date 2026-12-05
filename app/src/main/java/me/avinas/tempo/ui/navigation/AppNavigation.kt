@@ -181,7 +181,9 @@ fun AppNavigation(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 // On tablet/expanded widths, the rail frees vertical space
                 // and keeps Home, Stats, and History reachable at all times.
-                val adaptiveLayout = remember(maxWidth.value) { tempoAdaptiveLayout(maxWidth.value) }
+                val adaptiveLayout = remember(maxWidth.value, maxHeight.value) {
+                    tempoAdaptiveLayout(maxWidth.value, maxHeight.value)
+                }
                 val useWideRail = showBottomBar && adaptiveLayout.primaryNavigation != TempoPrimaryNavigation.BOTTOM_BAR
                 val expandWideRail = showBottomBar && adaptiveLayout.primaryNavigation == TempoPrimaryNavigation.EXPANDED_RAIL
                 NavHost(

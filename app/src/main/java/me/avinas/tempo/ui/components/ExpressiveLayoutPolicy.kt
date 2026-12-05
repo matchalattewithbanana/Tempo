@@ -44,8 +44,8 @@ internal data class TempoAdaptiveLayout(
     val supportsTwoPane: Boolean,
 )
 
-internal fun tempoAdaptiveLayout(widthDp: Float): TempoAdaptiveLayout {
-    require(widthDp >= 0f)
+internal fun tempoAdaptiveLayout(widthDp: Float, heightDp: Float = Float.POSITIVE_INFINITY): TempoAdaptiveLayout {
+    require(widthDp >= 0f && heightDp >= 0f)
     val widthClass = when {
         widthDp < 600f -> TempoWidthClass.COMPACT
         widthDp < 840f -> TempoWidthClass.MEDIUM
@@ -55,12 +55,15 @@ internal fun tempoAdaptiveLayout(widthDp: Float): TempoAdaptiveLayout {
     }
     return TempoAdaptiveLayout(
         widthClass = widthClass,
-        primaryNavigation = when (widthClass) {
-            TempoWidthClass.COMPACT -> TempoPrimaryNavigation.BOTTOM_BAR
-            TempoWidthClass.MEDIUM -> TempoPrimaryNavigation.COLLAPSED_RAIL
-            TempoWidthClass.EXPANDED,
-            TempoWidthClass.LARGE,
-            TempoWidthClass.EXTRA_LARGE -> TempoPrimaryNavigation.EXPANDED_RAIL
+        primaryNavigation = when {
+            // Compact-height is Material's <480dp window class. The additional
+            // 480dp minimum width and landscape check are Tempo's conservative
+            // policy: retain horizontal room for a list when using a side rail.
+            heightDp < 480f && widthDp >= 480f && widthDp > heightDp ->
+                TempoPrimaryNavigation.COLLAPSED_RAIL
+            widthClass == TempoWidthClass.COMPACT -> TempoPrimaryNavigation.BOTTOM_BAR
+            widthClass == TempoWidthClass.MEDIUM -> TempoPrimaryNavigation.COLLAPSED_RAIL
+            else -> TempoPrimaryNavigation.EXPANDED_RAIL
         },
         contentMarginDp = if (widthClass == TempoWidthClass.COMPACT) 16f else 24f,
         supportsTwoPane = widthClass >= TempoWidthClass.EXPANDED,
