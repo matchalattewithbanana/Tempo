@@ -61,19 +61,34 @@ internal class StatsResultCache(
                 val value = compute()
                 val weight = weigh(value).coerceAtLeast(1)
                 currentCoroutineContext().ensureActive()
-                synchronized(lock) {
-                    // An invalidation may have retired this flight while it was computing.
-                    if (flights[key] === flight && weight <= maxWeight) {
-                        removeEntry(key)
-                        entries[key] = Entry(value, nowMillis(), weight)
-                        retainedWeight += weight
-                        while (entries.size > maxEntries || retainedWeight > maxWeight) {
-                            removeEntry(entries.keys.first())
+                val published = synchronized(lock) {
+                    // A retired flight must not return an invalidated result to its
+                    // producer either. Retry against the new flight/cache generation.
+                    if (flights[key] !== flight) {
+                        false
+                    } else {
+                        if (weight <= maxWeight) {
+                            removeEntry(key)
+                            entries[key] = Entry(value, nowMillis(), weight)
+                            retainedWeight += weight
+                            while (entries.size > maxEntries || retainedWeight > maxWeight) {
+                                removeEntry(entries.keys.first())
+                            }
                         }
+                        // Publication linearizes here; completion outside the monitor
+                        // avoids resuming arbitrary coroutines inside the cache lock.
+                        flights.remove(key)
+                        true
                     }
                 }
-                flight.complete(value)
-                return value
+                if (published) {
+                    flight.complete(value)
+                    return value
+                }
+                flight.cancel()
+                // Invalidation does not cancel the caller's Job, so the loop can
+                // attach to a replacement flight instead of returning stale data.
+                continue
             } catch (failure: Throwable) {
                 retire(key, flight)
                 flight.completeExceptionally(failure)
@@ -85,18 +100,21 @@ internal class StatsResultCache(
     }
 
     fun invalidateAll() {
-        synchronized(lock) {
+        val retired = synchronized(lock) {
             entries.clear()
             retainedWeight = 0
-            flights.clear()
+            flights.values.toList().also { flights.clear() }
         }
+        // Wake existing followers immediately, even if the old query is slow.
+        retired.forEach { it.cancel() }
     }
 
     fun invalidate(matches: (String) -> Boolean) {
-        synchronized(lock) {
+        val retired = synchronized(lock) {
             entries.keys.filter(matches).forEach(::removeEntry)
-            flights.keys.removeAll(matches)
+            flights.keys.filter(matches).mapNotNull { flights.remove(it) }
         }
+        retired.forEach { it.cancel() }
     }
 
     /** Must be called while holding the monitor. */

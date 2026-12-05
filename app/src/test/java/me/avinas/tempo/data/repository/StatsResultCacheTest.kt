@@ -33,7 +33,7 @@ class StatsResultCacheTest {
         cache.invalidateAll()
         assertEquals(2, cache.getOrCompute("today") { 2 })
         gate.complete(Unit)
-        assertEquals(1, old.await())
+        assertEquals(2, old.await())
         assertEquals(2, cache.getOrCompute("today") { -1 })
     }
 
@@ -102,5 +102,35 @@ class StatsResultCacheTest {
         assertEquals(listOf(8), cache.getOrCompute("a") { listOf(8) })
         cache.getOrCompute("c") { listOf(9, 10, 11) }
         assertEquals(listOf(8), cache.getOrCompute("a") { emptyList<Int>() })
+    }
+    @Test
+    fun invalidatedWaiterCanReadFreshValueBeforeOldQueryFinishes() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val slow = CompletableDeferred<Unit>()
+        val old = async { cache.getOrCompute("today") { slow.await(); 1 } }
+        runCurrent()
+        val waiter = async { cache.getOrCompute("today") { 2 } }
+        runCurrent()
+        cache.invalidate { it == "today" }
+        runCurrent()
+        assertEquals(2, waiter.await())
+        slow.complete(Unit)
+        assertEquals(2, old.await())
+    }
+
+    @Test
+    fun invalidationDoesNotRetireUnrelatedFlight() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val slow = CompletableDeferred<Unit>()
+        var calls = 0
+        val first = async { cache.getOrCompute("year") { calls++; slow.await(); 8 } }
+        runCurrent()
+        val waiter = async { cache.getOrCompute("year") { calls++; 9 } }
+        runCurrent()
+        cache.invalidate { it == "today" }
+        slow.complete(Unit)
+        assertEquals(8, first.await())
+        assertEquals(8, waiter.await())
+        assertEquals(1, calls)
     }
 }
