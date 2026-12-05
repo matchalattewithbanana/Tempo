@@ -36,7 +36,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -166,6 +165,130 @@ fun HistoryScreen(
 
     Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
         Box(modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                // Top Bar with scroll-aware elevation and studio glass styling
+                val isScrolled by remember(listState) {
+                    derivedStateOf {
+                        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                    }
+                }
+                val headerColor by androidx.compose.animation.animateColorAsState(
+                    targetValue = if (isScrolled) {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "historyHeaderColor",
+                )
+    
+                Surface(
+                    color = headerColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Expressive native search field: a single tonal
+                                // surface instead of nested glass, shadow and manual text UI.
+                                val focusManager = LocalFocusManager.current
+                                TextField(
+                                    value = uiState.searchQuery,
+                                    onValueChange = viewModel::onSearchQueryChanged,
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    placeholder = {
+                                        Text(
+                                            text = stringResource(R.string.history_search_hint),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Search, contentDescription = null)
+                                    },
+                                    trailingIcon = {
+                                        if (uiState.searchQuery.isNotEmpty()) {
+                                            IconButton(
+                                                onClick = { viewModel.onSearchQueryChanged("") }
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    contentDescription = stringResource(R.string.stats_search_clear),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                                    colors = TextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        focusedIndicatorColor = Color.Transparent,
+                                        unfocusedIndicatorColor = Color.Transparent,
+                                    ),
+                                )
+    
+                                IconButton(
+                                    enabled = !uiState.isLoading && !uiState.isRefreshing && !uiState.isMarking &&
+                                        !uiState.searchPending && !uiState.loadFailed &&
+                                        (uiState.rawItems.isNotEmpty() || uiState.lastFmItems.isNotEmpty() || uiState.archiveItems.isNotEmpty()),
+                                    onClick = {
+                                        val events = (uiState.rawItems.take(5) + uiState.lastFmItems.take(5))
+                                            .distinctBy { it.id }.map { it.timestamp to (it.title to it.artist) }
+                                        val archived = uiState.archiveItems.take(5)
+                                            .map { it.timestamp to (it.trackTitle to it.artistName) }
+                                        shareHistory = (events + archived).sortedByDescending { it.first }.take(5).map { it.second }
+                                    },
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_history))
+                                }
+    
+                                // Filter Button
+                                val isFilterActive = uiState.startDate != null || !uiState.showSkips
+    
+                                IconButton(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showFilterSheet = true
+                                    },
+                                    modifier = Modifier.size(48.dp),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = if (isFilterActive) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        },
+                                        contentColor = if (isFilterActive) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.List,
+                                        contentDescription = stringResource(R.string.history_filter_title),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+    
+                    }
+                }
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = {
@@ -173,7 +296,7 @@ fun HistoryScreen(
                         viewModel.refresh()
                     }
                 },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 // List Content
                 HistoryListContent(
@@ -210,139 +333,15 @@ fun HistoryScreen(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = if (me.avinas.tempo.ui.theme.LocalTempoAppearance.current.nowListening == me.avinas.tempo.ui.appearance.AppearanceNowListening.COMPACT) 160.dp else 100.dp), // Above nav bar
+                        .padding(bottom = 8.dp), // Navigation clearance is owned by AppNavigation.
                     snackbar = { snackbarData ->
                         TempoSnackbar(snackbarData)
                     }
                 )
                 
             } // end PullToRefreshBox
+            } // Column: header and scrollable content
 
-            // Top Bar with scroll-aware elevation and studio glass styling
-            val isScrolled by remember(listState) {
-                derivedStateOf {
-                    listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-                }
-            }
-            val headerColor by androidx.compose.animation.animateColorAsState(
-                targetValue = if (isScrolled) {
-                    MaterialTheme.colorScheme.surfaceContainer
-                } else {
-                    Color.Transparent
-                },
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "historyHeaderColor",
-            )
-
-            Surface(
-                color = headerColor,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .zIndex(10f)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            // Expressive native search field: a single tonal
-                            // surface instead of nested glass, shadow and manual text UI.
-                            val focusManager = LocalFocusManager.current
-                            TextField(
-                                value = uiState.searchQuery,
-                                onValueChange = viewModel::onSearchQueryChanged,
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = MaterialTheme.shapes.extraLarge,
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(R.string.history_search_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Search, contentDescription = null)
-                                },
-                                trailingIcon = {
-                                    if (uiState.searchQuery.isNotEmpty()) {
-                                        IconButton(
-                                            onClick = { viewModel.onSearchQueryChanged("") }
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Close,
-                                                contentDescription = stringResource(R.string.stats_search_clear),
-                                            )
-                                        }
-                                    }
-                                },
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                ),
-                            )
-
-                            IconButton(
-                                enabled = !uiState.isLoading && !uiState.isRefreshing && !uiState.isMarking &&
-                                    !uiState.searchPending && !uiState.loadFailed &&
-                                    (uiState.rawItems.isNotEmpty() || uiState.lastFmItems.isNotEmpty() || uiState.archiveItems.isNotEmpty()),
-                                onClick = {
-                                    val events = (uiState.rawItems.take(5) + uiState.lastFmItems.take(5))
-                                        .distinctBy { it.id }.map { it.timestamp to (it.title to it.artist) }
-                                    val archived = uiState.archiveItems.take(5)
-                                        .map { it.timestamp to (it.trackTitle to it.artistName) }
-                                    shareHistory = (events + archived).sortedByDescending { it.first }.take(5).map { it.second }
-                                },
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_history))
-                            }
-
-                            // Filter Button
-                            val isFilterActive = uiState.startDate != null || !uiState.showSkips
-
-                            IconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showFilterSheet = true
-                                },
-                                modifier = Modifier.size(48.dp),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = if (isFilterActive) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
-                                    },
-                                    contentColor = if (isFilterActive) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                ),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.List,
-                                    contentDescription = stringResource(R.string.history_filter_title),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-
-                }
-            }
         }
     }
 }

@@ -171,6 +171,64 @@ fun StatsScreen(
 
     Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
         Box(modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth()) {
+                    // Top Bar
+                    val isScrolled by remember(listState) {
+                        derivedStateOf {
+                            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                        }
+                    }
+                    if (!searchOpen) {
+                        StatsTopBar(
+                            isScrolled = isScrolled,
+                            hasItems = uiState.items.isNotEmpty(),
+                            isSearchActive = uiState.searchQuery.isNotBlank(),
+                            onOpenSearch = { searchOpen = true },
+                            onOpenShare = { showShareDialog = true },
+                            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                        )
+                    }
+        
+                    // Search drawer: reveals horizontally from the search-icon side (End)
+                    // instead of dropping from the top, and stays minimal — just the
+                    // field itself, no full-width background block covering content.
+                    // Declared last so it draws above the top bar and list content.
+                    AnimatedVisibility(
+                        visible = searchOpen,
+                        enter = if (reducedMotion) EnterTransition.None else expandHorizontally(
+                            expandFrom = Alignment.End,
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                        ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                        exit = if (reducedMotion) ExitTransition.None else shrinkHorizontally(
+                            shrinkTowards = Alignment.End,
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                        ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            StatsSearchField(
+                                query = uiState.searchQuery,
+                                onQueryChange = viewModel::onSearchQueryChanged,
+                                placeholder = stringResource(
+                                    when (uiState.selectedTab) {
+                                        StatsTab.TOP_SONGS -> R.string.stats_search_hint_songs
+                                        StatsTab.TOP_ARTISTS -> R.string.stats_search_hint_artists
+                                        StatsTab.TOP_ALBUMS -> R.string.stats_search_hint_albums
+                                    }
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                                focusRequester = searchFocusRequester,
+                                onClose = closeSearch
+                            )
+                        }
+                    }
+                }
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = {
@@ -178,11 +236,11 @@ fun StatsScreen(
                         viewModel.refresh()
                     }
                 },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(top = 100.dp, bottom = if (me.avinas.tempo.ui.theme.LocalTempoAppearance.current.nowListening == me.avinas.tempo.ui.appearance.AppearanceNowListening.COMPACT) 176.dp else 116.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 modifier = Modifier.align(Alignment.TopCenter)
                     .widthIn(max = 960.dp)
                     .fillMaxSize(),
@@ -359,62 +417,8 @@ fun StatsScreen(
                 }
                 }
             } // end PullToRefreshBox
+            } // Column: header and scrollable content
 
-            // Top Bar
-            val isScrolled by remember(listState) {
-                derivedStateOf {
-                    listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-                }
-            }
-            if (!searchOpen) {
-                StatsTopBar(
-                    isScrolled = isScrolled,
-                    hasItems = uiState.items.isNotEmpty(),
-                    isSearchActive = uiState.searchQuery.isNotBlank(),
-                    onOpenSearch = { searchOpen = true },
-                    onOpenShare = { showShareDialog = true },
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                )
-            }
-
-            // Search drawer: reveals horizontally from the search-icon side (End)
-            // instead of dropping from the top, and stays minimal — just the
-            // field itself, no full-width background block covering content.
-            // Declared last so it draws above the top bar and list content.
-            AnimatedVisibility(
-                visible = searchOpen,
-                enter = if (reducedMotion) EnterTransition.None else expandHorizontally(
-                    expandFrom = Alignment.End,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
-                exit = if (reducedMotion) ExitTransition.None else shrinkHorizontally(
-                    shrinkTowards = Alignment.End,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
-                modifier = Modifier.align(Alignment.TopCenter)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    StatsSearchField(
-                        query = uiState.searchQuery,
-                        onQueryChange = viewModel::onSearchQueryChanged,
-                        placeholder = stringResource(
-                            when (uiState.selectedTab) {
-                                StatsTab.TOP_SONGS -> R.string.stats_search_hint_songs
-                                StatsTab.TOP_ARTISTS -> R.string.stats_search_hint_artists
-                                StatsTab.TOP_ALBUMS -> R.string.stats_search_hint_albums
-                            }
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                        focusRequester = searchFocusRequester,
-                        onClose = closeSearch
-                    )
-                }
-            }
             if (openingAlbum) {
                 val loadingDescription = stringResource(R.string.ui_loading)
                 TempoLinearLoadingIndicator(
@@ -426,7 +430,7 @@ fun StatsScreen(
             }
             SnackbarHost(
                 hostState = albumSnackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 108.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
             )
         }
 

@@ -177,7 +177,8 @@ fun HomeScreen(
             ) {
                 LazyColumn(
                     state = lazyListState,
-                    contentPadding = PaddingValues(bottom = if (appearance.nowListening == AppearanceNowListening.COMPACT) 176.dp else 116.dp),
+                    // AppNavigation reserves the measured navigation/now-playing footprint.
+                    contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.align(Alignment.TopCenter)
                         .widthIn(max = 920.dp)
                         .fillMaxSize(),

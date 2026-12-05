@@ -101,7 +101,7 @@ fun HistoryListItem(
                     } else {
                         CachedAsyncImage(
                             imageUrl = item.album_art_url,
-                            contentDescription = "Album art for ${item.title}",
+                            contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                             targetSizeDp = 52
@@ -192,8 +192,7 @@ fun HistoryListItem(
     
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.height(52.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = formatRelativeTime(item.timestamp),
