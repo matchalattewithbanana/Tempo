@@ -39,3 +39,25 @@ Use one source check and a device pass once a build is authorized: loading and e
 ## Follow-up source corrections
 
 The navigation host remains the single owner of actual bar/rail/compact-player clearance. Home, Stats and History now retain 16dp local bottom list spacing; snackbars retain 8dp instead of another bar-sized offset. Stats and History place the existing top/search header above the weighted scroll body, replacing fixed top offsets with real layout constraints. The sticky Stats tab selector therefore stays within the content viewport rather than pinning beneath a header overlay. The History timestamp/delete stack uses natural height with a 4dp gap and retains the 48dp delete target. Two adjacent-title artwork descriptions were removed as redundant decorative announcements, matching Stats. No new components, theme tokens, navigation styles or data behavior introduced. Verify first-frame navigation clearance, IME, font scaling, scroll positions, pull-to-refresh and light/dark appearance on device; source changes are not runtime certification.
+
+## Focused follow-up audit — baseline fdfa679
+
+Rechecked Stats ranked/featured rows, controls, navigation ownership, the theme, motion policy and effects. Existing Stats standard row is the reference for the duration position (the two ranking layouts form the focused family). No root PRODUCT.md or DESIGN.md found. Source-level native conformance remains positive: MaterialExpressiveTheme, semantic surface roles, adaptive rail selection, system bar icon appearance, and policy-controlled effects. The version catalog declares Compose BOM 2026.11.01; existing Expressive opt-ins are preserved, without claiming resolved dependency or runtime conformance.
+
+| Priority | Location | Evidence / impact | Acceptance |
+|---|---|---|---|
+| P1 | StatsItems.kt:70–120 | Featured row allocates a separate non-weighted duration pill alongside 80dp artwork and title. Regular row already puts duration below the title. Long units, narrow windows and large fonts can squeeze the featured title. | Keep hero hierarchy and artwork setting, move duration into the text column, allow subtitle to wrap; verify 320dp, 600dp, 2.0 font scale, localized units and artwork off/on. |
+| P2 | StatsItems.kt:171–175 | Rank text has fixed 36dp width, including at large font scale and ranks with many digits. | Keep the existing minimum alignment width but let rank expand; verify rank 1, 100, 1000 and five-digit rank with enlarged text. |
+| P2 | AppearanceRuntimePolicy.kt:65–89 | Animator-enabled state refreshed on lifecycle and power broadcasts, not on direct system animator-scale setting changes while resumed. | Verify live changes, policy updates and resource release; use existing motion scheme rather than adding unrelated animation timings. |
+| P2 | AppNavigation.kt:185–204 | Adaptive rail selection uses width; compact-height landscape and keyboard interaction need separate validation. | Test compact-height landscape, resize and IME with all user-selected navigation styles. |
+| P2 | TempoExpressiveEffects.kt:136–225 | Continuous ambient drawing and per-item entrance are still opt-in and gated; no actual GPU/thermal measurement yet. | Compare identical on/off workloads, foreground and background, and keep effects preferences until measured. |
+
+No additional P0 finding. Focused score is not a new whole-app score; earlier provisional 14/20 remains a historical baseline, not a rendered certification. No device screenshots, independent checker, dependency resolution or contrast measurement. Existing issues #16, #98 and #107 cover these findings; no duplicate issue created.
+
+### Small-change checklist (Stats ranked rows)
+
+- Keep clickable Material Surface, current theme colors/shapes, semantic content colors, emphasized hero title and existing artwork/downsampling controls.
+- Use the regular row's full-width text-column duration position as reference, retaining the hero's secondary-container pill and current local spacing. This is a layout decision, not an official M3 token prescription.
+- Preserve exact duration formatter, localized strings, rank order, callbacks and decorative artwork semantics.
+- Remove restrictive rank width; use existing 36dp as minimum rather than fixed width. Do not introduce a new component, dependency or appearance preset.
+- Verify source consistency separately from later rendered acceptance at compact widths, enlarged fonts, light/dark/dynamic schemes, and TalkBack. Author review does not substitute for an independent checker.
