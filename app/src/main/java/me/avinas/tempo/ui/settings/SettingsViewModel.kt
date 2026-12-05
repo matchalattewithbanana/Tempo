@@ -553,7 +553,7 @@ class SettingsViewModel
                 )
             }
             if (newlyConnected && _uiState.value.spotifyApiOnlyMode) {
-                SpotifyPollingWorker.syncNow(context)
+                SpotifyPollingWorker.syncNow(context, replaceExisting = true)
             }
         }
 
@@ -585,8 +585,7 @@ class SettingsViewModel
         suspend fun disconnectSpotify(): Unit = withContext(Dispatchers.IO) {
             spotifyAuthManager.get().disconnect()
             SpotifyPollingWorker.cancel(context)
-            val prefs = userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities.UserPreferences()
-            userPreferencesDao.upsert(prefs.copy(spotifyApiOnlyMode = false))
+            userPreferencesDao.saveSpotifyApiOnlyMode(false)
             _uiState.update { it.copy(spotifyApiOnlyMode = false) }
         }
 
@@ -596,10 +595,7 @@ class SettingsViewModel
          */
         fun toggleSpotifyApiOnlyMode(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(spotifyApiOnlyMode = enabled))
+                userPreferencesDao.saveSpotifyApiOnlyMode(enabled)
                 _uiState.update { it.copy(spotifyApiOnlyMode = enabled) }
 
                 // Schedule or cancel the polling worker based on mode

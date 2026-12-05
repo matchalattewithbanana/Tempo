@@ -7,6 +7,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,6 +26,7 @@ class SpotifyTokenStorage @Inject constructor(
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
         private const val KEY_EXPIRES_AT = "expires_at"
+        private const val KEY_IMPORT_OWNER = "import_owner"
         private const val KEY_SCOPE = "scope"
         private const val KEY_USER_ID = "user_id"
         private const val KEY_USER_DISPLAY_NAME = "user_display_name"
@@ -92,7 +94,9 @@ class SpotifyTokenStorage @Inject constructor(
         expiresAt: Long,
         scope: String?
     ) {
+        val owner = getImportOwner() ?: UUID.randomUUID().toString()
         encryptedPrefs.edit().apply {
+            putString(KEY_IMPORT_OWNER, owner)
             putString(KEY_ACCESS_TOKEN, accessToken)
             refreshToken?.let { putString(KEY_REFRESH_TOKEN, it) }
             putLong(KEY_EXPIRES_AT, expiresAt)
@@ -101,6 +105,14 @@ class SpotifyTokenStorage @Inject constructor(
         }
         Log.d(TAG, "Tokens saved, expires at: $expiresAt")
     }
+
+    private fun getImportOwner(): String? = readString(KEY_IMPORT_OWNER)
+
+    /** Upgrade an existing connection whose tokens predate cursor ownership. */
+    internal fun getOrCreateImportOwner(): String =
+        getImportOwner() ?: UUID.randomUUID().toString().also { owner ->
+            commitSecurely(encryptedPrefs.edit().putString(KEY_IMPORT_OWNER, owner))
+        }
 
     /**
      * Save user profile information.
@@ -202,6 +214,7 @@ class SpotifyTokenStorage @Inject constructor(
             return
         }
         prefs.edit().apply {
+            remove(KEY_IMPORT_OWNER)
             remove(KEY_ACCESS_TOKEN)
             remove(KEY_REFRESH_TOKEN)
             remove(KEY_EXPIRES_AT)

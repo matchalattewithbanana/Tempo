@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
 import com.google.common.util.concurrent.ListenableFuture
-import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.spotify.SpotifyImportService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -27,7 +26,6 @@ class SpotifyPollingWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val spotifyImportService: SpotifyImportService,
-    private val userPreferencesDao: UserPreferencesDao
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -70,15 +68,16 @@ class SpotifyPollingWorker @AssistedInject constructor(
          * Queue an immediate sync after a user enables Spotify history sync.
          * Periodic WorkManager tasks can otherwise wait roughly 20 minutes or longer.
          */
-        fun syncNow(context: Context) {
+        fun syncNow(context: Context, replaceExisting: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<SpotifyPollingWorker>()
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
                 )
                 .build()
+            val policy = if (replaceExisting) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
             WorkManager.getInstance(context).enqueueUniqueWork(
                 SYNC_NOW_NAME,
-                ExistingWorkPolicy.KEEP,
+                policy,
                 request
             )
         }
@@ -108,18 +107,9 @@ class SpotifyPollingWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         Log.d(TAG, "Running Spotify polling")
 
-        // Check if Spotify history sync is still enabled
-        val prefs = userPreferencesDao.getSync()
-        if (prefs == null || !prefs.spotifyApiOnlyMode) {
-            Log.i(TAG, "Spotify history sync disabled, skipping poll and cancelling future runs")
-            // Cancel self since mode is disabled
-            WorkManager.getInstance(applicationContext).cancelUniqueWork(WORK_NAME)
-            return Result.success()
-        }
-
         return try {
-            // The service rechecks enablement and reads the latest cursor
-            // inside its import mutex, after any manual sync has completed.
+            // The settings path owns scheduling. A stale worker must never
+            // cancel the unique name, which may now belong to a newer request.
             val result = spotifyImportService.pollRecentlyPlayed()
             
             if (result.isSuccess) {

@@ -41,6 +41,7 @@ data class UserPreferences(
     
     // Spotify Import Feature
     val spotifyApiOnlyMode: Boolean = false,
+    // Connection owner and timestamp encoded together for atomic replacement.
     val spotifyImportCursor: String? = null,
     val lastSpotifyImportTimestamp: Long? = null,
     

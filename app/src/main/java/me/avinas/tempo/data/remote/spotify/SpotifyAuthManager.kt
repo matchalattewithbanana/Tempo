@@ -7,7 +7,10 @@ import android.util.Base64
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -69,7 +72,7 @@ class SpotifyAuthManager @Inject constructor(
     
     // Mutex to prevent race condition during token refresh
     private val tokenRefreshMutex = Mutex()
-    private val sessions = AccountSessionGate<Call> { it.cancel() }
+    private val sessions = AccountSessionGate<() -> Unit> { it() }
 
     init {
         checkStoredTokens()
@@ -91,9 +94,13 @@ class SpotifyAuthManager @Inject constructor(
     }
 
     /** Null if not authenticated, invalidated while waiting, or if refresh fails. */
-    suspend fun getValidAccessToken(): String? {
-        val generation = sessions.read { it }
-        return tokenRefreshMutex.withLock {
+    suspend fun getValidAccessToken(): String? = getValidAccessToken(sessions.read { it })
+
+    internal suspend fun getValidAccessToken(session: ImportSession): String? =
+        getValidAccessToken(session.generation)
+
+    private suspend fun getValidAccessToken(generation: Long): String? =
+        tokenRefreshMutex.withLock {
             val session = sessions.ifCurrent(generation) {
                 TokenSession(generation, effectiveClientId(), tokenStorage.getAccessToken(),
                     tokenStorage.getRefreshToken(), tokenStorage.getTokenExpiresAt(), tokenStorage.getScope())
@@ -102,6 +109,47 @@ class SpotifyAuthManager @Inject constructor(
             if (session.expiresAt != null && System.currentTimeMillis() > session.expiresAt - TOKEN_REFRESH_BUFFER_MS) {
                 refreshAccessToken(session)
             } else sessions.ifCurrent(generation) { session.accessToken }
+        }
+
+    internal data class ImportSession(val generation: Long, val cursorOwner: String)
+
+    internal suspend fun ensureImportSession(session: ImportSession) {
+        currentCoroutineContext().ensureActive()
+        if (sessions.ifCurrent(session.generation) { true } != true) {
+            throw CancellationException("Spotify import session changed")
+        }
+    }
+
+    /**
+     * Register before an import can wait on its mutex. Cancelling this child stops the
+     * obsolete import without cancelling the worker or the caller's UI coroutine.
+     */
+    internal suspend fun <T> withImportSession(
+        action: suspend (ImportSession) -> T,
+    ): T? = coroutineScope {
+        val generation = sessions.read { it }
+        val session = withContext(Dispatchers.IO) {
+            sessions.ifCurrent(generation) {
+                if (isConnected()) ImportSession(generation, tokenStorage.getOrCreateImportOwner())
+                else null
+            }
+        } ?: return@coroutineScope null
+
+        val task = async(start = CoroutineStart.LAZY) {
+            ensureImportSession(session)
+            action(session).also { ensureImportSession(session) }
+        }
+        val cancel: () -> Unit = { task.cancel() }
+        if (!sessions.register(generation, cancel)) return@coroutineScope null
+        try {
+            val result = task.await()
+            sessions.ifCurrent(generation) { result }
+        } catch (cancelled: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            if (sessions.ifCurrent(generation) { true } == true) throw cancelled
+            null
+        } finally {
+            sessions.finish(cancel)
         }
     }
 
@@ -216,7 +264,8 @@ class SpotifyAuthManager @Inject constructor(
     private suspend fun requestTokens(body: FormBody, generation: Long): TokenResponse? {
         val call = okHttpClient.newCall(Request.Builder().url(SpotifyApi.TOKEN_URL)
             .post(body).header("Content-Type", "application/x-www-form-urlencoded").build())
-        if (!sessions.register(generation, call)) return null
+        val cancel: () -> Unit = { call.cancel() }
+        if (!sessions.register(generation, cancel)) return null
         try {
             return suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { call.cancel() }
@@ -235,7 +284,7 @@ class SpotifyAuthManager @Inject constructor(
                 })
             }
         } finally {
-            sessions.finish(call)
+            sessions.finish(cancel)
         }
     }
 

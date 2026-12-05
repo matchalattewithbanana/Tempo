@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.UserPreferences
+import me.avinas.tempo.data.spotify.SpotifyImportCursor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,17 +22,40 @@ class SpotifyCursorPersistenceTest {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
             val dao = db.userPreferencesDao()
-            assertTrue(dao.saveSpotifyImportCursor(null, "100", 1L))
+            assertTrue(dao.saveSpotifyImportCursor(null, "owner", 100L, 1L))
             val prefs = dao.getSync()!!.copy(filterPodcasts = false, smartChallengeNotifHour = 9)
             dao.upsert(prefs)
-            assertTrue(dao.saveSpotifyImportCursor("100", "200", 2L))
-            assertEquals(prefs.copy(spotifyImportCursor = "200", lastSpotifyImportTimestamp = 2L), dao.getSync())
-            assertFalse(dao.saveSpotifyImportCursor("100", "300", 3L))
+            assertTrue(dao.saveSpotifyImportCursor("owner:100", "owner", 200L, 2L))
+            assertEquals(prefs.copy(spotifyImportCursor = "owner:200", lastSpotifyImportTimestamp = 2L), dao.getSync())
+            assertFalse(dao.saveSpotifyImportCursor("owner:100", "owner", 300L, 3L))
+            dao.saveSpotifyApiOnlyMode(true)
+            assertEquals("owner:200", dao.getSync()!!.spotifyImportCursor)
+            assertTrue(dao.getSync()!!.spotifyApiOnlyMode)
             val reset = dao.getSync()!!.copy(spotifyImportCursor = null)
             dao.upsert(reset)
-            assertFalse(dao.saveSpotifyImportCursor("200", "300", 3L))
+            assertFalse(dao.saveSpotifyImportCursor("owner:200", "owner", 300L, 3L))
             assertEquals(reset, dao.getSync())
-            assertTrue(dao.saveSpotifyImportCursor(null, "400", 4L))
+            assertTrue(dao.saveSpotifyImportCursor(null, "owner", 400L, 4L))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun reconnectReplacesUnownedOrForeignCursorWithoutInheritingItsTimestamp() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.userPreferencesDao()
+            val legacy = "900"
+            dao.upsert(UserPreferences(spotifyImportCursor = legacy))
+            assertNull(SpotifyImportCursor.read(legacy, "first"))
+            assertTrue(dao.saveSpotifyImportCursor(legacy, "first", 800L, 1L))
+            val previous = dao.getSync()!!.spotifyImportCursor
+            assertEquals(800L, SpotifyImportCursor.read(previous, "first"))
+            assertNull(SpotifyImportCursor.read(previous, "second"))
+            assertTrue(dao.saveSpotifyImportCursor(previous, "second", 100L, 2L))
+            assertFalse(dao.saveSpotifyImportCursor(previous, "first", 950L, 3L))
+            assertEquals("second:100", dao.getSync()!!.spotifyImportCursor)
         } finally {
             db.close()
         }

@@ -4,8 +4,12 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -129,6 +133,49 @@ class SpotifyAuthRaceIntegrationTest {
                 assertTrue(pending.await())
                 assertEquals("late", storage.getAccessToken())
             } finally { release.countDown() }
+        }
+    }
+
+    @Test fun reconnectCancelsRunningAndQueuedImportsAndRejectsTheirOldTokenRequests() = runBlocking {
+        withTimeout(10_000) {
+            storage.saveTokens("first", "refresh", Long.MAX_VALUE, "scope")
+            val manager = SpotifyAuthManager(context, storage, client)
+            val importLock = Mutex()
+            val running = CompletableDeferred<SpotifyAuthManager.ImportSession>()
+            val queued = CompletableDeferred<Unit>()
+            val activeImport = async {
+                manager.withImportSession<Unit> { session ->
+                    importLock.withLock {
+                        running.complete(session)
+                        awaitCancellation()
+                    }
+                }
+            }
+            val oldSession = running.await()
+            val queuedImport = async {
+                manager.withImportSession<Unit> { session ->
+                    queued.complete(Unit)
+                    importLock.withLock {
+                        manager.ensureImportSession(session)
+                        error("Obsolete import crossed the lock")
+                    }
+                }
+            }
+            queued.await()
+
+            manager.disconnect()
+            storage.saveTokens("second", "refresh", Long.MAX_VALUE, "scope")
+            assertNull(activeImport.await())
+            assertNull(queuedImport.await())
+            assertNull(manager.getValidAccessToken(oldSession))
+            val newSession = requireNotNull(manager.withImportSession { it })
+            assertNotEquals(oldSession.cursorOwner, newSession.cursorOwner)
+            assertEquals("second", manager.getValidAccessToken(newSession))
+
+            // Refresh stores new tokens but preserves the identity of this connection.
+            storage.saveTokens("refreshed", "refresh", Long.MAX_VALUE, "scope")
+            val restoredManager = SpotifyAuthManager(context, SpotifyTokenStorage(context), client)
+            assertEquals(newSession.cursorOwner, restoredManager.withImportSession { it.cursorOwner })
         }
     }
 }

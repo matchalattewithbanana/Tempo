@@ -12,6 +12,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.*
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
@@ -122,8 +123,6 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         Log.i(TAG, "Starting Spotify JSON import worker")
 
-        showProgressNotification("Preparing import...", 0, 100)
-
         val uriStrings = inputData.getStringArray(KEY_FILE_URIS)
         if (uriStrings.isNullOrEmpty()) {
             Log.e(TAG, "No file URIs provided")
@@ -144,6 +143,7 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
         }
 
         try {
+            showProgressNotification("Preparing import...", 0, 100)
             val result = spotifyJsonImportService.importFromUris(applicationContext, uris)
 
             if (result.isSuccess) {
@@ -168,6 +168,8 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
                     KEY_ERROR_MESSAGE to errorMsg
                 ))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Import failed with exception", e)
             showFailureNotification(e.message ?: "Unknown error")

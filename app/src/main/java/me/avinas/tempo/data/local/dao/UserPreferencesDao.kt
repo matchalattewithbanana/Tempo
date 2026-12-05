@@ -3,6 +3,7 @@ package me.avinas.tempo.data.local.dao
 import androidx.room.*
 import me.avinas.tempo.data.local.entities.UserPreferences
 import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.spotify.SpotifyImportCursor
 
 @Dao
 interface UserPreferencesDao {
@@ -27,10 +28,27 @@ interface UserPreferencesDao {
     suspend fun updateSpotifyImportCursor(expected: String?, cursor: String, importedAt: Long): Int
 
     @Transaction
-    suspend fun saveSpotifyImportCursor(expected: String?, cursor: String, importedAt: Long): Boolean {
-        require(cursor.toLongOrNull()?.let { it > 0L && it >= (expected?.toLongOrNull() ?: 0L) } == true)
+    suspend fun saveSpotifyImportCursor(
+        expected: String?,
+        owner: String,
+        timestamp: Long,
+        importedAt: Long,
+    ): Boolean {
+        require(owner.isNotBlank() && ':' !in owner)
+        require(timestamp > 0L && timestamp >= (SpotifyImportCursor.read(expected, owner) ?: 0L))
         if (expected == null) insertIfMissing(UserPreferences())
+        val cursor = SpotifyImportCursor.encode(owner, timestamp)
         return updateSpotifyImportCursor(expected, cursor, importedAt) == 1
+    }
+
+    @Query("UPDATE user_preferences SET spotifyApiOnlyMode = :enabled WHERE id = 0")
+    suspend fun updateSpotifyApiOnlyMode(enabled: Boolean): Int
+
+    @Transaction
+    suspend fun saveSpotifyApiOnlyMode(enabled: Boolean) {
+        if (updateSpotifyApiOnlyMode(enabled) == 0) {
+            insertIfMissing(UserPreferences(spotifyApiOnlyMode = enabled))
+        }
     }
 
     @Transaction

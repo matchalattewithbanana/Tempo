@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.spotify
 
 import android.util.Log
+import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
@@ -13,6 +14,7 @@ import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.remote.spotify.PlayHistoryObject
 import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager.ImportSession
 import me.avinas.tempo.data.remote.spotify.SpotifyTrack
 import me.avinas.tempo.data.repository.ArtistLinkingService
 import me.avinas.tempo.data.repository.ListeningRepository
@@ -21,8 +23,6 @@ import me.avinas.tempo.data.repository.TrackResolver
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -44,6 +44,7 @@ class SpotifyImportService @Inject constructor(
     private val listeningEventDao: ListeningEventDao,
     private val statsRepository: StatsRepository,
     private val refreshCoordinator: RefreshCoordinator,
+    private val transactions: DatabaseTransactionRunner,
 ) {
     // One manual sync and one periodic job can arrive together. Serialize the
     // full import (including track creation and cursor movement), not just the
@@ -80,13 +81,6 @@ class SpotifyImportService @Inject constructor(
         val totalProcessed: Int get() = eventsCreated + duplicatesSkipped
         
         companion object {
-            fun notConnected() = ImportResult(
-                tracksImported = 0,
-                eventsCreated = 0,
-                duplicatesSkipped = 0,
-                errors = listOf("Spotify not connected")
-            )
-            
             fun error(message: String) = ImportResult(
                 tracksImported = 0,
                 eventsCreated = 0,
@@ -104,38 +98,41 @@ class SpotifyImportService @Inject constructor(
         limit: Int = 50,
         afterCursor: Long? = null,
         onProgress: ((imported: Int, total: Int) -> Unit)? = null
-    ): ImportResult = importMutex.withLock {
-        importRecentlyPlayedLocked(limit, afterCursor, userPreferencesDao.getSync()?.spotifyImportCursor, onProgress)
-    }
+    ): ImportResult = authManager.withImportSession { session ->
+        importMutex.withLock {
+            val cursor = userPreferencesDao.getSync()?.spotifyImportCursor
+            importRecentlyPlayedLocked(session, limit, afterCursor, cursor, onProgress)
+        }
+    } ?: ImportResult.error("Spotify not connected or the import session changed")
 
-    /** Polls read the cursor after acquiring the same lock used by manual imports. */
-    suspend fun pollRecentlyPlayed(): ImportResult = importMutex.withLock {
-        val prefs = userPreferencesDao.getSync()
-        if (prefs?.spotifyApiOnlyMode != true) return@withLock ImportResult(0, 0, 0, emptyList())
-        val cursor = prefs.spotifyImportCursor
-        importRecentlyPlayedLocked(50, cursor?.toLongOrNull(), cursor, null)
-    }
+    /** Manual and scheduled imports share one lock and read the cursor only after acquiring it. */
+    suspend fun pollRecentlyPlayed(): ImportResult = authManager.withImportSession { session ->
+        importMutex.withLock {
+            val prefs = userPreferencesDao.getSync()
+            if (prefs?.spotifyApiOnlyMode != true) return@withLock ImportResult(0, 0, 0, emptyList())
+            val cursor = prefs.spotifyImportCursor
+            val after = SpotifyImportCursor.read(cursor, session.cursorOwner)
+            importRecentlyPlayedLocked(session, 50, after, cursor, null)
+        }
+    } ?: ImportResult(0, 0, 0, emptyList())
 
     private suspend fun importRecentlyPlayedLocked(
+        session: ImportSession,
         limit: Int,
         afterCursor: Long?,
         expectedCursor: String?,
         onProgress: ((imported: Int, total: Int) -> Unit)?
     ): ImportResult {
-        // A Spotify account must be connected; Spotify itself controls API allowlisting.
-        if (!isAvailable()) {
-            Log.w(TAG, "Cannot import: Spotify account not connected")
-            return ImportResult.notConnected()
-        }
-        
-        // Get access token
-        val accessToken = authManager.getValidAccessToken()
+        authManager.ensureImportSession(session)
+        val accessToken = authManager.getValidAccessToken(session)
         if (accessToken == null) {
             Log.e(TAG, "Failed to get valid access token")
             return ImportResult.error("Failed to authenticate with Spotify")
         }
         
         val authHeader = "Bearer $accessToken"
+        var eventsCreated = 0
+        var eventsReconciled = 0
         
         return try {
             Log.i(TAG, "Starting Spotify import (limit=$limit, afterCursor=$afterCursor)")
@@ -153,12 +150,14 @@ class SpotifyImportService @Inject constructor(
             val seenPlays = HashSet<String>()
 
             while (pageCount < MAX_PAGES_PER_SYNC) {
+                authManager.ensureImportSession(session)
                 val response = spotifyApi.getRecentlyPlayed(
                     authorization = authHeader,
                     limit = PAGE_SIZE,
                     after = if (before == null) lowerBound else null,
                     before = before,
                 )
+                authManager.ensureImportSession(session)
                 if (!response.isSuccessful) {
                     // Do not advance cursor after partially successful pages.
                     val code = response.code()
@@ -230,8 +229,6 @@ class SpotifyImportService @Inject constructor(
 
             // Process each play history item
             var tracksImported = 0
-            var eventsCreated = 0
-            var eventsReconciled = 0
             var duplicatesSkipped = 0
             val errors = mutableListOf<String>()
             if (incomplete) {
@@ -246,7 +243,9 @@ class SpotifyImportService @Inject constructor(
             suspend fun flush() {
                 if (pending.isEmpty()) return
                 try {
-                    val result = listeningEventDao.insertAllBatchedWithDedup(pending)
+                    val result = writeForSession(session) {
+                        listeningEventDao.insertAllBatchedWithDedup(pending)
+                    }
                     eventsCreated += result.newlyAdded
                     eventsReconciled += result.replaced
                     duplicatesSkipped += result.skipped
@@ -260,12 +259,14 @@ class SpotifyImportService @Inject constructor(
                 }
             }
             items.forEachIndexed { index, (timestamp, playHistory) ->
-                currentCoroutineContext().ensureActive()
+                authManager.ensureImportSession(session)
                 try {
                     val track = playHistory.track
                     val spotifyId = track.id.takeIf { it.isNotBlank() }
                     val cachedId = spotifyId?.let(resolvedTracks::get)
-                    val trackId = cachedId ?: resolveTrack(track).let { resolution ->
+                    val trackId = cachedId ?: writeForSession(session) {
+                        resolveTrack(session, track)
+                    }.let { resolution ->
                         if (resolution.isNewTrack) tracksImported++
                         if (spotifyId != null) resolvedTracks[spotifyId] = resolution.trackId
                         resolution.trackId
@@ -278,6 +279,7 @@ class SpotifyImportService @Inject constructor(
                     Log.e(TAG, "Error processing Spotify play", e)
                     errors.add("Failed to import a Spotify play")
                 }
+                authManager.ensureImportSession(session)
                 val processed = index + 1
                 // Coalesce progress events; always publish the last count after the final flush.
                 if (processed == 1 || (processed % 16 == 0 && processed < items.size)) {
@@ -285,30 +287,22 @@ class SpotifyImportService @Inject constructor(
                 }
             }
             flush()
+            authManager.ensureImportSession(session)
             onProgress?.invoke(items.size, items.size)
 
             // Save cursor for future polling
             val candidate = latestSeen?.let { latest ->
-                maxOf(latest, afterCursor ?: 0L, expectedCursor?.toLongOrNull() ?: 0L).toString()
+                maxOf(latest, afterCursor ?: 0L, SpotifyImportCursor.read(expectedCursor, session.cursorOwner) ?: 0L)
             }
             var newCursor: String? = null
             if (candidate != null && errors.isEmpty() && !incomplete) {
-                if (saveCursor(expectedCursor, candidate)) {
-                    newCursor = candidate
+                if (saveCursor(session, expectedCursor, candidate)) {
+                    newCursor = candidate.toString()
                 } else {
                     errors.add("Spotify import cursor changed or could not be saved. Retry to verify imported plays.")
                 }
             }
             
-            // Imported plays are persisted directly via the DAO (not through the
-            // local MusicTrackingManager). Drop the long-lived aggregate caches
-            // once per sync, after all inserts, so Home/History/Stats show the
-            // new plays immediately instead of serving stale five-minute totals.
-            if (eventsCreated > 0 || eventsReconciled > 0) {
-                statsRepository.invalidateCache()
-                refreshCoordinator.notifyNewTrackRecorded()
-            }
-
             Log.i(TAG, "Import complete: $tracksImported new tracks, $eventsCreated new plays, $eventsReconciled upgraded plays, $duplicatesSkipped duplicates")
             
             ImportResult(
@@ -323,13 +317,19 @@ class SpotifyImportService @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Import failed", e)
             ImportResult.error("Import failed: ${e.message}")
+        } finally {
+            // Earlier batches may already be committed when the session ends.
+            if (eventsCreated > 0 || eventsReconciled > 0) {
+                statsRepository.invalidateCache()
+                refreshCoordinator.notifyNewTrackRecorded()
+            }
         }
     }
     
     /**
      * Result of processing a single play history item.
      */
-    private suspend fun resolveTrack(spotifyTrack: SpotifyTrack): TrackResolver.Resolution {
+    private suspend fun resolveTrack(session: ImportSession, spotifyTrack: SpotifyTrack): TrackResolver.Resolution {
         // Resolve against local MediaSession/Last.fm/Spotify tracks as well as API
         // tracks. A Spotify ID is stronger identity than a fuzzy title match.
         val resolution = trackResolver.resolve(
@@ -342,6 +342,7 @@ class SpotifyImportService @Inject constructor(
                 spotifyId = spotifyTrack.id,
             )
         )
+        authManager.ensureImportSession(session)
         if (resolution.track.primaryArtistId == null) {
             try {
                 artistLinkingService.linkArtistsForTrack(resolution.track)
@@ -351,6 +352,7 @@ class SpotifyImportService @Inject constructor(
                 Log.w(TAG, "Unable to link imported Spotify artists", e)
             }
         }
+        authManager.ensureImportSession(session)
         if (resolution.isNewTrack) createEnrichedMetadata(resolution.trackId, spotifyTrack)
 
         return resolution
@@ -429,13 +431,22 @@ class SpotifyImportService @Inject constructor(
         }
     }
     
+    private suspend fun <T> writeForSession(session: ImportSession, write: suspend () -> T): T =
+        transactions.run {
+            authManager.ensureImportSession(session)
+            write().also { authManager.ensureImportSession(session) }
+        }
+
     /**
      * Save cursor for future incremental polling.
      */
-    private suspend fun saveCursor(expected: String?, cursor: String): Boolean {
+    private suspend fun saveCursor(session: ImportSession, expected: String?, timestamp: Long): Boolean {
         return try {
-            if (!authManager.isConnected()) return false
-            userPreferencesDao.saveSpotifyImportCursor(expected, cursor, System.currentTimeMillis())
+            writeForSession(session) {
+                userPreferencesDao.saveSpotifyImportCursor(
+                    expected, session.cursorOwner, timestamp, System.currentTimeMillis()
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -450,10 +461,9 @@ class SpotifyImportService @Inject constructor(
      */
     suspend fun getSavedCursor(): Long? {
         return try {
-            val prefs = userPreferencesDao.getSync()
-            // spotifyImportCursor is the actual cursor from Spotify API
-            // It's stored as a String but represents a Unix timestamp
-            prefs?.spotifyImportCursor?.toLongOrNull()
+            authManager.withImportSession { session ->
+                SpotifyImportCursor.read(userPreferencesDao.getSync()?.spotifyImportCursor, session.cursorOwner)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

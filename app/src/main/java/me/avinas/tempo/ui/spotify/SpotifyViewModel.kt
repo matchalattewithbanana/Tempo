@@ -104,9 +104,8 @@ class SpotifyViewModel @Inject constructor(
     /** Disconnects and clears all stored Spotify data. */
     fun disconnect() {
         viewModelScope.launch {
-            enrichedMetadataRepository.clearAllSpotifyData()
-            
             authManager.disconnect()
+            enrichedMetadataRepository.clearAllSpotifyData()
             
             _showDisconnectDialog.value = false
             loadStats()
