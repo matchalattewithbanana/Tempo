@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.lastfm
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -66,7 +67,6 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.lastfm.LastFmImportService
 import me.avinas.tempo.ui.theme.*
 import java.text.NumberFormat
-import java.util.Locale
 
 /**
  * Helper data class for destructuring in ImportProgressContent
@@ -76,7 +76,8 @@ internal fun ImportCompletionContent(
     result: LastFmImportService.ImportResult,
     onDone: () -> Unit,
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
 
     Column(
         modifier =

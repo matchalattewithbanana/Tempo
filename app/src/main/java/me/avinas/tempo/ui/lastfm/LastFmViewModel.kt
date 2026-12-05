@@ -215,14 +215,9 @@ class LastFmViewModel
          */
         fun disconnect() {
             viewModelScope.launch {
-                val prefs = userPreferencesDao.getSync() ?: UserPreferences()
-                userPreferencesDao.upsert(
-                    prefs.copy(
-                        lastfmConnected = false,
-                        lastfmUsername = null,
-                        lastfmSyncFrequency = "NONE",
-                    ),
-                )
+                userPreferencesDao.edit {
+                    it.copy(lastfmConnected = false, lastfmUsername = null, lastfmSyncFrequency = "NONE")
+                }
 
                 // Cancel any scheduled sync
                 LastFmImportWorker.cancelIncrementalSync(context)
@@ -241,8 +236,7 @@ class LastFmViewModel
          */
         fun setSyncFrequency(frequency: String) {
             viewModelScope.launch {
-                val prefs = userPreferencesDao.getSync() ?: UserPreferences()
-                userPreferencesDao.upsert(prefs.copy(lastfmSyncFrequency = frequency))
+                userPreferencesDao.edit { it.copy(lastfmSyncFrequency = frequency) }
 
                 if (frequency != "NONE") {
                     LastFmImportWorker.scheduleIncrementalSync(context, frequency)

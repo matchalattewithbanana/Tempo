@@ -378,10 +378,7 @@ class SettingsViewModel
 
         fun toggleGamificationEnabled(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(isGamificationEnabled = enabled))
+                userPreferencesDao.edit { it.copy(isGamificationEnabled = enabled) }
                 _uiState.update { it.copy(isGamificationEnabled = enabled) }
                 if (!enabled) {
                     // If gamification is completely disabled, cancel workers that compute XP/challenges
@@ -404,40 +401,28 @@ class SettingsViewModel
          */
         fun toggleHideStreaks(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(hideStreaks = enabled))
+                userPreferencesDao.edit { it.copy(hideStreaks = enabled) }
                 _uiState.update { it.copy(hideStreaks = enabled) }
             }
         }
 
         fun toggleMergeAlternateVersions(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(mergeAlternateVersions = enabled))
+                userPreferencesDao.edit { it.copy(mergeAlternateVersions = enabled) }
                 _uiState.update { it.copy(mergeAlternateVersions = enabled) }
             }
         }
 
         fun toggleFilterPodcasts(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(filterPodcasts = enabled))
+                userPreferencesDao.edit { it.copy(filterPodcasts = enabled) }
                 _uiState.update { it.copy(filterPodcasts = enabled) }
             }
         }
 
         fun toggleFilterAudiobooks(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(filterAudiobooks = enabled))
+                userPreferencesDao.edit { it.copy(filterAudiobooks = enabled) }
                 _uiState.update { it.copy(filterAudiobooks = enabled) }
             }
         }
@@ -448,10 +433,7 @@ class SettingsViewModel
          */
         fun togglePauseTrackingOnLowBattery(enabled: Boolean) {
             viewModelScope.launch {
-                val currentPrefs =
-                    userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities
-                        .UserPreferences()
-                userPreferencesDao.upsert(currentPrefs.copy(pauseTrackingOnLowBattery = enabled))
+                userPreferencesDao.edit { it.copy(pauseTrackingOnLowBattery = enabled) }
                 _uiState.update { it.copy(pauseTrackingOnLowBattery = enabled) }
             }
         }

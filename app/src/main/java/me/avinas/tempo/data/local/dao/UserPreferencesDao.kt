@@ -16,6 +16,15 @@ interface UserPreferencesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(prefs: UserPreferences)
 
+    /** Use for edits based on current preferences. Restore can replace the whole row. */
+    @Transaction
+    suspend fun edit(transform: (UserPreferences) -> UserPreferences): UserPreferences {
+        val current = getSync()
+        val updated = transform(current ?: UserPreferences())
+        if (updated != current) upsert(updated)
+        return updated
+    }
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfMissing(prefs: UserPreferences)
 

@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.lastfm
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -66,7 +67,6 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.lastfm.LastFmImportService
 import me.avinas.tempo.ui.theme.*
 import java.text.NumberFormat
-import java.util.Locale
 
 /**
  * Helper data class for destructuring in ImportProgressContent
@@ -77,7 +77,8 @@ internal fun TierSelectionContent(
     onSelectTier: (LastFmImportService.TierConfig) -> Unit,
     onBack: () -> Unit,
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -211,7 +212,8 @@ private fun TierCard(
     totalScrobbles: Long,
     onClick: () -> Unit,
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
     val description =
         when (tier.name) {
             "QUICK" -> {
@@ -302,7 +304,8 @@ internal fun ImportProgressContent(
     progress: LastFmImportService.ImportProgress,
     onCancel: () -> Unit,
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
 
     // Extract values from the progress state
     val (progressPercent, phase, message, eventsCreated, archived, total) =

@@ -12,27 +12,22 @@ class RoomPreferencesRepository @Inject constructor(private val dao: UserPrefere
     override suspend fun upsert(prefs: UserPreferences) = dao.upsert(prefs)
     
     override suspend fun updateLastWeeklyReminderShown(date: String) {
-        val prefs = dao.getSync() ?: UserPreferences()
-        dao.upsert(prefs.copy(lastWeeklyReminderShown = date))
+        dao.edit { it.copy(lastWeeklyReminderShown = date) }
     }
     
     override suspend fun updateLastMonthlyReminderShown(date: String) {
-        val prefs = dao.getSync() ?: UserPreferences()
-        dao.upsert(prefs.copy(lastMonthlyReminderShown = date))
+        dao.edit { it.copy(lastMonthlyReminderShown = date) }
     }
     
     override suspend fun updateLastYearlyReminderShown(date: String) {
-        val prefs = dao.getSync() ?: UserPreferences()
-        dao.upsert(prefs.copy(lastYearlyReminderShown = date))
+        dao.edit { it.copy(lastYearlyReminderShown = date) }
     }
     
     override suspend fun updateLastAllTimeReminderShown(date: String) {
-        val prefs = dao.getSync() ?: UserPreferences()
-        dao.upsert(prefs.copy(lastAllTimeReminderShown = date))
+        dao.edit { it.copy(lastAllTimeReminderShown = date) }
     }
 
     override suspend fun updateLastSpotlightStoryViewed(periodKey: String) {
-        val prefs = dao.getSync() ?: UserPreferences()
-        dao.upsert(prefs.copy(lastSpotlightStoryViewed = periodKey))
+        dao.edit { it.copy(lastSpotlightStoryViewed = periodKey) }
     }
 }

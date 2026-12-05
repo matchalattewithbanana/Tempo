@@ -11,7 +11,6 @@ import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
-import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.worker.SpotifyPollingWorker
 import me.avinas.tempo.data.spotify.SpotifyPlaybackVerifier
 import dagger.hilt.android.AndroidEntryPoint
@@ -71,12 +70,9 @@ class SpotifyCallbackActivity : ComponentActivity() {
                     // Opt in to automatic API reconciliation after an explicit
                     // successful OAuth connection. Keep local broadcasts and
                     // MediaSession tracking enabled as independent live sources.
-                    val preferences = userPreferencesDao.getSync() ?: UserPreferences()
-                    if (!preferences.spotifyApiOnlyMode) {
-                        userPreferencesDao.upsert(preferences.copy(spotifyApiOnlyMode = true))
-                    }
+                    userPreferencesDao.saveSpotifyApiOnlyMode(true)
                     SpotifyPollingWorker.schedule(applicationContext)
-                    SpotifyPollingWorker.syncNow(applicationContext)
+                    SpotifyPollingWorker.syncNow(applicationContext, replaceExisting = true)
                     spotifyPlaybackVerifier.resetAfterSpotifyLogin()
 
                     // History reconstruction is triggered from MainActivity, whose

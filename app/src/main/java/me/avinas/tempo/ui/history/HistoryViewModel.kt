@@ -905,8 +905,8 @@ class HistoryViewModel @Inject constructor(
 
     fun dismissCoachMark() {
         viewModelScope.launch {
-            val prefs = userPreferencesDao.getSync() ?: return@launch
-            userPreferencesDao.upsert(prefs.copy(hasSeenHistoryCoachMark = true))
+            if (userPreferencesDao.getSync() == null) return@launch
+            userPreferencesDao.edit { it.copy(hasSeenHistoryCoachMark = true) }
             _uiState.update { it.copy(showCoachMark = false) }
         }
     }

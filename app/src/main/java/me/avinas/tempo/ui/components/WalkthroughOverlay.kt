@@ -124,16 +124,15 @@ class WalkthroughController @Inject constructor(
         if (finishingStep == WalkthroughStep.NONE) return
 
         // Persist dismissal state so the walkthrough step never re-prompts
-        val current = userPreferencesDao.getSync() ?: UserPreferences()
-        val updated = when (finishingStep) {
-            WalkthroughStep.HOME_SPOTLIGHT -> current.copy(hasSeenSpotlightTutorial = true)
-            WalkthroughStep.STATS_SORT -> current.copy(hasSeenStatsSortTutorial = true)
-            WalkthroughStep.STATS_ITEM_CLICK -> current.copy(hasSeenStatsItemClickTutorial = true)
-            WalkthroughStep.HISTORY_FILTER -> current.copy(hasSeenHistoryCoachMark = true)
-            WalkthroughStep.NONE -> current
+        cachedPrefs = userPreferencesDao.edit { current ->
+            when (finishingStep) {
+                WalkthroughStep.HOME_SPOTLIGHT -> current.copy(hasSeenSpotlightTutorial = true)
+                WalkthroughStep.STATS_SORT -> current.copy(hasSeenStatsSortTutorial = true)
+                WalkthroughStep.STATS_ITEM_CLICK -> current.copy(hasSeenStatsItemClickTutorial = true)
+                WalkthroughStep.HISTORY_FILTER -> current.copy(hasSeenHistoryCoachMark = true)
+                WalkthroughStep.NONE -> current
+            }
         }
-        userPreferencesDao.upsert(updated)
-        cachedPrefs = updated
         
         // Reset state
         _currentStep.value = WalkthroughStep.NONE

@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.onboarding
 
+import me.avinas.tempo.ui.util.observableLocale
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -357,7 +358,8 @@ private fun LastFmTierSelection(
     onSelectTier: (LastFmImportService.TierConfig) -> Unit,
     onBack: () -> Unit,
 ) {
-    val numberFormat = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
 
     Column(
         modifier = Modifier.padding(16.dp),
@@ -513,7 +515,8 @@ private fun LastFmImportProgress(
     progress: LastFmImportService.ImportProgress,
     onCancel: () -> Unit,
 ) {
-    val numberFormat = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
     val lastFmRed = Color(0xFF8B5CF6)
 
     // Extract progress details including tier info
@@ -680,7 +683,8 @@ private fun LastFmImportComplete(
     result: LastFmImportService.ImportResult,
     onDone: () -> Unit,
 ) {
-    val numberFormat = remember { java.text.NumberFormat.getNumberInstance(java.util.Locale.getDefault()) }
+    val locale = observableLocale()
+    val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
 
     Column(
         modifier =

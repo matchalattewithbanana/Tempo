@@ -60,4 +60,29 @@ class SpotifyCursorPersistenceTest {
             db.close()
         }
     }
+
+    @Test fun preferenceEditsPreserveLatestCursorAndRespectAnExplicitReset() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.userPreferencesDao()
+            assertTrue(dao.saveSpotifyImportCursor(null, "owner", 100L, 1L))
+            dao.saveSpotifyApiOnlyMode(true)
+            val initial = dao.getSync()!!
+            assertTrue(dao.saveSpotifyImportCursor(initial.spotifyImportCursor, "owner", 200L, 2L))
+
+            dao.edit { it.copy(filterPodcasts = false) }
+            assertEquals(
+                initial.copy(filterPodcasts = false, spotifyImportCursor = "owner:200", lastSpotifyImportTimestamp = 2L),
+                dao.getSync(),
+            )
+
+            val reset = dao.getSync()!!.copy(spotifyImportCursor = null, lastSpotifyImportTimestamp = null)
+            dao.upsert(reset)
+            dao.edit { it.copy(hasSeenHistoryCoachMark = true) }
+            assertEquals(reset.copy(hasSeenHistoryCoachMark = true), dao.getSync())
+        } finally {
+            db.close()
+        }
+    }
 }

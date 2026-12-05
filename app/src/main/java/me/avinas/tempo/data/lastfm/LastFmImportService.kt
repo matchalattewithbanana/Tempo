@@ -22,7 +22,6 @@ import me.avinas.tempo.data.local.entities.LastFmImportMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.remote.lastfm.LastFmApi
 import me.avinas.tempo.data.remote.lastfm.LastFmScrobble
 import me.avinas.tempo.data.remote.lastfm.LastFmTopTrack
@@ -672,13 +671,9 @@ class LastFmImportService
                         )
 
                         // Update user preferences
-                        val prefs = userPreferencesDao.getSync() ?: UserPreferences()
-                        userPreferencesDao.upsert(
-                            prefs.copy(
-                                lastfmUsername = username,
-                                lastfmConnected = true,
-                            ),
-                        )
+                        userPreferencesDao.edit {
+                            it.copy(lastfmUsername = username, lastfmConnected = true)
+                        }
 
                         // Surface the result *before* the slow ANALYZE/checkpoint pass below:
                         // that takes tens of seconds on a large history and must not gate the

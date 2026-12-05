@@ -575,19 +575,16 @@ class HomeViewModel @Inject constructor(
     fun dismissSpotlightReminder() {
         viewModelScope.launch {
             val today = java.time.LocalDate.now().toString()
-            val preferences = preferencesRepository.preferences().first() ?: return@launch
-            
-            val updatedPrefs = when (_flagsState.value.reminderType) {
-                me.avinas.tempo.ui.components.SpotlightReminderType.WEEKLY -> 
-                    preferences.copy(lastWeeklyReminderShown = today)
-                me.avinas.tempo.ui.components.SpotlightReminderType.MONTHLY -> 
-                    preferences.copy(lastMonthlyReminderShown = today)
-                me.avinas.tempo.ui.components.SpotlightReminderType.YEARLY -> 
-                    preferences.copy(lastYearlyReminderShown = today)
-                null -> preferences
+            if (preferencesRepository.preferences().first() == null) return@launch
+            when (_flagsState.value.reminderType) {
+                me.avinas.tempo.ui.components.SpotlightReminderType.WEEKLY ->
+                    preferencesRepository.updateLastWeeklyReminderShown(today)
+                me.avinas.tempo.ui.components.SpotlightReminderType.MONTHLY ->
+                    preferencesRepository.updateLastMonthlyReminderShown(today)
+                me.avinas.tempo.ui.components.SpotlightReminderType.YEARLY ->
+                    preferencesRepository.updateLastYearlyReminderShown(today)
+                null -> Unit
             }
-            
-            preferencesRepository.upsert(updatedPrefs)
             
             _flagsState.update {
                 it.copy(
