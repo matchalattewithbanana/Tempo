@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.spotlight
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +51,6 @@ import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.components.*
 import me.avinas.tempo.ui.navigation.Screen
 import me.avinas.tempo.ui.theme.*
-import java.util.Locale
 
 @Composable
 fun SpotlightScreen(
@@ -388,7 +388,7 @@ private fun SpotlightTopBar(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = periodLabel.uppercase(Locale.getDefault()),
+                text = periodLabel.uppercase(observableLocale()),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.6.sp

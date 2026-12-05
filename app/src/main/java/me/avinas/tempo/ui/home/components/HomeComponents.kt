@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.home.components
 
+import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.effects.tempoListMotion
@@ -63,7 +64,6 @@ import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.premiumClickable
 import androidx.compose.foundation.border
-import java.util.Locale
 
 @Composable
 fun HeroCard(
@@ -119,7 +119,7 @@ fun HeroCard(
                         .background(appearancePalette.accent)
                 )
                 Text(
-                    text = periodLabel.uppercase(Locale.getDefault()),
+                    text = periodLabel.uppercase(observableLocale()),
                     style = KickerSmall,
                     color = appearancePalette.mutedText,
                     letterSpacing = 1.0.sp

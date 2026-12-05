@@ -48,7 +48,6 @@ import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 internal fun getCategoryColor(category: String): Color =
     when (category) {
@@ -355,10 +354,11 @@ private fun BadgeCard(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "badgeProgress",
     )
+    val badgeLocale = observableLocale()
     val earnedDate =
-        remember(badge.earnedAt) {
+        remember(badge.earnedAt, badge.isEarned, badgeLocale) {
             if (badge.isEarned && badge.earnedAt > 0L) {
-                SimpleDateFormat("MMM yyyy", Locale.getDefault())
+                SimpleDateFormat("MMM yyyy", badgeLocale)
                     .format(Date(badge.earnedAt))
             } else {
                 null

@@ -86,7 +86,6 @@ import me.avinas.tempo.ui.components.ArtistShareCard
 import me.avinas.tempo.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ArtistDetailsScreen(
@@ -150,7 +149,7 @@ fun ArtistDetailsScreen(
                         border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
                     ) {
-                        Text(stringResource(R.string.common_retry).uppercase(Locale.getDefault()))
+                        Text(stringResource(R.string.common_retry))
                     }
                 }
             }

@@ -879,6 +879,7 @@
     <string name="settings_clear_data_requesting">Visszaállítás…</string>
     <string name="settings_clear_data_failed">Nem sikerült kérni az alkalmazás alaphelyzetbe állítását. Próbáld újra, vagy töröld a tárhelyét az Android alkalmazásbeállításaiban.</string>
     <string name="desktop_scan_camera_unavailable">A kamera nem érhető el. Ellenőrizd a kameraengedélyt, vagy próbáld újra.</string>
+    <string name="home_partial_load_failed">A kezdőképernyő egyes részeit nem sikerült betölteni.</string>
     <string name="home_load_failed">Nem sikerült betölteni a hallgatási összesítést.</string>
     <string name="listen_refresh_failed">Nem sikerült frissíteni. Az utoljára betöltött adatok láthatók.</string>
     <string name="history_load_failed">Nem sikerült betölteni a hallgatási előzményeket.</string>

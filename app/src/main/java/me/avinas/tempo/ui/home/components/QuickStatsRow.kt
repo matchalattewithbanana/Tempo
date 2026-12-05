@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.home.components
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -27,7 +28,6 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.*
-import java.util.Locale
 /* QuickStatsRow — two figures, shared baseline */
 @Composable
 fun QuickStatsRow(
@@ -68,7 +68,7 @@ fun QuickStatsRow(
             ) {
                 // Kicker row
                 Text(
-                    text = stringResource(R.string.home_top_artist).uppercase(Locale.getDefault()),
+                    text = stringResource(R.string.home_top_artist).uppercase(observableLocale()),
                     style = KickerSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -158,7 +158,7 @@ fun QuickStatsRow(
             ) {
                 // Kicker row
                 Text(
-                    text = stringResource(R.string.home_on_repeat).uppercase(Locale.getDefault()),
+                    text = stringResource(R.string.home_on_repeat).uppercase(observableLocale()),
                     style = KickerSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -221,7 +221,9 @@ private fun ProfileIdentityText(
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         )
         Text(
-            text = if (title.isNotBlank()) "Level $level · $title" else "Level $level",
+            text = if (title.isNotBlank()) stringResource(
+                R.string.share_text_metric, stringResource(R.string.share_profile_level, level), title,
+            ) else stringResource(R.string.share_profile_level, level),
             style = MaterialTheme.typography.labelMedium,
             color = foreground,
             maxLines = 2,
@@ -266,7 +268,7 @@ private fun InnerAvatarCircle(
         } else {
             CachedAsyncImage(
                 imageUrl = profileImagePath,
-                contentDescription = "Avatar",
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )

@@ -1243,6 +1243,7 @@
     <string name="settings_clear_data_requesting">Réinitialisation…</string>
     <string name="settings_clear_data_failed">Impossible de demander la réinitialisation. Réessayez ou effacez le stockage dans les paramètres Android de l’application.</string>
     <string name="desktop_scan_camera_unavailable">La caméra est indisponible. Vérifiez son accès ou réessayez.</string>
+    <string name="home_partial_load_failed">Certaines sections de l’accueil n’ont pas pu être chargées.</string>
     <string name="home_load_failed">Impossible de charger le résumé des écoutes.</string>
     <string name="listen_refresh_failed">Actualisation impossible. Les dernières données chargées sont affichées.</string>
     <string name="history_load_failed">Impossible de charger l’historique des écoutes.</string>

@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.profile
 
+import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.*
@@ -45,7 +46,6 @@ import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.theme.*
-import java.util.Locale
 
 /**
  * Fullscreen celebration overlay shown when the user reaches a new level.
@@ -491,7 +491,7 @@ fun LevelUpCelebrationOverlay(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = String.format(Locale.getDefault(), "%,d", totalXp),
+                                text = String.format(observableLocale(), "%,d", totalXp),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.onSurface
@@ -550,13 +550,13 @@ fun LevelUpCelebrationOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "Share",
+                                contentDescription = null,
                                 tint = palette.mutedText,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Share",
+                                text = stringResource(R.string.share_content_description),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )

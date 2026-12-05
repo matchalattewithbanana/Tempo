@@ -2,6 +2,9 @@
 
 package me.avinas.tempo.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import me.avinas.tempo.R
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -89,7 +92,6 @@ import me.avinas.tempo.ui.theme.*
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
@@ -162,11 +164,13 @@ fun TodaysOverviewOverlay(
     val accent = readableProfileColor(artworkAccent, contrastSurface, 4.5f)
     val scrollState = rememberScrollState()
 
-    val dateLabel = remember {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM d", Locale.US))
+    val today = LocalDate.now()
+    val dateLocale = observableLocale()
+    val dateLabel = remember(today, dateLocale) {
+        today.format(DateTimeFormatter.ofPattern("MMMM d", dateLocale))
     }
-    val shortDateLabel = remember {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d", Locale.US)).uppercase()
+    val shortDateLabel = remember(today, dateLocale) {
+        today.format(DateTimeFormatter.ofPattern("MMM d", dateLocale)).uppercase(dateLocale)
     }
 
     // Scroll-linked collapsing top bar header.
@@ -447,7 +451,11 @@ private fun TodaysTopBarNavigation(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "TODAY · $dateLabel".uppercase(Locale.getDefault()),
+                    text = stringResource(
+                        R.string.share_text_metric,
+                        stringResource(R.string.stats_share_period_today),
+                        dateLabel,
+                    ).uppercase(observableLocale()),
                     style = KickerSmall,
                     fontSize = 9.5.sp,
                     letterSpacing = 1.2.sp,

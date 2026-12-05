@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.components
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,7 +17,6 @@ import androidx.compose.ui.unit.sp
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.TextTertiary
-import java.util.Locale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -216,7 +216,7 @@ fun SectionCatalogKicker(
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
         Text(
-            text = label.uppercase(Locale.getDefault()),
+            text = label.uppercase(observableLocale()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 1.2.sp,
@@ -243,7 +243,7 @@ fun TelemetryMiniCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = label.uppercase(Locale.getDefault()),
+            text = label.uppercase(observableLocale()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,

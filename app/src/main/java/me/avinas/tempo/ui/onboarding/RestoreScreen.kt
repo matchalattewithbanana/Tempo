@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.onboarding
 
+import me.avinas.tempo.ui.util.observableLocale
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -99,7 +100,6 @@ import me.avinas.tempo.ui.youtube.YouTubeMusicImportViewModel
 import me.avinas.tempo.utils.FormatUtils.formatBytes
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -430,7 +430,7 @@ fun RestoreScreen(
                                                 text =
                                                     SimpleDateFormat(
                                                         "MMM dd, yyyy",
-                                                        Locale.getDefault(),
+                                                        observableLocale(),
                                                     ).format(Date(backup.createdAt)),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 style = MaterialTheme.typography.bodyMedium,
@@ -673,7 +673,7 @@ fun RestoreScreen(
             text = {
                 Column {
                     Text(
-                        "Date: ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(backup.createdAt))}",
+                        "Date: ${SimpleDateFormat("MMM dd, yyyy", observableLocale()).format(Date(backup.createdAt))}",
                         color = TextSecondary,
                     )
                     Text("Size: ${formatBytes(backup.sizeBytes)}", color = TextTertiary)

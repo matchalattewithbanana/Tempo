@@ -51,7 +51,6 @@ import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * Common background for share cards. Themed via [ShareThemePalette] so every
@@ -72,10 +71,11 @@ fun BadgeShareCard(
     val rarityColor = getRarityColor(rarity)
     val categoryLabel = getCategoryLabel(badge.category).uppercase(observableLocale())
     val xpEarned = GamificationEngine.getBadgeXpContribution(badge.badgeId, badge.stars)
+    val badgeLocale = observableLocale()
     val earnedDate =
-        remember(badge.earnedAt) {
+        remember(badge.earnedAt, badge.isEarned, badgeLocale) {
             if (badge.isEarned && badge.earnedAt > 0L) {
-                SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(badge.earnedAt))
+                SimpleDateFormat("MMMM yyyy", badgeLocale).format(Date(badge.earnedAt))
             } else {
                 "Recent"
             }

@@ -138,7 +138,6 @@ import me.avinas.tempo.ui.spotify.SpotifyViewModel
 import me.avinas.tempo.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -207,7 +206,7 @@ fun SongDetailsScreen(
                     border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
                 ) {
-                    Text(stringResource(R.string.common_retry).uppercase(Locale.getDefault()))
+                    Text(stringResource(R.string.common_retry))
                 }
             }
         }

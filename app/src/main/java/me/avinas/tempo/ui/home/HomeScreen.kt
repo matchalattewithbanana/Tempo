@@ -221,7 +221,11 @@ fun HomeScreen(
                         item(key = "load_error") {
                             me.avinas.tempo.ui.components.LoadErrorNotice(
                                 message = stringResource(
-                                    if (uiState.hasData) R.string.listen_refresh_failed else R.string.home_load_failed
+                                    when {
+                                        uiState.hasData -> R.string.listen_refresh_failed
+                                        uiState.hasLoadedTotals -> R.string.home_partial_load_failed
+                                        else -> R.string.home_load_failed
+                                    }
                                 ),
                                 onRetry = { scope.launch { viewModel.refresh() } },
                             )
@@ -248,11 +252,11 @@ fun HomeScreen(
                             }
                         }
                     }
-                    if (!uiState.hasData && flags.isLoading) {
+                    if (!uiState.hasLoadedTotals && flags.isLoading) {
                         item(key = "loading") {
                             me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton()
                         }
-                    } else if (!uiState.hasData && !uiState.loadFailed) {
+                    } else if (uiState.hasLoadedTotals && !uiState.hasData) {
                         item(key = "empty") {
                             me.avinas.tempo.ui.components.EmptyState(
                                 modifier = Modifier

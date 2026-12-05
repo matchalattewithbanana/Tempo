@@ -221,6 +221,7 @@ class HomeViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedTimeRange = timeRange,
+                hasLoadedTotals = false,
                 hasData = false,
                 loadFailed = false,
                 totalListeningTimeMs = 0L,
@@ -279,17 +280,24 @@ class HomeViewModel @Inject constructor(
             currentCoroutineContext().ensureActive()
             _uiState.update { it.copy(loadFailed = false) }
             _flagsState.update { it.copy(isLoading = false) }
-
-            if (!_flagsState.value.showRateAppPopup && shouldShowRateApp()) {
-                _flagsState.update { it.copy(showRateAppPopup = true) }
-            }
-            maybeShowShareNudge()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             _uiState.update { it.copy(loadFailed = true) }
             _flagsState.update { it.copy(isLoading = false) }
+            return
         }
+
+        try {
+            if (!_flagsState.value.showRateAppPopup && shouldShowRateApp()) {
+                _flagsState.update { it.copy(showRateAppPopup = true) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // An optional review prompt cannot make successfully loaded listening data fail.
+        }
+        maybeShowShareNudge()
     }
 
     private suspend fun shouldShowRateApp(): Boolean {
@@ -618,6 +626,7 @@ internal fun preciseDailyAverageMs(totalMillis: Long, activeDays: Int): Long =
 data class HomeUiState(
     val loadFailed: Boolean = false,
     val selectedTimeRange: TimeRange = TimeRange.THIS_WEEK,
+    val hasLoadedTotals: Boolean = false,
     val hasData: Boolean = false,
     val isNewUser: Boolean = false,
     val isGamificationEnabled: Boolean = true,

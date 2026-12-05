@@ -1,11 +1,25 @@
 package me.avinas.tempo.ui.home
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.TimeRange
 
 class HomeDashboardSectionTest {
+    @Test
+    fun emptyTotalsAreLoadedEvenBeforeSecondarySectionsArrive() {
+        val totals = HomeDashboardLoader.Section.Totals(CombinedBasicStats(0L, 0, 0, 0, 0))
+
+        val loaded = HomeUiState().withDashboardSection(totals)
+        val withOptionalFailure = loaded.copy(loadFailed = true)
+
+        assertTrue(withOptionalFailure.hasLoadedTotals)
+        assertFalse(withOptionalFailure.hasData)
+        assertFalse(HomeUiState().hasLoadedTotals)
+    }
+
     @Test
     fun summaryDoesNotOverwriteIdentityOrTotals() {
         val initial = HomeUiState(

@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.home.components
 
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.core.*
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
@@ -689,11 +690,12 @@ fun InsightCard(
     }
 
     // Clean category prefix: extract specific label after "//" if present, so it never overflows
-    val categoryPrefix = remember(rawCategory) {
+    val categoryLocale = observableLocale()
+    val categoryPrefix = remember(rawCategory, categoryLocale) {
         if (rawCategory.contains("//")) {
-            rawCategory.substringAfter("//").trim().uppercase(java.util.Locale.getDefault())
+            rawCategory.substringAfter("//").trim().uppercase(categoryLocale)
         } else {
-            rawCategory.uppercase(java.util.Locale.getDefault())
+            rawCategory.uppercase(categoryLocale)
         }
     }
 

@@ -42,7 +42,6 @@ import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 // Delegated celebration composables for backwards compatibility
 @Composable
@@ -93,10 +92,11 @@ fun BadgeDetailsOverlay(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "badgeDetailProgress",
     )
+    val badgeLocale = observableLocale()
     val earnedDate =
-        remember(badge.earnedAt) {
+        remember(badge.earnedAt, badge.isEarned, badgeLocale) {
             if (badge.isEarned && badge.earnedAt > 0L) {
-                SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
+                SimpleDateFormat("MMM d, yyyy", badgeLocale)
                     .format(Date(badge.earnedAt))
             } else {
                 null

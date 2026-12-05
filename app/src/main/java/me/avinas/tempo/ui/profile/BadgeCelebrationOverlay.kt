@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.profile
 
+import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
@@ -52,7 +53,6 @@ import me.avinas.tempo.ui.components.CelebrationParticlesCanvas
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.*
-import java.util.Locale
 import kotlin.math.sin
 
 /**
@@ -300,7 +300,7 @@ fun BadgeCelebrationOverlay(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = rarity.label.uppercase(Locale.getDefault()),
+                            text = rarity.label.uppercase(observableLocale()),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = profileTextColor(rarityColor, rarityChip),
@@ -471,13 +471,13 @@ fun BadgeCelebrationOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "Share",
+                                contentDescription = null,
                                 tint = palette.mutedText,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Share",
+                                text = stringResource(R.string.share_content_description),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )

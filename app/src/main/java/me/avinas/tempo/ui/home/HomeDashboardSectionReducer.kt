@@ -5,6 +5,7 @@ internal fun HomeUiState.withDashboardSection(section: HomeDashboardLoader.Secti
     when (section) {
         is HomeDashboardLoader.Section.Totals -> copy(
             totalListeningTimeMs = section.value.totalTimeMs,
+            hasLoadedTotals = true,
             hasData = section.value.playCount > 0,
             loadFailed = false,
         )
