@@ -78,3 +78,23 @@ PeakTimeVisualizer previously replaced sparse observed hourly counts with a synt
 - `78c8d55` keeps Long millisecond buckets through HomeScreen/HeroCard, using Float only for geometry. Selected index drives the summary; the existing Previous/Next accessible reader now uses displayStatsDuration and chosen unit/precision. The chart detects horizontal drags and uses drawWithCache for paths, brush and stroke. Single-point series now draws a visible point. Existing Compose interaction fixture checks index selection. Device gesture arbitration, actual draw allocations and boundary clipping remain unverified.
 - Peak insights require observed positive counts in valid hours. The visualizer returns existing no-data text for empty distributions, preserves supplied peak ties but corrects mismatched highlights, closes fill at the line's zero baseline, and separates the peak label from axis ticks. Uses system 12/24-hour formatting. Check long localized times and enlarged text in rendered UI; five tick labels may still need responsive layout.
 - Source review only. No Kotlin/Compose test execution, independent checker, Android build, CI or release. Chart accent uses existing Material primary role rather than fixed TempoSecondary. This is a theme consistency decision, not measured contrast certification.
+
+## Settings listening-history accuracy dialog
+
+Source baseline: `59e68656d978b7ca2db59a6a1eb602a5519890a8`. Scope: the audit and repair dialog in `SettingsDialogs.kt`, with Settings' language dialog and Appearance Studio's labeled checkbox row as local references. The dialog uses Material 3 components and the app's color roles. This is a provisional source audit of one surface.
+
+| Dimension | Score | Source finding at the baseline |
+|---|---:|---|
+| Accessibility | 2/4 | The backup checkbox and its explanation are separate nodes. The checkbox owns the action without a label tied to its semantics. |
+| Performance | 3/4 | The result is a short conditional column. Database work is delegated to suspend maintenance calls. Frame timing remains unmeasured. |
+| Appearance and theming | 3/4 | Material 3 dialog, text and controls use the active theme. Rendered contrast remains unmeasured. |
+| Platform conformance | 3/4 | Native modal and dismiss handler are present. Zero results offer both Close and Cancel. Error recovery requires reopening the dialog. |
+| Adaptivity | 2/4 | The body contains multiple paragraphs and a consent row with no explicit scroll container. Short windows and enlarged fonts can make the consent text difficult to reach. |
+| Total | 13/20 | Provisional score for this dialog before correction. |
+
+- P1 · Backup consent. Match the existing labeled checkbox pattern. The full row owns the checkbox action and label, with at least a 48 dp target. Each repair checks and clears live consent before dispatch, so a second action cannot reuse it before the buttons refresh.
+- P1 · Height constraints. Make the body scroll while the dialog actions remain reachable. Verify a short landscape window and font scales 1.3 and 2.0.
+- P2 · Action and state feedback. Keep a consistent dismiss action, show Retry after a scan error and keep repair actions out of loading and error states.
+- P2 · Localization. Use Android string and plural resources for counts, outcomes and confirmation. Verify wording in a locale with plural distinctions and longer text.
+
+Material control roles and backup confirmation are the conventions for this change. Verify TalkBack label and state, keyboard focus order, semantic light/dark contrast, loading/error/success actions, and the full confirmation text on a device. Source checks cover the declared semantics and action wiring. They cannot establish actual clipping, focus restoration or frame timing.

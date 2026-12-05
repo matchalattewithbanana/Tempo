@@ -4,15 +4,20 @@ import android.app.Activity
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -87,98 +93,119 @@ internal fun SettingsDialogs(
 
     when (activeDialog) {
         SettingsDialog.HISTORY_AUDIT -> {
+            val hasHistoryError = historyQuality.error != null
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
-                title = { Text("Listening-history accuracy") },
+                title = { Text(stringResource(R.string.settings_history_accuracy_audit_title)) },
                 text = {
-                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         if (historyQuality.isLoading) {
                             CircularProgressIndicator()
-                            Text("Checking stored listening events…")
-                        } else if (historyQuality.error != null) {
-                            Text(historyQuality.error ?: "An unknown error occurred")
+                            Text(stringResource(R.string.settings_history_audit_checking))
+                        } else if (hasHistoryError) {
+                            Text(stringResource(R.string.error_generic))
                         } else {
                             Text(
-                                "Old Spotify API estimates: ${historyQuality.apiEstimatedCount} plays. " +
-                                    "Reconstructed history: ${historyQuality.reconstructedCount} plays.",
+                                stringResource(
+                                    R.string.settings_history_audit_estimate_counts,
+                                    historyQuality.apiEstimatedCount,
+                                    historyQuality.reconstructedCount,
+                                ),
                             )
+                            Text(stringResource(R.string.settings_history_audit_api_explanation))
                             Text(
-                                "The Spotify recently-played API never supplied listening seconds. " +
-                                    "The optional repair preserves play records and removes only invented " +
-                                    "listening durations and completion for this exact API source.",
-                            )
-                            Text(
-                                "Exact duplicate records: ${historyQuality.exactDuplicateCount}. " +
-                                    "Only identical, fingerprinted events are eligible for safe removal; " +
-                                    "uncertain overlaps and older unmarked plays are not deleted.",
+                                stringResource(
+                                    R.string.settings_history_audit_duplicate_explanation,
+                                    historyQuality.exactDuplicateCount,
+                                ),
                             )
                             historyQuality.repairedDuplicatesCount?.let { removed ->
-                                Text("Removed $removed exact duplicate records. Listening statistics will refresh.")
+                                Text(
+                                    pluralStringResource(
+                                        R.plurals.settings_history_audit_duplicates_removed,
+                                        removed,
+                                        removed,
+                                    ),
+                                )
                             }
                             if (historyQuality.reconstructedCount > 0) {
-                                Text("Reconstructed plays are flagged for review, not automatically deleted.")
+                                Text(stringResource(R.string.settings_history_audit_reconstructed_explanation))
                             }
                             historyQuality.repairedCount?.let { repaired ->
-                                Text("Corrected $repaired API records. Reopen statistics to see refreshed totals.")
+                                Text(
+                                    pluralStringResource(
+                                        R.plurals.settings_history_audit_estimates_corrected,
+                                        repaired,
+                                        repaired,
+                                    ),
+                                )
                             }
-                            val repairAvailable =
-                                (historyQuality.apiEstimatedCount > 0 &&
-                                    historyQuality.repairedCount == null) ||
-                                    (historyQuality.exactDuplicateCount > 0 &&
-                                        historyQuality.repairedDuplicatesCount == null)
-                            if (repairAvailable) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            val canCorrectEstimates =
+                                historyQuality.apiEstimatedCount > 0 && historyQuality.repairedCount == null
+                            val canRemoveDuplicates =
+                                historyQuality.exactDuplicateCount > 0 && historyQuality.repairedDuplicatesCount == null
+                            if (canCorrectEstimates || canRemoveDuplicates) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .toggleable(
+                                            value = historyBackupConfirmed,
+                                            role = Role.Checkbox,
+                                            onValueChange = { historyBackupConfirmed = it },
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     Checkbox(
                                         checked = historyBackupConfirmed,
-                                        onCheckedChange = { historyBackupConfirmed = it },
+                                        onCheckedChange = null,
                                     )
-                                    Text(
-                                        "I have exported a backup. I authorize correcting unverified " +
-                                            "API durations or removing exact duplicate records only when I select an action.",
-                                    )
+                                    Text(stringResource(R.string.settings_history_audit_backup_confirmation))
                                 }
+                            }
+                            if (canCorrectEstimates) {
+                                TextButton(
+                                    enabled = historyBackupConfirmed,
+                                    onClick = {
+                                        if (historyBackupConfirmed) {
+                                            historyBackupConfirmed = false
+                                            viewModel.repairHistoryAfterBackupConfirmation()
+                                        }
+                                    },
+                                ) { Text(stringResource(R.string.settings_history_audit_correct_estimates)) }
+                            }
+                            if (canRemoveDuplicates) {
+                                TextButton(
+                                    enabled = historyBackupConfirmed,
+                                    onClick = {
+                                        if (historyBackupConfirmed) {
+                                            historyBackupConfirmed = false
+                                            viewModel.repairExactDuplicatesAfterBackupConfirmation()
+                                        }
+                                    },
+                                ) { Text(stringResource(R.string.settings_history_audit_remove_duplicates)) }
                             }
                         }
                     }
                 },
                 confirmButton = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (
-                            historyQuality.apiEstimatedCount > 0 &&
-                            historyQuality.repairedCount == null &&
-                            historyQuality.error == null
-                        ) {
-                            TextButton(
-                                enabled = historyBackupConfirmed && !historyQuality.isLoading,
-                                onClick = {
-                                    historyBackupConfirmed = false
-                                    viewModel.repairHistoryAfterBackupConfirmation()
-                                },
-                            ) { Text("Correct API estimates") }
-                        }
-                        if (
-                            historyQuality.exactDuplicateCount > 0 &&
-                            historyQuality.repairedDuplicatesCount == null &&
-                            historyQuality.error == null
-                        ) {
-                            TextButton(
-                                enabled = historyBackupConfirmed && !historyQuality.isLoading,
-                                onClick = {
-                                    historyBackupConfirmed = false
-                                    viewModel.repairExactDuplicatesAfterBackupConfirmation()
-                                },
-                            ) { Text("Remove exact duplicates") }
-                        }
-                        if (
-                            historyQuality.apiEstimatedCount == 0 &&
-                            historyQuality.exactDuplicateCount == 0
-                        ) {
-                            TextButton(onClick = onDismissLocalDialog) { Text("Close") }
-                        }
+                    TextButton(onClick = onDismissLocalDialog) {
+                        Text(stringResource(R.string.common_done))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDismissLocalDialog) { Text("Cancel") }
+                    if (!historyQuality.isLoading && hasHistoryError) {
+                        TextButton(
+                            onClick = {
+                                historyBackupConfirmed = false
+                                viewModel.scanHistoryQuality()
+                            },
+                        ) { Text(stringResource(R.string.common_retry)) }
+                    }
                 },
             )
         }

@@ -1925,6 +1925,22 @@
     <string name="settings_search_connections_terms">Spotify, Last.fm, connections, accounts, desktop</string>
     <string name="settings_history_accuracy_audit_title">Check listening-history accuracy</string>
     <string name="settings_history_accuracy_audit_desc">Check duplicates and inaccurate estimates before repairing your backed-up history.</string>
+    <string name="settings_history_audit_checking">Checking stored listening events…</string>
+    <string name="settings_history_audit_estimate_counts">Old Spotify API estimates: %1$d. Reconstructed plays: %2$d.</string>
+    <string name="settings_history_audit_api_explanation">The Spotify recently played API never supplied listening seconds. This repair keeps the play records and clears the unsupported listening durations and completion data from that API source.</string>
+    <string name="settings_history_audit_duplicate_explanation">Exact duplicate records: %1$d. Only identical events with matching fingerprints are eligible for removal. Uncertain overlaps and older unmarked plays are kept.</string>
+    <plurals name="settings_history_audit_duplicates_removed">
+        <item quantity="one">Removed %1$d exact duplicate record. Listening statistics will refresh.</item>
+        <item quantity="other">Removed %1$d exact duplicate records. Listening statistics will refresh.</item>
+    </plurals>
+    <string name="settings_history_audit_reconstructed_explanation">Reconstructed plays are kept and flagged for review.</string>
+    <plurals name="settings_history_audit_estimates_corrected">
+        <item quantity="one">Corrected %1$d API record. Reopen statistics to see refreshed totals.</item>
+        <item quantity="other">Corrected %1$d API records. Reopen statistics to see refreshed totals.</item>
+    </plurals>
+    <string name="settings_history_audit_backup_confirmation">I have exported a backup. I authorize correcting unverified API durations or removing exact duplicate records only when I select an action.</string>
+    <string name="settings_history_audit_correct_estimates">Correct API estimates</string>
+    <string name="settings_history_audit_remove_duplicates">Remove exact duplicates</string>
     <string name="settings_search_data_terms">Import, export, backup, restore, Apple Music, YouTube, Deezer, history, privacy</string>
     <string name="settings_search_about_terms">About, version, help, community, licenses</string>
     <string name="appearance_profile_streak_warning">Show streak warning banner</string>
