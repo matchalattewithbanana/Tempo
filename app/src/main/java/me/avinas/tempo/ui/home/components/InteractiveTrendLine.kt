@@ -42,9 +42,9 @@ fun InteractiveTrendLine(
     onIndexSelected: ((Int) -> Unit)? = null,
 ) {
     if (dataPoints.isEmpty()) return
-    
-    require(labels.size == dataPoints.size) { 
-        "Labels size (${labels.size}) must match dataPoints size (${dataPoints.size})" 
+
+    require(labels.size == dataPoints.size) {
+        "Labels size (${labels.size}) must match dataPoints size (${dataPoints.size})"
     }
 
     val currentPoints by rememberUpdatedState(dataPoints)
@@ -57,17 +57,17 @@ fun InteractiveTrendLine(
     var selectedIndex by remember(labels) { mutableStateOf<Int?>(null) }
     var isDragging by remember(labels) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    
+
     // Track pending clear job to cancel it on new interactions
     var pendingClearJob by remember(labels) { mutableStateOf<Job?>(null) }
-    
+
     // Reset scrubbing state when data changes (e.g., switching time ranges)
     LaunchedEffect(labels) {
         pendingClearJob?.cancel()
         pendingClearJob = null
         currentOnSelectionCleared?.invoke()
     }
-    
+
     LaunchedEffect(labels, dataPoints) {
         selectedIndex?.let { index -> currentOnValueSelected?.invoke(dataPoints[index], labels[index]) }
     }
@@ -98,7 +98,7 @@ fun InteractiveTrendLine(
             currentOnSelectionCleared?.invoke()
         }
     }
-    
+
     fun cancelPendingClear() {
         pendingClearJob?.cancel()
         pendingClearJob = null
@@ -112,9 +112,9 @@ fun InteractiveTrendLine(
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             cancelPendingClear()
-                            
+
                             isDragging = true
-                            
+
                             selectPoint(offset.x, size.width.toFloat(), force = true)
                         },
                         onHorizontalDrag = { change, _ ->
@@ -137,9 +137,9 @@ fun InteractiveTrendLine(
                     detectTapGestures { offset ->
                         // Cancel any pending clear from previous interaction
                         cancelPendingClear()
-                        
+
                         isDragging = true
-                        
+
                         selectPoint(offset.x, size.width.toFloat(), force = true)
 
                         clearSelectionWithDelay(TAP_DISPLAY_DURATION_MS)
@@ -154,11 +154,11 @@ fun InteractiveTrendLine(
 
                     val path = Path()
                     val fillPath = Path()
-            
+
                     if (dataPoints.size == 1) {
                         val x = width / 2f
                         val y = height - ((dataPoints[0] - minVal) / range * height)
-                
+
                         path.moveTo(x, y)
                         fillPath.moveTo(0f, height)
                         fillPath.lineTo(0f, y)
@@ -178,7 +178,7 @@ fun InteractiveTrendLine(
                                 val prevIndex = index - 1
                                 val prevX = (prevIndex.toFloat() / (dataPoints.size - 1)) * width
                                 val prevY = height - ((dataPoints[prevIndex] - minVal) / range * height)
-                        
+
                                 val controlPoint1X = prevX + (x - prevX) / 2
                                 val controlPoint1Y = prevY
                                 val controlPoint2X = prevX + (x - prevX) / 2
@@ -237,28 +237,28 @@ fun InteractiveTrendLine(
                                 width / 2f
                             }
                             val y = height - ((dataPoints[index] - minVal) / range * height)
-                
+
                             // Outer glow
                             drawCircle(
                                 color = lineColor.copy(alpha = 0.3f),
                                 radius = 14.dp.toPx(),
                                 center = Offset(x, y)
                             )
-                
+
                             // Middle ring
                             drawCircle(
                                 color = lineColor.copy(alpha = 0.6f),
                                 radius = 10.dp.toPx(),
                                 center = Offset(x, y)
                             )
-                
+
                             // Inner dot
                             drawCircle(
                                 color = lineColor,
                                 radius = 6.dp.toPx(),
                                 center = Offset(x, y)
                             )
-                    }
+                        }
                     }
                 }
         )

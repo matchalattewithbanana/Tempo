@@ -121,7 +121,9 @@ class InsightGenerator @Inject constructor() {
         }
 
         // 4. Peak Listening Time
-        val peakHour = hourlyDistribution.maxByOrNull { it.playCount }
+        val peakHour = hourlyDistribution.asSequence()
+            .filter { it.hour in 0..23 && it.playCount > 0 }
+            .maxByOrNull { it.playCount }
         peakHour?.let {
             val hour = it.hour
             val timeOfDay = when(hour) {

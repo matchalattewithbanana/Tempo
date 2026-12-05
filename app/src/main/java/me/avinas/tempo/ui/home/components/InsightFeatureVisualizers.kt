@@ -235,19 +235,9 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
 @Composable
 internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDistribution>, color: Color) {
     val appearancePalette = LocalTempoPalette.current
-    val safePeak = peakHour.coerceIn(0, 23)
-    val formattedPeak = remember(safePeak) {
-        when {
-            safePeak == 0 -> "12 AM"
-            safePeak < 12 -> "$safePeak AM"
-            safePeak == 12 -> "12 PM"
-            else -> "${safePeak - 12} PM"
-        }
-    }
-
-    // Populate a 24-point array (hours 0..23) so the curve spans the entire day.
+    // Each bucket is an observed count; no synthetic fill for sparse data.
     val hourlyPlays = remember(hourlyDistribution) {
-        val array = FloatArray(24) { 0f }
+        val array = FloatArray(24)
         hourlyDistribution.forEach { item ->
             if (item.hour in 0..23) {
                 array[item.hour] += item.playCount.coerceAtLeast(0).toFloat()
@@ -255,8 +245,26 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
         }
         array
     }
-    val maxHourlyPlay = remember(hourlyPlays) {
-        hourlyPlays.maxOrNull()?.coerceAtLeast(0.01f) ?: 1f
+    val maxHourlyPlay = remember(hourlyPlays) { hourlyPlays.maxOrNull() ?: 0f }
+    if (maxHourlyPlay <= 0f) {
+        Text(
+            text = stringResource(R.string.details_no_data_available),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    // Preserve the supplied peak for ties, but never highlight a non-peak bucket.
+    val safePeak = peakHour.takeIf { it in 0..23 && hourlyPlays[it] == maxHourlyPlay }
+        ?: hourlyPlays.indexOfFirst { it == maxHourlyPlay }
+    val locale = observableLocale()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val use24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    val hourFormatter = remember(locale, use24Hour) {
+        java.time.format.DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h a", locale)
+    }
+    val formattedPeak = remember(safePeak, hourFormatter) {
+        java.time.LocalTime.of(safePeak, 0).format(hourFormatter)
     }
 
     Column(
@@ -276,6 +284,7 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
                 val h = size.height
                 val pointsCount = 24
                 val stepX = w / (pointsCount - 1)
+                val baseline = h * 0.92f
 
                 val path = Path()
                 val fillPath = Path()
@@ -283,16 +292,16 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
                 for (i in 0 until pointsCount) {
                     val x = i * stepX
                     val ratio = (hourlyPlays[i] / maxHourlyPlay).coerceIn(0f, 1f)
-                    val y = h - (ratio * h * 0.72f) - (h * 0.08f)
+                    val y = baseline - ratio * h * 0.72f
 
                     if (i == 0) {
                         path.moveTo(x, y)
-                        fillPath.moveTo(x, h)
+                        fillPath.moveTo(x, baseline)
                         fillPath.lineTo(x, y)
                     } else {
                         val prevX = (i - 1) * stepX
                         val prevRatio = (hourlyPlays[i - 1] / maxHourlyPlay).coerceIn(0f, 1f)
-                        val prevY = h - (prevRatio * h * 0.72f) - (h * 0.08f)
+                        val prevY = baseline - prevRatio * h * 0.72f
 
                         val controlX1 = prevX + (stepX / 2f)
                         val controlY1 = prevY
@@ -304,7 +313,7 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
                     }
 
                     if (i == pointsCount - 1) {
-                        fillPath.lineTo(x, h)
+                        fillPath.lineTo(x, baseline)
                         fillPath.close()
                     }
                 }
@@ -329,11 +338,11 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
                 // Vertical dashed guide line from x-axis to the peak point
                 val peakX = safePeak * stepX
                 val peakRatio = (hourlyPlays[safePeak] / maxHourlyPlay).coerceIn(0f, 1f)
-                val peakY = h - (peakRatio * h * 0.72f) - (h * 0.08f)
+                val peakY = baseline - peakRatio * h * 0.72f
 
                 drawLine(
                     color = color.copy(alpha = 0.5f),
-                    start = Offset(peakX, h),
+                    start = Offset(peakX, baseline),
                     end = Offset(peakX, peakY),
                     strokeWidth = 1.dp.toPx(),
                     pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
@@ -358,29 +367,28 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
             }
         }
 
-        // Timeline markers & Peak Badge
+        // Keep the peak label separate from the axis ticks.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("12 AM", style = KickerSmall, color = appearancePalette.mutedText)
-            Text("6 AM", style = KickerSmall, color = appearancePalette.mutedText)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(color.copy(alpha = 0.12f))
-                    .border(0.6.dp, color.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 7.dp, vertical = 2.5.dp)
-            ) {
-                Box(modifier = Modifier.size(4.dp).background(color, CircleShape))
-                Text("PEAK // $formattedPeak", style = KickerSmall, color = color)
+            listOf(0, 6, 12, 18, 23).forEach { hour ->
+                Text(
+                    text = java.time.LocalTime.of(hour, 0).format(hourFormatter),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = appearancePalette.mutedText,
+                )
             }
-            Text("6 PM", style = KickerSmall, color = appearancePalette.mutedText)
-            Text("11 PM", style = KickerSmall, color = appearancePalette.mutedText)
         }
+        Text(
+            text = stringResource(
+                R.string.home_trend_formatted_value,
+                stringResource(R.string.details_peak_hour),
+                formattedPeak,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
