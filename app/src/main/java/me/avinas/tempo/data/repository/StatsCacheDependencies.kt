@@ -15,6 +15,11 @@ internal object StatsCacheDependencies {
         "totals_", "overview_", "daily_", "monthly_", "yoy_",
     )
 
+    // Filter changes preserve only the already-audited raw temporal families.
+    // Keep unknown and composite families conservative, even if their current
+    // keys contain filter values.
+    fun affectedByContentFilter(key: String): Boolean = affectedByMetadata(key, artworkOnly = false)
+
     fun affectedByMetadata(key: String, artworkOnly: Boolean): Boolean {
         val familyKey = key.substringBeforeLast("|calendar:")
         if (familyKey == "streak" || familyKey == "earliest_data_timestamp") return false

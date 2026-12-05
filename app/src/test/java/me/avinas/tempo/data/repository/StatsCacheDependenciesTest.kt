@@ -24,4 +24,12 @@ class StatsCacheDependenciesTest {
             assertTrue(key, StatsCacheDependencies.affectedByMetadata(key, artworkOnly = true))
         }
     }
+    @Test
+    fun filterChangePreservesRawTemporalFamiliesOnly() {
+        assertFalse(StatsCacheDependencies.affectedByContentFilter("streak|calendar:2026-12-05:UTC"))
+        assertFalse(StatsCacheDependencies.affectedByContentFilter("period_comp_THIS_MONTH"))
+        assertTrue(StatsCacheDependencies.affectedByContentFilter("overview_ALL_TIME"))
+        assertTrue(StatsCacheDependencies.affectedByContentFilter("artist_ranking_TODAY"))
+        assertTrue(StatsCacheDependencies.affectedByContentFilter("unknown"))
+    }
 }

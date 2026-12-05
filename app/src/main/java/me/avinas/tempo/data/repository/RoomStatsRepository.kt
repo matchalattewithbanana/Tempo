@@ -80,23 +80,15 @@ class RoomStatsRepository @Inject constructor(
     )
     private val artistRanking = CanonicalArtistRanking(artistDao, artistAliasDao)
 
-    // Memoized content-filter preferences read. userPreferencesDao.getSync() is a
-    // single-row query but runs several times per reload (once per getListeningOverview
-    // call plus insights keying); the value changes rarely, so cache it with a short TTL.
-    @Volatile
-    private var cachedUserPrefs: UserPreferences? = null
-    @Volatile
-    private var cachedUserPrefsTimestamp: Long = 0L
+    // Share one preference read among concurrent dashboard sections. Using the
+    // same generation-safe cache prevents a slow old preference read from
+    // repopulating the memo after a content-filter change.
+    private val preferencesCache = StatsResultCache(maxEntries = 1, ttlMillis = USER_PREFS_TTL_MS)
 
-    private suspend fun getCachedUserPrefs(): UserPreferences {
-        val now = System.currentTimeMillis()
-        val cached = cachedUserPrefs
-        if (cached != null && now - cachedUserPrefsTimestamp < USER_PREFS_TTL_MS) return cached
-        val fresh = userPreferencesDao.getSync() ?: UserPreferences()
-        cachedUserPrefs = fresh
-        cachedUserPrefsTimestamp = now
-        return fresh
-    }
+    private suspend fun getCachedUserPrefs(): UserPreferences =
+        preferencesCache.getOrCompute("content_filters") {
+            userPreferencesDao.getSync() ?: UserPreferences()
+        }
     
     // Session cache to prevent redundant API calls for artist images within the same session.
     // Keep this bounded so long sessions with many unique artists do not grow unbounded.
@@ -123,6 +115,7 @@ class RoomStatsRepository @Inject constructor(
     }
 
     override fun invalidateCache() {
+        preferencesCache.invalidateAll()
         cache.invalidateAll()
     }
 
@@ -288,23 +281,29 @@ class RoomStatsRepository @Inject constructor(
     
     @OptIn(FlowPreview::class)
     private val listeningStatsChanges by lazy {
-        val historyChanges = listeningEventDao.observeListeningEventWrites().map { Unit }
+        val historyChanges = listeningEventDao.observeListeningEventWrites()
+            .map { Unit }
+            .debounce(120)
+            // Room exposes table invalidation, not the timestamps of old/new rows.
+            .onEach { cache.invalidateAll() }
         val filterChanges = userPreferencesDao.preferences()
             .map { (it?.filterPodcasts ?: true) to (it?.filterAudiobooks ?: true) }
             .distinctUntilChanged()
-            .onEach { cachedUserPrefs = null }
+            .onEach {
+                preferencesCache.invalidateAll()
+                cache.invalidate(StatsCacheDependencies::affectedByContentFilter)
+            }
             .map { Unit }
 
         merge(historyChanges, filterChanges)
-            .debounce(120)
             .retryWhen { failure, attempt ->
                 if (failure !is Exception || failure is CancellationException) return@retryWhen false
                 Log.w(TAG, "Could not observe listening stats changes", failure)
+                invalidateCache()
                 if (attempt == 0L) emit(Unit)
                 delay(1_000L shl attempt.coerceAtMost(5).toInt())
                 true
             }
-            .onEach { invalidateCache() }
             .shareIn(applicationScope, SharingStarted.Lazily, replay = 1)
     }
 
