@@ -286,6 +286,16 @@
     <!-- Profile screen -->
     <string name="profile_challenges">Kihívások</string>
     <string name="profile_badges">Jelvények</string>
+    <string name="profile_badges_all">Összes</string>
+    <string name="profile_badge_category_milestones">Mérföldkövek</string>
+    <string name="profile_badge_category_time">Idő</string>
+    <string name="profile_badge_category_streaks">Sorozatok</string>
+    <string name="profile_badge_category_discovery">Felfedezés</string>
+    <string name="profile_badge_category_engagement">Aktivitás</string>
+    <string name="profile_badge_category_levels">Szintek</string>
+    <string name="profile_bento_badge_collection">Jelvénygyűjtemény</string>
+    <string name="profile_bento_badge_progress">%1$d / %2$d feloldva</string>
+    <string name="album_metadata_cancel_lookup">Keresés megszakítása</string>
     <string name="profile_no_badges">Még nincsenek jelvényeid</string>
     <string name="profile_collected">%1$d / %2$d megszerzett</string>
     <string name="profile_maxed">MAXIMÁLIS</string>

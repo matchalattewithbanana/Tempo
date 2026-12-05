@@ -303,6 +303,16 @@
     <!-- Profile screen -->
     <string name="profile_challenges">Испытания</string>
     <string name="profile_badges">Значки</string>
+    <string name="profile_badges_all">Все</string>
+    <string name="profile_badge_category_milestones">Вехи</string>
+    <string name="profile_badge_category_time">Время</string>
+    <string name="profile_badge_category_streaks">Серии</string>
+    <string name="profile_badge_category_discovery">Открытия</string>
+    <string name="profile_badge_category_engagement">Активность</string>
+    <string name="profile_badge_category_levels">Уровни</string>
+    <string name="profile_bento_badge_collection">Коллекция значков</string>
+    <string name="profile_bento_badge_progress">Открыто %1$d из %2$d</string>
+    <string name="album_metadata_cancel_lookup">Отменить поиск</string>
     <string name="profile_no_badges">Нет значков для отображения</string>
     <string name="profile_collected">Получено: %1$d / %2$d</string>
     <string name="profile_maxed">МАКСИМУМ</string>

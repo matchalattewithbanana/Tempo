@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
 import me.avinas.tempo.data.local.entities.Track
@@ -76,6 +77,7 @@ import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoDialogSurface
@@ -85,7 +87,6 @@ import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoIcons
-import java.util.Locale
 
 @Composable
 fun AlbumDetailsScreen(
@@ -97,7 +98,7 @@ fun AlbumDetailsScreen(
     viewModel: AlbumDetailsViewModel = hiltViewModel(),
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val albumDetails = uiState.albumDetails
 
     when {
@@ -106,6 +107,8 @@ fun AlbumDetailsScreen(
         albumDetails != null -> AlbumDetailsContent(
             albumDetails = albumDetails,
             isEditMode = uiState.isEditMode,
+            refreshError = uiState.error,
+            onRetry = viewModel::refresh,
             onNavigateBack = onNavigateBack,
             onNavigateToSong = onNavigateToSong,
             onNavigateToArtist = onNavigateToArtist,
@@ -130,7 +133,7 @@ fun AlbumDetailsScreen(
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = uiState.error ?: stringResource(R.string.album_not_found),
+                    text = stringResource(uiState.error ?: R.string.album_not_found),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -141,7 +144,7 @@ fun AlbumDetailsScreen(
                     border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
                 ) {
-                    Text(stringResource(R.string.common_retry).uppercase(Locale.getDefault()))
+                    Text(stringResource(R.string.common_retry))
                 }
             }
         }
@@ -151,6 +154,7 @@ fun AlbumDetailsScreen(
         AlbumMetadataDialog(
             draft = draft,
             busy = uiState.metadataBusy,
+            lookingUp = uiState.metadataLookingUp,
             message = uiState.metadataMessage,
             onDraftChange = viewModel::updateMetadataDraft,
             onFetch = viewModel::fetchAlbumMetadata,
@@ -223,6 +227,8 @@ private fun AlbumDetailsLoadingSkeleton() {
 private fun AlbumDetailsContent(
     albumDetails: AlbumDetails,
     isEditMode: Boolean,
+    refreshError: Int?,
+    onRetry: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToSong: (Long) -> Unit,
     onNavigateToArtist: (Long) -> Unit,
@@ -371,6 +377,17 @@ private fun AlbumDetailsContent(
                         )
                     )
             )
+
+            if (refreshError != null) {
+                Box(
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 60.dp)
+                        .widthIn(max = 560.dp),
+                ) {
+                    LoadErrorNotice(message = stringResource(refreshError), onRetry = onRetry)
+                }
+            }
 
             AlbumTopBar(
                 showCollapsedTitle = showCollapsedTitle,

@@ -13,7 +13,9 @@ import me.avinas.tempo.data.local.entities.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +39,8 @@ class AlbumDetailsViewModel @Inject constructor(
     // in state, so a plain Job is the smallest thing that debounces without a Flow pipeline.
     private var searchJob: Job? = null
     private var detailsJob: Job? = null
+    private var metadataLookupJob: Job? = null
+    private var metadataLookupVersion = 0L
     private var originalMetadata: AlbumMetadataFields? = null
 
     init {
@@ -49,6 +53,7 @@ class AlbumDetailsViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = it.albumDetails == null, error = null) }
             try {
                 val details = statsRepository.getAlbumDetails(albumId)
+                currentCoroutineContext().ensureActive()
                 // Deduplicate tracks once in ViewModel instead of on every recomposition
                 val deduplicatedDetails = details.copy(
                     tracks = details.tracks.distinctBy { it.track.id }
@@ -62,12 +67,15 @@ class AlbumDetailsViewModel @Inject constructor(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (e: Exception) {
+            } catch (failure: Exception) {
+                currentCoroutineContext().ensureActive()
                 _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = e.message ?: "Failed to load album details"
-                    )
+                    val message = when {
+                        it.albumDetails != null -> R.string.listen_refresh_failed
+                        failure is NoSuchElementException -> R.string.album_not_found
+                        else -> R.string.error_generic
+                    }
+                    it.copy(isLoading = false, error = message)
                 }
             }
         }
@@ -90,20 +98,36 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun closeMetadataEditor() {
-        _uiState.update { if (it.metadataBusy) it else it.copy(metadataDraft = null, metadataMessage = null) }
+        if (_uiState.value.metadataLookingUp) {
+            cancelMetadataLookup()
+        } else if (!_uiState.value.metadataSaving) {
+            originalMetadata = null
+            _uiState.update { it.copy(metadataDraft = null, metadataMessage = null) }
+        }
     }
 
     fun updateMetadataDraft(draft: AlbumMetadataDraft) {
         _uiState.update { if (it.metadataBusy) it else it.copy(metadataDraft = draft, metadataMessage = null) }
     }
 
+    fun cancelMetadataLookup() {
+        if (!_uiState.value.metadataLookingUp) return
+        metadataLookupVersion++
+        metadataLookupJob?.cancel()
+        metadataLookupJob = null
+        _uiState.update { it.copy(metadataLookingUp = false, metadataMessage = null) }
+    }
+
     fun fetchAlbumMetadata() {
         val draft = _uiState.value.metadataDraft ?: return
         if (draft.title.isBlank() || _uiState.value.metadataBusy) return
-        _uiState.update { it.copy(metadataBusy = true, metadataMessage = null) }
-        viewModelScope.launch {
+        val version = ++metadataLookupVersion
+        _uiState.update { it.copy(metadataLookingUp = true, metadataMessage = null) }
+        metadataLookupJob = viewModelScope.launch {
             try {
                 val match = albumMetadata.suggest(albumId, draft.title)
+                currentCoroutineContext().ensureActive()
+                if (version != metadataLookupVersion) return@launch
                 _uiState.update {
                     if (match == null) it.copy(metadataMessage = R.string.album_metadata_no_match)
                     else it.copy(
@@ -117,9 +141,13 @@ class AlbumDetailsViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _uiState.update { it.copy(metadataMessage = R.string.album_metadata_fetch_error) }
+                if (version == metadataLookupVersion) {
+                    _uiState.update { it.copy(metadataMessage = R.string.album_metadata_fetch_error) }
+                }
             } finally {
-                _uiState.update { it.copy(metadataBusy = false) }
+                if (version == metadataLookupVersion) {
+                    _uiState.update { it.copy(metadataLookingUp = false) }
+                }
             }
         }
     }
@@ -128,7 +156,7 @@ class AlbumDetailsViewModel @Inject constructor(
         val draft = _uiState.value.metadataDraft ?: return
         val original = originalMetadata ?: return
         if (!draft.isValid || _uiState.value.metadataBusy) return
-        _uiState.update { it.copy(metadataBusy = true, metadataMessage = null) }
+        _uiState.update { it.copy(metadataSaving = true, metadataMessage = null) }
         viewModelScope.launch {
             try {
                 val edited = AlbumMetadataFields(draft.title, draft.year.trim().toIntOrNull(), draft.type)
@@ -143,7 +171,7 @@ class AlbumDetailsViewModel @Inject constructor(
             } catch (_: Exception) {
                 _uiState.update { it.copy(metadataMessage = R.string.album_metadata_save_error) }
             } finally {
-                _uiState.update { it.copy(metadataBusy = false) }
+                _uiState.update { it.copy(metadataSaving = false) }
             }
         }
     }
@@ -232,7 +260,7 @@ class AlbumDetailsViewModel @Inject constructor(
 data class AlbumDetailsUiState(
     val isLoading: Boolean = true,
     val albumDetails: AlbumDetails? = null,
-    val error: String? = null,
+    val error: Int? = null,
     val isEditMode: Boolean = false,
     val addDialogVisible: Boolean = false,
     val addQuery: String = "",
@@ -240,10 +268,13 @@ data class AlbumDetailsUiState(
     val isSearching: Boolean = false,
     val pendingRemove: TrackWithStats? = null,
     val metadataDraft: AlbumMetadataDraft? = null,
-    val metadataBusy: Boolean = false,
+    val metadataLookingUp: Boolean = false,
+    val metadataSaving: Boolean = false,
     val metadataMessage: Int? = null,
     val membershipError: Int? = null,
-)
+) {
+    val metadataBusy: Boolean get() = metadataLookingUp || metadataSaving
+}
 
 @androidx.compose.runtime.Immutable
 data class AlbumMetadataDraft(val title: String, val year: String, val type: String) {

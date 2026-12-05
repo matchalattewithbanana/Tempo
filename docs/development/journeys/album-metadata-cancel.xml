@@ -1,0 +1,15 @@
+<journey name="Cancel album metadata lookup without losing the draft">
+   <description>Use an authorized Tempo test instance in English, with a disposable album open and an isolated MusicBrainz fixture that delays the response. The fixture must allow the response to complete after cancellation. Do not save the edited title.</description>
+   <actions>
+      <action>Tap Edit album</action>
+      <action>Replace the Album title with Unsaved Album Draft</action>
+      <action>Tap Find metadata on MusicBrainz</action>
+      <action>Verify that the lookup is in progress and Cancel lookup is available</action>
+      <action>Tap Cancel lookup</action>
+      <action>Verify that the editor stays open, the draft title remains Unsaved Album Draft, and the lookup button is enabled again</action>
+      <action>Release the delayed lookup response in the test fixture</action>
+      <action>Verify that the cancelled response does not replace either draft metadata field</action>
+      <action>Tap Cancel</action>
+      <action>Verify that Album Details still displays the original album title</action>
+   </actions>
+</journey>

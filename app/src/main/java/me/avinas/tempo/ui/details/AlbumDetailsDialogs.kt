@@ -271,6 +271,7 @@ internal fun formatDuration(ms: Long): String {
 internal fun AlbumMetadataDialog(
     draft: AlbumMetadataDraft,
     busy: Boolean,
+    lookingUp: Boolean,
     message: Int?,
     onDraftChange: (AlbumMetadataDraft) -> Unit,
     onFetch: () -> Unit,
@@ -327,8 +328,9 @@ internal fun AlbumMetadataDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) {
-                Text(stringResource(R.string.settings_cancel))
+            TextButton(onClick = onDismiss, enabled = !busy || lookingUp) {
+                val label = if (lookingUp) R.string.album_metadata_cancel_lookup else R.string.settings_cancel
+                Text(stringResource(label))
             }
         },
     )

@@ -286,6 +286,16 @@
     <!-- Profile screen -->
     <string name="profile_challenges">Desafios</string>
     <string name="profile_badges">Emblemas</string>
+    <string name="profile_badges_all">Todos</string>
+    <string name="profile_badge_category_milestones">Marcos</string>
+    <string name="profile_badge_category_time">Tempo</string>
+    <string name="profile_badge_category_streaks">Sequências</string>
+    <string name="profile_badge_category_discovery">Descoberta</string>
+    <string name="profile_badge_category_engagement">Participação</string>
+    <string name="profile_badge_category_levels">Níveis</string>
+    <string name="profile_bento_badge_collection">Coleção de emblemas</string>
+    <string name="profile_bento_badge_progress">%1$d de %2$d desbloqueados</string>
+    <string name="album_metadata_cancel_lookup">Cancelar pesquisa</string>
     <string name="profile_no_badges">Não há emblemas para mostrar</string>
     <string name="profile_collected">%1$d / %2$d coletado</string>
     <string name="profile_maxed">MÁXIMO</string>

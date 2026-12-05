@@ -70,10 +70,7 @@ fun BadgeShareCard(
     val intrinsicColor = getUniqueBadgeColor(badge.badgeId)
     val rarity = GamificationEngine.getRarity(badge.badgeId)
     val rarityColor = getRarityColor(rarity)
-    val categoryLabel =
-        remember(badge.category) {
-            getCategoryLabel(badge.category).uppercase(Locale.getDefault())
-        }
+    val categoryLabel = getCategoryLabel(badge.category).uppercase(observableLocale())
     val xpEarned = GamificationEngine.getBadgeXpContribution(badge.badgeId, badge.stars)
     val earnedDate =
         remember(badge.earnedAt) {

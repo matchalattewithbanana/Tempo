@@ -61,14 +61,15 @@ internal fun getCategoryColor(category: String): Color =
         else -> Color.Gray
     }
 
+@Composable
 internal fun getCategoryLabel(category: String): String =
     when (category) {
-        "MILESTONE" -> "Milestones"
-        "TIME" -> "Time"
-        "STREAK" -> "Streaks"
-        "DISCOVERY" -> "Discovery"
-        "ENGAGEMENT" -> "Engagement"
-        "LEVEL" -> "Levels"
+        "MILESTONE" -> stringResource(R.string.profile_badge_category_milestones)
+        "TIME" -> stringResource(R.string.profile_badge_category_time)
+        "STREAK" -> stringResource(R.string.profile_badge_category_streaks)
+        "DISCOVERY" -> stringResource(R.string.profile_badge_category_discovery)
+        "ENGAGEMENT" -> stringResource(R.string.profile_badge_category_engagement)
+        "LEVEL" -> stringResource(R.string.profile_badge_category_levels)
         else -> category
     }
 
@@ -94,14 +95,16 @@ internal fun LazyListScope.badgeSection(
         val maxPossibleStars = remember(filteredBadges) { ProfileUiState.computeMaxPossibleStars(filteredBadges) }
         val spotlightBadge = remember(filteredBadges) { selectFeaturedBadge(filteredBadges) }
         val collectionProgress = if (totalCount == 0) 0f else earnedCount.toFloat() / totalCount
-        val count = "$earnedCount of $totalCount badges earned."
-        val subtitle = selectedCategory?.let { "${getCategoryLabel(it)} · $count" } ?: count
+        val count = stringResource(R.string.profile_bento_badge_progress, earnedCount, totalCount)
+        val subtitle = if (selectedCategory == null) count else stringResource(
+            R.string.profile_badges_filtered_summary, getCategoryLabel(selectedCategory), count,
+        )
 
         Column(modifier = contentModifier) {
             Spacer(modifier = Modifier.height(24.dp))
             EditorialSectionHeader(
                 sectionNumber = "02",
-                title = "Trophy room",
+                title = stringResource(R.string.profile_bento_badge_collection),
                 subtitle = subtitle,
                 trailing = if (totalStars > 0) ({ StarsChip(total = totalStars, max = maxPossibleStars) }) else null,
             )
@@ -120,7 +123,7 @@ internal fun LazyListScope.badgeSection(
                 FilterChip(
                     selected = selectedCategory == null,
                     onClick = { onCategorySelected(null) },
-                    label = { Text("All") },
+                    label = { Text(stringResource(R.string.profile_badges_all)) },
                     colors =
                         FilterChipDefaults.filterChipColors(
                             selectedContainerColor = appearancePalette.accent.copy(alpha = 0.14f),

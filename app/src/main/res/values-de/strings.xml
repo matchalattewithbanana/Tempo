@@ -286,6 +286,16 @@
     <!-- Profile screen -->
     <string name="profile_challenges">Herausforderungen</string>
     <string name="profile_badges">Abzeichen</string>
+    <string name="profile_badges_all">Alle</string>
+    <string name="profile_badge_category_milestones">Meilensteine</string>
+    <string name="profile_badge_category_time">Zeit</string>
+    <string name="profile_badge_category_streaks">Serien</string>
+    <string name="profile_badge_category_discovery">Entdeckungen</string>
+    <string name="profile_badge_category_engagement">Aktivität</string>
+    <string name="profile_badge_category_levels">Stufen</string>
+    <string name="profile_bento_badge_collection">Abzeichensammlung</string>
+    <string name="profile_bento_badge_progress">%1$d von %2$d freigeschaltet</string>
+    <string name="album_metadata_cancel_lookup">Suche abbrechen</string>
     <string name="profile_no_badges">Keine Abzeichen anzuzeigen</string>
     <string name="profile_collected">%1$d / %2$d gesammelt</string>
     <string name="profile_maxed">MAXIMAL</string>
