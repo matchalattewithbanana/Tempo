@@ -285,16 +285,22 @@ internal class BackupDatabaseRestorer(
         }
 
         // Track.albumArtUrl mirrors the final metadata state used by the UI.
-        for (trackId in trackIds.values.toSet()) {
-            val track = database.trackDao().getTrackById(trackId) ?: continue
-            val metadata = database.enrichedMetadataDao().forTrackSync(trackId)
-            val artwork = resolveRestoredTrackArtwork(
-                albumArtSource = metadata?.albumArtSource,
-                metadataArtUrl = metadata?.albumArtUrl,
-                trackArtUrl = track.albumArtUrl,
-            )
-            if (artwork != track.albumArtUrl) {
-                database.trackDao().updateAlbumArtUrl(trackId, artwork)
+        // Read the final track and metadata snapshots in bounded batches inside
+        // the same restore transaction. Only changed artwork needs a write.
+        for (ids in trackIds.values.toSet().chunked(400)) {
+            val tracks = database.trackDao().getTracksByIds(ids)
+            val metadataByTrack = database.enrichedMetadataDao().forTracksSync(ids)
+                .associateBy { it.trackId }
+            for (track in tracks) {
+                val metadata = metadataByTrack[track.id]
+                val artwork = resolveRestoredTrackArtwork(
+                    albumArtSource = metadata?.albumArtSource,
+                    metadataArtUrl = metadata?.albumArtUrl,
+                    trackArtUrl = track.albumArtUrl,
+                )
+                if (artwork != track.albumArtUrl) {
+                    database.trackDao().updateAlbumArtUrl(track.id, artwork)
+                }
             }
         }
     }

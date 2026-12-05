@@ -278,9 +278,9 @@ async function pingPhone(
   authToken?: string,
   timeoutMs = 3_000,
 ): Promise<{ ok: boolean; authFailed: boolean }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const headers: Record<string, string> = authToken
       ? await signRequest(authToken)
       : {};
@@ -288,10 +288,11 @@ async function pingPhone(
       signal: controller.signal,
       headers,
     });
-    clearTimeout(timeout);
     return { ok: response.ok, authFailed: response.status === 401 || response.status === 403 };
   } catch {
     return { ok: false, authFailed: false };
+   } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -367,9 +368,9 @@ async function findPhoneOnStoredSubnet(pairing: PairingInfo, forceDiscovery = fa
 
 
 async function checkPhoneBattery(ip: string, port: number, authToken?: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3_000);
     const headers: Record<string, string> = authToken
       ? await signRequest(authToken)
       : {};
@@ -377,7 +378,6 @@ async function checkPhoneBattery(ip: string, port: number, authToken?: string): 
       signal: controller.signal,
       headers,
     });
-    clearTimeout(timeout);
 
     if (!response.ok) return true;
 
@@ -389,6 +389,8 @@ async function checkPhoneBattery(ip: string, port: number, authToken?: string): 
     return true;
   } catch {
     return true;
+   } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -410,9 +412,9 @@ const MDNS_HOSTNAME = 'tempo-phone.local';
  * Returns the hostname if reachable.
  */
 async function pingPhoneViaMdns(port: number, authToken?: string): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4_000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4_000);
     const headers: Record<string, string> = authToken
       ? await signRequest(authToken)
       : {};
@@ -420,7 +422,6 @@ async function pingPhoneViaMdns(port: number, authToken?: string): Promise<strin
       signal: controller.signal,
       headers,
     });
-    clearTimeout(timeout);
     if (!response.ok) return null;
 
     // Chrome resolves the hostname transparently — we can't get the resolved IP
@@ -430,6 +431,8 @@ async function pingPhoneViaMdns(port: number, authToken?: string): Promise<strin
     return MDNS_HOSTNAME;
   } catch {
     return null;
+   } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -832,9 +835,9 @@ async function sendWithRetry(url: string, payload: SyncPayload, authToken: strin
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     await requirePhonePermission(endpoint);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       const signatureHeaders = await signRequest(authToken, encryptedBody);
 
@@ -852,7 +855,6 @@ async function sendWithRetry(url: string, payload: SyncPayload, authToken: strin
         signal: controller.signal,
       });
 
-      clearTimeout(timeout);
 
       if (response.ok) {
         // Never treat an unreadable/encryption-failed 200 as a successful sync.
@@ -916,11 +918,13 @@ async function sendWithRetry(url: string, payload: SyncPayload, authToken: strin
       await requirePhonePermission(endpoint);
 
       const msg = e instanceof Error ? e.message : String(e);
-      const isAbort = msg.includes('abort') || msg.includes('TimeoutError');
+      const isAbort = controller.signal.aborted || msg.includes('abort') || msg.includes('TimeoutError');
       lastError = new SyncError(
         isAbort ? 'Request timed out' : msg,
         isAbort ? 'unreachable' : 'network',
       );
+    } finally {
+      clearTimeout(timeout);
     }
 
     if (attempt < MAX_RETRIES) {
@@ -1111,9 +1115,9 @@ export async function refreshToken(): Promise<void> {
     if (!pairing || !pairing.phoneIp || !pairing.authToken) return;
     if ((await storage.getSettings()).offlineMode) return;
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5_000);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5_000);
       const headers = await signRequest(pairing.authToken);
 
       const response = await fetch(`http://${pairing.phoneIp}:${pairing.phonePort}/api/auth/refresh`, {
@@ -1121,7 +1125,6 @@ export async function refreshToken(): Promise<void> {
         headers,
         signal: controller.signal,
       });
-      clearTimeout(timeout);
 
       if (response.ok) {
         const data = await response.json();
@@ -1132,6 +1135,8 @@ export async function refreshToken(): Promise<void> {
       }
     } catch {
       console.warn('[Tempo] Token refresh failed — will retry on next alarm');
+    } finally {
+      clearTimeout(timeout);
     }
   });
 }

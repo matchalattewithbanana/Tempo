@@ -54,8 +54,10 @@ fun HeroStatItem(item: StatItem, onNavigate: () -> Unit) {
     }
 
     val palette = LocalTempoPalette.current
-    val rankColor = remember(palette) { AppearancePaletteResolver.readableAccent(palette, GoldDark, palette.surfaceSunken) }
     val scheme = MaterialTheme.colorScheme
+    val rankColor = remember(palette, scheme.surfaceContainerHigh) {
+        AppearancePaletteResolver.readableAccent(palette, GoldDark, scheme.surfaceContainerHigh)
+    }
 
     Surface(
         onClick = onNavigate,
