@@ -2,6 +2,10 @@
 
 package me.avinas.tempo.ui.details
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.effects.tempoListMotion
@@ -44,7 +48,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.*
@@ -159,7 +162,7 @@ internal fun AddTrackToAlbumDialog(
                     label = { Text(stringResource(R.string.album_add_song_search)) },
                     leadingIcon = {
                         Icon(
-                            Icons.Rounded.Search,
+                            painterResource(R.drawable.material_symbol_search),
                             contentDescription = null,
                             tint = appearancePalette.mutedText,
                         )
@@ -322,7 +325,18 @@ internal fun AlbumMetadataDialog(
                     Text(stringResource(R.string.album_metadata_fetch))
                 }
                 if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                if (message != null) Text(stringResource(message))
+                if (message != null) {
+                    val isError = message == R.string.album_metadata_fetch_error ||
+                        message == R.string.album_metadata_save_error ||
+                        message == R.string.album_metadata_title_conflict
+                    Text(
+                        text = stringResource(message),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isError) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {

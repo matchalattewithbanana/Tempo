@@ -5,6 +5,8 @@ package me.avinas.tempo.ui.profile
  * daily challenges, and earned badges.
  */
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.FilledTonalIconButton
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.avinas.tempo.ui.appearance.AppearanceProfileTab
@@ -278,19 +280,19 @@ fun ProfileScreen(
                     },
                     actions = {
                         if (uiState.levelLoaded) {
-                            IconButton(onClick = {
+                            FilledTonalIconButton(onClick = {
                                 includeIdentity = false
                                 showProfileShare = true
                             }) {
                                 Icon(
-                                    Icons.Default.Share,
+                                    painterResource(R.drawable.material_symbol_share),
                                     contentDescription = stringResource(R.string.share_profile),
                                 )
                             }
                         }
                         IconButton(onClick = onNavigateToSettings) {
                             Icon(
-                                Icons.Rounded.Settings,
+                                painterResource(R.drawable.material_symbol_settings),
                                 contentDescription = stringResource(R.string.settings_title),
                             )
                         }

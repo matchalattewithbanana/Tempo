@@ -2,8 +2,8 @@
 
 package me.avinas.tempo.ui.history
 
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -217,7 +216,7 @@ fun HistoryScreen(
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Search, contentDescription = null)
+                                        Icon(painterResource(R.drawable.material_symbol_search), contentDescription = null)
                                     },
                                     trailingIcon = {
                                         if (uiState.searchQuery.isNotEmpty()) {
@@ -253,7 +252,7 @@ fun HistoryScreen(
                                         shareHistory = (events + archived).sortedByDescending { it.first }.take(5).map { it.second }
                                     },
                                 ) {
-                                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_history))
+                                    Icon(painterResource(R.drawable.material_symbol_share), contentDescription = stringResource(R.string.share_history))
                                 }
 
                                 // Filter Button

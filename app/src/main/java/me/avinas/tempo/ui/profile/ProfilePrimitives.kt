@@ -1,4 +1,5 @@
 package me.avinas.tempo.ui.profile
+import androidx.compose.ui.semantics.heading
 import me.avinas.tempo.ui.util.observableLocale
 
 import androidx.compose.animation.AnimatedVisibility
@@ -93,6 +94,7 @@ internal fun SectionCatalogKicker(
         )
         Text(
             text = label.uppercase(observableLocale()),
+            modifier = Modifier.semantics { heading() },
             style = KickerSmall,
             color = appearancePalette.mutedText,
             letterSpacing = 1.2.sp,

@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.navigation
 
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import me.avinas.tempo.ui.appearance.AppearanceNowListening
@@ -24,12 +25,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Leaderboard
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PauseCircle
@@ -84,9 +79,9 @@ fun TempoBottomNavigation(
     val floating = style != AppearanceNavigationStyle.BAR
     val scheme = MaterialTheme.colorScheme
     val destinations = listOf(
-        Triple(Screen.Home.route, Icons.Rounded.Home to Icons.Outlined.Home, stringResource(R.string.nav_home)),
-        Triple(Screen.Stats.route, Icons.Rounded.Leaderboard to Icons.Outlined.Leaderboard, stringResource(R.string.nav_stats)),
-        Triple(Screen.History.route, Icons.Rounded.History to Icons.Outlined.History, stringResource(R.string.nav_history)),
+        Triple(Screen.Home.route, R.drawable.material_symbol_home_filled to R.drawable.material_symbol_home, stringResource(R.string.nav_home)),
+        Triple(Screen.Stats.route, R.drawable.material_symbol_leaderboard_filled to R.drawable.material_symbol_leaderboard, stringResource(R.string.nav_stats)),
+        Triple(Screen.History.route, R.drawable.material_symbol_history to R.drawable.material_symbol_history, stringResource(R.string.nav_history)),
     )
     val actions = listOf(onNavigateToHome, onNavigateToStats, onNavigateToHistory)
 
@@ -154,8 +149,7 @@ fun TempoBottomNavigation(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (selected) destination.second.first
-                                        else destination.second.second,
+                                    painter = painterResource(if (selected) destination.second.first else destination.second.second),
                                     contentDescription = null,
                                     tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp).graphicsLayer {
@@ -229,8 +223,7 @@ fun TempoBottomNavigation(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            imageVector = if (selected) destination.second.first
-                                                else destination.second.second,
+                                            painter = painterResource(if (selected) destination.second.first else destination.second.second),
                                             contentDescription = null,
                                             tint = if (selected) scheme.onSecondaryContainer
                                                 else scheme.onSurfaceVariant,

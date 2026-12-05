@@ -2,6 +2,8 @@
 
 package me.avinas.tempo.ui.home.components
 
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.core.*
 import androidx.compose.animation.Crossfade
@@ -575,7 +577,7 @@ fun VibeHeader(
                             } else {
                                 CachedAsyncImage(
                                     imageUrl = profileImagePath,
-                                    contentDescription = "Profile image",
+                                    contentDescription = null,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
@@ -634,11 +636,12 @@ fun VibeHeader(
                 }
             }
             if (onSettingsClick != null) {
-                FrostedIconButton(
-                    icon = Icons.Default.Settings,
-                    contentDescription = stringResource(R.string.home_settings),
-                    onClick = onSettingsClick
-                )
+                FilledTonalIconButton(onClick = onSettingsClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_settings),
+                        contentDescription = stringResource(R.string.home_settings),
+                    )
+                }
             }
         }
     }

@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.stats
 
+import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.theme.TextOnAccent
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import me.avinas.tempo.ui.components.TempoDropdownMenu
@@ -15,8 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -117,7 +116,7 @@ internal fun StatsSearchField(
                         contentDescription = stringResource(R.string.stats_search_close))
                 }
             } else {
-                Icon(Icons.Default.Search, contentDescription = null)
+                Icon(painterResource(R.drawable.material_symbol_search), contentDescription = null)
             }
         },
         trailingIcon = {
@@ -149,7 +148,7 @@ internal fun SearchEmptyState(query: String) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                imageVector = Icons.Default.Search,
+                painter = painterResource(R.drawable.material_symbol_search),
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -258,7 +257,7 @@ internal fun StatsTopBar(
             actions = {
                 IconButton(onClick = onOpenSearch) {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        painter = painterResource(R.drawable.material_symbol_search),
                         contentDescription = stringResource(R.string.stats_search_open),
                         // Tinted while a search filter is active so search mode is never invisible.
                         tint = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -267,7 +266,7 @@ internal fun StatsTopBar(
                 if (hasItems) {
                     IconButton(onClick = onOpenShare) {
                         Icon(
-                            imageVector = Icons.Default.Share,
+                            painter = painterResource(R.drawable.material_symbol_share),
                             contentDescription = stringResource(R.string.stats_share),
                             tint = MaterialTheme.colorScheme.onSurface
                         )

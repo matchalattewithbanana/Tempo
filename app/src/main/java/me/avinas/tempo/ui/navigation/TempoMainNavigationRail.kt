@@ -2,14 +2,8 @@
 
 package me.avinas.tempo.ui.navigation
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Leaderboard
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +14,6 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -52,17 +45,17 @@ internal fun TempoMainNavigationRail(
 
     data class Destination(
         val route: String,
-        val selectedIcon: ImageVector,
-        val unselectedIcon: ImageVector,
+        val selectedIcon: Int,
+        val unselectedIcon: Int,
         val label: String,
         val onClick: () -> Unit,
     )
     val destinations = listOf(
-        Destination(Screen.Home.route, Icons.Rounded.Home, Icons.Outlined.Home,
+        Destination(Screen.Home.route, R.drawable.material_symbol_home_filled, R.drawable.material_symbol_home,
             stringResource(R.string.nav_home), onNavigateToHome),
-        Destination(Screen.Stats.route, Icons.Rounded.Leaderboard, Icons.Outlined.Leaderboard,
+        Destination(Screen.Stats.route, R.drawable.material_symbol_leaderboard_filled, R.drawable.material_symbol_leaderboard,
             stringResource(R.string.nav_stats), onNavigateToStats),
-        Destination(Screen.History.route, Icons.Rounded.History, Icons.Outlined.History,
+        Destination(Screen.History.route, R.drawable.material_symbol_history, R.drawable.material_symbol_history,
             stringResource(R.string.nav_history), onNavigateToHistory),
     )
     WideNavigationRail(
@@ -82,7 +75,7 @@ internal fun TempoMainNavigationRail(
                 },
                 icon = {
                     Icon(
-                        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                        painter = painterResource(if (selected) destination.selectedIcon else destination.unselectedIcon),
                         contentDescription = null,
                     )
                 },

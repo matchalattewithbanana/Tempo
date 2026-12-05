@@ -1,9 +1,9 @@
 package me.avinas.tempo.ui.settings
 
+import androidx.compose.foundation.selection.selectableGroup
 import android.app.Activity
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -258,7 +258,7 @@ internal fun SettingsDialogs(
                     )
                 },
                 text = {
-                    Column {
+                    Column(modifier = Modifier.selectableGroup()) {
                         languages.forEach { (langTag, langName) ->
                             val selectLanguage: () -> Unit = {
                                 val localeList = LocaleListCompat.forLanguageTags(langTag)
@@ -271,13 +271,17 @@ internal fun SettingsDialogs(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable(onClick = selectLanguage)
+                                    .selectable(
+                                        selected = currentLocale == langTag,
+                                        onClick = selectLanguage,
+                                        role = Role.RadioButton,
+                                    )
                                     .padding(vertical = 12.dp, horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(
                                     selected = currentLocale == langTag,
-                                    onClick = selectLanguage,
+                                    onClick = null,
                                     colors = RadioButtonDefaults.colors(
                                         selectedColor = MaterialTheme.colorScheme.primary,
                                     ),
