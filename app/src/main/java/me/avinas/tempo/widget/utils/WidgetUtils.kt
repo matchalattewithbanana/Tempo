@@ -18,6 +18,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.layout.fillMaxSize
 import androidx.work.Constraints
+import androidx.work.workDataOf
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
@@ -103,6 +104,7 @@ internal object WidgetNavigation {
 
 internal fun scheduleWidgetUpdateAfterHistoryChange(context: Context) {
     val work = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
+        .setInputData(workDataOf(WidgetWorker.ALLOW_UNCHANGED_SKIP to true))
         .setInitialDelay(30, TimeUnit.SECONDS)
         .build()
     WorkManager.getInstance(context).enqueueUniqueWork(HISTORY_WORK_NAME, ExistingWorkPolicy.KEEP, work)

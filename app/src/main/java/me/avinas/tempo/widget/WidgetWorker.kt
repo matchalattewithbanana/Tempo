@@ -1,6 +1,9 @@
 package me.avinas.tempo.widget
 
 import android.content.Context
+import android.appwidget.AppWidgetManager
+import android.content.res.Configuration
+import android.os.Build
 import android.graphics.Bitmap
 import android.util.AtomicFile
 import android.util.Log
@@ -69,6 +72,7 @@ class WidgetWorker @AssistedInject constructor(
             context, millis, appearance.statsDuration, appearance.statsDurationPrecision
         )
         val states = placed.keys.associateWith { mutableMapOf<String, String?>() }
+        val artworkRevisions = mutableMapOf<String, String>()
 
         val weekly = states[WidgetType.WEEKLY]
         val mix = states[WidgetType.MIX]
@@ -95,7 +99,11 @@ class WidgetWorker @AssistedInject constructor(
                 .items.firstOrNull()
             val fallback = context.getString(R.string.widget_no_listening)
             val name = lead?.artist ?: fallback
-            val artwork = lead?.imageUrl?.let { cacheArtwork(it, "widget_artist_bg.jpg") }
+            val artwork = lead?.imageUrl?.let { url ->
+                cacheArtwork(url, "widget_artist_bg.jpg")?.also { path ->
+                    artworkRevisions[path] = url
+                }
+            }
             weekly?.set(WidgetHub.PREF_TOP_ARTIST_NAME, name)
             weekly?.set(WidgetHub.PREF_TOP_ARTIST_IMAGE, artwork)
             artist?.set(WidgetHub.PREF_TOP_ARTIST_NAME, name)
@@ -138,10 +146,19 @@ class WidgetWorker @AssistedInject constructor(
             state[WidgetHub.PREF_MILESTONE_TRACK_NAME] = track?.title
             state[WidgetHub.PREF_MILESTONE_ARTIST_NAME] = track?.artist
             state[WidgetHub.PREF_MILESTONE_PLAY_COUNT] = track?.playCount?.toString()
-            state[WidgetHub.PREF_MILESTONE_IMAGE] = track?.albumArtUrl?.let { cacheArtwork(it, "widget_milestone_art.jpg") }
+            state[WidgetHub.PREF_MILESTONE_IMAGE] = track?.albumArtUrl?.let { url ->
+                cacheArtwork(url, "widget_milestone_art.jpg")?.also { path ->
+                    artworkRevisions[path] = url
+                }
+            }
         }
 
         val manager = GlanceAppWidgetManager(context)
+        val host = AppWidgetManager.getInstance(context)
+        val allowSkip = inputData.getBoolean(ALLOW_UNCHANGED_SKIP, false)
+        val configuration = Configuration(context.resources.configuration)
+        val date = LocalDate.now()
+        renderMemo.retain(placed.values.flatMap { it.toList() }.toSet())
         for ((type, ids) in placed) {
             val widget = type.createWidget()
             val values = states.getValue(type)
@@ -151,6 +168,38 @@ class WidgetWorker @AssistedInject constructor(
                 } catch (_: IllegalArgumentException) {
                     continue // The launcher removed the widget during the refresh.
                 }
+                val options = host?.getAppWidgetOptions(appWidgetId)
+                val sizes = options?.let {
+                    val legacy = listOf(
+                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
+                    ).joinToString(",")
+                    val responsive = if (Build.VERSION.SDK_INT >= 31) {
+                        @Suppress("DEPRECATION")
+                        it.getParcelableArrayList<android.util.SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                            ?.map { size -> size.toString() }?.sorted()?.joinToString(",").orEmpty()
+                    } else ""
+                    "$legacy:$responsive"
+                }
+                val fingerprint = WidgetRenderFingerprint(
+                    type = type.name,
+                    values = values.toMap(),
+                    artwork = values.values.mapNotNull { path ->
+                        path?.let { artworkRevisions[it] }?.let { url ->
+                            val file = File(path)
+                            "$path:$url:${file.lastModified()}:${file.length()}"
+                        }
+                    }.sorted(),
+                    configuration = configuration.toString(),
+                    sizes = sizes.orEmpty(),
+                    day = date.toString(),
+                )
+                if (allowSkip && options != null && renderMemo.matches(appWidgetId, fingerprint)) continue
+                // Retire the previous success before touching state: a cancelled/failed update
+                // must not be mistaken for a successfully rendered snapshot.
+                renderMemo.forget(appWidgetId)
                 updateAppWidgetState(context, id) { preferences ->
                     for ((name, value) in values) {
                         val key = stringPreferencesKey(name)
@@ -158,6 +207,7 @@ class WidgetWorker @AssistedInject constructor(
                     }
                 }
                 widget.update(context, id)
+                renderMemo.record(appWidgetId, fingerprint)
             }
         }
     }
@@ -192,9 +242,12 @@ class WidgetWorker @AssistedInject constructor(
         }
     }
 
-    private companion object {
-        const val TAG = "WidgetWorker"
-        val refreshLock = Mutex()
+    companion object {
+        internal const val ALLOW_UNCHANGED_SKIP = "allow_unchanged_widget_skip"
+        private const val TAG = "WidgetWorker"
+        private val refreshLock = Mutex()
+        // Only accessed while refreshLock is held. Process death intentionally resets it.
+        private val renderMemo = WidgetRenderMemo()
     }
 }
 

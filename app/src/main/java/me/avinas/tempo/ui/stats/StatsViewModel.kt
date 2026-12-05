@@ -94,9 +94,12 @@ class StatsViewModel
                             initialLoad = false
                             // Passive changes must not cancel typing, pagination or an explicit
                             // filter request. Wait for owned work and refresh the visible window.
+                            val generation = resultGeneration
                             searchJob?.join()
                             loadJob?.join()
                             loadMoreJob?.join()
+                            // A newer explicit request owns the result now.
+                            if (generation != resultGeneration) return@collect
                             val state = _uiState.value
                             if (state.items.isNotEmpty()) {
                                 _uiState.update { it.copy(isRefreshing = true) }
