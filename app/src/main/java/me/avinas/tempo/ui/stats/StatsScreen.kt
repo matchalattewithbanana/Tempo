@@ -283,7 +283,7 @@ fun StatsScreen(
                             )
                         }
                     }
-                } else if (!uiState.isLoading && uiState.items.isNotEmpty()) {
+                } else if (uiState.items.isNotEmpty()) {
                     if (uiState.error != null) {
                         item(key = "refresh_error") {
                             LoadErrorNotice(
@@ -375,10 +375,6 @@ fun StatsScreen(
                     onOpenShare = { showShareDialog = true },
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 )
-            }
-
-            if (uiState.isLoading) {
-                TempoCircularLoadingIndicator(modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary)
             }
 
             // Search drawer: reveals horizontally from the search-icon side (End)

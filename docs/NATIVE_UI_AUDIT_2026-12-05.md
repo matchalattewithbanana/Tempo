@@ -1,0 +1,37 @@
+# Native UI technical audit — December 5, 2026
+
+Baseline: `2ad7bcb41759fd11a04433c58d057a27144601cc`. Scope: Home, Stats, History, Profile, primary navigation (bar, dock and rail), shared loading states, artwork and motion. This is a source audit, not a screenshot or runtime certification. No Android build or CI was requested. PRODUCT.md and DESIGN.md were not found in the repository tree; existing Compose code and Material 3 roles are the incumbent design reference. README screenshots are not established as current regression goldens.
+
+## Platform verdict
+
+Native architecture passes the source-level conformance check: Material 3 components, labeled tabs, adaptive rail, system-bar handling, semantic color roles and motion policy. Actual predictive Back behavior, TalkBack order, IME layout, cutout and hinge behavior are not certified.
+
+| Dimension | Provisional score /4 | Evidence |
+|---|---:|---|
+| Accessibility | 3 | Shared loading semantics, labeled icon buttons; fixed row heights and untranslated descriptions need review |
+| Performance | 2 | Lazy lists, bounded images, shared policy; redundant loading UI and remaining continuous effects |
+| Appearance/theming | 3 | Material roles, dynamic palette, explicit contrast helper; actual light/dark contrast not measured |
+| Platform conformance | 3 | Native navigation and search; measured host insets coexist with redundant local padding |
+| Adaptivity | 3 | Width caps and wide rail; fixed-height row and toolbar clearance need large-font/landscape tests |
+| Total | 14/20 | Good, address weak dimensions; provisional only |
+
+## Findings and acceptance criteria
+
+| Severity | Location at baseline | Evidence and impact | Action / acceptance |
+|---|---|---|---|
+| P1 | `ui/stats/StatsScreen.kt:259–286,380–382` | Initial loading produces both shared skeleton and central spinner; two visual indicators for one state. | Keep shared skeleton for empty initial load; keep existing results on refresh; use pagination indicator only for pagination. Verify empty/error/search states and a single initial loading announcement. |
+| P1 | `ui/navigation/AppNavigation.kt:187–201`; `ui/home/HomeScreen.kt:180`; `ui/stats/StatsScreen.kt:185,433`; `ui/history/HistoryList.kt:200`; `ui/history/HistoryScreen.kt:208–213` | Host measures bottom bar and wide strip, but pages additionally reserve 116–180dp and snackbars 100–160dp. Likely excessive blank space or high snackbar placement; exact viewport impact requires rendering. | Define one owner of navigation clearance; retain only local content spacing. Test all navigation styles, absent/present compact strip, rail, gesture and three-button system navigation. |
+| P1 | `ui/history/HistoryRows.kt:193–218` | Fixed 52dp column contains timestamp and 48dp delete button. Both children cannot fit naturally at standard or enlarged text sizes. | Remove restrictive fixed height; preserve 48dp delete target, clear separation and readable timestamp. Test 1.0, 1.3 and 2.0 font scales. |
+| P2 | `ui/effects/TempoExpressiveEffects.kt:136–187,200–225` | Optional ambient animation redraws two gradients continuously; entrance animations run for composed items. Render-phase reads, caching and safety policy are already good; actual GPU/frame cost is unknown. | Measure with effects off/on at 60/120Hz. Avoid removing user customization without data; verify inactive screens and scrolling do not sustain unnecessary animation. |
+| P2 | `ui/stats/StatsItems.kt:41–46`; `ui/history/HistoryRows.kt:104`; `ui/history/HistoryList.kt:614` | English play-count string and artwork descriptions bypass string resources; descriptions repeat title read by adjacent row text. | Use existing localized plural/string resources; decorative artwork should follow Stats image semantics when adjacent text conveys identity. Validate TalkBack in a non-English locale. |
+| P2 | `ui/stats/StatsScreen.kt:185,192–203,400–417`; `ui/history/HistoryList.kt:200`; `ui/history/HistoryScreen.kt:248–291` | Fixed top list offsets coexist with status-bar-padded overlay search/header. Potential clipping or excess space with cutout, keyboard and large font; not a reproduced overlap. | Measure header clearance or use the existing native scaffold pattern. Check sticky selector, search focus and IME in portrait/landscape and split screen. |
+
+No P0 was established. Three P1 and three P2 findings, with risks distinguished from observed source defects. Existing issue #98 is the performance umbrella; #103 and #107 cover relevant Home and browsing state work, and #16 tracks manual visual checks. Do not close those issues on source evidence alone.
+
+## Consistency checklist — focused Stats loading correction
+
+Family: Home, Stats, History (primary listening destinations); Profile is a separate identity surface. Reference: Home initial load and History list initial load. Each of the three primary pages has a shared layout-matched skeleton. Stats alone additionally overlays a central spinner for the same initial load among the inspected primary screens. Shared pieces take precedence over a private duplicate. Preserve Material roles, existing list and filters, search, retry, pagination, scroll behavior, and artwork settings. Do not create components, change the theme, adjust unrelated spacing or remove customization. Keep existing pull-to-refresh and pagination feedback. For a loading state with retained results, leave rows visible; an initial empty load uses only the existing shared skeleton. This is a small existing-page change, not a new design or broad navigation refactor.
+
+## Verification gates
+
+Use one source check and a device pass once a build is authorized: loading and error states, 320dp compact phone, landscape, medium/expanded window, light/dark/dynamic palettes, font scale 1.3 and 2.0, TalkBack, predictive Back, IME, all three navigation styles, artwork off/on, motion off/on and power saver. Measure frame timing, allocations, startup and battery under identical fixtures. Independent checker unavailable in this session; author source review is not independent verification. No screenshots, rendered contrast measurement, or physical-device tests were performed.
