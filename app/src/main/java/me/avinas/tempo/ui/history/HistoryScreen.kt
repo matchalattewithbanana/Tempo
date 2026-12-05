@@ -80,7 +80,7 @@ fun HistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    
+
     // Show feedback snackbar when message is set
     LaunchedEffect(uiState.feedbackMessage) {
         uiState.feedbackMessage?.let { message ->
@@ -91,7 +91,7 @@ fun HistoryScreen(
             viewModel.clearFeedbackMessage()
         }
     }
-    
+
     val mutationError = uiState.mutationError?.let { stringResource(it) }
     LaunchedEffect(mutationError) {
         if (mutationError != null) {
@@ -181,7 +181,7 @@ fun HistoryScreen(
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                     label = "historyHeaderColor",
                 )
-    
+
                 Surface(
                     color = headerColor,
                     modifier = Modifier
@@ -240,7 +240,7 @@ fun HistoryScreen(
                                         unfocusedIndicatorColor = Color.Transparent,
                                     ),
                                 )
-    
+
                                 IconButton(
                                     enabled = !uiState.isLoading && !uiState.isRefreshing && !uiState.isMarking &&
                                         !uiState.searchPending && !uiState.loadFailed &&
@@ -255,10 +255,10 @@ fun HistoryScreen(
                                 ) {
                                     Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_history))
                                 }
-    
+
                                 // Filter Button
                                 val isFilterActive = uiState.startDate != null || !uiState.showSkips
-    
+
                                 IconButton(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -286,60 +286,60 @@ fun HistoryScreen(
                                 }
                             }
                         }
-    
+
                     }
                 }
-            PullToRefreshBox(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = {
-                    scope.launch {
-                        viewModel.refresh()
-                    }
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            ) {
-                // List Content
-                HistoryListContent(
-                    // Recent Activity section
-                    groupedItems = uiState.groupedItems,
-                    isLoading = uiState.isLoading,
-                    isLoadingMore = uiState.isLoadingMore,
-                    loadFailed = uiState.loadFailed,
-                    pageFailed = uiState.pageFailed,
-                    lastFmFailed = uiState.lastFmFailedPage != null,
-                    onRetryLoad = { scope.launch { viewModel.refresh() } },
-                    showCoachMark = uiState.showCoachMark,
-                    listState = listState,
-                    viewModel = viewModel,
-                    onNavigateToTrack = onNavigateToTrack,
-                    onDismissCoachMark = viewModel::dismissCoachMark,
-                    // Last.fm History section
-                    viewMode = uiState.viewMode,
-                    hasArchiveData = uiState.hasArchiveData,
-                    lastFmGroupedItems = uiState.lastFmGroupedItems,
-                    archiveItems = uiState.archiveItems,
-                    archiveTrackCount = uiState.archiveTrackCount,
-                    archiveTotalPlays = uiState.archiveTotalPlays,
-                    isLoadingMoreLastFm = uiState.isLoadingMoreLastFm,
-                    hasMoreLastFm = uiState.hasMoreLastFm,
-                    onLoadMoreLastFm = viewModel::loadMoreLastFmHistory,
-                    onViewModeChange = viewModel::setViewMode,
-                    searchQuery = uiState.searchQuery,
-                    onClearSearch = { viewModel.onSearchQueryChanged("") }
-                )
+                PullToRefreshBox(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = {
+                        scope.launch {
+                            viewModel.refresh()
+                        }
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    // List Content
+                    HistoryListContent(
+                        // Recent Activity section
+                        groupedItems = uiState.groupedItems,
+                        isLoading = uiState.isLoading,
+                        isLoadingMore = uiState.isLoadingMore,
+                        loadFailed = uiState.loadFailed,
+                        pageFailed = uiState.pageFailed,
+                        lastFmFailed = uiState.lastFmFailedPage != null,
+                        onRetryLoad = { scope.launch { viewModel.refresh() } },
+                        showCoachMark = uiState.showCoachMark,
+                        listState = listState,
+                        viewModel = viewModel,
+                        onNavigateToTrack = onNavigateToTrack,
+                        onDismissCoachMark = viewModel::dismissCoachMark,
+                        // Last.fm History section
+                        viewMode = uiState.viewMode,
+                        hasArchiveData = uiState.hasArchiveData,
+                        lastFmGroupedItems = uiState.lastFmGroupedItems,
+                        archiveItems = uiState.archiveItems,
+                        archiveTrackCount = uiState.archiveTrackCount,
+                        archiveTotalPlays = uiState.archiveTotalPlays,
+                        isLoadingMoreLastFm = uiState.isLoadingMoreLastFm,
+                        hasMoreLastFm = uiState.hasMoreLastFm,
+                        onLoadMoreLastFm = viewModel::loadMoreLastFmHistory,
+                        onViewModeChange = viewModel::setViewMode,
+                        searchQuery = uiState.searchQuery,
+                        onClearSearch = { viewModel.onSearchQueryChanged("") }
+                    )
 
-                // Snackbar for feedback messages
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 8.dp), // Navigation clearance is owned by AppNavigation.
-                    snackbar = { snackbarData ->
-                        TempoSnackbar(snackbarData)
-                    }
-                )
-                
-            } // end PullToRefreshBox
+                    // Snackbar for feedback messages
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp), // Navigation clearance is owned by AppNavigation.
+                        snackbar = { snackbarData ->
+                            TempoSnackbar(snackbarData)
+                        }
+                    )
+
+                } // end PullToRefreshBox
             } // Column: header and scrollable content
 
         }

@@ -189,7 +189,7 @@ fun StatsScreen(
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                         )
                     }
-        
+
                     // Search drawer: reveals horizontally from the search-icon side (End)
                     // instead of dropping from the top, and stays minimal — just the
                     // field itself, no full-width background block covering content.
@@ -229,194 +229,194 @@ fun StatsScreen(
                         }
                     }
                 }
-            PullToRefreshBox(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = {
-                    scope.launch {
-                        viewModel.refresh()
-                    }
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            ) {
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                modifier = Modifier.align(Alignment.TopCenter)
-                    .widthIn(max = 960.dp)
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp) // Increased spacing for vertical rhythm
-            ) {
-                // 1. Sticky Tab Selector + Search
-                stickyHeader(key = "sticky_tab_selector") {
-                     Column(
-                         modifier = Modifier
-                             .fillMaxWidth()
-                             .padding(bottom = 12.dp)
-                     ) {
-                         StatsTabSelector(
-                             selectedTab = uiState.selectedTab,
-                             onTabSelected = viewModel::onTabSelected
-                         )
-                     }
-                }
-
-                item(key = "time_range_selector") {
-                    // Non-sticky row keeps the ranking tabs accessible without
-                    // pinning two full rows to the viewport.
-                    TimePeriodSelector(
-                        selectedRange = uiState.selectedTimeRange,
-                        onRangeSelected = viewModel::onTimeRangeSelected,
-                        availableRanges = StatsAvailableRanges,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-
-                if (uiState.selectedTab == StatsTab.TOP_ALBUMS && uiState.searchQuery.isBlank()) {
-                    item(key = "album_poster") {
-                        OutlinedButton(
-                            onClick = { showAlbumPoster = true },
-                            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Rounded.Album, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.album_poster_title))
+                PullToRefreshBox(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = {
+                        scope.launch {
+                            viewModel.refresh()
                         }
-                    }
-                }
-
-                if (appearance.showStatsSummary && uiState.searchQuery.isBlank()) {
-                    uiState.periodTotals?.let { totals ->
-                        item(key = "period_summary") {
-                            StatsPeriodSummary(totals)
-                        }
-                    }
-                }
-
-                item(key = "sort_by_selector") {
-                    // Sort By Selector
-                    LaunchedEffect(uiState.selectedTab) {
-                        walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT)
-                    }
-                    
-                    SortBySelector(
-                        selectedSortBy = uiState.selectedSortBy,
-                        onSortBySelected = { 
-                            walkthroughController.dismiss()
-                            viewModel.onSortBySelected(it) 
-                        },
-                        modifier = Modifier.onGloballyPositioned { coordinates ->
-                            walkthroughController.registerTarget(
-                                me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT,
-                                coordinates
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                // 2. Stats Items: paint layout-matched placeholders while
-                // the first page is loading, never a completely empty viewport.
-                if (uiState.isLoading && uiState.items.isEmpty()) {
-                    item(key = "stats_skeleton") {
-                        me.avinas.tempo.ui.components.TempoStatsLoadingSkeleton()
-                    }
-                } else if (!uiState.isLoading && uiState.items.isEmpty()) {
-                    item(key = "empty_state") {
-                        if (uiState.error != null) {
-                            // Display error state if load failed
-                            StatsErrorState(
-                                message = uiState.error.orEmpty(),
-                                onRetry = { viewModel.retry() },
-                                modifier = Modifier.fillParentMaxHeight(0.7f)
-                            )
-                        } else if (uiState.searchQuery.isNotBlank()) {
-                            SearchEmptyState(query = uiState.searchQuery)
-                        } else {
-                            me.avinas.tempo.ui.components.EmptyState(
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .widthIn(max = 960.dp)
+                            .fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp) // Increased spacing for vertical rhythm
+                    ) {
+                        // 1. Sticky Tab Selector + Search
+                        stickyHeader(key = "sticky_tab_selector") {
+                             Column(
                                  modifier = Modifier
                                      .fillMaxWidth()
-                                     .fillParentMaxHeight(0.7f),
-                                 timeRange = uiState.selectedTimeRange,
-                                 onCheckSupportedApps = onNavigateToSupportedApps
+                                     .padding(bottom = 12.dp)
+                             ) {
+                                 StatsTabSelector(
+                                     selectedTab = uiState.selectedTab,
+                                     onTabSelected = viewModel::onTabSelected
+                                 )
+                             }
+                        }
+
+                        item(key = "time_range_selector") {
+                            // Non-sticky row keeps the ranking tabs accessible without
+                            // pinning two full rows to the viewport.
+                            TimePeriodSelector(
+                                selectedRange = uiState.selectedTimeRange,
+                                onRangeSelected = viewModel::onTimeRangeSelected,
+                                availableRanges = StatsAvailableRanges,
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
-                    }
-                } else if (uiState.items.isNotEmpty()) {
-                    if (uiState.error != null) {
-                        item(key = "refresh_error") {
-                            LoadErrorNotice(
-                                message = stringResource(R.string.listen_refresh_failed),
-                                onRetry = { scope.launch { viewModel.refresh() } },
-                            )
-                        }
-                    }
 
-                    // In search mode there is no hero: every match is shown with its
-                    // global ranking position, which is the point of the search.
-                    val isSearching = uiState.searchQuery.isNotBlank()
-                    val firstItem = uiState.items.firstOrNull().takeIf { appearance.highlightTopResult && !isSearching }
-                    val remainingItems = if (firstItem == null) uiState.items else uiState.items.drop(1)
-
-
-                    // Rank 1 Hero
-                    if (firstItem != null) {
-                        item(key = "hero_item") {
-                            LaunchedEffect(firstItem) {
-                                // Try to trigger, controller handles priority/dismissal state
-                                walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK)
+                        if (uiState.selectedTab == StatsTab.TOP_ALBUMS && uiState.searchQuery.isBlank()) {
+                            item(key = "album_poster") {
+                                OutlinedButton(
+                                    onClick = { showAlbumPoster = true },
+                                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                                ) {
+                                    Icon(Icons.Rounded.Album, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.album_poster_title))
+                                }
                             }
-                            
-                            Box(
+                        }
+
+                        if (appearance.showStatsSummary && uiState.searchQuery.isBlank()) {
+                            uiState.periodTotals?.let { totals ->
+                                item(key = "period_summary") {
+                                    StatsPeriodSummary(totals)
+                                }
+                            }
+                        }
+
+                        item(key = "sort_by_selector") {
+                            // Sort By Selector
+                            LaunchedEffect(uiState.selectedTab) {
+                                walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT)
+                            }
+
+                            SortBySelector(
+                                selectedSortBy = uiState.selectedSortBy,
+                                onSortBySelected = {
+                                    walkthroughController.dismiss()
+                                    viewModel.onSortBySelected(it)
+                                },
                                 modifier = Modifier.onGloballyPositioned { coordinates ->
                                     walkthroughController.registerTarget(
-                                        me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK,
+                                        me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT,
                                         coordinates
                                     )
                                 }
-                            ) {
-
-                                HeroStatItem(
-                                    item = firstItem,
-                                    onNavigate = { onStatItemClick(firstItem) }
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-
-                    // Remaining Items
-                    itemsIndexed(
-                        items = remainingItems,
-                        key = { _, item -> itemKey(item) },
-                        contentType = { _, item ->
-                            when (item) {
-                                is TopTrack -> "track"
-                                is TopArtist -> "artist"
-                                is TopAlbum -> "album"
-                            }
-                        }
-                    ) { index, item ->
-                        val rank = if (isSearching) (itemRank(item) ?: (index + 1)) else (index + if (firstItem == null) 1 else 2) // Search shows global rank
-                        Box {
-                            RankedStatItem(
-                                rank = rank,
-                                item = item,
-                                onClick = onStatItemClick,
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
-                    }
-                }
 
-                // Loading More Indicator
-                if (uiState.isLoadingMore) {
-                    item(key = "loading_more") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                            TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary)
+                        // 2. Stats Items: paint layout-matched placeholders while
+                        // the first page is loading, never a completely empty viewport.
+                        if (uiState.isLoading && uiState.items.isEmpty()) {
+                            item(key = "stats_skeleton") {
+                                me.avinas.tempo.ui.components.TempoStatsLoadingSkeleton()
+                            }
+                        } else if (!uiState.isLoading && uiState.items.isEmpty()) {
+                            item(key = "empty_state") {
+                                if (uiState.error != null) {
+                                    // Display error state if load failed
+                                    StatsErrorState(
+                                        message = uiState.error.orEmpty(),
+                                        onRetry = { viewModel.retry() },
+                                        modifier = Modifier.fillParentMaxHeight(0.7f)
+                                    )
+                                } else if (uiState.searchQuery.isNotBlank()) {
+                                    SearchEmptyState(query = uiState.searchQuery)
+                                } else {
+                                    me.avinas.tempo.ui.components.EmptyState(
+                                         modifier = Modifier
+                                             .fillMaxWidth()
+                                             .fillParentMaxHeight(0.7f),
+                                         timeRange = uiState.selectedTimeRange,
+                                         onCheckSupportedApps = onNavigateToSupportedApps
+                                    )
+                                }
+                            }
+                        } else if (uiState.items.isNotEmpty()) {
+                            if (uiState.error != null) {
+                                item(key = "refresh_error") {
+                                    LoadErrorNotice(
+                                        message = stringResource(R.string.listen_refresh_failed),
+                                        onRetry = { scope.launch { viewModel.refresh() } },
+                                    )
+                                }
+                            }
+
+                            // In search mode there is no hero: every match is shown with its
+                            // global ranking position, which is the point of the search.
+                            val isSearching = uiState.searchQuery.isNotBlank()
+                            val firstItem = uiState.items.firstOrNull().takeIf { appearance.highlightTopResult && !isSearching }
+                            val remainingItems = if (firstItem == null) uiState.items else uiState.items.drop(1)
+
+
+                            // Rank 1 Hero
+                            if (firstItem != null) {
+                                item(key = "hero_item") {
+                                    LaunchedEffect(firstItem) {
+                                        // Try to trigger, controller handles priority/dismissal state
+                                        walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK)
+                                    }
+
+                                    Box(
+                                        modifier = Modifier.onGloballyPositioned { coordinates ->
+                                            walkthroughController.registerTarget(
+                                                me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK,
+                                                coordinates
+                                            )
+                                        }
+                                    ) {
+
+                                        HeroStatItem(
+                                            item = firstItem,
+                                            onNavigate = { onStatItemClick(firstItem) }
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                            }
+
+                            // Remaining Items
+                            itemsIndexed(
+                                items = remainingItems,
+                                key = { _, item -> itemKey(item) },
+                                contentType = { _, item ->
+                                    when (item) {
+                                        is TopTrack -> "track"
+                                        is TopArtist -> "artist"
+                                        is TopAlbum -> "album"
+                                    }
+                                }
+                            ) { index, item ->
+                                val rank = if (isSearching) (itemRank(item) ?: (index + 1)) else (index + if (firstItem == null) 1 else 2) // Search shows global rank
+                                Box {
+                                    RankedStatItem(
+                                        rank = rank,
+                                        item = item,
+                                        onClick = onStatItemClick,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Loading More Indicator
+                        if (uiState.isLoadingMore) {
+                            item(key = "loading_more") {
+                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                    TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
                         }
                     }
-                }
-                }
-            } // end PullToRefreshBox
+                } // end PullToRefreshBox
             } // Column: header and scrollable content
 
             if (openingAlbum) {

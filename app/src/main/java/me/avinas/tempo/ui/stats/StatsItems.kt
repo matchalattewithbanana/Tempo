@@ -24,6 +24,7 @@ import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.data.stats.StatItem
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.R
@@ -38,7 +39,7 @@ fun HeroStatItem(item: StatItem, onNavigate: () -> Unit) {
     }
     val subtitle = when (item) {
         is TopTrack -> item.artist
-        is TopArtist -> "${item.playCount} plays"
+        is TopArtist -> pluralStringResource(R.plurals.widget_play_count, item.playCount, item.playCount)
         is TopAlbum -> item.artist
     }
     val imageUrl = when (item) {
@@ -127,7 +128,7 @@ fun RankedStatItem(rank: Int, item: StatItem, onClick: (StatItem) -> Unit) {
     }
     val subtitle = when (item) {
         is TopTrack -> item.artist
-        is TopArtist -> "${item.playCount} plays"
+        is TopArtist -> pluralStringResource(R.plurals.widget_play_count, item.playCount, item.playCount)
         is TopAlbum -> item.artist
     }
     val imageUrl = when (item) {
