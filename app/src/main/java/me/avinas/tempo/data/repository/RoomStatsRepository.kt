@@ -103,7 +103,7 @@ class RoomStatsRepository @Inject constructor(
     private val artistImageSearchCache = linkedSetOf<String>()
     
     // Flow to notify UI of metadata updates (album art, etc.)
-    private val _metadataUpdateFlow = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(replay = 0, extraBufferCapacity = 1)
+    private val _metadataUpdateFlow = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(replay = 0, extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     
     override fun observeMetadataUpdates(): kotlinx.coroutines.flow.Flow<Unit> = _metadataUpdateFlow.asSharedFlow()
     

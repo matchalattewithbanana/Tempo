@@ -8,6 +8,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -97,7 +98,7 @@ class HomeDashboardLoader @Inject constructor(
     suspend fun load(
         request: Request,
         onSectionReady: suspend (Section) -> Unit,
-    ): Unit = coroutineScope {
+    ): Unit = supervisorScope {
         val loadSummary = AppearanceHomeSection.SUMMARY !in request.hiddenSections
         val loadChart = loadSummary && request.showSummaryChart
         val loadToday = AppearanceHomeSection.TODAY !in request.hiddenSections
@@ -263,12 +264,17 @@ class HomeDashboardLoader @Inject constructor(
                 null
             }
 
+        val failures = HomeSectionFailures()
+        val publishers = mutableListOf<kotlinx.coroutines.Job>()
         // Each publisher waits only for its own dependencies. Structured concurrency
         // still owns all queries and publishers, including cancellation on navigation.
-        launch {
+        publishers += launch {
+            failures.capture {
             onSectionReady(Section.Totals(totalsDeferred.await()))
+            }
         }
-        launch {
+        publishers += launch {
+            failures.capture {
             val rawDaily = rawDailyDeferred?.await()
             val chart = if (rawDaily != null) {
                 withContext(Dispatchers.Default) {
@@ -289,8 +295,10 @@ class HomeDashboardLoader @Inject constructor(
                     dailyAverageMs = preciseDailyAverageMs(totalsDeferred.await().totalTimeMs, activeDays),
                 ),
             )
+            }
         }
-        launch {
+        publishers += launch {
+            failures.capture {
             val profile = profileDeferred.await()
             onSectionReady(
                 Section.Identity(
@@ -302,8 +310,10 @@ class HomeDashboardLoader @Inject constructor(
                     isGamificationEnabled = gamificationEnabledDeferred.await(),
                 ),
             )
+            }
         }
-        launch {
+        publishers += launch {
+            failures.capture {
             onSectionReady(
                 Section.Today(
                     overview = todayOverviewDeferred?.await(),
@@ -313,8 +323,10 @@ class HomeDashboardLoader @Inject constructor(
                     comparison = todayComparisonDeferred?.await(),
                 ),
             )
+            }
         }
-        launch {
+        publishers += launch {
+            failures.capture {
             onSectionReady(
                 Section.Highlights(
                     topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
@@ -323,8 +335,10 @@ class HomeDashboardLoader @Inject constructor(
                     audioFeatures = audioFeaturesDeferred.await(),
                 ),
             )
+            }
         }
-        launch {
+        publishers += launch {
+            failures.capture {
             val combinedInsights = mutableListOf<InsightCardData>()
             if (loadInsights && gamificationEnabledDeferred.await()) {
                 val level = db { gamificationRepository.getUserLevel() }
@@ -338,9 +352,11 @@ class HomeDashboardLoader @Inject constructor(
             }
             combinedInsights += insightsDeferred?.await().orEmpty()
             onSectionReady(Section.Insights(combinedInsights.toList()))
+            }
         }
-        // Return Unit, not a partial dashboard snapshot; completion means all children finished.
-        Unit
+        // Let independent sections finish before surfacing the first error.
+        publishers.forEach { it.join() }
+        failures.throwIfFailed()
     }
 
     suspend fun loadTodayDetails(): TodayDetails = coroutineScope {

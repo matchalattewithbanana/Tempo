@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,7 +63,7 @@ class HomeViewModel @Inject constructor(
     val expandedInsights: StateFlow<Boolean> = _expandedInsights.asStateFlow()
 
     // Coalesced reactive reload signal (see observeDataChanges).
-    private val reactiveReload = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val reactiveReload = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
     // Rate-app prompt is evaluated at most once per app session.
     private var rateAppChecked = false
@@ -121,6 +122,7 @@ class HomeViewModel @Inject constructor(
             var initialLoad = true
             reactiveReload
                 .debounce { if (initialLoad) 0L else 350L }
+                .conflate()
                 .collect {
                     initialLoad = false
                     loadData()?.join()
