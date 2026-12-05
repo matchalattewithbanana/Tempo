@@ -140,7 +140,7 @@ internal fun StreakVisualizer(days: Int) {
                             .size(width = 12.dp, height = 5.dp)
                             .clip(RoundedCornerShape(100.dp))
                             .background(
-                                if (isFilled) fireColor1 else Color.White.copy(alpha = 0.12f)
+                                if (isFilled) fireColor1 else MaterialTheme.colorScheme.surfaceContainerHighest
                             )
                     )
                 }
@@ -298,7 +298,7 @@ internal fun FeatureGaugeVisualizer(value: Float, color: Color, label: String) {
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(100.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
             Box(
                 modifier = Modifier

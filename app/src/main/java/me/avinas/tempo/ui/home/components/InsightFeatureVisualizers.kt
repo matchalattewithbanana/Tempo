@@ -133,7 +133,7 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.03f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -163,7 +163,7 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(RoundedCornerShape(100.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
                     Box(
                         modifier = Modifier
@@ -179,7 +179,7 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.03f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -211,14 +211,14 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(RoundedCornerShape(100.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(safeValence)
                             .fillMaxHeight()
                             .background(
-                                Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), Color.White)),
+                                Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color)),
                                 RoundedCornerShape(100.dp)
                             )
                     )
@@ -230,7 +230,7 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
 
 /**
  * 24-hour listening curve area chart highlighting peak listening hour.
- * Generates a bell-curve falloff around the peak if distribution data is sparse.
+ * Displays recorded hourly counts only, including sparse distributions.
  */
 @Composable
 internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDistribution>, color: Color) {
@@ -246,20 +246,11 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
     }
 
     // Populate a 24-point array (hours 0..23) so the curve spans the entire day.
-    // If sparse (<2 non-zero points), generates a natural Gaussian falloff around safePeak
-    val hourlyPlays = remember(hourlyDistribution, safePeak) {
+    val hourlyPlays = remember(hourlyDistribution) {
         val array = FloatArray(24) { 0f }
         hourlyDistribution.forEach { item ->
             if (item.hour in 0..23) {
-                array[item.hour] = item.playCount.toFloat()
-            }
-        }
-        val nonZero = array.count { it > 0f }
-        if (nonZero < 2) {
-            for (h in 0..23) {
-                val diff = kotlin.math.min(kotlin.math.abs(h - safePeak), 24 - kotlin.math.abs(h - safePeak))
-                val bell = kotlin.math.exp(-(diff * diff) / 20.0).toFloat()
-                array[h] = 0.08f + 0.92f * bell
+                array[item.hour] += item.playCount.coerceAtLeast(0).toFloat()
             }
         }
         array
@@ -525,7 +516,7 @@ internal fun BingeVisualizer(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.03f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
@@ -552,7 +543,7 @@ internal fun BingeVisualizer(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.03f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
