@@ -71,7 +71,7 @@ fun HeroCard(
     listeningTime: String,
     periodLabel: String,
     timeChangePercent: Double,
-    trendData: List<Float>,
+    trendDurationsMs: List<Long>,
     selectedRange: TimeRange,
     dailyLabels: List<String> = emptyList(),
     dailyAvgMs: Long = 0L,
@@ -81,14 +81,13 @@ fun HeroCard(
     modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
-    var scrubbingTimeMs by remember { mutableStateOf<Long?>(null) }
-    var scrubbingLabel by remember { mutableStateOf<String?>(null) }
-
-    // Reset scrubbing state when time range changes
-    LaunchedEffect(selectedRange, dailyLabels) {
-        scrubbingTimeMs = null
-        scrubbingLabel = null
+    val trendData = remember(trendDurationsMs) {
+        // Float coordinates are only for drawing, never for duration labels.
+        trendDurationsMs.map { it.toFloat() / 60_000f }
     }
+    var selectedIndex by remember(selectedRange, dailyLabels) { mutableStateOf<Int?>(null) }
+    val scrubbingTimeMs = selectedIndex?.let { trendDurationsMs.getOrNull(it) }
+    val scrubbingLabel = selectedIndex?.let { dailyLabels.getOrNull(it) }
 
     val greeting = remember(userName) {
         me.avinas.tempo.utils.TempoCopyEngine.getHeroGreeting(userName)
@@ -275,30 +274,24 @@ fun HeroCard(
                             dataPoints = trendData,
                             labels = dailyLabels,
                             modifier = Modifier.fillMaxSize(),
-                            lineColor = me.avinas.tempo.ui.theme.TempoSecondary,
-                            fillColor = me.avinas.tempo.ui.theme.TempoSecondary.copy(alpha = 0.2f),
+                            lineColor = MaterialTheme.colorScheme.primary,
+                            fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                             strokeWidth = 3.dp,
-                            onValueSelected = { value, label ->
-                                scrubbingTimeMs = (value * 60_000).toLong()
-                                scrubbingLabel = label
-                            },
-                            onSelectionCleared = {
-                                scrubbingTimeMs = null
-                                scrubbingLabel = null
-                            }
+                            onIndexSelected = { selectedIndex = it },
+                            onSelectionCleared = { selectedIndex = null }
                         )
                     } else {
                         TrendLine(
                             dataPoints = trendData,
                             modifier = Modifier.fillMaxSize(),
-                            lineColor = me.avinas.tempo.ui.theme.TempoSecondary,
-                            fillColor = me.avinas.tempo.ui.theme.TempoSecondary.copy(alpha = 0.2f),
+                            lineColor = MaterialTheme.colorScheme.primary,
+                            fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                             strokeWidth = 3.dp
                         )
                     }
                 }
                 if (dailyLabels.isNotEmpty() && trendData.size == dailyLabels.size) {
-                    TrendValues(dailyLabels, trendData, selectedRange)
+                    TrendValues(dailyLabels, trendDurationsMs, selectedRange)
                 }
             }
             if (selectedRange == TimeRange.TODAY || selectedRange == TimeRange.THIS_WEEK) {
@@ -315,7 +308,7 @@ fun HeroCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrendValues(labels: List<String>, points: List<Float>, range: TimeRange) {
+private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRange) {
     var expanded by rememberSaveable(range) { mutableStateOf(false) }
     var selectedIndex by rememberSaveable(range, labels) { mutableStateOf(0) }
 
@@ -325,7 +318,7 @@ private fun TrendValues(labels: List<String>, points: List<Float>, range: TimeRa
     if (expanded) {
         val index = selectedIndex.coerceIn(labels.indices)
         Text(
-            text = stringResource(R.string.home_trend_value, labels[index], points[index].toLong()),
+            text = stringResource(R.string.home_trend_formatted_value, labels[index], me.avinas.tempo.ui.stats.displayStatsDuration(points[index])),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyLarge,
             color = LocalTempoPalette.current.onSurface

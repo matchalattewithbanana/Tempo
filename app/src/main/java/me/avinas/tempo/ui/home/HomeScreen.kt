@@ -269,9 +269,9 @@ fun HomeScreen(
                             
                             val timeString = me.avinas.tempo.ui.stats.displayStatsDuration(uiState.totalListeningTimeMs)
 
-                            val trendData = remember(uiState.dailyListening, appearance.showHomeSummaryChart) {
+                            val trendDurationsMs = remember(uiState.dailyListening, appearance.showHomeSummaryChart) {
                                 if (appearance.showHomeSummaryChart) {
-                                    uiState.dailyListening.map { it.totalTimeMs.toFloat() / 60_000 }
+                                    uiState.dailyListening.map { it.totalTimeMs }
                                 } else emptyList()
                             }
                             
@@ -296,7 +296,7 @@ fun HomeScreen(
                                     listeningTime = timeString,
                                     periodLabel = periodLabel,
                                     timeChangePercent = uiState.periodComparison?.timeChangePercent ?: 0.0,
-                                    trendData = trendData,
+                                    trendDurationsMs = trendDurationsMs,
                                     selectedRange = uiState.selectedTimeRange,
                                     dailyLabels = dailyLabels,
                                     dailyAvgMs = uiState.dailyAvgMs,

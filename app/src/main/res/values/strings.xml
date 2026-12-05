@@ -1859,6 +1859,7 @@
     <string name="home_trend_hide_values">Hide trend values</string>
     <string name="home_trend_previous">Previous</string>
     <string name="home_trend_value">%1$s · %2$d min</string>
+    <string name="home_trend_formatted_value">%1$s · %2$s</string>
     <string name="home_session_start_attribution">Listening time is grouped by the date each session started.</string>
     <string name="settings_clear_data_requesting">Resetting…</string>
     <string name="settings_clear_data_failed">Could not request an app reset. Try again or use Clear storage in Android app settings.</string>

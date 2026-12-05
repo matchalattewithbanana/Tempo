@@ -22,6 +22,7 @@ class InteractiveTrendLineTest {
         val points = mutableStateOf(listOf(1f, 2f))
         val callbackVersion = mutableStateOf(1)
         val selections = mutableListOf<Triple<Int, Float, String>>()
+        val indices = mutableListOf<Int>()
         compose.setContent {
             val version = callbackVersion.value
             InteractiveTrendLine(
@@ -29,6 +30,7 @@ class InteractiveTrendLineTest {
                 labels = listOf("Mon", "Tue"),
                 modifier = Modifier.size(200.dp, 100.dp).testTag("trend"),
                 onValueSelected = { value, label -> selections.add(Triple(version, value, label)) },
+                onIndexSelected = { indices.add(it) },
             )
         }
 
@@ -36,11 +38,15 @@ class InteractiveTrendLineTest {
         chart.performTouchInput { click(Offset(width * 0.9f, center.y)) }
         compose.runOnIdle {
             assertEquals(Triple(1, 2f, "Tue"), selections.last())
+            assertEquals(1, indices.last())
             points.value = listOf(10f, 20f)
             callbackVersion.value = 2
         }
         compose.waitForIdle()
         chart.performTouchInput { click(Offset(width * 0.9f, center.y)) }
-        compose.runOnIdle { assertEquals(Triple(2, 20f, "Tue"), selections.last()) }
+        compose.runOnIdle {
+            assertEquals(Triple(2, 20f, "Tue"), selections.last())
+            assertEquals(1, indices.last())
+        }
     }
 }

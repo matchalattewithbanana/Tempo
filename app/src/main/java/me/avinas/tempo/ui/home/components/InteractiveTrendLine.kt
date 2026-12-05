@@ -1,7 +1,7 @@
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +38,8 @@ fun InteractiveTrendLine(
     fillColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
     strokeWidth: androidx.compose.ui.unit.Dp = 3.dp,
     onValueSelected: ((Float, String) -> Unit)? = null,
-    onSelectionCleared: (() -> Unit)? = null
+    onSelectionCleared: (() -> Unit)? = null,
+    onIndexSelected: ((Int) -> Unit)? = null,
 ) {
     if (dataPoints.isEmpty()) return
     
@@ -50,6 +51,7 @@ fun InteractiveTrendLine(
     val currentLabels by rememberUpdatedState(labels)
     val currentOnValueSelected by rememberUpdatedState(onValueSelected)
     val currentOnSelectionCleared by rememberUpdatedState(onSelectionCleared)
+    val currentOnIndexSelected by rememberUpdatedState(onIndexSelected)
 
     // The labels define the point positions. Value-only refreshes preserve selection.
     var selectedIndex by remember(labels) { mutableStateOf<Int?>(null) }
@@ -83,6 +85,7 @@ fun InteractiveTrendLine(
         val index = (fraction * points.lastIndex).roundToInt()
         if (!force && selectedIndex == index) return
         selectedIndex = index
+        currentOnIndexSelected?.invoke(index)
         currentOnValueSelected?.invoke(points[index], labels[index])
     }
 
@@ -102,11 +105,11 @@ fun InteractiveTrendLine(
     }
 
     Box(modifier = modifier) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(labels) {
-                    detectDragGestures(
+                    detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             cancelPendingClear()
                             
@@ -114,7 +117,7 @@ fun InteractiveTrendLine(
                             
                             selectPoint(offset.x, size.width.toFloat(), force = true)
                         },
-                        onDrag = { change, _ ->
+                        onHorizontalDrag = { change, _ ->
                             change.consume()
                             selectPoint(change.position.x, size.width.toFloat())
                         },
@@ -142,115 +145,122 @@ fun InteractiveTrendLine(
                         clearSelectionWithDelay(TAP_DISPLAY_DURATION_MS)
                     }
                 }
-        ) {
-            val width = size.width
-            val height = size.height
-            val maxVal = dataPoints.maxOrNull() ?: 1f
-            val minVal = 0f
-            val range = (maxVal - minVal).coerceAtLeast(1f)
+                .drawWithCache {
+                    val width = size.width
+                    val height = size.height
+                    val maxVal = dataPoints.maxOrNull() ?: 1f
+                    val minVal = 0f
+                    val range = (maxVal - minVal).coerceAtLeast(1f)
 
-            val path = Path()
-            val fillPath = Path()
+                    val path = Path()
+                    val fillPath = Path()
             
-            if (dataPoints.size == 1) {
-                val x = width / 2f
-                val y = height - ((dataPoints[0] - minVal) / range * height)
+                    if (dataPoints.size == 1) {
+                        val x = width / 2f
+                        val y = height - ((dataPoints[0] - minVal) / range * height)
                 
-                path.moveTo(x, y)
-                fillPath.moveTo(0f, height)
-                fillPath.lineTo(0f, y)
-                fillPath.lineTo(width, y)
-                fillPath.lineTo(width, height)
-                fillPath.close()
-            } else {
-                dataPoints.forEachIndexed { index, value ->
-                    val x = (index.toFloat() / (dataPoints.size - 1)) * width
-                    val y = height - ((value - minVal) / range * height)
-
-                    if (index == 0) {
                         path.moveTo(x, y)
-                        fillPath.moveTo(x, height)
-                        fillPath.lineTo(x, y)
+                        fillPath.moveTo(0f, height)
+                        fillPath.lineTo(0f, y)
+                        fillPath.lineTo(width, y)
+                        fillPath.lineTo(width, height)
+                        fillPath.close()
                     } else {
-                        val prevIndex = index - 1
-                        val prevX = (prevIndex.toFloat() / (dataPoints.size - 1)) * width
-                        val prevY = height - ((dataPoints[prevIndex] - minVal) / range * height)
-                        
-                        val controlPoint1X = prevX + (x - prevX) / 2
-                        val controlPoint1Y = prevY
-                        val controlPoint2X = prevX + (x - prevX) / 2
-                        val controlPoint2Y = y
+                        dataPoints.forEachIndexed { index, value ->
+                            val x = (index.toFloat() / (dataPoints.size - 1)) * width
+                            val y = height - ((value - minVal) / range * height)
 
-                        path.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
-                        fillPath.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
+                            if (index == 0) {
+                                path.moveTo(x, y)
+                                fillPath.moveTo(x, height)
+                                fillPath.lineTo(x, y)
+                            } else {
+                                val prevIndex = index - 1
+                                val prevX = (prevIndex.toFloat() / (dataPoints.size - 1)) * width
+                                val prevY = height - ((dataPoints[prevIndex] - minVal) / range * height)
+                        
+                                val controlPoint1X = prevX + (x - prevX) / 2
+                                val controlPoint1Y = prevY
+                                val controlPoint2X = prevX + (x - prevX) / 2
+                                val controlPoint2Y = y
+
+                                path.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
+                                fillPath.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
+                            }
+                        }
+
+                        val lastX = ((dataPoints.size - 1).toFloat() / (dataPoints.size - 1)) * width
+                        fillPath.lineTo(lastX, height)
+                        fillPath.close()
+                    }
+
+                    // Cache geometry and paint while the data, size and theme stay
+                    // unchanged. Scrubbing invalidates only the draw phase.
+                    val fillBrush = Brush.verticalGradient(
+                        colors = listOf(fillColor, Color.Transparent),
+                        startY = 0f,
+                        endY = height.coerceAtLeast(1f),
+                    )
+                    val lineStroke = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
+                    onDrawBehind {
+                        drawPath(path = fillPath, brush = fillBrush)
+                        if (dataPoints.size == 1) {
+                            drawCircle(
+                                color = lineColor,
+                                radius = lineStroke.width,
+                                center = Offset(width / 2f, height - (dataPoints[0] / range * height)),
+                            )
+                        } else {
+                            drawPath(path = path, color = lineColor, style = lineStroke)
+                        }
+
+                        if (isDragging && selectedIndex != null) {
+                            // Same x mapping as the selected point, so the line and dot stay in sync.
+                            val indicatorIndex = selectedIndex!!
+                            val indicatorX = if (dataPoints.size > 1) {
+                                (indicatorIndex.toFloat() / (dataPoints.size - 1)) * width
+                            } else {
+                                width / 2f
+                            }
+                            drawLine(
+                                color = lineColor.copy(alpha = 0.3f),
+                                start = Offset(indicatorX, 0f),
+                                end = Offset(indicatorX, height),
+                                strokeWidth = 2.dp.toPx()
+                            )
+                        }
+
+                        selectedIndex?.let { index ->
+                            val x = if (dataPoints.size > 1) {
+                                (index.toFloat() / (dataPoints.size - 1)) * width
+                            } else {
+                                width / 2f
+                            }
+                            val y = height - ((dataPoints[index] - minVal) / range * height)
+                
+                            // Outer glow
+                            drawCircle(
+                                color = lineColor.copy(alpha = 0.3f),
+                                radius = 14.dp.toPx(),
+                                center = Offset(x, y)
+                            )
+                
+                            // Middle ring
+                            drawCircle(
+                                color = lineColor.copy(alpha = 0.6f),
+                                radius = 10.dp.toPx(),
+                                center = Offset(x, y)
+                            )
+                
+                            // Inner dot
+                            drawCircle(
+                                color = lineColor,
+                                radius = 6.dp.toPx(),
+                                center = Offset(x, y)
+                            )
+                    }
                     }
                 }
-
-                val lastX = ((dataPoints.size - 1).toFloat() / (dataPoints.size - 1)) * width
-                fillPath.lineTo(lastX, height)
-                fillPath.close()
-            }
-
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(fillColor, Color.Transparent),
-                    startY = 0f,
-                    endY = height
-                )
-            )
-
-            drawPath(
-                path = path,
-                color = lineColor,
-                style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
-            )
-
-            if (isDragging && selectedIndex != null) {
-                // Same x mapping as the selected point, so the line and dot stay in sync.
-                val indicatorIndex = selectedIndex!!
-                val indicatorX = if (dataPoints.size > 1) {
-                    (indicatorIndex.toFloat() / (dataPoints.size - 1)) * width
-                } else {
-                    width / 2f
-                }
-                drawLine(
-                    color = lineColor.copy(alpha = 0.3f),
-                    start = Offset(indicatorX, 0f),
-                    end = Offset(indicatorX, height),
-                    strokeWidth = 2.dp.toPx()
-                )
-            }
-
-            selectedIndex?.let { index ->
-                val x = if (dataPoints.size > 1) {
-                    (index.toFloat() / (dataPoints.size - 1)) * width
-                } else {
-                    width / 2f
-                }
-                val y = height - ((dataPoints[index] - minVal) / range * height)
-                
-                // Outer glow
-                drawCircle(
-                    color = lineColor.copy(alpha = 0.3f),
-                    radius = 14.dp.toPx(),
-                    center = Offset(x, y)
-                )
-                
-                // Middle ring
-                drawCircle(
-                    color = lineColor.copy(alpha = 0.6f),
-                    radius = 10.dp.toPx(),
-                    center = Offset(x, y)
-                )
-                
-                // Inner dot
-                drawCircle(
-                    color = lineColor,
-                    radius = 6.dp.toPx(),
-                    center = Offset(x, y)
-                )
-            }
-        }
+        )
     }
 }
