@@ -96,26 +96,32 @@ fun HeroStatItem(item: StatItem, onNavigate: () -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = rankColor, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(title, style = MaterialTheme.typography.titleLargeEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-
-            val timeMs = when (item) {
-                is TopTrack -> item.totalTimeMs
-                is TopArtist -> item.totalTimeMs
-                is TopAlbum -> item.totalTimeMs
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Surface(
-                color = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
-                shape = MaterialTheme.shapes.extraLarge,
-            ) {
                 Text(
-                    text = displayStatsDuration(timeMs),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                val timeMs = when (item) {
+                    is TopTrack -> item.totalTimeMs
+                    is TopArtist -> item.totalTimeMs
+                    is TopAlbum -> item.totalTimeMs
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                // Match ordinary ranking rows: the duration has its own line,
+                // so long units and enlarged text cannot squeeze the title.
+                Surface(
+                    color = scheme.secondaryContainer,
+                    contentColor = scheme.onSecondaryContainer,
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    Text(
+                        text = displayStatsDuration(timeMs),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }
@@ -172,7 +178,7 @@ fun RankedStatItem(rank: Int, item: StatItem, onClick: (StatItem) -> Unit) {
                 text = "#$rank",
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = rankTint,
-                modifier = Modifier.width(36.dp),
+                modifier = Modifier.widthIn(min = 36.dp),
             )
             if (LocalTempoAppearance.current.showStatsArtwork) {
                 Box(
