@@ -68,7 +68,8 @@ def benchmark(sql, size, repeats):
                 dict(zip(('currentStart', 'currentEnd', 'previousStart', 'previousEnd'), bounds)))]
         return dict(events=size, parity_checks=len(cases), repeats=repeats,
                     old_median_ms=round(statistics.median(timings['old']), 3),
-                    new_median_ms=round(statistics.median(timings['new']), 3), plan=plan)
+                    new_median_ms=round(statistics.median(timings['new']), 3),
+                    old_samples_ms=timings['old'], new_samples_ms=timings['new'], plan=plan)
     finally:
         db.close()
 

@@ -98,3 +98,14 @@ Content-filter changes now retire the preference memo immediately and invalidate
 Canonical artist rankings no longer retain image URLs. Requested pages and search results batch-load current artist entities in groups of 400 and retain the verified DB-only artwork fallback; fallback concurrency is capped at four per page. Confirmed image-only invalidation preserves canonical rankings. General metadata invalidation still retires the rankings because identity, aliases and country can change. Existing artist ordering, totals and page size semantics remain. Regression coverage extends the 130-artist fixture to change artwork without repeating the raw ranking query. Other screen results still embed artwork; Home and Stats metadata observers may still reload broader sections. No claim of complete independent artwork rendering.
 
 Cache retention estimates now include nested artist genre/mood/song/album lists and album track lists, using saturating Long arithmetic. The budget remains row-equivalent, not byte-accurate, and does not account for all string lengths or shared object graphs. Added a weight regression test. All new Android/JVM tests are unexecuted. Page metadata reads add a batch lookup even on numerical-cache hits; profile the net effect on large rankings and repeated scrolling. No build, CI, release or version change.
+
+## Follow-up: reproducible paired benchmark analysis
+
+The period benchmark now retains each old/new repetition in JSONL, in addition to medians and query plans. Optional R report summarizes median latency, percentage change, paired median difference and IQR, and number of improved repetitions. Run from repository root:
+
+```sh
+python3 tools/performance/period_benchmark.py --repeats 20 > period.jsonl
+Rscript tools/performance/report_period.R period.jsonl period.csv
+```
+
+Install jsonlite in an existing R environment first. Older JSONL reports have only medians and cannot support paired analysis; the script rejects missing samples. These repeated host measurements are descriptive, not independent device samples or confidence intervals for Android performance. R runtime unavailable in the editing environment; report script unexecuted. No Gradle or Android dependency added.
