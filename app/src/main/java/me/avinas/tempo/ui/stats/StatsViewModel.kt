@@ -7,13 +7,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import me.avinas.tempo.ui.appearance.*
@@ -24,9 +24,6 @@ import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.StatItem
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.data.stats.TopAlbum
-import me.avinas.tempo.data.stats.TopArtist
-import me.avinas.tempo.data.stats.TopTrack
 import javax.inject.Inject
 
 @OptIn(FlowPreview::class)
@@ -92,11 +89,20 @@ class StatsViewModel
                     var initialLoad = true
                     merge(statsRepository.observeListeningStatsChanges(), statsRepository.observeMetadataUpdates())
                         .debounce { if (initialLoad) 0L else 300L }
+                        .conflate()
                         .collect {
                             initialLoad = false
-                            searchJob?.cancel()
-                            invalidateInFlightQueries()
-                            loadJob = loadData()
+                            // Passive changes must not cancel typing, pagination or an explicit
+                            // filter request. Wait for owned work and refresh the visible window.
+                            searchJob?.join()
+                            loadJob?.join()
+                            loadMoreJob?.join()
+                            val state = _uiState.value
+                            if (state.items.isNotEmpty()) {
+                                _uiState.update { it.copy(isRefreshing = true) }
+                            }
+                            loadJob = loadData(preservePages = true)
+                            loadJob?.join()
                         }
                 }
             } finally {
@@ -189,19 +195,21 @@ class StatsViewModel
             loadJob = loadData()
         }
 
-        private fun loadData(isLoadMore: Boolean = false): Job? {
+        private fun loadData(isLoadMore: Boolean = false, preservePages: Boolean = false): Job? {
             val generation = resultGeneration
             return visibleScope?.launch {
                 try {
                     val current = _uiState.value
-                    val page = if (isLoadMore) current.page + 1 else 0
+                    val firstPage = if (isLoadMore) current.page + 1 else 0
+                    val lastPage = if (preservePages && current.searchQuery.isBlank()) current.page else firstPage
+                    var page = firstPage
                     val timeRange = current.selectedTimeRange
                     val sortBy = current.selectedSortBy
                     val query = current.searchQuery
 
                     // The summary is independent of ranking/search pagination. Start its
                     // query immediately so a slow rankings page cannot delay the period total.
-                    if (page == 0) launch { updatePeriodTotals(timeRange, generation) }
+                    if (firstPage == 0) launch { updatePeriodTotals(timeRange, generation) }
 
                     val items: List<StatItem>
                     val hasMore: Boolean
@@ -213,25 +221,22 @@ class StatsViewModel
                         }
                         hasMore = false
                     } else {
-                        val result = when (current.selectedTab) {
-                            StatsTab.TOP_SONGS -> statsRepository.getTopTracks(timeRange, sortBy, page, withLeeway = false)
-                            StatsTab.TOP_ARTISTS -> statsRepository.getTopArtists(timeRange, sortBy, page, withLeeway = false)
-                            StatsTab.TOP_ALBUMS -> statsRepository.getTopAlbums(timeRange, sortBy, page, withLeeway = false)
+                        val window = loadStatsWindow(firstPage, lastPage) { requestedPage ->
+                            when (current.selectedTab) {
+                                StatsTab.TOP_SONGS -> statsRepository.getTopTracks(timeRange, sortBy, requestedPage, withLeeway = false)
+                                StatsTab.TOP_ARTISTS -> statsRepository.getTopArtists(timeRange, sortBy, requestedPage, withLeeway = false)
+                                StatsTab.TOP_ALBUMS -> statsRepository.getTopAlbums(timeRange, sortBy, requestedPage, withLeeway = false)
+                            }
                         }
-                        items = result.items
-                        hasMore = result.hasMore && items.isNotEmpty()
+                        items = window.items
+                        page = window.lastPage
+                        hasMore = window.hasMore
                     }
 
                     if (generation != resultGeneration) return@launch
                     _uiState.update { state ->
                         val newItems = if (isLoadMore) {
-                            (state.items + items).distinctBy { item ->
-                                when (item) {
-                                    is TopTrack -> "track_${item.trackId}"
-                                    is TopArtist -> "artist_${item.artistId ?: item.artist}"
-                                    is TopAlbum -> "album_${item.album}_${item.artist}"
-                                }
-                            }
+                            (state.items + items).distinctBy(::statsItemKey)
                         } else items
                         state.copy(
                             items = newItems,
@@ -279,7 +284,7 @@ class StatsViewModel
             invalidateInFlightQueries()
             statsRepository.invalidateCache()
             _uiState.update { it.copy(isRefreshing = true) }
-            loadJob = loadData()
+            loadJob = loadData(preservePages = true)
             loadJob?.join()
         }
     }
