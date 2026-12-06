@@ -31,6 +31,26 @@ interface TrackDao {
     """)
     fun observeArtwork(trackIds: List<Long>): Flow<List<TrackArtworkRow>>
 
+    // A unanimous track cover is valid for any period's subset of the album.
+    // A partial or conflicting set must keep the cover from the ranking snapshot.
+    @Query("""
+        WITH track_art AS (
+            SELECT t.album, t.artist,
+                   COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) AS artworkUrl
+            FROM tracks t
+            LEFT JOIN enriched_metadata em ON em.track_id = t.id
+            WHERE t.album IN (:titles)
+        )
+        SELECT album, artist, MAX(artworkUrl) AS artworkUrl
+        FROM track_art
+        GROUP BY album, artist
+        HAVING COUNT(*) > 1 AND (
+            COUNT(artworkUrl) = 0
+            OR (COUNT(artworkUrl) = COUNT(*) AND MIN(artworkUrl) = MAX(artworkUrl))
+        )
+    """)
+    fun observeAlbumArtwork(titles: List<String>): Flow<List<RankedAlbumArtworkRow>>
+
     @Query("SELECT * FROM tracks WHERE spotify_id = :spotifyId LIMIT 1")
     suspend fun findBySpotifyId(spotifyId: String): Track?
 
@@ -618,3 +638,5 @@ internal fun shouldPreserveLocalTrackBackup(
         isLocalBackupArtwork(currentTrackArtworkUrl)
 
 data class TrackArtworkRow(val trackId: Long, val artworkUrl: String?)
+
+data class RankedAlbumArtworkRow(val album: String, val artist: String, val artworkUrl: String?)

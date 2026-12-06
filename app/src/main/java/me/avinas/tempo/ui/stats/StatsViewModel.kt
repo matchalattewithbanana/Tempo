@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackArtworkRepository
+import me.avinas.tempo.data.repository.artworkKey
+import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.StatItem
@@ -43,6 +45,10 @@ class StatsViewModel
 
         val trackArtwork = artwork.observe(uiState.map { state ->
             state.items.filterIsInstance<TopTrack>().map { it.trackId }.toSet()
+        })
+
+        internal val albumArtwork = artwork.observeAlbums(uiState.map { state ->
+            state.items.filterIsInstance<TopAlbum>().map { it.artworkKey }.toSet()
         })
 
         private var loadJob: Job? = null
