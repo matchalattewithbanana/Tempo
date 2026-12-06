@@ -4,6 +4,17 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.2.84 — Reliability, performance and Material UI refinements
+
+- Reduce statistics and dashboard query churn, bound cache memory and background enrichment, preserve visible data during refresh, and improve History pagination and widget refresh coordination.
+- Harden Spotify account-session and cursor ownership, preserve preference updates, coalesce import progress, and enforce a shared Spotify Web API request budget of one request per 120 minutes.
+- Improve exact album metadata matching, preserve manual edits and refresh artwork independently of rankings; refine album search and recovery.
+- Refine Material controls, compact-height navigation, adaptive period selection, Profile and Settings accessibility, localization and reduced-motion handling.
+- Add history repair and migration recovery safeguards, rollup parity fixtures and opt-in rollup experiments, plus regression tests. Rollup activation remains gated.
+- Correct Kotlin compilation errors in the insight locale import and Stats search animation found by the previous Actions runs.
+
+- Stable release requested; Android code 4829, browser manifest 5.2.84.1. Publication is gated by GitHub Actions. [Release notes](docs/releases/v5.2.84.md).
+
 ## 5.2.5 — Automatic desktop pairing
 
 - Eliminated the blocked Android HTTP callback from SpoTracker's recommended QR workflow using authenticated phone discovery. No manual endpoint or token entry normally required. [Release notes](docs/releases/v5.2.5.md).

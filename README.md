@@ -54,7 +54,7 @@ The idea is simple: **your listening history should be useful, personal, and enj
 - **Bring it together:** supported music-history imports and optional browser sync.
 - **Make it yours:** curated appearance presets, layouts, share cards, widgets and launcher icon options.
 
-> **Release vs. source:** The latest published release is **[v4.9.9](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.9.9)**. The Material 3 Expressive redesign, latest icon options and other commits on `main` are **unreleased until a newer APK is built and published**. Do not assume the current download already contains them.
+> **Release vs. source:** Use the [latest published release](https://github.com/matchalattewithbanana/Tempo/releases/latest) for downloads. Changes on `main` may be newer than published binaries; consult the [release catalog](docs/releases/README.md) and version-specific notes.
 
 <p align="center">
   <picture>
@@ -188,7 +188,7 @@ It also treats playback evidence carefully. **Now Playing is provisional**, diff
   <a href="browser-extension/README.md#install-from-github"><img src="https://img.shields.io/badge/Browser-Companion-7564BD?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Browser companion installation"></a>
 </p>
 
-Tempo supports **Android 8.0 (API 26) and newer**. For the latest published binaries, use the [GitHub releases page](https://github.com/matchalattewithbanana/Tempo/releases/latest). Release **v4.9.9** includes the Android APK, Chromium and Firefox companion archives, and `SHA256SUMS.txt`.
+Tempo supports **Android 8.0 (API 26) and newer**. For the latest published binaries, use the [GitHub releases page](https://github.com/matchalattewithbanana/Tempo/releases/latest). Coordinated stable releases include the Android APK, Chromium and Firefox companion archives, and `SHA256SUMS.txt`.
 
 1. Download the APK and its release checksum file.
 2. Verify the download against `SHA256SUMS.txt` and install it using Android's installer.

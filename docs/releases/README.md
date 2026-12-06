@@ -1,10 +1,11 @@
 # Release catalog
 
-**Reviewed:** 29 November 2026. See [Latest stable release](https://github.com/matchalattewithbanana/Tempo/releases/latest) for the current published download.
+**Reviewed:** 6 December 2026. See [Latest stable release](https://github.com/matchalattewithbanana/Tempo/releases/latest) for the current published download.
 
 | Version | Android code | Published | Purpose | Source / notes |
 | --- | --- | --- | --- | --- |
-| 5.2.5 | 4828 | Release requested; see workflow | Automatic desktop pairing | [notes](v5.2.5.md) |
+| 5.2.84 | 4829 | Release requested; see workflow | Reliability, performance and Material UI refinements | [notes](v5.2.84.md) |
+| [5.2.5](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.5) | 4828 | 29 Nov 2026 IST | Automatic desktop pairing | [notes](v5.2.5.md) |
 | [5.2.4](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.4) | 4827 | 29 Nov 2026 IST | Desktop Link connection recovery | [notes](v5.2.4.md) |
 | [5.2.3](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.3) | 4826 | 29 Nov 2026 IST | Desktop Link reliability | [notes](v5.2.3.md) |
 | [5.2.2](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.2) | 4825 | 23 Nov 2026 IST | Expressive UI and Settings restoration | [notes](v5.2.2.md) |

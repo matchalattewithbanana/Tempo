@@ -4,7 +4,7 @@
 
 ## Default
 
-Ordinary commits and pull requests do not start CI, lint, emulator tests or APK builds. `ci.yml`, `build-apk.yml`, `stable-release.yml` and `beta-release.yml` use `workflow_dispatch` only. The earlier release-only push exception has been removed.
+Ordinary commits and pull requests do not start CI, lint, emulator tests or APK builds. `ci.yml` and `build-apk.yml` are manual. The stable release workflow also accepts an explicitly authorized change to `.github/stable-release-request.json` on `main`; ordinary source pushes do not match this path. This is a release-request mechanism, not automatic CI.
 
 The scheduled Play crash-rate monitor is separate: it may query configured Android vitals and open an issue; it does not compile or publish the app. It is inert without its required credentials.
 
