@@ -283,60 +283,45 @@ internal val StatsAvailableRanges = TimeRange.entries.toList()
  * Listening analytics deserve a visual dashboard rather than three tightly
  * packed values. The time metric leads, while counts become responsive tiles.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StatsPeriodSummary(totals: CombinedBasicStats) {
     val summary = LocalTempoAppearance.current.statsSummary
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        me.avinas.tempo.ui.components.TempoMetricTile(
-            value = displayStatsDuration(totals.totalTimeMs),
-            label = stringResource(R.string.stats_period_listening_time),
-            icon = Icons.Rounded.Headphones,
-            tone = me.avinas.tempo.ui.components.TempoTileTone.AQUA,
-            modifier = Modifier.fillMaxWidth(),
-            minimumHeight = 132.dp,
-        )
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val single = maxWidth < 360.dp ||
-                androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
-            val cells: List<Triple<String, String, androidx.compose.ui.graphics.vector.ImageVector>> = listOf(
-                Triple(
-                    stringResource(R.string.stats_period_number, totals.playCount),
-                    stringResource(R.string.stats_period_plays),
-                    Icons.Rounded.PlayArrow,
-                ),
-                Triple(
-                    stringResource(R.string.stats_period_number, totals.summaryCount(summary)),
-                    stringResource(statsSummaryLabel(summary)),
-                    Icons.Rounded.Equalizer,
-                ),
+        FlowRow(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StatsSummaryValue(
+                value = displayStatsDuration(totals.totalTimeMs),
+                label = stringResource(R.string.stats_period_listening_time),
             )
-            if (single) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    cells.forEachIndexed { index, (value, label, icon) ->
-                        me.avinas.tempo.ui.components.TempoMetricTile(
-                            value = value, label = label, icon = icon,
-                            tone = if (index == 0) me.avinas.tempo.ui.components.TempoTileTone.SKY
-                                else me.avinas.tempo.ui.components.TempoTileTone.LILAC,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    cells.forEachIndexed { index, (value, label, icon) ->
-                        me.avinas.tempo.ui.components.TempoMetricTile(
-                            value = value, label = label, icon = icon,
-                            tone = if (index == 0) me.avinas.tempo.ui.components.TempoTileTone.SKY
-                                else me.avinas.tempo.ui.components.TempoTileTone.LILAC,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+            StatsSummaryValue(
+                value = stringResource(R.string.stats_period_number, totals.playCount),
+                label = stringResource(R.string.stats_period_plays),
+            )
+            StatsSummaryValue(
+                value = stringResource(R.string.stats_period_number, totals.summaryCount(summary)),
+                label = stringResource(statsSummaryLabel(summary)),
+            )
         }
+    }
+}
+
+@Composable
+private fun StatsSummaryValue(value: String, label: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.titleMedium)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -349,10 +334,7 @@ fun SortBySelector(
      var expanded by remember { mutableStateOf(false) }
     
     Row(
-        modifier = modifier
-            .padding(horizontal = 24.dp)
-            .fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        modifier = modifier.heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = stringResource(R.string.stats_sort_by), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -19,7 +19,8 @@ The supplied archive contains an editable canvas and 191 raster images (131 PNG 
 | Outlined fields, modal dialog, feedback | Album metadata | Keyboard progression between fields, shared busy progress, live lookup and save feedback, and theme error roles |
 | Selection cards, buttons, and retry | Album cover picker | Grouped provider choices, distinct retry semantics, and shared progress. Confirmation remains the point that applies a cover. |
 | Segmented choices and labeled switch | History filters | Scrollable filter sheet, grouped time ranges, a single skip switch target, and an accessible applied-filter state |
-| Connected period choices | Home, Stats, Spotlight | One semantic group measured against its content width, with support for wrapped labels |
+| Period selection | Home, Stats, Spotlight | Home and Stats use a single Material menu with the selected period in the button. Spotlight uses connected choices. |
+| Material Symbols Rounded · Expand More and Check | Home and Stats period menus | Official 24 px Google Fonts vectors mark the menu and selected option. [Expand More](https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/expand_more/default/24px.svg) · [Check](https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/check/default/24px.svg) |
 | Filter chips and progress | Profile | Wrapping badge categories and determinate progress semantics |
 | Search and feedback | Stats | Persistent field label and polite load-error feedback |
 | List groups and radio selection | Settings | Compose headings and selectable radio rows |

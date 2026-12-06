@@ -2,7 +2,6 @@
 
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.core.*
@@ -20,6 +19,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
 import me.avinas.tempo.data.stats.InsightCardData
 import me.avinas.tempo.data.stats.InsightType
@@ -452,198 +452,55 @@ fun InsightFeed(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun VibeHeader(
-    energy: Float,
-    valence: Float,
+fun HomeAppBar(
     userName: String,
-    profileImagePath: String? = null,
-    isNewUser: Boolean = false,
-    userLevel: Int? = null,
-    levelProgress: Float = 0f,
-    levelTitle: String? = null,
-    isGamificationEnabled: Boolean = true,
-    onLevelClick: () -> Unit = {},
-    onSettingsClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    profileImagePath: String?,
+    onProfileClick: () -> Unit,
+    onSettingsClick: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 112.dp)
-    ) {
-        val avatarSize = 48.dp
-        val rowPaddingH = 14.dp
-        val rowPaddingV = 10.dp
-        val itemSpacing = 12.dp
-        val nameTextStyle = MaterialTheme.typography.titleMedium
-        val levelNumStyle = MaterialTheme.typography.titleSmall
-        val titleStyle = MaterialTheme.typography.labelMedium
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Premium Opaque Card for Profile - Minimalist Pill Edition
-            Surface(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .clickable(
-                        enabled = isGamificationEnabled,
-                        onClick = onLevelClick
-                    )
-                    .defaultMinSize(minHeight = if (!levelTitle.isNullOrBlank()) 72.dp else 64.dp)
-                    .border(
-                        width = 1.dp,
-                        color = colors.outlineVariant.copy(alpha = 0.65f),
-                        shape = MaterialTheme.shapes.extraLarge,
-                    ),
-                color = colors.surfaceContainerHigh,
-                contentColor = colors.onSurface,
-                tonalElevation = 1.dp,
-                shape = MaterialTheme.shapes.extraLarge
+    val profileLabel = stringResource(R.string.settings_profile)
+    TopAppBar(
+        title = { Text(stringResource(R.string.app_name)) },
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        actions = {
+            IconButton(
+                onClick = onProfileClick,
+                modifier = Modifier.semantics {
+                    contentDescription = profileLabel
+                },
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = rowPaddingH, vertical = rowPaddingV),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(itemSpacing)
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = CircleShape,
                 ) {
-                    // Left: Adaptive Level Ring + Avatar
-                    Box(
-                        modifier = Modifier.size(avatarSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isGamificationEnabled && userLevel != null) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokeWidth = 3.dp.toPx()
-                                val radius = (size.minDimension - strokeWidth) / 2
-                                val topLeft = Offset(
-                                    (size.width - radius * 2) / 2,
-                                    (size.height - radius * 2) / 2
-                                )
-                                val arcSize = Size(radius * 2, radius * 2)
-                                
-                                drawArc(
-                                    color = colors.surfaceContainerLowest,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    topLeft = topLeft,
-                                    size = arcSize,
-                                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                                )
-                                drawArc(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            colors.primary,
-                                            colors.tertiary,
-                                            colors.secondary,
-                                            colors.primary,
-                                        )
-                                    ),
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * levelProgress,
-                                    useCenter = false,
-                                    topLeft = topLeft,
-                                    size = arcSize,
-                                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                                )
-                            }
-                        }
-                        
-                        // Avatar image or text letter inside (with a small margin so it sits inside the ring)
-                        val innerAvatarSize = if (isGamificationEnabled && userLevel != null) avatarSize - 8.dp else avatarSize
-                        Box(
-                            modifier = Modifier
-                                .size(innerAvatarSize)
-                                .clip(CircleShape)
-                                .background(colors.surfaceContainerLow)
-                                .border(1.dp, colors.outlineVariant, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (profileImagePath.isNullOrBlank()) {
-                                Text(
-                                    text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
-                                    style = levelNumStyle.copy(lineHeight = levelNumStyle.fontSize * 1.1),
-                                    fontWeight = FontWeight.Black,
-                                    color = colors.onSurface,
-                                    maxLines = 1
-                                )
-                            } else {
-                                CachedAsyncImage(
-                                    imageUrl = profileImagePath,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .widthIn(min = 100.dp, max = 220.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (levelTitle.isNullOrBlank()) 0.dp else 2.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ResponsiveText(
-                                text = userName,
-                                style = nameTextStyle.copy(lineHeight = nameTextStyle.fontSize * 1.1f),
-                                modifier = Modifier,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (isGamificationEnabled) {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = colors.tertiaryContainer,
-                                    tonalElevation = 0.dp,
-                                    shadowElevation = 0.dp
-                                ) {
-                                    Text(
-                                        text = "LVL ${userLevel ?: 0}",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Black,
-                                        color = colors.onTertiaryContainer,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        if (isGamificationEnabled && !levelTitle.isNullOrBlank()) {
-                            ResponsiveText(
-                                text = levelTitle.uppercase(),
-                                style = titleStyle.copy(letterSpacing = 0.9.sp, lineHeight = titleStyle.fontSize * 1.15f),
-                                color = colors.tertiary,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                    if (profileImagePath.isNullOrBlank()) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = userName.take(1).uppercase(),
+                                style = MaterialTheme.typography.titleSmall,
                             )
                         }
+                    } else {
+                        CachedAsyncImage(
+                            imageUrl = profileImagePath,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
                     }
                 }
             }
-            if (onSettingsClick != null) {
-                FilledTonalIconButton(onClick = onSettingsClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.material_symbol_settings),
-                        contentDescription = stringResource(R.string.home_settings),
-                    )
-                }
+            IconButton(onClick = onSettingsClick) {
+                Icon(
+                    painter = painterResource(R.drawable.material_symbol_settings),
+                    contentDescription = stringResource(R.string.home_settings),
+                )
             }
-        }
-    }
+        },
+    )
 }
 
 /**

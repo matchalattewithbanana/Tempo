@@ -186,11 +186,15 @@ fun HistoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                        Text(
+                            text = stringResource(R.string.nav_history),
+                            modifier = Modifier.padding(start = 16.dp, top = 10.dp),
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Row(

@@ -70,17 +70,17 @@ fun HistoryListItem(
                         showMenu = true
                     },
                 ),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.medium,
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(44.dp)
                         .clip(MaterialTheme.shapes.medium),
                     contentAlignment = Alignment.Center
                 ) {
@@ -104,7 +104,7 @@ fun HistoryListItem(
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
-                            targetSizeDp = 52
+                            targetSizeDp = 44
                         )
                     }
                     

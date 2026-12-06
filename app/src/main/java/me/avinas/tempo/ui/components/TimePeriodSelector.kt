@@ -1,5 +1,16 @@
 package me.avinas.tempo.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +30,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -62,13 +74,7 @@ fun TimePeriodSelector(
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 ) {
                     rowRanges.forEachIndexed { index, range ->
-                        val label = when (range) {
-                            TimeRange.TODAY -> stringResource(R.string.stats_share_period_today)
-                            TimeRange.THIS_WEEK -> stringResource(R.string.stats_range_week)
-                            TimeRange.THIS_MONTH -> stringResource(R.string.stats_range_month)
-                            TimeRange.THIS_YEAR -> stringResource(R.string.stats_range_year)
-                            TimeRange.ALL_TIME -> stringResource(R.string.stats_range_all_time)
-                        }
+                        val label = periodLabel(range)
                         ToggleButton(
                             checked = range == selectedRange,
                             onCheckedChange = {
@@ -108,3 +114,50 @@ fun TimePeriodSelector(
         }
     }
 }
+
+@Composable
+fun TimePeriodMenu(
+    selectedRange: TimeRange,
+    onRangeSelected: (TimeRange) -> Unit,
+    availableRanges: List<TimeRange>,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        FilledTonalButton(
+            onClick = { expanded = true },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(periodLabel(selectedRange), modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(4.dp))
+            Icon(painterResource(R.drawable.material_symbol_expand_more), contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            availableRanges.forEach { range ->
+                val isSelected = range == selectedRange
+                DropdownMenuItem(
+                    text = { Text(periodLabel(range)) },
+                    trailingIcon = {
+                        if (isSelected) Icon(painterResource(R.drawable.material_symbol_check), contentDescription = null)
+                    },
+                    modifier = Modifier.semantics { selected = isSelected },
+                    onClick = {
+                        expanded = false
+                        if (!isSelected) onRangeSelected(range)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun periodLabel(range: TimeRange): String = stringResource(
+    when (range) {
+        TimeRange.TODAY -> R.string.stats_share_period_today
+        TimeRange.THIS_WEEK -> R.string.stats_range_week
+        TimeRange.THIS_MONTH -> R.string.stats_range_month
+        TimeRange.THIS_YEAR -> R.string.stats_range_year
+        TimeRange.ALL_TIME -> R.string.stats_range_all_time
+    },
+)

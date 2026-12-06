@@ -52,14 +52,14 @@ import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.data.stats.StatItem
-import me.avinas.tempo.ui.components.TimePeriodSelector
+import me.avinas.tempo.ui.components.TimePeriodMenu
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.LoadErrorNotice
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
@@ -274,58 +274,40 @@ fun StatsScreen(
                              }
                         }
 
-                        item(key = "time_range_selector") {
-                            // Non-sticky row keeps the ranking tabs accessible without
-                            // pinning two full rows to the viewport.
-                            TimePeriodSelector(
-                                selectedRange = uiState.selectedTimeRange,
-                                onRangeSelected = viewModel::onTimeRangeSelected,
-                                availableRanges = StatsAvailableRanges,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
+                        item(key = "ranking_controls") {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                TimePeriodMenu(
+                                    selectedRange = uiState.selectedTimeRange,
+                                    onRangeSelected = viewModel::onTimeRangeSelected,
+                                    availableRanges = StatsAvailableRanges,
+                                )
+                                SortBySelector(
+                                    selectedSortBy = uiState.selectedSortBy,
+                                    onSortBySelected = viewModel::onSortBySelected,
+                                )
+                            }
+                        }
+
+                        if (appearance.showStatsSummary && uiState.searchQuery.isBlank()) {
+                            uiState.periodTotals?.takeIf { it.playCount > 0 }?.let { totals ->
+                                item(key = "period_summary") { StatsPeriodSummary(totals) }
+                            }
                         }
 
                         if (uiState.selectedTab == StatsTab.TOP_ALBUMS && uiState.searchQuery.isBlank()) {
                             item(key = "album_poster") {
-                                OutlinedButton(
+                                TextButton(
                                     onClick = { showAlbumPoster = true },
-                                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                                    modifier = Modifier.padding(horizontal = 16.dp),
                                 ) {
                                     Icon(Icons.Rounded.Album, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.album_poster_title))
                                 }
                             }
-                        }
-
-                        if (appearance.showStatsSummary && uiState.searchQuery.isBlank()) {
-                            uiState.periodTotals?.let { totals ->
-                                item(key = "period_summary") {
-                                    StatsPeriodSummary(totals)
-                                }
-                            }
-                        }
-
-                        item(key = "sort_by_selector") {
-                            // Sort By Selector
-                            LaunchedEffect(uiState.selectedTab) {
-                                walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT)
-                            }
-
-                            SortBySelector(
-                                selectedSortBy = uiState.selectedSortBy,
-                                onSortBySelected = {
-                                    walkthroughController.dismiss()
-                                    viewModel.onSortBySelected(it)
-                                },
-                                modifier = Modifier.onGloballyPositioned { coordinates ->
-                                    walkthroughController.registerTarget(
-                                        me.avinas.tempo.ui.components.WalkthroughStep.STATS_SORT,
-                                        coordinates
-                                    )
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
 
                         // 2. Stats Items: paint layout-matched placeholders while
@@ -348,8 +330,7 @@ fun StatsScreen(
                                 } else {
                                     me.avinas.tempo.ui.components.EmptyState(
                                          modifier = Modifier
-                                             .fillMaxWidth()
-                                             .fillParentMaxHeight(0.7f),
+                                             .fillMaxWidth(),
                                          timeRange = uiState.selectedTimeRange,
                                          onCheckSupportedApps = onNavigateToSupportedApps
                                     )

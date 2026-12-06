@@ -67,10 +67,8 @@ import androidx.compose.foundation.border
 
 @Composable
 fun HeroCard(
-    userName: String,
     listeningTime: String,
-    periodLabel: String,
-    timeChangePercent: Double,
+    timeChangePercent: Double?,
     trendDurationsMs: List<Long>,
     selectedRange: TimeRange,
     dailyLabels: List<String> = emptyList(),
@@ -89,42 +87,20 @@ fun HeroCard(
     val scrubbingTimeMs = selectedIndex?.let { trendDurationsMs.getOrNull(it) }
     val scrubbingLabel = selectedIndex?.let { dailyLabels.getOrNull(it) }
 
-    val greeting = remember(userName) {
-        me.avinas.tempo.utils.TempoCopyEngine.getHeroGreeting(userName)
-    }
-
     val dailyAvgFormatted = me.avinas.tempo.ui.stats.displayStatsDuration(dailyAvgMs)
     val peakFormatted = me.avinas.tempo.ui.stats.displayStatsDuration(peakDayMs)
 
-    GlassCard(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        variant = GlassCardVariant.Obsidian,
-        shape = me.avinas.tempo.ui.components.appearanceCardShape(),
-        borderColor = appearancePalette.border.copy(alpha = 0.45f),
-        borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(18.dp)
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Masthead kicker row with accent dot
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(appearancePalette.accent)
-                )
-                Text(
-                    text = periodLabel.uppercase(observableLocale()),
-                    style = KickerSmall,
-                    color = appearancePalette.mutedText,
-                    letterSpacing = 1.0.sp
-                )
-            }
+        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+            Text(
+                text = stringResource(R.string.stats_period_listening_time),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -152,62 +128,17 @@ fun HeroCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Greeting & Delta pill context
-            val isPositive = timeChangePercent >= 0
-            val percentString = "${if (isPositive) "+" else ""}${timeChangePercent.toInt()}%"
-            val comparisonColor = if (isPositive) TempoSuccessBright else TempoWarningBright
-            val arrowIcon = if (isPositive) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown
-            val comparisonText = when (selectedRange) {
-                TimeRange.TODAY -> "vs yesterday"
-                TimeRange.THIS_WEEK -> "vs last week"
-                TimeRange.THIS_MONTH -> "vs last month"
-                TimeRange.THIS_YEAR -> "vs last year"
-                TimeRange.ALL_TIME -> ""
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(comparisonColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Icon(
-                            imageVector = arrowIcon,
-                            contentDescription = null,
-                            tint = comparisonColor,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = percentString,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = comparisonColor,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.3.sp
-                        )
-                    }
-                }
-
-                if (comparisonText.isNotBlank()) {
-                    Text(
-                        text = comparisonText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = appearancePalette.mutedText,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
+            if (timeChangePercent != null && selectedRange != TimeRange.ALL_TIME) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val change = timeChangePercent.toInt()
+                Text(
+                    text = stringResource(
+                        R.string.home_listening_period_change,
+                        if (change > 0) "+$change%" else "$change%",
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             // Secondary Telemetry Metrics Row

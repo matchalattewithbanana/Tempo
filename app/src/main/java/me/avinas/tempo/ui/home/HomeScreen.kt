@@ -1,9 +1,6 @@
 package me.avinas.tempo.ui.home
 
 import me.avinas.tempo.data.repository.withCurrentArtwork
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
 import me.avinas.tempo.ui.appearance.AppearanceHomeSection
 import me.avinas.tempo.ui.appearance.AppearanceNowListening
 import me.avinas.tempo.ui.appearance.AppearanceStatsRange
@@ -51,7 +48,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 import me.avinas.tempo.ui.components.LiveNowPlayingCard
 import me.avinas.tempo.service.SpotifyBroadcastPresence
-import me.avinas.tempo.ui.components.TimePeriodSelector
+import me.avinas.tempo.ui.components.TimePeriodMenu
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
 import me.avinas.tempo.ui.home.components.*
@@ -174,7 +171,7 @@ fun HomeScreen(
     val optionalPromptsAllowed = !analyticsDisclosure.shouldShow &&
         !showTodaysOverview && !(uiState.isGamificationEnabled && showLevelUp)
 
-    Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Box(modifier = Modifier.fillMaxSize()) {
             PullToRefreshBox(
                 isRefreshing = flags.isRefreshing,
@@ -195,19 +192,11 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item(key = "header") {
-                        VibeHeader(
-                            energy = uiState.audioFeatures?.averageEnergy ?: 0.5f,
-                            valence = uiState.audioFeatures?.averageValence ?: 0.5f,
+                        HomeAppBar(
                             userName = uiState.userName ?: stringResource(R.string.home_user_default),
                             profileImagePath = uiState.profileImagePath,
-                            isNewUser = uiState.isNewUser,
-                            userLevel = userLevel?.currentLevel,
-                            levelProgress = userLevel?.levelProgress ?: 0f,
-                            levelTitle = userLevel?.title,
-                            isGamificationEnabled = uiState.isGamificationEnabled,
-                            onLevelClick = onNavigateToProfile,
+                            onProfileClick = onNavigateToProfile,
                             onSettingsClick = onNavigateToSettings,
-                            modifier = Modifier.tempoListMotion(0),
                         )
                     }
                     
@@ -216,7 +205,7 @@ fun HomeScreen(
                     }
 
                     item(key = "period_selector") {
-                        TimePeriodSelector(
+                        TimePeriodMenu(
                             selectedRange = uiState.selectedTimeRange,
                             onRangeSelected = viewModel::onTimeRangeSelected,
                             availableRanges = listOf(
@@ -242,26 +231,6 @@ fun HomeScreen(
                         }
                     }
 
-                    if (uiState.hasData && hasOptionalSections) {
-                        item(key = "insights_toggle") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.End,
-                            ) {
-                                TextButton(onClick = {
-                                    viewModel.setExtendedInsightsVisible(!showExtendedInsights)
-                                }) {
-                                    Text(
-                                        text = stringResource(
-                                            if (showExtendedInsights) R.string.home_hide_more_insights
-                                            else R.string.home_show_more_insights
-                                        ),
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                        }
-                    }
                     if (!uiState.hasLoadedTotals && flags.isLoading) {
                         item(key = "loading") {
                             me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton()
@@ -289,25 +258,13 @@ fun HomeScreen(
                             
                             val dailyLabels = if (appearance.showHomeSummaryChart) uiState.chartLabels else emptyList()
 
-                            val periodLabel = when(uiState.selectedTimeRange) {
-                                TimeRange.TODAY -> stringResource(R.string.period_today)
-                                TimeRange.THIS_WEEK -> stringResource(R.string.period_this_week)
-                                TimeRange.THIS_MONTH -> stringResource(R.string.period_this_month)
-                                TimeRange.THIS_YEAR -> stringResource(R.string.period_this_year)
-                                TimeRange.ALL_TIME -> stringResource(R.string.period_all_time)
-                            }
-                            
                             Column(
                                 modifier = Modifier
                                     .padding(horizontal = 16.dp)
-                                    .tempoTiltSurface()
-                                    .tempoListMotion(3)
                             ) {
                                 HeroCard(
-                                    userName = uiState.userName ?: stringResource(R.string.home_user_default),
                                     listeningTime = timeString,
-                                    periodLabel = periodLabel,
-                                    timeChangePercent = uiState.periodComparison?.timeChangePercent ?: 0.0,
+                                    timeChangePercent = uiState.periodComparison?.timeChangePercent,
                                     trendDurationsMs = trendDurationsMs,
                                     selectedRange = uiState.selectedTimeRange,
                                     dailyLabels = dailyLabels,
@@ -353,7 +310,7 @@ fun HomeScreen(
                                     albumArtUrl = uiState.spotlightTopTrack?.albumArtUrl,
                                     storyAvailable = directStoryTimeRange != null,
                                     storyViewed = flags.spotlightStoryViewed,
-                                    modifier = Modifier.tempoListMotion(4)
+                                    modifier = Modifier
                                         .onGloballyPositioned { coordinates ->
                                         walkthroughController.registerTarget(
                                             me.avinas.tempo.ui.components.WalkthroughStep.HOME_SPOTLIGHT,
@@ -440,6 +397,26 @@ item(key = "insights_feed") {
                                 )
                             }
                         }
+                            }
+                        }
+                    }
+                    if (uiState.hasData && hasOptionalSections) {
+                        item(key = "insights_toggle") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(onClick = {
+                                    viewModel.setExtendedInsightsVisible(!showExtendedInsights)
+                                }) {
+                                    Text(
+                                        text = stringResource(
+                                            if (showExtendedInsights) R.string.home_hide_more_insights
+                                            else R.string.home_show_more_insights
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
                     }

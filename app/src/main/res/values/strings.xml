@@ -27,6 +27,7 @@
     <string name="home_tracking_hint">Play music in YouTube Music, Spotify, or any other music app. Tempo will automatically track your listening.</string>
     <string name="home_title">Home</string>
     <string name="home_your_signal">Insights</string>
+    <string name="home_listening_period_change">%1$s vs previous period</string>
     <string name="home_settings">Settings</string>
     
     <!-- Widget descriptions -->
