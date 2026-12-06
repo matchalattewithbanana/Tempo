@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.enrichment
 
 import com.squareup.moshi.Moshi
+import me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit
 import me.avinas.tempo.data.remote.musicbrainz.MBCoverArtArchive
 import me.avinas.tempo.data.remote.musicbrainz.MBRelease
 import me.avinas.tempo.data.remote.musicbrainz.MBReleaseGroup
@@ -40,6 +41,56 @@ class MusicBrainzCoverSelectionTest {
         assertNull(selectUniqueAlbumGroup(response, "Example", "Different Artist"))
         val duplicates = response.copy(count = 2, releaseGroups = listOf(group, group.copy(id = "other")))
         assertNull(selectUniqueAlbumGroup(duplicates, "Example", "Fixture Artist"))
+    }
+
+    @Test
+    fun albumSuggestionMatchesAnExactCombinedArtistCreditOnACompleteResultSet() {
+        val exact = MBReleaseGroup(
+            id = "collaboration",
+            title = "Shared Record",
+            artistCredit = listOf(
+                MBArtistCredit(name = "Fixture Artist", joinphrase = " & "),
+                MBArtistCredit(name = "Second Artist"),
+            ),
+        )
+        val otherResults = List(20) { index -> exact.copy(id = "other-$index", title = "Other Record $index") }
+        val response = ReleaseGroupSearchResponse(
+            count = otherResults.size + 1,
+            offset = 0,
+            releaseGroups = otherResults + exact,
+        )
+
+        assertEquals(exact, selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Second Artist"))
+        assertNull(selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Other Artist"))
+        assertNull(selectUniqueAlbumGroup(response.copy(releaseGroups = otherResults), "Shared Record", "Fixture Artist & Second Artist"))
+        assertNull(
+            selectUniqueAlbumGroup(
+                response.copy(count = 22, releaseGroups = response.releaseGroups + exact.copy(id = "another")),
+                "Shared Record",
+                "Fixture Artist & Second Artist",
+            ),
+        )
+    }
+
+    @Test
+    fun albumSearchEscapesPhrasesInBothArtistFields() {
+        assertEquals(
+            """releasegroup:"Live \"Again\"" AND (artistname:"One \&& Two" OR artist:"One \&& Two")""",
+            albumMetadataSearchQuery("Live \"Again\"", "One && Two"),
+        )
+    }
+
+    @Test
+    fun albumYearRequiresAValidFourDigitYear() {
+        assertEquals(2002, musicBrainzAlbumYear("2002-04-02"))
+        assertEquals(2002, musicBrainzAlbumYear("2002"))
+        assertEquals(2002, musicBrainzAlbumYear("2002-04"))
+        assertNull(musicBrainzAlbumYear("0000"))
+        assertNull(musicBrainzAlbumYear("20"))
+        assertNull(musicBrainzAlbumYear("+2002"))
+        assertNull(musicBrainzAlbumYear("2002junk"))
+        assertNull(musicBrainzAlbumYear("2002-junk"))
+        assertNull(musicBrainzAlbumYear(""))
     }
 
     @Test

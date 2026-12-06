@@ -802,17 +802,20 @@ class MusicBrainzEnrichmentService @Inject constructor(
             if (release != null && matchesAlbumTitle(title, release.title, release.releaseGroup?.title) &&
                 matchesAlbumArtist(artist, release.artistCredit.orEmpty())
             ) {
-                val year = (release.releaseGroup?.firstReleaseDate ?: release.date)?.take(4)?.toIntOrNull()
+                val year = musicBrainzAlbumYear(release.releaseGroup?.firstReleaseDate)
+                    ?: musicBrainzAlbumYear(release.date)
                 val type = release.releaseGroup?.primaryType
                 if (year != null || !type.isNullOrBlank()) return AlbumSuggestion(year, type)
             }
         }
 
-        val query = "releasegroup:\"${escapeLucene(title)}\" AND artistname:\"${escapeLucene(artist)}\""
-        val response = withMusicBrainzRateLimit { musicBrainzApi.searchReleaseGroups(query) }
+        val query = albumMetadataSearchQuery(title, artist)
+        val response = withMusicBrainzRateLimit {
+            musicBrainzApi.searchReleaseGroups(query, limit = 100)
+        }
         check(response.isSuccessful) { "MusicBrainz release-group search failed: ${response.code()}" }
         val group = response.body()?.let { selectUniqueAlbumGroup(it, title, artist) } ?: return null
-        val year = group.firstReleaseDate?.take(4)?.toIntOrNull()
+        val year = musicBrainzAlbumYear(group.firstReleaseDate)
         val type = group.primaryType
         return if (year != null || !type.isNullOrBlank()) AlbumSuggestion(year, type) else null
     }
@@ -1377,11 +1380,33 @@ internal fun matchesAlbumTitle(hint: String, title: String, groupTitle: String?)
             groupTitle?.let(ArtistParser::normalizeForSearch) == expected)
 }
 
+internal fun albumMetadataSearchQuery(title: String, artist: String): String {
+    val titleTerm = escapeLuceneQuery(title)
+    val artistTerm = escapeLuceneQuery(artist)
+    return "releasegroup:\"$titleTerm\" AND (artistname:\"$artistTerm\" OR artist:\"$artistTerm\")"
+}
+
+private val ALBUM_METADATA_DATE = Regex("[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?")
+
+internal fun musicBrainzAlbumYear(date: String?): Int? =
+    date?.takeIf(ALBUM_METADATA_DATE::matches)?.take(4)?.toIntOrNull()?.takeIf { it in 1..9999 }
+
 private fun matchesAlbumArtist(
     artist: String,
     credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>,
-): Boolean = credits.any { credit ->
-    listOfNotNull(credit.name, credit.artist?.name).any { ArtistParser.isStrictSameArtist(artist, it) }
+): Boolean {
+    if (credits.any { credit ->
+            listOfNotNull(credit.name, credit.artist?.name).any { ArtistParser.isStrictSameArtist(artist, it) }
+        }
+    ) return true
+
+    // Preserve MusicBrainz's credited spelling and joining punctuation.
+    val names = credits.map { it.name?.takeIf(String::isNotBlank) ?: it.artist?.name ?: return false }
+    if (names.size < 2 || credits.dropLast(1).any { it.joinphrase.isNullOrEmpty() }) return false
+    val fullCredit = names.indices.joinToString("") { index ->
+        names[index] + credits[index].joinphrase.orEmpty()
+    }
+    return ArtistParser.isStrictSameArtist(artist, fullCredit)
 }
 
 internal fun selectUniqueAlbumGroup(
