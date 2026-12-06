@@ -69,6 +69,7 @@ import androidx.compose.ui.layout.ContentScale
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.util.observableLocale
 
 
 @Composable
