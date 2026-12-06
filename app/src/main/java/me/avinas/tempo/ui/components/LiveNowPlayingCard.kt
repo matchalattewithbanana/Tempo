@@ -102,15 +102,11 @@ fun LiveNowPlayingCard(
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val activePlayback = isRecent && presence?.playing == true && ageMs <= 2 * 60_000L
     val surface by animateColorAsState(
-        targetValue = if (activePlayback) scheme.primaryContainer else scheme.surfaceContainerLow,
+        targetValue = if (activePlayback) scheme.surfaceContainerHigh else scheme.surfaceContainerLow,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "playingContainer",
     )
-    val foreground by animateColorAsState(
-        targetValue = if (activePlayback) scheme.onPrimaryContainer else scheme.onSurface,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "playingForeground",
-    )
+    val foreground = scheme.onSurface
     val stale = isRecent && ageMs > 2 * 60_000L
     val stateLabel = when {
         !isRecent -> stringResource(R.string.now_playing_idle)
@@ -136,7 +132,7 @@ fun LiveNowPlayingCard(
                 Surface(
                     modifier = Modifier.size(42.dp),
                     shape = MaterialShapes.Cookie6Sided.toShape(),
-                    color = if (activePlayback) scheme.onPrimaryContainer.copy(alpha = 0.12f)
+                    color = if (activePlayback) scheme.primary.copy(alpha = 0.12f)
                         else scheme.secondaryContainer,
                     contentColor = foreground,
                 ) {

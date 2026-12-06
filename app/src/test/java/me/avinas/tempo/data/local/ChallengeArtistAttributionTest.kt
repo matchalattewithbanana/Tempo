@@ -250,11 +250,31 @@ class ChallengeArtistAttributionTest {
         // Yesterday's only event is track 2 (k-pop). So today: pop, dance pop, jazz and
         // shoegaze are new; k-pop is not. Distinct new genres today = 4.
         val sql = daoQuery("getTodayNewGenres")
-        assertEquals(4, count(sql, mapOf("startOfDayMs" to "100")))
+        assertEquals(4, count(sql, mapOf("startOfDayMs" to "100", "endOfDayMs" to "300")))
 
         // Sanity: counting ALL of today's genres (the old behaviour) would report 5, wrongly
         // crediting the already-heard k-pop toward a "discover new genres" challenge.
         assertEquals(5, count(daoQuery("getTodayUniqueGenres"), mapOf("startOfDayMs" to "100")))
+    }
+
+    @Test
+    fun `genre counts handle quoted tags and delimiters on SQLite without JSON`() {
+        connection.createStatement().use { it.executeUpdate("DELETE FROM enriched_metadata WHERE track_id IN (2, 3, 4)") }
+        metadata(2, "k-pop||| \"ALT rock\" ")
+        metadata(3, "alt rock||| ||| R\"n\"B|||post|")
+        metadata(4, "", " SHOegaze ||| pop")
+        event(6, 3, timestamp = 204)
+        metadata(5, "muted")
+        event(7, 5, timestamp = 205, volumeLevel = 0)
+        metadata(6, "tomorrow")
+        event(8, 6, timestamp = 300)
+
+        val unique = daoQuery("getTodayUniqueGenres")
+        val new = daoQuery("getTodayNewGenres")
+        assertTrue(!unique.contains("json_", ignoreCase = true))
+        assertTrue(!new.contains("json_", ignoreCase = true))
+        assertEquals(8, count(unique, mapOf("startOfDayMs" to "100")))
+        assertEquals(5, count(new, mapOf("startOfDayMs" to "100", "endOfDayMs" to "300")))
     }
 
     // --- helpers -----------------------------------------------------------------------------
@@ -346,13 +366,14 @@ class ChallengeArtistAttributionTest {
         id: Int,
         trackId: Int,
         timestamp: Long,
+        volumeLevel: Int = 1,
     ) {
         connection.prepareStatement("INSERT INTO listening_events VALUES (?,?,?,?,?)").use { ps ->
             ps.setInt(1, id)
             ps.setInt(2, trackId)
             ps.setLong(3, 1000L)
             ps.setLong(4, timestamp)
-            ps.setInt(5, 1)
+            ps.setInt(5, volumeLevel)
             ps.executeUpdate()
         }
     }

@@ -183,7 +183,7 @@ fun HomeScreen(
                         viewModel.refresh()
                     }
                 },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().statusBarsPadding()
             ) {
                 LazyColumn(
                     state = lazyListState,
@@ -269,9 +269,7 @@ fun HomeScreen(
                     } else if (uiState.hasLoadedTotals && !uiState.hasData) {
                         item(key = "empty") {
                             me.avinas.tempo.ui.components.EmptyState(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(me.avinas.tempo.ui.utils.rememberScreenHeightPercentage(0.7f)),
+                                modifier = Modifier.fillMaxWidth(),
                                 timeRange = if (uiState.isNewUser) null else uiState.selectedTimeRange,
                                 onCheckSupportedApps = onNavigateToSupportedApps
                             )

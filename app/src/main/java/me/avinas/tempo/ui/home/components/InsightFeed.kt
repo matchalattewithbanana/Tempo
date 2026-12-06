@@ -483,7 +483,6 @@ fun VibeHeader(
 
         Row(
             modifier = Modifier
-                .statusBarsPadding()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

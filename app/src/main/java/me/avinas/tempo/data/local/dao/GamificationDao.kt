@@ -274,27 +274,26 @@ interface GamificationDao {
      */
     @Query(
         """
-        SELECT COUNT(DISTINCT LOWER(TRIM(seg.value)))
-        FROM listening_events le
-        LEFT JOIN enriched_metadata em ON em.track_id = le.track_id
-        JOIN json_each(
-            '["' || REPLACE(
-                REPLACE(
-                    REPLACE(
-                        COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')),
-                        '"
-', ''
-                    ),
-                    ' |||', '|||'
-                ),
-                '|||', '","'
-            ) || '"]'
-        ) AS seg
-        WHERE le.timestamp >= :startOfDayMs
-          AND (le.volume_level IS NULL OR le.volume_level > 0)
-          AND COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')) IS NOT NULL
-          AND COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')) != ''
-          AND TRIM(seg.value) != ''
+        WITH RECURSIVE
+        genre_sources AS (
+            SELECT DISTINCT COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')) AS encoded
+            FROM listening_events le
+            JOIN enriched_metadata em ON em.track_id = le.track_id
+            WHERE le.timestamp >= :startOfDayMs
+              AND (le.volume_level IS NULL OR le.volume_level > 0)
+        ),
+        parts(remaining, genre) AS (
+            SELECT encoded, NULL FROM genre_sources WHERE encoded IS NOT NULL
+            UNION ALL
+            SELECT CASE WHEN INSTR(remaining, '|||') > 0
+                        THEN SUBSTR(remaining, INSTR(remaining, '|||') + 3) ELSE '' END,
+                   LOWER(TRIM(CASE WHEN INSTR(remaining, '|||') > 0
+                        THEN SUBSTR(remaining, 1, INSTR(remaining, '|||') - 1)
+                        ELSE remaining END, ' "'))
+            FROM parts
+            WHERE remaining != ''
+        )
+        SELECT COUNT(DISTINCT genre) FROM parts WHERE genre != ''
     """,
     )
     suspend fun getTodayUniqueGenres(startOfDayMs: Long): Int
@@ -303,52 +302,42 @@ interface GamificationDao {
      * Count distinct individual genres heard today that the user had never heard before today
      * ("Sound Explorer" / discovery_genres challenge) - the genre analogue of getTodayNewArtists.
      *
-     * A genre counts only if every track tagged with it (in genres or tags) has no listening
-     * event before today, so replaying familiar genres never completes the challenge. Quotes
-     * are stripped on both sides so a stored `"pop"` matches a historical `"pop"`.
+     * A genre counts only if it has no listening event before today. Strip surrounding
+     * quotes before comparing and split each distinct stored tag set using SQLite core
+     * functions so this also works on Android builds without the JSON extension.
      */
     @Query(
         """
-        SELECT COUNT(DISTINCT g.genre) FROM (
-            SELECT LOWER(TRIM(seg.value)) AS genre
-            FROM listening_events le
-            LEFT JOIN enriched_metadata em ON em.track_id = le.track_id
-            JOIN json_each(
-                '["' || REPLACE(
-                    REPLACE(
-                        REPLACE(
-                            COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')),
-                            '"
-', ''
-                        ),
-                        ' |||', '|||'
-                    ),
-                    '|||', '","'
-                ) || '"]'
-            ) AS seg
-            WHERE le.timestamp >= :startOfDayMs AND le.timestamp < :endOfDayMs
-              AND (le.volume_level IS NULL OR le.volume_level > 0)
-              AND TRIM(seg.value) != ''
-        ) AS g
-        WHERE g.genre NOT IN (
-            SELECT LOWER(TRIM(seg2.value))
-            FROM listening_events le2
-            LEFT JOIN enriched_metadata em2 ON em2.track_id = le2.track_id
-            JOIN json_each(
-                '["' || REPLACE(
-                    REPLACE(
-                        REPLACE(
-                            COALESCE(NULLIF(em2.genres, ''), NULLIF(em2.tags, '')),
-                            '"
-', ''
-                        ),
-                        ' |||', '|||'
-                    ),
-                    '|||', '","'
-                ) || '"]'
-            ) AS seg2
-            WHERE le2.timestamp < :startOfDayMs
-              AND TRIM(seg2.value) != ''
+        WITH RECURSIVE
+        played_tracks AS (
+            SELECT DISTINCT track_id, CASE WHEN timestamp < :startOfDayMs THEN 0 ELSE 1 END AS today
+            FROM listening_events
+            WHERE timestamp < :endOfDayMs
+              AND (timestamp < :startOfDayMs OR volume_level IS NULL OR volume_level > 0)
+        ),
+        genre_sources AS (
+            SELECT DISTINCT COALESCE(NULLIF(em.genres, ''), NULLIF(em.tags, '')) AS encoded, p.today
+            FROM played_tracks p
+            JOIN enriched_metadata em ON em.track_id = p.track_id
+        ),
+        parts(remaining, genre, today) AS (
+            SELECT encoded, NULL, today FROM genre_sources WHERE encoded IS NOT NULL
+            UNION ALL
+            SELECT CASE WHEN INSTR(remaining, '|||') > 0
+                        THEN SUBSTR(remaining, INSTR(remaining, '|||') + 3) ELSE '' END,
+                   LOWER(TRIM(CASE WHEN INSTR(remaining, '|||') > 0
+                        THEN SUBSTR(remaining, 1, INSTR(remaining, '|||') - 1)
+                        ELSE remaining END, ' "')),
+                   today
+            FROM parts
+            WHERE remaining != ''
+        )
+        SELECT COUNT(*) FROM (
+            SELECT genre
+            FROM parts
+            WHERE genre != ''
+            GROUP BY genre
+            HAVING MIN(today) = 1
         )
     """,
     )
