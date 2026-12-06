@@ -27,12 +27,16 @@ class OfflineEventStore(context: Context) {
 
     private val appContext = context.applicationContext
     private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
-    private val helper = database(appContext)
-    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
-    private val eventAdapter = moshi.adapter(PendingEvent::class.java)
-    private val legacyAdapter = moshi.adapter<List<PendingEvent>>(
-        Types.newParameterizedType(List::class.java, PendingEvent::class.java),
-    )
+    private val helper by lazy { database(appContext) }
+    // The tracking manager restores the queue on IO. Constructing the store on the
+    // service thread should not build Moshi's reflective adapters.
+    private val moshi by lazy { Moshi.Builder().add(KotlinJsonAdapterFactory()).build() }
+    private val eventAdapter by lazy { moshi.adapter(PendingEvent::class.java) }
+    private val legacyAdapter by lazy {
+        moshi.adapter<List<PendingEvent>>(
+            Types.newParameterizedType(List::class.java, PendingEvent::class.java),
+        )
+    }
     // Only acknowledge rows this instance loaded or wrote. If startup loading fails
     // temporarily, a later checkpoint must leave any unknown durable rows alone.
     private var persisted = mutableMapOf<String, PendingEvent>()
@@ -93,7 +97,8 @@ class OfflineEventStore(context: Context) {
         synchronized(migrationLock) {
             val raw = prefs.getString(KEY_EVENTS, null)
             if (pendingQuarantine == null && raw != null) {
-                val legacy = runCatching { requireNotNull(legacyAdapter.fromJson(raw)) }.getOrNull()
+                val adapter = legacyAdapter
+                val legacy = runCatching { requireNotNull(adapter.fromJson(raw)) }.getOrNull()
                 if (legacy != null) {
                     db.transaction {
                         val migrated = rawQuery("SELECT 1 FROM legacy_migration LIMIT 1", null).use { it.moveToFirst() }
@@ -127,7 +132,8 @@ class OfflineEventStore(context: Context) {
             while (cursor.moveToNext()) {
                 val key = cursor.getString(0)
                 val payload = cursor.getString(1)
-                val event = runCatching { eventAdapter.fromJson(payload) }.getOrNull()
+                val adapter = eventAdapter
+                val event = runCatching { adapter.fromJson(payload) }.getOrNull()
                 if (event?.key() == key) events[key] = event else unreadable[key] = payload
             }
         }

@@ -19,6 +19,7 @@ import android.os.IBinder
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import androidx.core.os.trace
 import androidx.core.app.NotificationCompat
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -422,17 +423,19 @@ class MusicTrackingService : NotificationListenerService() {
 
         // Promote to foreground before blocking operations (like database migrations in
         // initializeDependencies) to satisfy the foreground service start window.
-        createNotificationChannel()
-        if (!startForegroundServiceWithNotification()) {
-            // Nothing usable can be posted, so there is no legal way to hold foreground state.
-            //
-            // Keep initializing anyway. A `startForegroundService()` obligation cannot be retired
-            // from here — only a `startForeground()` call reaching the system server clears
-            // `ServiceRecord.fgRequired` — and this instance may have been bound by the system as a
-            // notification listener (no obligation, no deadline) where tracking below is still the
-            // whole point of running. onStartCommand retries the promotion with the same deadline
-            // headroom the framework gave the start.
-            Log.w(TAG, "Could not enter the foreground; continuing without a notification")
+        trace("Tempo tracking foreground promotion") {
+            createNotificationChannel()
+            if (!startForegroundServiceWithNotification()) {
+                // Nothing usable can be posted, so there is no legal way to hold foreground state.
+                //
+                // Keep initializing anyway. A `startForegroundService()` obligation cannot be retired
+                // from here — only a `startForeground()` call reaching the system server clears
+                // `ServiceRecord.fgRequired` — and this instance may have been bound by the system as a
+                // notification listener (no obligation, no deadline) where tracking below is still the
+                // whole point of running. onStartCommand retries the promotion with the same deadline
+                // headroom the framework gave the start.
+                Log.w(TAG, "Could not enter the foreground; continuing without a notification")
+            }
         }
 
         mediaSessions =
@@ -444,15 +447,15 @@ class MusicTrackingService : NotificationListenerService() {
 
         // @AndroidEntryPoint does not work for a system-managed NotificationListenerService,
         // so dependencies come in through the Hilt EntryPoint.
-        initializeDependencies()
+        trace("Tempo tracking dependency setup") { initializeDependencies() }
 
-        initializeTrackingComponents()
+        trace("Tempo tracking component setup") { initializeTrackingComponents() }
         trackingRules.registerListener(durationRulesListener)
 
         // Recover any persisted sessions from previous runs
         recoverPersistedSessions()
 
-        mediaSessions.initialize()
+        trace("Tempo media session registration") { mediaSessions.initialize() }
         startSpotifyBroadcastTracking()
 
         // Register dynamically so the receiver only fires while this service runs, and arm it

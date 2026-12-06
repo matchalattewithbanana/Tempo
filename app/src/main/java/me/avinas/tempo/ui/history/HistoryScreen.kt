@@ -17,11 +17,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
+import me.avinas.tempo.ui.components.LocalWalkthroughController
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.WalkthroughStep
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -110,6 +113,12 @@ fun HistoryScreen(
                 lastVisibleIndex >= layoutInfo.totalItemsCount - 4
             }
         }
+    }
+
+    val walkthrough = LocalWalkthroughController.current
+    val walkthroughStep by walkthrough.currentStep.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.showCoachMark) {
+        if (uiState.showCoachMark) walkthrough.checkAndTrigger(WalkthroughStep.HISTORY_FILTER)
     }
 
     val sheetState = rememberModalBottomSheetState()
@@ -269,9 +278,20 @@ fun HistoryScreen(
                                 IconButton(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (walkthroughStep == WalkthroughStep.HISTORY_FILTER) {
+                                            walkthrough.dismiss()
+                                        }
                                         showFilterSheet = true
                                     },
-                                    modifier = Modifier.size(48.dp).semantics { stateDescription = filterState },
+                                    modifier = Modifier.size(48.dp)
+                                        .then(
+                                            if (walkthroughStep == WalkthroughStep.HISTORY_FILTER) {
+                                                Modifier.onGloballyPositioned {
+                                                    walkthrough.registerTarget(WalkthroughStep.HISTORY_FILTER, it)
+                                                }
+                                            } else Modifier,
+                                        )
+                                        .semantics { stateDescription = filterState },
                                     colors = IconButtonDefaults.iconButtonColors(
                                         containerColor = if (isFilterActive) {
                                             MaterialTheme.colorScheme.secondaryContainer
@@ -315,11 +335,9 @@ fun HistoryScreen(
                         pageFailed = uiState.pageFailed,
                         lastFmFailed = uiState.lastFmFailedPage != null,
                         onRetryLoad = { scope.launch { viewModel.refresh() } },
-                        showCoachMark = uiState.showCoachMark,
                         listState = listState,
                         viewModel = viewModel,
                         onNavigateToTrack = onNavigateToTrack,
-                        onDismissCoachMark = viewModel::dismissCoachMark,
                         // Last.fm History section
                         viewMode = uiState.viewMode,
                         hasArchiveData = uiState.hasArchiveData,

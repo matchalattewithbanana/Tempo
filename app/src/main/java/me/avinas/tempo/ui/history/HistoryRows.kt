@@ -43,7 +43,6 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun HistoryListItem(
     item: HistoryItem, 
-    index: Int, 
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onMarkContent: ((String, Boolean) -> Unit)? = null, // type, deleteFromHistory

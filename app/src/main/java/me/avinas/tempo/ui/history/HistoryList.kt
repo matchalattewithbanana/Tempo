@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +45,6 @@ import java.util.Locale
 @Composable
 fun SwipeToDeleteHistoryItem(
     item: HistoryItem,
-    index: Int,
     onDelete: () -> Unit,
     onClick: () -> Unit,
     onMarkContent: ((Long, String, Boolean) -> Unit)? = null,
@@ -145,7 +143,6 @@ fun SwipeToDeleteHistoryItem(
     ) {
         HistoryListItem(
             item = item, 
-            index = index, 
             onClick = onClick,
             onDeleteClick = { showDeleteDialog = true },
             onMarkContent = { type, delete -> onMarkContent?.invoke(item.track_id, type, delete) },
@@ -165,11 +162,9 @@ fun HistoryListContent(
     pageFailed: Boolean,
     lastFmFailed: Boolean,
     onRetryLoad: () -> Unit,
-    showCoachMark: Boolean,
     listState: LazyListState,
     viewModel: HistoryViewModel,
     onNavigateToTrack: (Long) -> Unit,
-    onDismissCoachMark: () -> Unit,
     // View mode and archive data
     viewMode: HistoryViewMode = HistoryViewMode.UNIFIED,
     hasArchiveData: Boolean = false,
@@ -252,56 +247,22 @@ fun HistoryListContent(
                 }
             }
             
-            groupedItems.entries.forEachIndexed { groupIndex, (header, itemsList) ->
+            groupedItems.forEach { (header, itemsList) ->
                 stickyHeader(key = "header_$header") {
                     HistorySectionHeader(header)
                 }
-
-                // itemsIndexed with an item-derived key (never items(count) with
-                // itemsList[index] lookup): index-lookup keys resolve to a
-                // different id when pagination/live inserts swap the list
-                // mid-fling, reusing a slot twice -> subcompose
-                // IllegalArgumentException (play-store crash).
-                itemsIndexed(
+                items(
                     items = itemsList,
-                    key = { _, item -> item.id },
-                    contentType = { _, _ -> "history_item" }
-                ) { index, item ->
-                    val isFirstItem = groupIndex == 0 && index == 0
-                    
-                    // Walkthrough Integration
-                    val walkthroughController = me.avinas.tempo.ui.components.LocalWalkthroughController.current
-                    
-                    if (isFirstItem) {
-                        LaunchedEffect(Unit) {
-                            walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.HISTORY_FILTER)
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            
-                            .then(
-                                if (isFirstItem) {
-                                    Modifier.onGloballyPositioned { coordinates ->
-                                        walkthroughController.registerTarget(
-                                            me.avinas.tempo.ui.components.WalkthroughStep.HISTORY_FILTER, 
-                                            coordinates
-                                        )
-                                    }
-                                } else Modifier
-                            )
-                    ) {
-                        SwipeToDeleteHistoryItem(
-                            item = item,
-                            index = index,
-                            onDelete = { viewModel.deleteListeningEvent(item.id) },
-                            onClick = { onNavigateToTrack(item.track_id) },
-                            onMarkContent = viewModel::markContent,
-                            onMarkArtist = viewModel::markArtistContent
-                        )
-                    }
+                    key = { it.id },
+                    contentType = { "history_item" },
+                ) { item ->
+                    SwipeToDeleteHistoryItem(
+                        item = item,
+                        onDelete = { viewModel.deleteListeningEvent(item.id) },
+                        onClick = { onNavigateToTrack(item.track_id) },
+                        onMarkContent = viewModel::markContent,
+                        onMarkArtist = viewModel::markArtistContent,
+                    )
                 }
             }
 
@@ -345,29 +306,25 @@ fun HistoryListContent(
                 }
                 
                 // Last.fm imported events from listening_events table
-                lastFmGroupedItems.entries.forEachIndexed { groupIndex, (header, itemsList) ->
+                lastFmGroupedItems.forEach { (header, itemsList) ->
                     stickyHeader(key = "lastfm_header_$header") {
                         HistorySectionHeader(header, isLastFmSection = true)
                     }
-
-                    itemsIndexed(
+                    items(
                         items = itemsList,
-                        key = { _, item -> "lastfm_${item.id}" },
-                        contentType = { _, _ -> "history_item" }
-                    ) { index, item ->
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            SwipeToDeleteHistoryItem(
-                                item = item,
-                                index = index,
-                                onDelete = { viewModel.deleteListeningEvent(item.id) },
-                                onClick = { onNavigateToTrack(item.track_id) },
-                                onMarkContent = viewModel::markContent,
-                                onMarkArtist = viewModel::markArtistContent
-                            )
-                        }
+                        key = { "lastfm_${it.id}" },
+                        contentType = { "history_item" },
+                    ) { item ->
+                        SwipeToDeleteHistoryItem(
+                            item = item,
+                            onDelete = { viewModel.deleteListeningEvent(item.id) },
+                            onClick = { onNavigateToTrack(item.track_id) },
+                            onMarkContent = viewModel::markContent,
+                            onMarkArtist = viewModel::markArtistContent,
+                        )
                     }
                 }
-                
+
                 // Loading more indicator for Last.fm section
                 if (isLoadingMoreLastFm) {
                     item(key = "loading_more_lastfm") {

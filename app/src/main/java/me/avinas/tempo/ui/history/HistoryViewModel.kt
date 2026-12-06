@@ -219,7 +219,7 @@ class HistoryViewModel @Inject constructor(
                     page = page,
                 )
             }
-            val shouldShowCoachMark = checkShouldShowCoachMark(window.items)
+            val shouldShowCoachMark = window.items.isNotEmpty() && !prefs.hasSeenHistoryCoachMark
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (generation != loadGeneration) return
             _uiState.update { state ->
@@ -428,7 +428,7 @@ class HistoryViewModel @Inject constructor(
                     val newItems = if (currentState.rawItems.isEmpty() || !isLoadMore)
                         result.items else (currentState.rawItems + result.items).distinctBy { it.id }
 
-                    val shouldShowCoachMark = checkShouldShowCoachMark(newItems)
+                    val shouldShowCoachMark = newItems.isNotEmpty() && !prefs.hasSeenHistoryCoachMark
                     if (generation != loadGeneration) return@launch
 
                     _uiState.update { state ->
@@ -468,7 +468,7 @@ class HistoryViewModel @Inject constructor(
                     val newItemsUnified = if (currentState.rawItems.isEmpty() || !isLoadMore)
                         result.items else (currentState.rawItems + result.items).distinctBy { it.id }
 
-                    val shouldShowCoachMark = checkShouldShowCoachMark(newItemsUnified)
+                    val shouldShowCoachMark = newItemsUnified.isNotEmpty() && !prefs.hasSeenHistoryCoachMark
                     if (generation != loadGeneration) return@launch
 
                     _uiState.update { state ->
@@ -887,29 +887,6 @@ class HistoryViewModel @Inject constructor(
         artist: String,
         marks: List<me.avinas.tempo.data.local.entities.ManualContentMark>
     ): String? = ManualContentRuleResolver.resolve(marks, title, artist)?.contentType?.uppercase()
-
-    private suspend fun checkShouldShowCoachMark(history: List<HistoryItem>): Boolean {
-        if (history.isEmpty()) {
-            Log.d(TAG, "CoachMark: Not showing - history is empty")
-            return false
-        }
-        val prefs = userPreferencesDao.getSync()
-        if (prefs == null) {
-            Log.d(TAG, "CoachMark: Not showing - prefs is null")
-            return false
-        }
-        val shouldShow = prefs.hasSeenHistoryCoachMark == false
-        Log.d(TAG, "CoachMark: hasSeenHistoryCoachMark=${prefs.hasSeenHistoryCoachMark}, shouldShow=$shouldShow")
-        return shouldShow
-    }
-
-    fun dismissCoachMark() {
-        viewModelScope.launch {
-            if (userPreferencesDao.getSync() == null) return@launch
-            userPreferencesDao.edit { it.copy(hasSeenHistoryCoachMark = true) }
-            _uiState.update { it.copy(showCoachMark = false) }
-        }
-    }
 
     fun clearMutationError() {
         _uiState.update { it.copy(mutationError = null) }
