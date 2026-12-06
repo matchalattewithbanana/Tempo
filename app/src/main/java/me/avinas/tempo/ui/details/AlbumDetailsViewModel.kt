@@ -10,6 +10,7 @@ import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
 import me.avinas.tempo.data.local.dao.AlbumDao
+import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,13 +41,8 @@ class AlbumDetailsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AlbumDetailsUiState())
     val uiState: StateFlow<AlbumDetailsUiState> = _uiState.asStateFlow()
 
-    val coverArtwork = albumDao.observeCoverArtwork(albumId)
-        .distinctUntilChanged()
-        .retryWhen { failure, attempt ->
-            if (failure !is Exception || failure is CancellationException) return@retryWhen false
-            delay(1_000L shl attempt.coerceAtMost(5).toInt())
-            true
-        }
+    val coverArtwork = albumDao.observeCoverArtwork(albumId).observeWithRetry()
+    val releaseMetadata = albumDao.observeReleaseMetadata(albumId).observeWithRetry()
 
     // ponytail: single debounce job instead of a Flow; the query is a string field
     // in state, so a plain Job is the smallest thing that debounces without a Flow pipeline.
@@ -101,8 +98,8 @@ class AlbumDetailsViewModel @Inject constructor(
         _uiState.update { it.copy(isEditMode = !it.isEditMode) }
     }
 
-    fun openMetadataEditor() {
-        val album = _uiState.value.albumDetails?.album ?: return
+    fun openMetadataEditor(album: Album) {
+        if (album.id != albumId || _uiState.value.metadataDraft != null || _uiState.value.metadataBusy) return
         originalMetadata = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType)
         _uiState.update {
             it.copy(metadataDraft = AlbumMetadataDraft(album.title, album.releaseYear?.toString().orEmpty(), album.releaseType.orEmpty()))
@@ -299,6 +296,13 @@ data class AlbumDetailsUiState(
 ) {
     val metadataBusy: Boolean get() = metadataLookingUp || metadataSaving
 }
+
+private fun <T> Flow<T>.observeWithRetry(): Flow<T> =
+    distinctUntilChanged().retryWhen { failure, attempt ->
+        if (failure !is Exception || failure is CancellationException) return@retryWhen false
+        delay(1_000L shl attempt.coerceAtMost(5).toInt())
+        true
+    }
 
 @androidx.compose.runtime.Immutable
 data class AlbumMetadataDraft(val title: String, val year: String, val type: String) {

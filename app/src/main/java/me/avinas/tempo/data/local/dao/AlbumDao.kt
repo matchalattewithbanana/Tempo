@@ -34,6 +34,13 @@ interface AlbumDao {
     """)
     fun observeCoverArtwork(albumId: Long): Flow<AlbumCoverArtwork>
 
+    @Query("""
+        SELECT title, artist_id AS artistId, release_year AS releaseYear, release_type AS releaseType
+        FROM albums
+        WHERE id = :albumId
+    """)
+    fun observeReleaseMetadata(albumId: Long): Flow<AlbumReleaseMetadata?>
+
     @Query("SELECT * FROM albums WHERE id = :id")
     suspend fun getAlbumById(id: Long): Album?
 
@@ -183,6 +190,13 @@ interface AlbumDao {
 
 /** A missing URL is an observed empty state, distinct from observing nothing yet. */
 data class AlbumCoverArtwork(val artworkUrl: String?)
+
+data class AlbumReleaseMetadata(
+    val title: String,
+    val artistId: Long,
+    val releaseYear: Int?,
+    val releaseType: String?,
+)
 
 data class AlbumSearchResult(
     val id: Long,

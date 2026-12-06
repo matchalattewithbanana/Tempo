@@ -56,7 +56,7 @@ class ArtworkPersistenceIntegrationTest {
 
     @Test
     fun albumCoverObserverTracksArtworkChangesWithoutReadingPlaybackHistory() = runBlocking {
-        val artistId = database.artistDao().insert(Artist(name = "Fixture Artist"))
+        val artistId = database.artistDao().insert(Artist(name = "Fixture Artist", imageUrl = null))
         val albums = database.albumDao()
         val album = Album(
             title = "Fixture Album", artistId = artistId, releaseYear = null, artworkUrl = null,

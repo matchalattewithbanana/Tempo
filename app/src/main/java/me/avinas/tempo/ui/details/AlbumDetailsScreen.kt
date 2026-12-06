@@ -100,10 +100,19 @@ fun AlbumDetailsScreen(
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coverArtwork by viewModel.coverArtwork.collectAsStateWithLifecycle(initialValue = null)
-    val albumDetails = remember(uiState.albumDetails, coverArtwork) {
+    val releaseMetadata by viewModel.releaseMetadata.collectAsStateWithLifecycle(initialValue = null)
+    val albumDetails = remember(uiState.albumDetails, coverArtwork, releaseMetadata) {
         uiState.albumDetails?.let { details ->
-            val artwork = coverArtwork ?: return@let details
-            details.copy(album = details.album.copy(artworkUrl = artwork.artworkUrl))
+            val album = details.album
+            // A rename or artist move needs the matching track-list snapshot.
+            val metadata = releaseMetadata?.takeIf { it.title == album.title && it.artistId == album.artistId }
+            val withMetadata = if (metadata == null) album else album.copy(
+                releaseYear = metadata.releaseYear,
+                releaseType = metadata.releaseType,
+            )
+            val artwork = coverArtwork
+            val updated = if (artwork == null) withMetadata else withMetadata.copy(artworkUrl = artwork.artworkUrl)
+            if (updated == album) details else details.copy(album = updated)
         }
     }
 
@@ -120,7 +129,7 @@ fun AlbumDetailsScreen(
             onNavigateToArtist = onNavigateToArtist,
             onNavigateToAlbum = onNavigateToAlbum,
             onToggleEdit = viewModel::toggleEditMode,
-            onEditMetadata = viewModel::openMetadataEditor,
+            onEditMetadata = { viewModel.openMetadataEditor(albumDetails.album) },
             onAddClick = viewModel::openAddDialog,
             onRemoveTrack = viewModel::requestRemove,
         )
