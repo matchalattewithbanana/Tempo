@@ -1,5 +1,6 @@
 package me.avinas.tempo.worker
 
+import me.avinas.tempo.data.remote.spotify.SPOTIFY_REQUEST_INTERVAL_MINUTES
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -50,7 +51,7 @@ class SpotifyEnrichmentWorker
 
             /**
              * Schedule periodic Spotify enrichment work.
-             * Runs every 30 minutes when connected to network.
+             * Runs every 120 minutes when connected to network.
              */
             fun schedulePeriodic(context: Context) {
                 val constraints =
@@ -62,7 +63,7 @@ class SpotifyEnrichmentWorker
 
                 val workRequest =
                     PeriodicWorkRequestBuilder<SpotifyEnrichmentWorker>(
-                        30,
+                        SPOTIFY_REQUEST_INTERVAL_MINUTES,
                         TimeUnit.MINUTES,
                         10,
                         TimeUnit.MINUTES, // Flex interval
@@ -76,7 +77,7 @@ class SpotifyEnrichmentWorker
 
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                     WORK_NAME,
-                    ExistingPeriodicWorkPolicy.KEEP,
+                    ExistingPeriodicWorkPolicy.UPDATE,
                     workRequest,
                 )
 

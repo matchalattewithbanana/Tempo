@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.spotify
 
+import me.avinas.tempo.data.remote.spotify.SPOTIFY_THROTTLED_HEADER
 import android.util.Log
 import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
@@ -75,7 +76,8 @@ class SpotifyImportService @Inject constructor(
         val eventsCreated: Int,
         val duplicatesSkipped: Int,
         val errors: List<String>,
-        val newCursor: String? = null // For incremental polling
+        val newCursor: String? = null, // For incremental polling
+        val quotaDeferred: Boolean = false,
     ) {
         val isSuccess: Boolean get() = errors.isEmpty()
         val totalProcessed: Int get() = eventsCreated + duplicatesSkipped
@@ -146,6 +148,7 @@ class SpotifyImportService @Inject constructor(
             var pageCount = 0
             var reachedBoundary = false
             var incomplete = false
+            var quotaDeferred = false
             val allItems = ArrayList<Pair<Long, PlayHistoryObject>>()
             val seenPlays = HashSet<String>()
 
@@ -161,6 +164,11 @@ class SpotifyImportService @Inject constructor(
                 if (!response.isSuccessful) {
                     // Do not advance cursor after partially successful pages.
                     val code = response.code()
+                    if (response.headers()[SPOTIFY_THROTTLED_HEADER] == "true") {
+                        quotaDeferred = true
+                        incomplete = true
+                        break
+                    }
                     Log.w(TAG, "Spotify recently-played API returned HTTP $code (page ${pageCount + 1})")
                     return when (code) {
                         401 -> ImportResult.error("Spotify session expired. Please reconnect.")
@@ -221,6 +229,10 @@ class SpotifyImportService @Inject constructor(
             val items = allItems.sortedBy { it.first }
             Log.i(TAG, "Fetched ${items.size} unique recent tracks in $pageCount Spotify page(s)")
             if (items.isEmpty()) {
+                if (quotaDeferred) {
+                    return ImportResult.error("Tempo allows one Spotify Web API request every 120 minutes.")
+                        .copy(quotaDeferred = true)
+                }
                 if (incomplete) {
                     return ImportResult.error("Spotify recently-played pages were malformed or inaccessible")
                 }
@@ -231,7 +243,9 @@ class SpotifyImportService @Inject constructor(
             var tracksImported = 0
             var duplicatesSkipped = 0
             val errors = mutableListOf<String>()
-            if (incomplete) {
+            if (quotaDeferred) {
+                errors.add("Spotify history window is incomplete. Saved this page without advancing the cursor. Use Spotify's extended-history export for a full import.")
+            } else if (incomplete) {
                 errors.add(
                     "Spotify's history window is incomplete; imported available items only. " +
                         "Use the extended-history export to recover older plays."
@@ -310,7 +324,8 @@ class SpotifyImportService @Inject constructor(
                 eventsCreated = eventsCreated,
                 duplicatesSkipped = duplicatesSkipped,
                 errors = errors,
-                newCursor = newCursor
+                newCursor = newCursor,
+                quotaDeferred = quotaDeferred,
             )
         } catch (e: CancellationException) {
             throw e

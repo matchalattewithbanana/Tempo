@@ -2081,7 +2081,7 @@
     <string name="settings_spotify_client_id_label">Spotify Developer Client ID</string>
     <string name="settings_spotify_client_id_help">Register tempo://spotify-callback as the redirect URI in your Spotify Developer app.</string>
     <string name="settings_spotify_history_verification">Automatic history verification</string>
-    <string name="settings_spotify_history_verification_desc">Periodically reconciles Spotify history with local tracking instead of adding another copy of the same play.</string>
+    <string name="settings_spotify_history_verification_desc">Reconciles Spotify history with local tracking. Tempo sends at most one Spotify Web API request every 120 minutes, including manual requests.</string>
     <string name="spotlight_story_locked_title">Story locked</string>
     <string name="spotlight_story_locked_hint">Unlocks at the end of this period</string>
     <string name="spotlight_story_loading_hint">Composing your story…</string>

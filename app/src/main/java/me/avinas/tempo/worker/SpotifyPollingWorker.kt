@@ -1,5 +1,6 @@
 package me.avinas.tempo.worker
 
+import me.avinas.tempo.data.remote.spotify.SPOTIFY_REQUEST_INTERVAL_MINUTES
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorker
@@ -18,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * SpotifyPollingWorker periodically fetches recently played tracks from Spotify
  * when Spotify history sync is enabled.
  * 
- * This worker requests a 20-minute cadence (WorkManager minimum is 15 minutes) and uses a bounded, cursor-based recent-playback request. Spotify's
+ * This worker requests a 120-minute cadence (WorkManager minimum is 15 minutes) and uses a bounded, cursor-based recent-playback request. Spotify's
  * 50-item response window may omit plays after long offline gaps.
  */
 @HiltWorker
@@ -35,7 +36,7 @@ class SpotifyPollingWorker @AssistedInject constructor(
         
         /**
          * Schedule periodic polling when Spotify history sync is enabled.
-         * Requests a 20-minute interval; Android may defer execution.
+         * Requests a 120-minute interval; Android may defer execution.
          */
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
@@ -44,7 +45,7 @@ class SpotifyPollingWorker @AssistedInject constructor(
                 .build()
 
             val workRequest = PeriodicWorkRequestBuilder<SpotifyPollingWorker>(
-                20, TimeUnit.MINUTES,
+                SPOTIFY_REQUEST_INTERVAL_MINUTES, TimeUnit.MINUTES,
                 5, TimeUnit.MINUTES // Flex interval
             )
                 .setConstraints(constraints)
@@ -61,7 +62,7 @@ class SpotifyPollingWorker @AssistedInject constructor(
                 workRequest
             )
 
-            Log.i(TAG, "Spotify polling scheduled (20-minute intervals)")
+            Log.i(TAG, "Spotify polling scheduled (120-minute intervals)")
         }
 
         /**
@@ -112,7 +113,10 @@ class SpotifyPollingWorker @AssistedInject constructor(
             // cancel the unique name, which may now belong to a newer request.
             val result = spotifyImportService.pollRecentlyPlayed()
             
-            if (result.isSuccess) {
+            if (result.quotaDeferred) {
+                Log.i(TAG, "Spotify polling deferred to the next scheduled sync")
+                Result.success()
+            } else if (result.isSuccess) {
                 Log.i(TAG, "Polling complete: ${result.eventsCreated} new events, ${result.duplicatesSkipped} duplicates")
                 Result.success()
             } else {
@@ -125,7 +129,7 @@ class SpotifyPollingWorker @AssistedInject constructor(
                     }) {
                     // Partial recent history was already imported. Retrying
                     // immediately cannot extend Spotify's accessible window;
-                    // let the next 20-minute sync try normally.
+                    // let the next 120-minute sync try normally.
                     Result.success()
                 } else if (error.contains("session expired", ignoreCase = true) ||
                     error.contains("not connected", ignoreCase = true) ||
