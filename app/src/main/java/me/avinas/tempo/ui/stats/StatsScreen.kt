@@ -208,7 +208,7 @@ fun StatsScreen(
                     // instead of dropping from the top, and stays minimal — just the
                     // field itself, no full-width background block covering content.
                     // Declared last so it draws above the top bar and list content.
-                    AnimatedVisibility(
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = searchOpen,
                         enter = if (reducedMotion) EnterTransition.None else expandHorizontally(
                             expandFrom = Alignment.End,
