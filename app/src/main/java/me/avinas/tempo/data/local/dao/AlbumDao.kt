@@ -67,16 +67,28 @@ interface AlbumDao {
         UPDATE albums
         SET release_year = COALESCE(release_year, :year),
             release_type = COALESCE(release_type, :type),
-            artwork_url = COALESCE(NULLIF(artwork_url, ''), :artwork),
+            artwork_url = COALESCE(NULLIF(artwork_url, ''), NULLIF(:artwork, ''), artwork_url),
             musicbrainz_id = COALESCE(musicbrainz_id, :releaseId)
-        WHERE id = :albumId AND title = :expectedTitle
+        WHERE id = :albumId AND title = :expectedTitle AND artist_id = :expectedArtistId
           AND (musicbrainz_id IS NULL OR musicbrainz_id = :releaseId)
+          AND (
+              (release_year IS NULL AND :year IS NOT NULL)
+              OR (release_type IS NULL AND :type IS NOT NULL)
+              OR (NULLIF(artwork_url, '') IS NULL AND NULLIF(:artwork, '') IS NOT NULL)
+              OR musicbrainz_id IS NULL
+          )
           AND NOT EXISTS (
               SELECT 1 FROM albums other WHERE other.musicbrainz_id = :releaseId AND other.id != :albumId
           )
     """)
     suspend fun fillMissingReleaseMetadata(
-        albumId: Long, expectedTitle: String, year: Int?, type: String?, artwork: String?, releaseId: String,
+        albumId: Long,
+        expectedTitle: String,
+        expectedArtistId: Long,
+        year: Int?,
+        type: String?,
+        artwork: String?,
+        releaseId: String,
     ): Int
 
     @Delete

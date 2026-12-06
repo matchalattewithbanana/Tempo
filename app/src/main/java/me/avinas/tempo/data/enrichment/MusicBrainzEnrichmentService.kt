@@ -757,7 +757,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     albumTitle = track.album?.takeIf(String::isNotBlank) ?: primaryRelease.title,
                     albumMbid = primaryRelease.id,
                     releaseGroup = primaryRelease.releaseGroup,
-                    releaseYear = releaseYear,
+                    releaseYear = musicBrainzAlbumYear(primaryRelease.releaseGroup?.firstReleaseDate)
+                        ?: musicBrainzAlbumYear(primaryRelease.date),
                     releaseType = primaryRelease.releaseGroup?.primaryType,
                     albumArtUrl = albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge,
                     genres = genres
@@ -901,10 +902,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 val storedRelease = album.musicbrainzId
                 if (storedRelease == null || storedRelease == albumMbid) {
                     albumDao.fillMissingReleaseMetadata(
-                        album.id, album.title, releaseYear, releaseType, albumArtUrl, albumMbid,
+                        album.id, album.title, album.artistId, releaseYear, releaseType, albumArtUrl, albumMbid,
                     )
                 } else if (releaseGroup != null) {
-                    val groupYear = releaseGroup.firstReleaseDate?.take(4)?.toIntOrNull()
+                    val groupYear = musicBrainzAlbumYear(releaseGroup.firstReleaseDate)
                     val groupType = releaseGroup.primaryType
                     if ((album.releaseYear == null && groupYear != null) ||
                         (album.releaseType == null && !groupType.isNullOrBlank())
@@ -912,7 +913,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                         if (isSameAlbumReleaseGroup(getBoundReleaseGroup(storedRelease), releaseGroup.id)) {
                             // Edition-specific artwork and the bound release ID stay with the original edition.
                             albumDao.fillMissingReleaseMetadata(
-                                album.id, album.title, groupYear, groupType, null, storedRelease,
+                                album.id, album.title, album.artistId, groupYear, groupType, null, storedRelease,
                             )
                         }
                     }
