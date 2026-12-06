@@ -181,7 +181,14 @@ class TopArtistStatsAggregationTest {
                 else -> null
             }
         }
-        val artistDao = createDaoProxy<ArtistDao> { _, _ -> null }
+        val artistDao = createDaoProxy<ArtistDao> { method, _ ->
+            // Suspend DAO methods return Object at the JVM boundary, so the
+            // generic proxy cannot infer their non-null List return contract.
+            when (method) {
+                "getArtistsByNormalizedNames", "getArtistsByIds" -> emptyList<Artist>()
+                else -> null
+            }
+        }
         val aliasDao = createDaoProxy<ArtistAliasDao> { method, _ ->
             when (method) {
                 "getAllSync" -> emptyList<ArtistAlias>()

@@ -31,10 +31,13 @@ class StatsResultCacheTest {
         val old = async { cache.getOrCompute("today") { gate.await(); 1 } }
         runCurrent()
         cache.invalidateAll()
-        assertEquals(2, cache.getOrCompute("today") { 2 })
+        // Keep the key's result type consistent even in JUnit overload resolution.
+        val fresh = cache.getOrCompute<Int>("today") { 2 }
+        assertEquals(2, fresh)
         gate.complete(Unit)
-        assertEquals(2, old.await())
-        assertEquals(2, cache.getOrCompute("today") { -1 })
+        assertEquals(fresh, old.await())
+        val retained = cache.getOrCompute<Int>("today") { -1 }
+        assertEquals(fresh, retained)
     }
 
     @Test
