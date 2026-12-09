@@ -178,7 +178,8 @@ fun HistoryScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    val floatingInset = me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
+    Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 // Top Bar with scroll-aware elevation and studio glass styling
@@ -365,7 +366,7 @@ fun HistoryScreen(
                         hostState = snackbarHostState,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 8.dp), // Navigation clearance is owned by AppNavigation.
+                            .padding(bottom = 8.dp + floatingInset),
                         snackbar = { snackbarData ->
                             TempoSnackbar(snackbarData)
                         }

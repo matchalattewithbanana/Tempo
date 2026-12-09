@@ -50,7 +50,8 @@ data class AppearancePalette(
         onSurfaceVariant = mutedText,
         surfaceContainerLowest = surfaceSunken,
         surfaceContainerLow = surface,
-        surfaceContainer = surface,
+        // Keep bento/card containers visibly separate from the base surface.
+        surfaceContainer = lerp(surface, elevatedSurface, 0.5f),
         surfaceContainerHigh = elevatedSurface,
         surfaceContainerHighest = elevatedSurface,
         surfaceDim = surfaceSunken,

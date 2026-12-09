@@ -190,9 +190,10 @@ fun HistoryListContent(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            // The screen positions this list below its header; the navigation host
-            // reserves the bottom bar. Retain only local content spacing.
-            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(
+                top = 8.dp,
+                bottom = 16.dp + me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current,
+            ),
             modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 960.dp).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

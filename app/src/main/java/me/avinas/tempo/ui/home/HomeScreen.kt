@@ -178,7 +178,8 @@ fun HomeScreen(
     val optionalPromptsAllowed = !analyticsDisclosure.shouldShow &&
         !showTodaysOverview && !(uiState.isGamificationEnabled && showLevelUp)
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    val floatingInset = me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
+    Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             PullToRefreshBox(
                 isRefreshing = flags.isRefreshing,
@@ -191,8 +192,7 @@ fun HomeScreen(
             ) {
                 LazyColumn(
                     state = lazyListState,
-                    // AppNavigation reserves the measured navigation/now-playing footprint.
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp + floatingInset),
                     modifier = Modifier.align(Alignment.TopCenter)
                         .widthIn(max = 920.dp)
                         .fillMaxSize(),

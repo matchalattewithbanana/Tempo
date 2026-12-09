@@ -5,6 +5,7 @@ import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.effects.tempoListMotion
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -94,6 +95,7 @@ fun HeroCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.75f)),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
             Text(

@@ -20,6 +20,7 @@ import me.avinas.tempo.ui.components.NowPlayingArtworkIdentity
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
@@ -48,9 +49,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 /**
- * Three stable destinations. Standard and floating navigation use Material's
- * native NavigationBarItem; the optional expressive dock uses one shared,
- * accessible selectable group with theme-driven spring and color transitions.
+ * Three stable destinations. Floating and expressive docks share a compact,
+ * elevated surface with accessible selectable slots and theme-driven motion.
+ * The standard bar remains full-width and reserves its own viewport space.
  *
  * No animation owns routing state or changes the size of a navigation slot.
  */
@@ -78,23 +79,28 @@ fun TempoBottomNavigation(
         Box(
             modifier = Modifier.fillMaxWidth().then(
                 if (floating) {
-                    Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+                    Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)
                 } else {
                     Modifier
                 },
             ),
             contentAlignment = Alignment.Center,
         ) {
-            if (style == AppearanceNavigationStyle.EXPRESSIVE) {
-                // Inspired by the new Kotlin/Compose Orion dock, not Orion Legacy.
-                // The floating toolbar is the container; items stay fixed-width
-                // and retain labels even when another destination is selected.
-                androidx.compose.material3.HorizontalFloatingToolbar(
-                    expanded = true,
-                    modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().selectableGroup(),
-                    colors = androidx.compose.material3.FloatingToolbarDefaults
-                        .standardFloatingToolbarColors(toolbarContainerColor = scheme.surfaceContainerHigh),
+            if (floating) {
+                Surface(
+                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                    color = scheme.surfaceContainerHigh,
+                    contentColor = scheme.onSurface,
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+                    shadowElevation = 8.dp,
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().selectableGroup()
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                     destinations.forEachIndexed { index, destination ->
                         val selected = currentDestination?.hierarchy?.any {
                             it.route == destination.first
@@ -105,19 +111,19 @@ fun TempoBottomNavigation(
                             label = "dockShape",
                         )
                         val indicatorColor by animateColorAsState(
-                            targetValue = if (selected) scheme.secondaryContainer else Color.Transparent,
+                            targetValue = if (selected) scheme.primary else Color.Transparent,
                             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                             label = "dockColor",
                         )
                         val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (selected) 1.08f else 1f,
+                            targetValue = if (selected && style == AppearanceNavigationStyle.EXPRESSIVE) 1.08f else 1f,
                             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             label = "dockIconScale",
                         )
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 72.dp)
+                                .heightIn(min = 60.dp)
                                 .selectable(
                                     selected = selected,
                                     role = androidx.compose.ui.semantics.Role.Tab,
@@ -131,7 +137,7 @@ fun TempoBottomNavigation(
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Box(
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(width = 52.dp, height = 34.dp)
                                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
                                     .background(indicatorColor),
                                 contentAlignment = Alignment.Center,
@@ -139,7 +145,7 @@ fun TempoBottomNavigation(
                                 Icon(
                                     painter = painterResource(if (selected) destination.second.first else destination.second.second),
                                     contentDescription = null,
-                                    tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                                    tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp).graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale
@@ -156,22 +162,19 @@ fun TempoBottomNavigation(
                             )
                         }
                     }
+                    }
                 }
             } else {
                 Surface(
-                    modifier = if (floating) Modifier.widthIn(max = 460.dp).fillMaxWidth()
-                        else Modifier.fillMaxWidth(),
-                    shape = if (floating) MaterialTheme.shapes.extraExtraLarge
-                        else androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
-                    color = if (floating) scheme.surfaceContainerHigh else scheme.surfaceContainer,
-                    shadowElevation = if (floating) 3.dp else 0.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+                    color = scheme.surfaceContainer,
                 ) {
                     androidx.compose.material3.NavigationBar(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = Color.Transparent,
                         contentColor = scheme.onSurface,
-                        windowInsets = if (floating) WindowInsets(0, 0, 0, 0)
-                            else androidx.compose.material3.NavigationBarDefaults.windowInsets,
+                        windowInsets = androidx.compose.material3.NavigationBarDefaults.windowInsets,
                         tonalElevation = 0.dp,
                     ) {
                         destinations.forEachIndexed { index, destination ->

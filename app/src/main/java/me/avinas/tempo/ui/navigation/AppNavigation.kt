@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import me.avinas.tempo.ui.appearance.AppearanceNavigationStyle
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -68,6 +72,10 @@ internal fun shouldExpandWideTempoRail(widthDp: Float, primaryDestination: Boole
 
 private const val ScrollToTopKey = "primaryScrollToTop"
 private const val WidgetPeriodKey = "widgetStatsPeriod"
+
+// Only floating navigation overlays the list viewport. Lists reserve its
+// measured footprint as content padding so their final item stays reachable.
+internal val LocalFloatingNavigationInset = compositionLocalOf { 0.dp }
 
 /**
  * Safe navigate that prevents double-click / rapid-tap navigation.
@@ -187,6 +195,12 @@ fun AppNavigation(
                 }
                 val useWideRail = showBottomBar && adaptiveLayout.primaryNavigation != TempoPrimaryNavigation.BOTTOM_BAR
                 val expandWideRail = showBottomBar && adaptiveLayout.primaryNavigation == TempoPrimaryNavigation.EXPANDED_RAIL
+                val floatingNavigation = showBottomBar && !useWideRail &&
+                    LocalTempoAppearance.current.navigationStyle != AppearanceNavigationStyle.BAR
+                val floatingInset = if (floatingNavigation) {
+                    if (bottomBarHeightPx > 0) bottomBarHeightDp else 96.dp
+                } else 0.dp
+                CompositionLocalProvider(LocalFloatingNavigationInset provides floatingInset) {
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
@@ -195,10 +209,9 @@ fun AppNavigation(
                             start = measuredRailWidthDp,
                             bottom = wideNowPlayingHeightDp,
                         ) else Modifier)
-                        // Reserve the measured bar (including gesture insets
-                        // and optional now-playing strip) instead of allowing
-                        // it to cover the last rows in Home/Stats/History.
-                        .then(if (showBottomBar && !useWideRail) {
+                        // Standard bars reserve a viewport strip. Floating docks
+                        // are layered above the viewport; lists own their end inset.
+                        .then(if (showBottomBar && !useWideRail && !floatingNavigation) {
                             Modifier.padding(bottom = bottomBarHeightDp)
                         } else Modifier),
                     enterTransition = {
@@ -584,6 +597,7 @@ fun AppNavigation(
                             onEditProfile = { navController.safeNavigate(Screen.EditProfile.route) },
                         )
                     }
+                }
                 }
 
                 if (showBottomBar) {

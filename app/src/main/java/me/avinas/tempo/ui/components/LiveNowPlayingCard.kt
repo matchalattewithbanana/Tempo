@@ -6,6 +6,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,6 +99,7 @@ fun LiveNowPlayingCard(
         shape = MaterialTheme.shapes.extraLarge,
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
+        border = BorderStroke(0.8.dp, colors.outline.copy(alpha = 0.65f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

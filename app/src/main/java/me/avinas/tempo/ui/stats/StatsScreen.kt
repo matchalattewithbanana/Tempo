@@ -190,7 +190,8 @@ fun StatsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    val floatingInset = me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
+    Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth()) {
@@ -261,7 +262,7 @@ fun StatsScreen(
                 ) {
                     LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + floatingInset),
                         modifier = Modifier.align(Alignment.TopCenter)
                             .widthIn(max = 960.dp)
                             .fillMaxSize(),
@@ -432,7 +433,7 @@ fun StatsScreen(
             }
             SnackbarHost(
                 hostState = albumSnackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + floatingInset),
             )
         }
 

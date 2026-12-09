@@ -144,6 +144,18 @@ class AppearancePaletteTest {
         assertEquals(null, invalid.tertiaryAccent)
     }
 
+    @Test fun `Material card container differs from the base surface across presets and tones`() {
+        AppearancePreset.entries.forEach { preset ->
+            AppearanceTone.entries.forEach { tone ->
+                val scheme = AppearancePaletteResolver.resolve(
+                    AppearanceSettings(preset = preset, tone = tone),
+                    systemDark = false,
+                ).materialColorScheme()
+                assertNotEquals("$preset $tone card surface", scheme.surface, scheme.surfaceContainer)
+            }
+        }
+    }
+
     @Test fun `Material inverse actions and container roles stay paired in every tone`() {
         AppearancePreset.entries.forEach { preset ->
             AppearanceTone.entries.forEach { tone ->
