@@ -65,6 +65,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
     onBack: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
+    onEditProfile: () -> Unit = onNavigateToSettings,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -165,6 +166,7 @@ fun ProfileScreen(
                                             userName = uiState.userName,
                                             profileImagePath = uiState.profileImagePath,
                                             compact = compact,
+                                            onEditProfile = onEditProfile,
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))

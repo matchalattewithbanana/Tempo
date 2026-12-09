@@ -49,6 +49,7 @@ internal fun GeneralSettingsSection(
     onPickProfileImage: () -> Unit,
     onSelectLanguage: () -> Unit,
     modifier: Modifier = Modifier,
+    profileOnly: Boolean = false,
 ) {
     SettingsSectionList(
         state = state,
@@ -56,7 +57,7 @@ internal fun GeneralSettingsSection(
         modifier = modifier,
     ) {
         item(key = SettingsGroup.GENERAL_PROFILE.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_profile))
+            if (!profileOnly) SettingsSectionHeader(stringResource(R.string.settings_profile))
             TempoSettingsGroup {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -160,6 +161,8 @@ internal fun GeneralSettingsSection(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+
+        if (profileOnly) return@SettingsSectionList
 
         item(key = SettingsGroup.GENERAL_LANGUAGE.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_language))

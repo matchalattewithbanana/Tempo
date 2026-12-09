@@ -34,6 +34,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigate: (SettingsDestination) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    profileOnly: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val historyQuality by viewModel.historyQuality.collectAsStateWithLifecycle()
@@ -44,7 +45,9 @@ fun SettingsScreen(
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     // Settings home is intentionally a small category navigator.
-    var settingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    var settingsSection by rememberSaveable {
+        mutableStateOf(if (profileOnly) SettingsSection.GENERAL else null)
+    }
     var settingsSearch by rememberSaveable { mutableStateOf("") }
     var requestedSettingGroup by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
     val settingsScrollState = key(settingsSection) { rememberLazyListState() }
@@ -65,6 +68,7 @@ fun SettingsScreen(
     }
     val clearOrClose = {
         when {
+            profileOnly -> onNavigateBack()
             settingsSection != null -> {
                 settingsSection = null
                 requestedSettingGroup = null
@@ -76,7 +80,7 @@ fun SettingsScreen(
     BackHandler(enabled = settingsSection != null || settingsSearch.isNotEmpty(), onBack = clearOrClose)
     LaunchedEffect(settingsSection, lifecycleOwner, viewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            viewModel.observeRuntimeStatus(settingsSection)
+            if (!profileOnly) viewModel.observeRuntimeStatus(settingsSection)
         }
     }
     val versionName = me.avinas.tempo.BuildConfig.VERSION_NAME
@@ -191,8 +195,9 @@ fun SettingsScreen(
                 title = {
                     Text(
                         style = MaterialTheme.typography.titleLargeEmphasized,
-                        text = settingsSection?.let { stringResource(it.titleRes) }
-                            ?: stringResource(R.string.settings_title),
+                        text = if (profileOnly) stringResource(R.string.profile_edit_identity)
+                            else settingsSection?.let { stringResource(it.titleRes) }
+                                ?: stringResource(R.string.settings_title),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 },
@@ -248,6 +253,7 @@ fun SettingsScreen(
                             onEditName = { activeDialog = SettingsDialog.EDIT_NAME },
                             onPickProfileImage = { profileImageLauncher.launch("image/*") },
                             onSelectLanguage = { activeDialog = SettingsDialog.LANGUAGE },
+                            profileOnly = profileOnly,
                             modifier = Modifier.weight(1f),
                         )
                         SettingsSection.TRACKING -> TrackingSettingsSection(

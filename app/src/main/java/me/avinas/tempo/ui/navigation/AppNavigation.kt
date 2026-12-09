@@ -335,6 +335,14 @@ fun AppNavigation(
                         )
                     }
 
+                    composable(Screen.EditProfile.route) {
+                        SettingsScreen(
+                            onNavigateBack = { navController.popBackStack() },
+                            onNavigate = navController::navigateSettingsDestination,
+                            profileOnly = true,
+                        )
+                    }
+
                     composable(Screen.Appearance.route) {
                         AppearanceScreen(
                             onNavigateBack = { navController.popBackStack() },
@@ -573,6 +581,7 @@ fun AppNavigation(
                         me.avinas.tempo.ui.profile.ProfileScreen(
                             onBack = { navController.popBackStack() },
                             onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                            onEditProfile = { navController.safeNavigate(Screen.EditProfile.route) },
                         )
                     }
                 }

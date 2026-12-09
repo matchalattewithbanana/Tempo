@@ -81,4 +81,5 @@ sealed class Screen(
     }
 
     object Profile : Screen("profile")
+    object EditProfile : Screen("edit_profile")
 }

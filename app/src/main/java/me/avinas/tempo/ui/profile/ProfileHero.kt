@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -80,6 +81,7 @@ internal fun HeroProfileSection(
     userName: String,
     profileImagePath: String?,
     compact: Boolean = false,
+    onEditProfile: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val reducedMotion = rememberReducedMotion()
@@ -144,7 +146,7 @@ internal fun HeroProfileSection(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        ProfileAvatar(userName, profileImagePath)
+                        ProfileAvatar(userName, profileImagePath, onEditProfile)
                         ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer, centered = true)
                     }
                 } else {
@@ -152,7 +154,7 @@ internal fun HeroProfileSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ProfileAvatar(userName, profileImagePath)
+                        ProfileAvatar(userName, profileImagePath, onEditProfile)
                         Box(Modifier.weight(1f)) {
                             ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer)
                         }
@@ -211,25 +213,39 @@ private fun ProfileIdentityText(
 }
 
 @Composable
-private fun ProfileAvatar(userName: String, profileImagePath: String?) {
-    Surface(
-        modifier = Modifier.size(56.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        if (profileImagePath.isNullOrBlank()) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(userName.take(1).uppercase(), style = MaterialTheme.typography.titleLarge)
+private fun ProfileAvatar(userName: String, profileImagePath: String?, onEdit: () -> Unit) {
+    val label = stringResource(R.string.profile_edit_identity)
+    Box(Modifier.size(56.dp)) {
+        Surface(
+            onClick = onEdit,
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            if (profileImagePath.isNullOrBlank()) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(userName.take(1).uppercase(), style = MaterialTheme.typography.titleLarge)
+                }
+            } else {
+                CachedAsyncImage(
+                    imageUrl = profileImagePath,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    targetSizeDp = 56,
+                )
             }
-        } else {
-            CachedAsyncImage(
-                imageUrl = profileImagePath,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                targetSizeDp = 56,
-            )
+        }
+        Surface(
+            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(12.dp))
+            }
         }
     }
 }
