@@ -20,7 +20,6 @@ import me.avinas.tempo.data.repository.GamificationRepository
 import me.avinas.tempo.data.repository.PreferencesRepository
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.repository.StatsRepository
-import me.avinas.tempo.data.stats.AudioFeaturesStats
 import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.HourlyDistribution
@@ -84,7 +83,6 @@ class HomeDashboardLoader @Inject constructor(
             val topTrack: TopTrack?,
             val topArtist: TopArtist?,
             val spotlightTopTrack: TopTrack?,
-            val audioFeatures: AudioFeaturesStats?,
         ) : Section
         data class Insights(val items: List<InsightCardData>) : Section
     }
@@ -178,8 +176,6 @@ class HomeDashboardLoader @Inject constructor(
             } else {
                 null
             }
-        val audioFeaturesDeferred =
-            async { db { statsRepository.getAudioFeaturesStats(request.timeRange, withLeeway = false) } }
         val profileDeferred = async { profileIdentityManager.getProfileIdentity() }
         val earliestDeferred = async { db { statsRepository.getEarliestDataTimestamp() } }
 
@@ -332,7 +328,6 @@ class HomeDashboardLoader @Inject constructor(
                         topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
                         topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
                         spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull(),
-                        audioFeatures = audioFeaturesDeferred.await(),
                     ),
                 )
             }

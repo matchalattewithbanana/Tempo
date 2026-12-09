@@ -80,6 +80,7 @@ internal fun HeroProfileSection(
     compact: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val tierAccent = getLevelTierAccent(userLevel.currentLevel)
     val stacked = shouldStackProfileIdentity(compact, LocalDensity.current.fontScale)
     val locale = observableLocale()
     val remaining = remember(locale, userLevel.xpRemaining) {
@@ -92,8 +93,9 @@ internal fun HeroProfileSection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = colors.surfaceContainer,
-        contentColor = colors.onSurface,
+        color = colors.secondaryContainer,
+        contentColor = colors.onSecondaryContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, tierAccent.copy(alpha = 0.65f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -106,7 +108,7 @@ internal fun HeroProfileSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ProfileAvatar(userName, profileImagePath)
-                    ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSurface, centered = true)
+                    ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer, centered = true)
                 }
             } else {
                 Row(
@@ -115,7 +117,7 @@ internal fun HeroProfileSection(
                 ) {
                     ProfileAvatar(userName, profileImagePath)
                     Box(Modifier.weight(1f)) {
-                        ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSurface)
+                        ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer)
                     }
                 }
             }
@@ -126,11 +128,12 @@ internal fun HeroProfileSection(
             LinearProgressIndicator(
                 progress = { userLevel.levelProgress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
+                color = colors.onSecondaryContainer,
             )
             Text(
                 text = stringResource(R.string.profile_xp_to_next_level, remaining),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
+                color = colors.onSecondaryContainer,
             )
         }
     }
@@ -176,8 +179,8 @@ private fun ProfileAvatar(userName: String, profileImagePath: String?) {
     Surface(
         modifier = Modifier.size(56.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         if (profileImagePath.isNullOrBlank()) {
             Box(contentAlignment = Alignment.Center) {

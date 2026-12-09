@@ -27,7 +27,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import me.avinas.tempo.ui.appearance.AppearanceHomeSection
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -36,7 +35,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
+
+internal data class HomeDashboardLoadKey(
+    val request: HomeDashboardLoader.Request,
+    val revision: Long,
+    val date: LocalDate,
+    val zone: ZoneId,
+) {
+    fun canReuse(completed: HomeDashboardLoadKey?, hasTotals: Boolean, loadFailed: Boolean): Boolean =
+        this == completed && hasTotals && !loadFailed
+}
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -69,8 +80,15 @@ class HomeViewModel @Inject constructor(
     private val _expandedInsights = MutableStateFlow(false)
     val expandedInsights: StateFlow<Boolean> = _expandedInsights.asStateFlow()
 
-    // Coalesced reactive reload signal (see observeDataChanges).
-    private val reactiveReload = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    // Observe once per Home ViewModel. A new visibility collector must not
+    // mistake the repository's replayed event for a fresh library change.
+    private val dataRevision = MutableStateFlow(0L)
+    private var loadedDashboard: HomeDashboardLoadKey? = null
+    private var loadingDashboard: HomeDashboardLoadKey? = null
+
+    private fun markDashboardChanged() {
+        dataRevision.update { it + 1 }
+    }
 
     // Rate-app prompt is evaluated at most once per app session.
     private var rateAppChecked = false
@@ -79,6 +97,16 @@ class HomeViewModel @Inject constructor(
     private var preferredPeriod: TimeRange? = null
     private var hiddenSections: Set<AppearanceHomeSection> = emptySet()
     private var showSummaryChart = true
+
+    init {
+        viewModelScope.launch {
+            statsRepository.observeListeningStatsChanges().collect { markDashboardChanged() }
+        }
+        viewModelScope.launch {
+            statsRepository.observeMetadataUpdates().collect { markDashboardChanged() }
+        }
+        viewModelScope.launch { observePreferences() }
+    }
 
     suspend fun observeWhileVisible(
         startPeriod: TimeRange,
@@ -110,60 +138,40 @@ class HomeViewModel @Inject constructor(
         try {
             coroutineScope {
                 visibleScope = this
-                observeDataChanges()
+                launch {
+                    dataRevision.debounce(350L).conflate().collect {
+                        // Let startup or an explicit refresh publish before handling
+                        // invalidations raised during that load.
+                        while (loadJob?.isActive == true) loadJob?.join()
+                        loadData(onlyIfStale = true)?.join()
+                    }
+                }
+                loadData(onlyIfStale = true)
                 checkSpotlightReminder()
                 if (_uiState.value.hasData) maybeShowShareNudge()
             }
         } finally {
             visibleScope = null
             loadJob?.cancel()
+            loadingDashboard = null
             todayDetailsJob?.cancel()
             todayDetailsJob = null
             _flagsState.update { it.copy(isRefreshing = false) }
         }
     }
 
-    private fun CoroutineScope.observeDataChanges() {
-        // History and metadata changes share a debounce before loading the dashboard.
-        launch {
-            var initialLoad = true
-            reactiveReload
-                .debounce { if (initialLoad) 0L else 350L }
-                .conflate()
-                .collect {
-                    initialLoad = false
-                    loadData()?.join()
-                }
-        }
-
-        launch {
-            statsRepository.observeListeningStatsChanges().collect { reactiveReload.tryEmit(Unit) }
-        }
-
-        // Also observe metadata updates (album art, artist images) from enrichment
-        launch {
-            statsRepository.observeMetadataUpdates()
-                .collect { reactiveReload.tryEmit(Unit) }
-        }
-
-        // Listen for preference changes (e.g. Gamification toggle, spotlight viewed state)
-        launch {
-            var lastGamificationState: Boolean? = null
-            preferencesRepository.preferences().collect { prefs ->
-                val state = prefs?.isGamificationEnabled ?: true
-                if (lastGamificationState != null && lastGamificationState != state) {
-                    loadData() // Reload if toggle changed (deliberate user action, no debounce)
-                }
-                lastGamificationState = state
-
-                // Compute spotlight story viewed state
-                val storyTimeRange = me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.getDirectStoryTimeRange()
-                val currentKey = if (storyTimeRange != null) {
-                    me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.storyPeriodKey(storyTimeRange)
-                } else null
-                val viewed = currentKey != null && currentKey == prefs?.lastSpotlightStoryViewed
-                _flagsState.update { it.copy(spotlightStoryViewed = viewed) }
+    private suspend fun observePreferences() {
+        var lastGamificationState: Boolean? = null
+        preferencesRepository.preferences().collect { prefs ->
+            val state = prefs?.isGamificationEnabled ?: true
+            if (lastGamificationState != null && lastGamificationState != state) {
+                markDashboardChanged()
             }
+            lastGamificationState = state
+
+            val range = me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.getDirectStoryTimeRange()
+            val key = range?.let { me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.storyPeriodKey(it) }
+            _flagsState.update { it.copy(spotlightStoryViewed = key != null && key == prefs?.lastSpotlightStoryViewed) }
         }
     }
 
@@ -261,21 +269,29 @@ class HomeViewModel @Inject constructor(
         loadData()
     }
 
-    private fun loadData(): Job? {
+    private fun loadData(onlyIfStale: Boolean = false): Job? {
         val scope = visibleScope ?: return null
+        val request = HomeDashboardLoader.Request(
+            timeRange = _uiState.value.selectedTimeRange,
+            extended = extendedInsightsVisible,
+            hiddenSections = hiddenSections,
+            showSummaryChart = showSummaryChart,
+        )
+        val zone = ZoneId.systemDefault()
+        val key = HomeDashboardLoadKey(request, dataRevision.value, LocalDate.now(zone), zone)
+        val state = _uiState.value
+        if (onlyIfStale && key.canReuse(loadedDashboard, state.hasLoadedTotals, state.loadFailed)) return null
+        if (onlyIfStale && loadingDashboard == key && loadJob?.isActive == true) return loadJob
         loadJob?.cancel()
-        return scope.launch { fetchData() }.also { loadJob = it }
+        // A different request can replace sections before it finishes.
+        loadedDashboard = null
+        loadingDashboard = key
+        return scope.launch { fetchData(key) }.also { loadJob = it }
     }
 
-    private suspend fun fetchData() {
+    private suspend fun fetchData(key: HomeDashboardLoadKey) {
+        val request = key.request
         try {
-            val request =
-                HomeDashboardLoader.Request(
-                    timeRange = _uiState.value.selectedTimeRange,
-                    extended = extendedInsightsVisible,
-                    hiddenSections = hiddenSections,
-                    showSummaryChart = showSummaryChart,
-                )
             dashboardLoader.load(request) { section ->
                 currentCoroutineContext().ensureActive()
                 _uiState.update { current ->
@@ -285,6 +301,7 @@ class HomeViewModel @Inject constructor(
                 }
             }
             currentCoroutineContext().ensureActive()
+            loadedDashboard = key
             _uiState.update { it.copy(loadFailed = false) }
             _flagsState.update { it.copy(isLoading = false) }
         } catch (cancelled: CancellationException) {
@@ -649,7 +666,6 @@ data class HomeUiState(
     val peakDayMs: Long = 0L,
     val topTrack: me.avinas.tempo.data.stats.TopTrack? = null,
     val topArtist: me.avinas.tempo.data.stats.TopArtist? = null,
-    val audioFeatures: me.avinas.tempo.data.stats.AudioFeaturesStats? = null,
     val insights: List<me.avinas.tempo.data.stats.InsightCardData> = emptyList(),
     val userName: String? = null,
     val profileImagePath: String? = null,

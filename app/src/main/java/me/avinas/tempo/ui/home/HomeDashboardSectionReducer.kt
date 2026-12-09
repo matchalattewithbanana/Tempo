@@ -35,7 +35,6 @@ internal fun HomeUiState.withDashboardSection(section: HomeDashboardLoader.Secti
             topTrack = section.topTrack,
             topArtist = section.topArtist,
             spotlightTopTrack = section.spotlightTopTrack,
-            audioFeatures = section.audioFeatures,
         )
         is HomeDashboardLoader.Section.Insights -> copy(insights = section.items)
     }
