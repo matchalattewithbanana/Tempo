@@ -4,7 +4,6 @@ package me.avinas.tempo.ui.history
 
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -55,7 +54,9 @@ internal val RelativeDateFormatter = java.time.format.DateTimeFormatter.ofPatter
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel(),
-    onNavigateToTrack: (Long) -> Unit
+    onNavigateToTrack: (Long) -> Unit,
+    scrollToTop: Boolean = false,
+    onScrollToTopHandled: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -79,6 +80,12 @@ fun HistoryScreen(
     // issuing a scroll request mid-fling fights the fling's own remeasure and
     // was itself a trigger for the subcompose IllegalArgumentException.
     val listState = remember(uiState.viewMode, uiState.startDate, uiState.endDate, uiState.showSkips, uiState.searchQuery) { LazyListState() }
+    LaunchedEffect(scrollToTop, listState) {
+        if (scrollToTop) {
+            listState.scrollToItem(0)
+            onScrollToTopHandled()
+        }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -171,7 +178,7 @@ fun HistoryScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 // Top Bar with scroll-aware elevation and studio glass styling

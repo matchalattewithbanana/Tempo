@@ -3,7 +3,6 @@
 package me.avinas.tempo.ui.stats
 
 import me.avinas.tempo.data.repository.withCurrentArtwork
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +68,8 @@ fun StatsScreen(
     onNavigateToSupportedApps: () -> Unit,
     widgetPeriod: TimeRange? = null,
     onWidgetPeriodHandled: () -> Unit = {},
+    scrollToTop: Boolean = false,
+    onScrollToTopHandled: () -> Unit = {},
 ) {
     val rankedState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
@@ -95,6 +96,12 @@ fun StatsScreen(
     // 0 synchronously before the next measure. The old manual scroll-to-item
     // clamp fought flings mid-measure (subcompose crash trigger) and is gone.
     val listState = remember(uiState.selectedTab, uiState.selectedTimeRange, uiState.selectedSortBy, uiState.searchQuery) { LazyListState() }
+    LaunchedEffect(scrollToTop, listState) {
+        if (scrollToTop) {
+            listState.scrollToItem(0)
+            onScrollToTopHandled()
+        }
+    }
     val scope = rememberCoroutineScope()
     var showShareDialog by remember { mutableStateOf(false) }
     var showAlbumPoster by rememberSaveable { mutableStateOf(false) }
@@ -183,7 +190,7 @@ fun StatsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth()) {

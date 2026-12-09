@@ -77,7 +77,9 @@ fun HomeScreen(
     onNavigateToArtist: (String) -> Unit,
     onNavigateToSpotlight: (TimeRange?, Boolean) -> Unit,
     onNavigateToSupportedApps: () -> Unit,
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
+    scrollToTop: Boolean = false,
+    onScrollToTopHandled: () -> Unit = {},
 ) {
     val dashboardState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
@@ -107,6 +109,12 @@ fun HomeScreen(
     val showExtendedInsights by viewModel.expandedInsights.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    LaunchedEffect(scrollToTop, lazyListState) {
+        if (scrollToTop) {
+            lazyListState.scrollToItem(0)
+            onScrollToTopHandled()
+        }
+    }
 
     val appearance = LocalTempoAppearance.current
     val startPeriod = when (appearance.homeStartPeriod) {

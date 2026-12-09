@@ -193,16 +193,17 @@ class MusicTrackingService : NotificationListenerService() {
     // Dependencies - initialized in onCreate via Hilt EntryPoint
     private lateinit var trackRepository: TrackRepository
     private lateinit var listeningRepository: ListeningRepository
-    private lateinit var enrichedMetadataRepository: EnrichedMetadataRepository
-    private lateinit var statsRepository: StatsRepository
-    private lateinit var artistLinkingService: ArtistLinkingService
+    private lateinit var trackingDependencies: MusicTrackingServiceEntryPoint
+    private val enrichedMetadataRepository by lazy { trackingDependencies.enrichedMetadataRepository() }
+    private val statsRepository by lazy { trackingDependencies.statsRepository() }
+    private val artistLinkingService by lazy { trackingDependencies.artistLinkingService() }
     private lateinit var userPreferencesDao: UserPreferencesDao
-    private lateinit var trackAliasRepository: TrackAliasRepository
+    private val trackAliasRepository by lazy { trackingDependencies.trackAliasRepository() }
     private lateinit var manualContentMarkDao: ManualContentMarkDao
     private lateinit var appPreferenceDao: me.avinas.tempo.data.local.dao.AppPreferenceDao
     private lateinit var detectedAppDao: me.avinas.tempo.data.local.dao.DetectedAppDao
     private lateinit var refreshCoordinator: RefreshCoordinator
-    private lateinit var analyticsDailyReporter: AnalyticsDailyReporter
+    private val analyticsDailyReporter by lazy { trackingDependencies.analyticsDailyReporter() }
     private lateinit var trackingRules: TrackingRulesPreferences
 
     private lateinit var trackingPolicy: TrackingRuntimePolicy
@@ -491,18 +492,14 @@ class MusicTrackingService : NotificationListenerService() {
                     applicationContext,
                     MusicTrackingServiceEntryPoint::class.java,
                 )
+            trackingDependencies = entryPoint
             trackRepository = entryPoint.trackRepository()
             listeningRepository = entryPoint.listeningRepository()
-            enrichedMetadataRepository = entryPoint.enrichedMetadataRepository()
-            statsRepository = entryPoint.statsRepository()
-            artistLinkingService = entryPoint.artistLinkingService()
             userPreferencesDao = entryPoint.userPreferencesDao()
-            trackAliasRepository = entryPoint.trackAliasRepository()
             manualContentMarkDao = entryPoint.manualContentMarkDao()
             appPreferenceDao = entryPoint.appPreferenceDao()
             detectedAppDao = entryPoint.detectedAppDao()
             refreshCoordinator = entryPoint.refreshCoordinator()
-            analyticsDailyReporter = entryPoint.analyticsDailyReporter()
             trackingPolicy = TrackingRuntimePolicy(trackingRules)
             mediaSessionClassifier = MediaSessionContentClassifier(trackingPolicy)
 

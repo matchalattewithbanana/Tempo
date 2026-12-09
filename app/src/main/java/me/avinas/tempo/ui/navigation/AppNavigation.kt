@@ -9,7 +9,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Box
@@ -67,6 +66,7 @@ internal fun shouldUseWideTempoRail(widthDp: Float, primaryDestination: Boolean)
 internal fun shouldExpandWideTempoRail(widthDp: Float, primaryDestination: Boolean): Boolean =
     primaryDestination && tempoAdaptiveLayout(widthDp).primaryNavigation == TempoPrimaryNavigation.EXPANDED_RAIL
 
+private const val ScrollToTopKey = "primaryScrollToTop"
 private const val WidgetPeriodKey = "widgetStatsPeriod"
 
 /**
@@ -115,8 +115,6 @@ fun AppNavigation(
     // slide, which wrongly suggests the destinations can be swiped). These
     // concise timing choices are Tempo's own, not official M3 timing tokens.
     // Detail routes still use theme-controlled spatial/effects springs.
-    val topLevelEnter = fadeIn(animationSpec = tween(durationMillis = 125, delayMillis = 75))
-    val topLevelExit = fadeOut(animationSpec = tween(durationMillis = 75))
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val primaryRoutes = remember {
@@ -207,7 +205,7 @@ fun AppNavigation(
                         when {
                             !animateNavigation -> EnterTransition.None
                             initialState.destination.route in primaryRoutes &&
-                                targetState.destination.route in primaryRoutes -> topLevelEnter
+                                targetState.destination.route in primaryRoutes -> EnterTransition.None
                             else -> slideInHorizontally(animationSpec = spatialSpec) { it / 8 } +
                                 fadeIn(animationSpec = effectsSpec)
                         }
@@ -216,7 +214,7 @@ fun AppNavigation(
                         when {
                             !animateNavigation -> ExitTransition.None
                             initialState.destination.route in primaryRoutes &&
-                                targetState.destination.route in primaryRoutes -> topLevelExit
+                                targetState.destination.route in primaryRoutes -> ExitTransition.None
                             else -> slideOutHorizontally(animationSpec = spatialSpec) { -it / 10 } +
                                 fadeOut(animationSpec = effectsSpec)
                         }
@@ -225,7 +223,7 @@ fun AppNavigation(
                         when {
                             !animateNavigation -> EnterTransition.None
                             initialState.destination.route in primaryRoutes &&
-                                targetState.destination.route in primaryRoutes -> topLevelEnter
+                                targetState.destination.route in primaryRoutes -> EnterTransition.None
                             else -> slideInHorizontally(animationSpec = spatialSpec) { -it / 8 } +
                                 fadeIn(animationSpec = effectsSpec)
                         }
@@ -234,14 +232,17 @@ fun AppNavigation(
                         when {
                             !animateNavigation -> ExitTransition.None
                             initialState.destination.route in primaryRoutes &&
-                                targetState.destination.route in primaryRoutes -> topLevelExit
+                                targetState.destination.route in primaryRoutes -> ExitTransition.None
                             else -> slideOutHorizontally(animationSpec = spatialSpec) { it / 10 } +
                                 fadeOut(animationSpec = effectsSpec)
                         }
                     },
                 ) {
-                    composable(Screen.Home.route) {
+                    composable(Screen.Home.route) { entry ->
+                        val scrollToTop by entry.savedStateHandle.getStateFlow(ScrollToTopKey, false).collectAsState()
                         me.avinas.tempo.ui.home.HomeScreen(
+                            scrollToTop = scrollToTop,
+                            onScrollToTopHandled = { entry.savedStateHandle[ScrollToTopKey] = false },
                             onNavigateToStats = {
                                 navController.navigate(Screen.Stats.route) {
                                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -282,7 +283,10 @@ fun AppNavigation(
 
                         val widgetPeriod by entry.savedStateHandle
                             .getStateFlow<String?>(WidgetPeriodKey, null).collectAsState()
+                        val scrollToTop by entry.savedStateHandle.getStateFlow(ScrollToTopKey, false).collectAsState()
                         me.avinas.tempo.ui.stats.StatsScreen(
+                            scrollToTop = scrollToTop,
+                            onScrollToTopHandled = { entry.savedStateHandle[ScrollToTopKey] = false },
                             widgetPeriod = widgetPeriod?.let { me.avinas.tempo.data.stats.TimeRange.valueOf(it) },
                             onWidgetPeriodHandled = { entry.savedStateHandle.set<String?>(WidgetPeriodKey, null) },
                             onNavigateToTrack = { trackId -> navController.safeNavigate(Screen.SongDetails.createRoute(trackId)) },
@@ -315,8 +319,11 @@ fun AppNavigation(
                         )
                     }
 
-                    composable(Screen.History.route) {
+                    composable(Screen.History.route) { entry ->
+                        val scrollToTop by entry.savedStateHandle.getStateFlow(ScrollToTopKey, false).collectAsState()
                         me.avinas.tempo.ui.history.HistoryScreen(
+                            scrollToTop = scrollToTop,
+                            onScrollToTopHandled = { entry.savedStateHandle[ScrollToTopKey] = false },
                             onNavigateToTrack = { trackId -> navController.safeNavigate(Screen.SongDetails.createRoute(trackId)) },
                         )
                     }
@@ -571,17 +578,9 @@ fun AppNavigation(
                 }
 
                 if (showBottomBar) {
-                    // Keep the same navigation back-stack semantics on all sizes.
-                    // Reselecting the active destination creates a fresh screen,
-                    // returning its scroll position to the top. Switching between
-                    // destinations still saves/restores each destination's state.
                     val navigatePrimary: (String) -> Unit = { route ->
                         if (currentRoute == route) {
-                            navController.navigate(route) {
-                                popUpTo(route) { inclusive = true }
-                                launchSingleTop = true
-                                restoreState = false
-                            }
+                            navController.currentBackStackEntry?.savedStateHandle?.set(ScrollToTopKey, true)
                         } else {
                             navController.navigate(route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
