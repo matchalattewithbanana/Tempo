@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.navigation
 
+import me.avinas.tempo.utils.OemBackgroundHelper
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.slideInHorizontally
@@ -80,6 +81,7 @@ private fun NavHostController.safeNavigate(route: String) {
 }
 
 private fun NavHostController.navigateSettingsDestination(destination: SettingsDestination) {
+    if (!destination.isAvailableOnDevice(OemBackgroundHelper.isXiaomiDevice())) return
     when (destination) {
         SettingsDestination.BACKUP -> navigate(Screen.BackupRestore.route)
         SettingsDestination.SUPPORTED_APPS -> navigate(Screen.SupportedApps.route)
@@ -151,7 +153,8 @@ fun AppNavigation(
                 restoreState = true
             }
         } else if (navigationTrigger == "background_protection") {
-            navController.navigate(Screen.BackgroundProtection.route)
+            navController.navigateSettingsDestination(SettingsDestination.BACKGROUND_PROTECTION)
+            onWidgetNavigationHandled()
         } else if (navigationTrigger == "update_center") {
             navController.navigate(Screen.UpdateCenter.route) { launchSingleTop = true }
             onWidgetNavigationHandled()

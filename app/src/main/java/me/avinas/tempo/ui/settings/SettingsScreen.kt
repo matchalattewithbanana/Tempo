@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -187,7 +185,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = {
@@ -217,7 +215,7 @@ fun SettingsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) { TempoSnackbar(it) } },
     ) { padding ->
-        Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
+        Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (settingsSection == null) {
                     SettingsOverview(
@@ -237,6 +235,7 @@ fun SettingsScreen(
                         analyticsConfigured = uiState.analyticsConfigured,
                         spotifyConnected = runtimeStatus.spotifyConnected,
                         spotifyAccountLoaded = runtimeStatus.spotifyAccountLoaded,
+                        isXiaomiDevice = runtimeStatus.isXiaomiDevice,
                         modifier = Modifier.weight(1f),
                     )
                 } else {

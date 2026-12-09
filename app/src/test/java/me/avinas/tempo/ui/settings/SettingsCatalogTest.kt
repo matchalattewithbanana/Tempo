@@ -98,6 +98,22 @@ class SettingsCatalogTest {
         }
     }
 
+    @Test fun backgroundProtectionIsOnlyAvailableOnXiaomi() {
+        val nonXiaomi = SettingsDestination.entries.filter { it.isAvailableOnDevice(false) }
+        val xiaomi = SettingsDestination.entries.filter { it.isAvailableOnDevice(true) }
+        assertEquals(listOf(SettingsDestination.BACKGROUND_PROTECTION), xiaomi - nonXiaomi.toSet())
+        assertEquals(SettingsDestination.entries, xiaomi)
+    }
+
+    @Test fun diagnosticsUsesItsPageTitleAndHasOneSearchRoute() {
+        val diagnostics = SettingsDestination.YOUR_DATA
+        assertEquals(me.avinas.tempo.R.string.settings_data_diagnostics, diagnostics.titleRes)
+        assertEquals(me.avinas.tempo.R.string.settings_data_diagnostics_desc, diagnostics.subtitleRes)
+        assertTrue(SettingsSearchCatalog.available(true, true, true, true).none {
+            it.titleRes == diagnostics.titleRes
+        })
+    }
+
     @Test fun destinationTitlesAreUnique() {
         assertEquals(
             SettingsDestination.entries.size,

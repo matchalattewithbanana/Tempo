@@ -73,8 +73,6 @@ internal object SettingsSearchCatalog {
         SettingsSearchEntry(SettingsGroup.ABOUT_COMMUNITY, R.string.settings_github),
         SettingsSearchEntry(SettingsGroup.ABOUT_COMMUNITY, R.string.settings_contribute),
         SettingsSearchEntry(SettingsGroup.ABOUT_LINKS, R.string.settings_privacy_policy),
-        SettingsSearchEntry(SettingsGroup.ABOUT_LINKS, R.string.settings_data_diagnostics,
-            R.string.settings_data_diagnostics_desc),
         SettingsSearchEntry(SettingsGroup.ABOUT_LINKS, R.string.settings_version),
     )
 

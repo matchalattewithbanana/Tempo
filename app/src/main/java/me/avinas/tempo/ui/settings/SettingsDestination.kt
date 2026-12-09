@@ -86,12 +86,15 @@ enum class SettingsDestination(
     ),
     YOUR_DATA(
         owner = SettingsSection.DATA,
-        titleRes = R.string.settings_your_data,
-        subtitleRes = R.string.settings_search_data_terms,
+        titleRes = R.string.settings_data_diagnostics,
+        subtitleRes = R.string.settings_data_diagnostics_desc,
     ),
     ENRICHMENT_REPORT(
         owner = SettingsSection.DATA,
         titleRes = R.string.enrichment_report_settings_option,
         subtitleRes = R.string.enrichment_report_settings_option_desc,
-    ),
+    );
+
+    internal fun isAvailableOnDevice(isXiaomiDevice: Boolean): Boolean =
+        this != BACKGROUND_PROTECTION || isXiaomiDevice
 }

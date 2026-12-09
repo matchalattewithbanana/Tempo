@@ -1,38 +1,38 @@
 package me.avinas.tempo.ui.settings
 
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.SettingsOption
-import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoSettingsBento
-import me.avinas.tempo.ui.components.TempoSettingsDestination
-import me.avinas.tempo.ui.components.TempoTileTone
 
 /**
  * Settings overview is a navigation/search surface only.
@@ -50,6 +50,7 @@ internal fun SettingsOverview(
     analyticsConfigured: Boolean,
     spotifyConnected: Boolean,
     spotifyAccountLoaded: Boolean,
+    isXiaomiDevice: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -85,7 +86,7 @@ internal fun SettingsOverview(
         val directMatches = if (tokens.isEmpty()) {
             emptyList()
         } else {
-            SettingsDestination.entries.map { destination ->
+            SettingsDestination.entries.filter { it.isAvailableOnDevice(isXiaomiDevice) }.map { destination ->
                 Triple(
                     destination,
                     stringResource(destination.titleRes),
@@ -102,15 +103,17 @@ internal fun SettingsOverview(
             emptyList()
         } else {
             SettingsSection.browseOrder.map { section ->
-                Triple(
+                SectionSearchMatch(
                     section,
                     stringResource(section.titleRes),
                     stringResource(section.searchTermsRes),
+                    stringResource(section.descriptionRes),
                 )
-            }.filter { (_, title, terms) ->
+            }.filter { (_, title, terms, description) ->
                 tokens.all { token ->
                     title.contains(token, ignoreCase = true) ||
-                        terms.contains(token, ignoreCase = true)
+                        terms.contains(token, ignoreCase = true) ||
+                        description.contains(token, ignoreCase = true)
                 }
             }
         }
@@ -149,37 +152,28 @@ internal fun SettingsOverview(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 if (tokens.isEmpty()) {
-                    item(key = "settings-overview") {
-                        SettingsSectionHeader(stringResource(R.string.settings_category_browse))
-                        val appearance = SettingsDestination.APPEARANCE
-                        val appearanceDestination = TempoSettingsDestination(
-                            title = stringResource(appearance.titleRes),
-                            subtitle = stringResource(appearance.subtitleRes),
+                    item(key = "destination-appearance") {
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.appearance_title),
+                            subtitle = stringResource(R.string.appearance_settings_summary),
                             icon = Icons.Rounded.Palette,
-                            onClick = { onNavigate(appearance) },
-                            featured = true,
-                            tone = TempoTileTone.ROSE,
+                            onClick = { onNavigate(SettingsDestination.APPEARANCE) },
                         )
-                        val sectionDestinations = SettingsSection.browseOrder.map { section ->
-                            TempoSettingsDestination(
-                                title = stringResource(section.titleRes),
-                                subtitle = stringResource(section.descriptionRes),
-                                icon = section.icon,
-                                tone = section.tone,
-                                onClick = { onSectionSelected(section) },
-                            )
-                        }
-                        TempoSettingsBento(
-                            destinations = listOf(appearanceDestination) + sectionDestinations,
+                    }
+                    items(SettingsSection.browseOrder, key = { "category-${it.name}" }) { section ->
+                        SettingsNavigationRow(
+                            title = stringResource(section.titleRes),
+                            subtitle = stringResource(section.descriptionRes),
+                            icon = section.icon,
+                            onClick = { onSectionSelected(section) },
                         )
-                        Spacer(Modifier.height(12.dp))
                     }
                 } else {
                     items(
                         items = directMatches,
                         key = { (destination, _, _) -> "destination-${destination.name}" },
                     ) { (destination, title, subtitle) ->
-                        SettingsOption(
+                        SettingsNavigationRow(
                             title = title,
                             subtitle = subtitle,
                             onClick = { onNavigate(destination) },
@@ -190,7 +184,7 @@ internal fun SettingsOverview(
                         key = { (entry, _, _) -> "setting-${entry.section.name}-${entry.titleRes}" },
                     ) { (entry, title, subtitle) ->
                         val sectionName = stringResource(entry.section.titleRes)
-                        SettingsOption(
+                        SettingsNavigationRow(
                             title = title,
                             subtitle = if (subtitle.isBlank()) sectionName
                                 else "$sectionName · $subtitle",
@@ -200,20 +194,53 @@ internal fun SettingsOverview(
                     items(
                         items = sectionMatches,
                         key = { (section, _, _) -> "section-${section.name}" },
-                    ) { (section, title, terms) ->
-                        SettingsOption(
+                    ) { (section, title, _, description) ->
+                        SettingsNavigationRow(
                             title = title,
-                            subtitle = terms,
+                            subtitle = description,
+                            icon = section.icon,
                             onClick = { onSectionSelected(section) },
                         )
                     }
                     if (directMatches.isEmpty() && sectionMatches.isEmpty() && optionMatches.isEmpty()) {
                         item(key = "settings-search-empty") {
-                            Text(stringResource(R.string.settings_search_empty))
+                            Text(
+                                text = stringResource(R.string.settings_search_empty),
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
                     }
                 }
             }
         }
     }
+}
+
+private data class SectionSearchMatch(
+    val section: SettingsSection,
+    val title: String,
+    val terms: String,
+    val description: String,
+)
+
+@Composable
+private fun SettingsNavigationRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = if (icon == null) null else {
+            { Icon(icon, contentDescription = null) }
+        },
+        trailingContent = {
+            Icon(Icons.AutoMirrored.Rounded.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+    )
 }
