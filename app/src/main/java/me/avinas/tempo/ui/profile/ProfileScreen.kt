@@ -6,8 +6,6 @@ package me.avinas.tempo.ui.profile
  */
 
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.FilledTonalIconButton
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.avinas.tempo.ui.appearance.AppearanceProfileTab
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
@@ -16,6 +14,7 @@ import me.avinas.tempo.ui.components.SnapshotShareDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.BadgeShareCard
 import me.avinas.tempo.ui.components.LiveNowPlayingCard
 import me.avinas.tempo.ui.components.TempoWidthClass
@@ -89,9 +87,6 @@ fun ProfileScreen(
     var shareBadgeTarget by remember { mutableStateOf<Badge?>(null) }
     var showMilestoneShare by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val heroScrolledPast by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 }
-    }
     val hideStreaks = me.avinas.tempo.ui.components.LocalHideStreaks.current
     var streakNow by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(lifecycle, applicationContext, hideStreaks) {
@@ -109,12 +104,7 @@ fun ProfileScreen(
     val streakMinutes = streak.minutesUntilExpiry
 
 
-    val tierAccent =
-        remember(uiState.userLevel.currentLevel) {
-            getLevelTierAccent(uiState.userLevel.currentLevel)
-        }
-
-    Box(Modifier.fillMaxSize().tempoAmbientBackdrop()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val adaptiveLayout = remember(maxWidth.value) { tempoAdaptiveLayout(maxWidth.value) }
             val compact = maxWidth < 380.dp
@@ -141,14 +131,6 @@ fun ProfileScreen(
             val bottomClearance = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp
 
             Box(modifier = Modifier.fillMaxSize()) {
-                // Ambient atmosphere layer linked to avatar image if present
-                if (!uiState.profileImagePath.isNullOrBlank()) {
-                    ArtAtmosphereLayer(
-                        artUrl = uiState.profileImagePath,
-                        tint = tierAccent,
-                    )
-                }
-
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = { scope.launch { viewModel.refresh() } },
@@ -182,25 +164,17 @@ fun ProfileScreen(
                                             userTitle = uiState.userTitle,
                                             userName = uiState.userName,
                                             profileImagePath = uiState.profileImagePath,
-                                            tierAccent = tierAccent,
                                             compact = compact,
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(20.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
                                 }
-                            }
-
-                            if (appearance.showProfileNowPlaying) item(key = "now_playing") {
-                                Box(modifier = contentModifier) {
-                                    LiveNowPlayingCard()
-                                }
-                                Spacer(modifier = Modifier.height(18.dp))
                             }
 
                             item(key = "stats_tabs") {
                                 Column(
                                     modifier = contentModifier,
-                                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     if (appearance.showProfileStreakWarning && streakMinutes != null) {
                                         StreakRiskBanner(
@@ -256,20 +230,20 @@ fun ProfileScreen(
                                     badgeColumns = badgeColumns,
                                 )
                             }
+                            if (appearance.showProfileNowPlaying) item(key = "now_playing") {
+                                Box(modifier = contentModifier) {
+                                    LiveNowPlayingCard()
+                                }
+                                Spacer(modifier = Modifier.height(18.dp))
+                            }
+
                         }
                     }
                 }
 
-                CenterAlignedTopAppBar(
+                TopAppBar(
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
-                    title = {
-                        CollapsingProfileTitle(
-                            visible = heroScrolledPast,
-                            userName = uiState.userName,
-                            level = uiState.userLevel.currentLevel,
-                            title = uiState.userTitle,
-                        )
-                    },
+                    title = { Text(stringResource(R.string.settings_profile)) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -280,7 +254,7 @@ fun ProfileScreen(
                     },
                     actions = {
                         if (uiState.levelLoaded) {
-                            FilledTonalIconButton(onClick = {
+                            IconButton(onClick = {
                                 includeIdentity = false
                                 showProfileShare = true
                             }) {

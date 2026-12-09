@@ -19,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -43,9 +42,6 @@ import me.avinas.tempo.data.local.entities.UserLevel
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.theme.*
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 @Composable
 internal fun ProfileRetryMessage(onRetry: () -> Unit, retryEnabled: Boolean) {
@@ -81,122 +77,61 @@ internal fun HeroProfileSection(
     userTitle: String,
     userName: String,
     profileImagePath: String?,
-    tierAccent: Color,
     compact: Boolean = false,
 ) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = userLevel.levelProgress.coerceIn(0f, 1f),
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>(),
-        label = "levelProgress",
-    )
-    val swatch = me.avinas.tempo.ui.components.tempoTileSwatch(
-        me.avinas.tempo.ui.components.TempoTileTone.AQUA
-    )
-    val stackIdentity = shouldStackProfileIdentity(compact, LocalDensity.current.fontScale)
+    val colors = MaterialTheme.colorScheme
+    val stacked = shouldStackProfileIdentity(compact, LocalDensity.current.fontScale)
+    val locale = observableLocale()
+    val remaining = remember(locale, userLevel.xpRemaining) {
+        String.format(locale, "%,d", userLevel.xpRemaining)
+    }
+    val total = remember(locale, userLevel.totalXp) {
+        String.format(locale, "%,d", userLevel.totalXp)
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraExtraLarge,
-        color = swatch.container,
-        contentColor = swatch.foreground,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // The profile identity is the only hero: avoid abstract background
-            // shapes, repeated level labels and a second nested progress card.
-            if (stackIdentity) {
+            if (stacked) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    HeroAvatar(
-                        progress = animatedProgress,
-                        level = userLevel.currentLevel,
-                        userName = userName,
-                        profileImagePath = profileImagePath,
-                        tierAccent = tierAccent,
-                        compact = true,
-                    )
-                    ProfileIdentityText(
-                        name = userName,
-                        title = userTitle,
-                        level = userLevel.currentLevel,
-                        foreground = swatch.foreground,
-                        centered = true,
-                    )
+                    ProfileAvatar(userName, profileImagePath)
+                    ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSurface, centered = true)
                 }
             } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    HeroAvatar(
-                        progress = animatedProgress,
-                        level = userLevel.currentLevel,
-                        userName = userName,
-                        profileImagePath = profileImagePath,
-                        tierAccent = tierAccent,
-                        compact = compact,
-                    )
+                    ProfileAvatar(userName, profileImagePath)
                     Box(Modifier.weight(1f)) {
-                        ProfileIdentityText(
-                            name = userName,
-                            title = userTitle,
-                            level = userLevel.currentLevel,
-                            foreground = swatch.foreground,
-                        )
+                        ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSurface)
                     }
                 }
             }
-            // Progress is secondary information inside the hero, not another
-            // nested card competing for attention.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_bento_total_xp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = swatch.foreground,
-                )
-                Text(
-                    text = String.format(observableLocale(), "%,d", userLevel.totalXp),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = swatch.foreground,
-                )
-            }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth(),
-                color = swatch.foreground,
-                trackColor = swatch.foreground.copy(alpha = 0.16f),
+            Text(
+                text = stringResource(R.string.share_text_metric, stringResource(R.string.profile_bento_total_xp), total),
+                style = MaterialTheme.typography.labelLarge,
             )
-            Row(
+            LinearProgressIndicator(
+                progress = { userLevel.levelProgress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "${(animatedProgress * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = swatch.foreground,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.profile_xp_to_next_level,
-                        String.format(observableLocale(), "%,d", userLevel.xpRemaining),
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = swatch.foreground,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 2,
-                    textAlign = TextAlign.End,
-                )
-            }
+            )
+            Text(
+                text = stringResource(R.string.profile_xp_to_next_level, remaining),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
         }
     }
 }
@@ -237,148 +172,24 @@ private fun ProfileIdentityText(
 }
 
 @Composable
-private fun InnerAvatarCircle(
-    innerSize: Dp,
-    tierAccent: Color,
-    userName: String,
-    profileImagePath: String?,
-) {
-    val appearancePalette = LocalTempoPalette.current
-    Box(
-        modifier =
-            Modifier
-                .size(innerSize)
-                .shadow(
-                    elevation = 16.dp,
-                    shape = CircleShape,
-                    ambientColor = appearancePalette.surfaceSunken.copy(alpha = 0.30f),
-                    spotColor = tierAccent.copy(alpha = 0.25f),
-                ).clip(CircleShape)
-                .background(appearancePalette.surfaceSunken)
-                .border(1.dp, appearancePalette.border, CircleShape),
-        contentAlignment = Alignment.Center,
+private fun ProfileAvatar(userName: String, profileImagePath: String?) {
+    Surface(
+        modifier = Modifier.size(56.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         if (profileImagePath.isNullOrBlank()) {
-            Text(
-                text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
-                style =
-                    MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = DisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                color = appearancePalette.onSurface,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Text(userName.take(1).uppercase(), style = MaterialTheme.typography.titleLarge)
+            }
         } else {
             CachedAsyncImage(
                 imageUrl = profileImagePath,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroAvatar(
-    progress: Float,
-    level: Int,
-    userName: String,
-    profileImagePath: String?,
-    tierAccent: Color,
-    compact: Boolean = false,
-) {
-    val appearancePalette = LocalTempoPalette.current
-    val ringSize = if (compact) 84.dp else 96.dp
-    val innerSize = if (compact) 66.dp else 76.dp
-    val haloSize = ringSize + 20.dp
-
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(haloSize)) {
-        // Soft atmospheric radial glow halo — inspired by SongDetails' artwork halo
-        Box(
-            modifier =
-                Modifier
-                    .size(haloSize)
-                    .background(
-                        brush =
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        tierAccent.copy(alpha = 0.22f),
-                                        tierAccent.copy(alpha = 0.0f),
-                                    ),
-                            ),
-                        shape = CircleShape,
-                    ),
-        )
-
-        // Progress arc ring
-        Canvas(modifier = Modifier.size(ringSize)) {
-            val strokeWidth = 5.dp.toPx()
-            val radius = (size.minDimension - strokeWidth) / 2
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val topLeft = Offset(center.x - radius, center.y - radius)
-            val arcSize = Size(radius * 2, radius * 2)
-
-            drawArc(
-                color = Color.White.copy(alpha = 0.08f),
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-            )
-            val sweep = 360f * progress.coerceIn(0f, 1f)
-            if (sweep > 0.5f) {
-                drawArc(
-                    brush =
-                        Brush.sweepGradient(
-                            listOf(LevelRingSweepStart, LevelRingSweepMid, LevelRingSweepEnd),
-                            center,
-                        ),
-                    startAngle = -90f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-            }
-            val angle = Math.toRadians((-90f + sweep).toDouble())
-            val dotCenter =
-                Offset(
-                    center.x + radius * cos(angle).toFloat(),
-                    center.y + radius * sin(angle).toFloat(),
-                )
-            drawCircle(color = LevelRingSweepEnd, radius = 5.5.dp.toPx(), center = dotCenter)
-            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = dotCenter)
-        }
-
-        InnerAvatarCircle(
-            innerSize = innerSize,
-            tierAccent = tierAccent,
-            userName = userName,
-            profileImagePath = profileImagePath,
-        )
-        // Anchored level pill badge
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = (-2).dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(appearancePalette.surface)
-                    .border(0.8.dp, tierAccent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
-        ) {
-            Text(
-                text = "LVL $level",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = profileTextColor(tierAccent),
-                letterSpacing = 0.8.sp,
-                fontSize = MaterialTheme.typography.labelSmall.fontSize,
+                targetSizeDp = 56,
             )
         }
     }

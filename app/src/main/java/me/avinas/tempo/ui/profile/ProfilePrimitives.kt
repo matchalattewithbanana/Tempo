@@ -71,45 +71,7 @@ internal fun getLevelTierAccent(level: Int): Color =
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun SectionCatalogKicker(
-    number: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    val appearancePalette = LocalTempoPalette.current
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = number,
-            style = KickerSmall,
-            fontWeight = FontWeight.Bold,
-            color = appearancePalette.onSurface,
-        )
-        Box(
-            modifier =
-                Modifier
-                    .width(10.dp)
-                    .height(0.8.dp)
-                    .background(appearancePalette.border.copy(alpha = 0.65f)),
-        )
-        Text(
-            text = label.uppercase(observableLocale()),
-            modifier = Modifier.semantics { heading() },
-            style = KickerSmall,
-            color = appearancePalette.mutedText,
-            letterSpacing = 1.2.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
 internal fun EditorialSectionHeader(
-    sectionNumber: String,
     title: String,
     subtitle: String,
     trailing: (@Composable () -> Unit)? = null,
@@ -121,7 +83,12 @@ internal fun EditorialSectionHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionCatalogKicker(number = sectionNumber, label = title)
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (trailing != null) Spacer(Modifier.width(8.dp))
             if (trailing != null) {
                 trailing()
             }
@@ -328,46 +295,6 @@ internal fun StarsChip(
             color = chipText,
             letterSpacing = 0.4.sp,
         )
-    }
-}
-
-/** Compact identity shown in the top bar once the hero identity scrolls out of view. */
-@Composable
-internal fun CollapsingProfileTitle(
-    visible: Boolean,
-    userName: String,
-    level: Int,
-    title: String,
-) {
-    val appearancePalette = LocalTempoPalette.current
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
-            slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { -10 },
-        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
-            slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { -10 },
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
-            Text(
-                text = userName,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = appearancePalette.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "Level $level · $title",
-                style = MaterialTheme.typography.labelSmall,
-                color = getLevelTierAccent(level),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

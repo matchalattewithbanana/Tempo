@@ -2,14 +2,13 @@ package me.avinas.tempo.ui.profile
 import androidx.compose.foundation.selection.selectableGroup
 import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoListMotion
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -102,7 +101,6 @@ internal fun LazyListScope.badgeSection(
         Column(modifier = contentModifier) {
             Spacer(modifier = Modifier.height(24.dp))
             EditorialSectionHeader(
-                sectionNumber = "02",
                 title = stringResource(R.string.profile_bento_badge_collection),
                 subtitle = subtitle,
                 trailing = if (totalStars > 0) ({ StarsChip(total = totalStars, max = maxPossibleStars) }) else null,
@@ -192,11 +190,11 @@ internal fun LazyListScope.badgeSection(
             }
         }
     }
-    itemsIndexed(
+    items(
         filteredBadges.chunked(badgeColumns),
-        key = { _, rowBadges -> rowBadges.joinToString("-") { it.badgeId } },
-    ) { index, rowBadges ->
-        Column(modifier = contentModifier.tempoListMotion(index)) {
+        key = { rowBadges -> rowBadges.joinToString("-") { it.badgeId } },
+    ) { rowBadges ->
+        Column(modifier = contentModifier) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rowBadges.forEach { badge ->
                     BadgeCard(badge = badge, onClick = { onBadgeClick(badge) }, modifier = Modifier.weight(1f))

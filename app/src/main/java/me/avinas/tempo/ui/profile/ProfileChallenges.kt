@@ -1,13 +1,12 @@
 package me.avinas.tempo.ui.profile
 import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoListMotion
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -138,8 +137,7 @@ internal fun LazyListScope.challengesSection(
         Column(modifier = contentModifier) {
             Spacer(modifier = Modifier.height(24.dp))
             EditorialSectionHeader(
-                sectionNumber = "01",
-                title = "Daily quests",
+                title = stringResource(R.string.profile_challenges),
                 subtitle = "$completedCount of ${challenges.size} complete · $resetLabel",
                 trailing = { XpChip(xp = totalXpAvailable) },
             )
@@ -152,8 +150,8 @@ internal fun LazyListScope.challengesSection(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
-    itemsIndexed(challenges, key = { _, c -> "challenge_${c.id}" }) { index, challenge ->
-        Column(modifier = contentModifier.tempoListMotion(index)) {
+    items(challenges, key = { c -> "challenge_${c.id}" }) { challenge ->
+        Column(modifier = contentModifier) {
             ChallengeCard(challenge = challenge)
             if (challenge.isCompleted) {
                 TextButton(onClick = { onShareChallenge(challenge) }, modifier = Modifier.align(Alignment.End)) {
