@@ -235,6 +235,26 @@ internal fun ProgressTrack(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun BadgeProgressTrack(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color,
+) {
+    if (rememberReducedMotion()) {
+        ProgressTrack(progress = progress, modifier = modifier, color = color)
+    } else {
+        LinearWavyProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = modifier,
+            color = profileIndicatorColor(color),
+            trackColor = profileIndicatorColor(LocalTempoPalette.current.border),
+            waveSpeed = 0.dp,
+        )
+    }
+}
+
 @Composable
 internal fun XpChip(xp: Int) {
     val chipSurface = TempoWarning.copy(alpha = 0.12f).compositeOver(LocalTempoPalette.current.surface)

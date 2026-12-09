@@ -251,7 +251,7 @@ fun BadgeDetailsOverlay(
                                     fontWeight = FontWeight.Bold,
                                     color = appearancePalette.onSurface,
                                 )
-                                ProgressTrack(
+                                BadgeProgressTrack(
                                     progress = animatedProgress,
                                     modifier = Modifier.fillMaxWidth(),
                                     color = intrinsicColor,
@@ -306,11 +306,10 @@ fun BadgeDetailsOverlay(
                                         )
                                     }
                                     if (isNext && !badge.isMaxed) {
-                                        ProgressTrack(
+                                        BadgeProgressTrack(
                                             progress = animatedProgress,
                                             modifier = Modifier.fillMaxWidth(),
                                             color = intrinsicColor,
-                                            height = 4.dp,
                                         )
                                     }
                                 }

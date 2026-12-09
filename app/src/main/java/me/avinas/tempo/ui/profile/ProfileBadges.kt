@@ -346,11 +346,10 @@ private fun SpotlightBadgeCard(
                 }
             }
 
-            ProgressTrack(
+            BadgeProgressTrack(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                height = 5.dp,
             )
         }
     }
