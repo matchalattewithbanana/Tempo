@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.drive.*
+import me.avinas.tempo.data.importexport.BackupExportFormat
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportManager
 import me.avinas.tempo.data.importexport.ImportExportProgress
@@ -376,16 +377,12 @@ class BackupRestoreViewModel @Inject constructor(
     /**
      * Export all data to a ZIP file.
      */
-    fun exportData(uri: Uri) {
-        exportDataInternal(uri)
-    }
-
-    private fun exportDataInternal(uri: Uri) {
+    fun exportData(uri: Uri, format: BackupExportFormat = BackupExportFormat.FULL) {
         // Application scope: an export must survive the user navigating away
         // mid-operation; progress is observed via the singleton manager's flow.
         applicationScope.launch {
             val includeImages = _uiState.value.includeLocalImages
-            val result = importExportManager.exportData(uri, includeImages)
+            val result = importExportManager.exportData(uri, includeImages, format)
             _importExportResult.value = result
             // Refresh stats after export
             calculateStats()

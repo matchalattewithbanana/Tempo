@@ -8,6 +8,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import me.avinas.tempo.R
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
 import me.avinas.tempo.data.local.entities.*
@@ -59,7 +60,8 @@ class ImportExportManager @Inject constructor(
      */
     suspend fun exportData(
         uri: Uri,
-        includeLocalImages: Boolean = true
+        includeLocalImages: Boolean = true,
+        format: BackupExportFormat = BackupExportFormat.FULL,
     ): ImportExportResult = withContext(Dispatchers.IO) {
         val operationLease = operationGate.tryAcquire()
         if (operationLease == null) {
@@ -70,7 +72,7 @@ class ImportExportManager @Inject constructor(
 
         val stagingFile = File(context.cacheDir, "export_staging_${System.currentTimeMillis()}.tempo")
         try {
-            val result = writeBackupArchive(stagingFile, includeLocalImages)
+            val result = writeBackupArchive(stagingFile, includeLocalImages, format)
             if (result is ImportExportResult.Error) return@withContext result
 
             try {
@@ -123,14 +125,15 @@ class ImportExportManager @Inject constructor(
     /** Stages consistent database JSON first; image copying and ZIP compression hold no DB lock. */
     private suspend fun writeBackupArchive(
         target: File,
-        includeLocalImages: Boolean
+        includeLocalImages: Boolean,
+        format: BackupExportFormat = BackupExportFormat.FULL,
     ): ImportExportResult = withContext(Dispatchers.IO) {
         val snapshotFile = File(context.cacheDir, "export_snapshot_${java.util.UUID.randomUUID()}.json")
         try {
             _progress.value = ImportExportProgress("Collecting data...", 0, 100, true)
             // DataStore is a separate persistence system; capture identity once, outside Room.
             val profile = profileIdentityManager.getProfileIdentity()
-            val appearance = appearanceRepository.exportBackup()
+            val appearance = if (format == BackupExportFormat.FULL) appearanceRepository.exportBackup() else null
             val imageSources = linkedMapOf<String, File>()
             val result = BackupSnapshotWriter(database, codec).write(snapshotFile, profile) { shell ->
                 val (localPaths, hotlinks) = collectImageUrls(
@@ -150,18 +153,30 @@ class ImportExportManager @Inject constructor(
                         manifest[name] = path
                     }
                 }
-                shell.copy(localImageManifest = manifest, hotlinkedUrls = hotlinks, appearance = appearance)
+                format.prepare(shell.copy(
+                    localImageManifest = manifest, hotlinkedUrls = hotlinks, appearance = appearance
+                ))
             }
 
             _progress.value = ImportExportProgress("Creating backup...", 60, 100)
             target.outputStream().use { output ->
                 ZipOutputStream(BufferedOutputStream(output)).use { zip ->
+                    var totalImageBytes = 0L
                     for ((name, file) in imageSources) {
                         currentCoroutineContext().ensureActive()
                         zip.putNextEntry(ZipEntry("${BackupArchivePolicy.IMAGES_DIR}$name"))
                         // A disappearing image aborts the backup, rather than publishing a
                         // manifest that claims a missing/partially copied image was included.
-                        file.inputStream().use { it.copyTo(zip) }
+                        val bytes = file.inputStream().use { it.copyTo(zip) }
+                        totalImageBytes += bytes
+                        if (format == BackupExportFormat.UPSTREAM_V9 &&
+                            (bytes > BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES ||
+                                totalImageBytes > BackupArchivePolicy.MAX_TOTAL_IMAGE_BYTES)
+                        ) {
+                            throw IOException(context.getString(
+                                R.string.backup_export_v9_image_limit
+                            ))
+                        }
                         zip.closeEntry()
                     }
                     currentCoroutineContext().ensureActive()
@@ -177,7 +192,7 @@ class ImportExportManager @Inject constructor(
                 return@withContext ImportExportResult.Error(message)
             }
             _progress.value = ImportExportProgress("Export complete!", 100, 100)
-            result.copy(appearanceStatus = BackupAppearanceStatus.INCLUDED)
+            if (appearance != null) result.copy(appearanceStatus = BackupAppearanceStatus.INCLUDED) else result
         } catch (e: CancellationException) {
             target.delete()
             throw e

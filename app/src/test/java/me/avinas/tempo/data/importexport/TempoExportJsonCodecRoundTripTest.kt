@@ -99,14 +99,14 @@ class TempoExportJsonCodecRoundTripTest {
     )
 
     /** Writes a full document: shell + 2 pages of events (17 rows) + 1 page of archive (3 rows). */
-    private suspend fun writeDocument(): Buffer {
+    private suspend fun writeDocument(shell: TempoExportData = sampleShell()): Buffer {
         var eventPage = 0
         var archivePage = 0
         val buffer = Buffer()
         val writer = JsonWriter.of(buffer)
         codec.write(
             writer = writer,
-            shell = sampleShell(),
+            shell = shell,
             eventPages = {
                 when (eventPage++) {
                     0 -> List(10) { event(0, it) }
@@ -123,6 +123,29 @@ class TempoExportJsonCodecRoundTripTest {
         )
         writer.close()
         return buffer
+    }
+
+    @Test
+    fun `upstream export writes v9 without appearance and preserves streamed rows`() = runBlocking {
+        val full = sampleShell()
+        assertEquals(10, BackupExportFormat.FULL.prepare(full).version)
+        assertEquals(full, BackupExportFormat.FULL.prepare(full))
+
+        val document = writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))
+        assertTrue(!document.clone().readUtf8().contains("\"appearance\":"))
+        val events = mutableListOf<ListeningEvent>()
+        val archive = mutableListOf<ScrobbleArchive>()
+        val decoded = codec.read(
+            JsonReader.of(document),
+            TempoExportJsonCodec.StreamHandlers(
+                onListeningEvent = { events.add(it) },
+                onScrobbleArchiveRow = { archive.add(it) },
+            ),
+        )
+
+        assertEquals(full.copy(version = 9, appearance = null), decoded)
+        assertEquals(List(10) { event(0, it) } + List(7) { event(1, it) }, events)
+        assertEquals(List(3) { archiveRow(0, it).trackHash }, archive.map { it.trackHash })
     }
 
     @Test

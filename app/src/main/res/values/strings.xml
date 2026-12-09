@@ -2112,4 +2112,9 @@
     <string name="settings_spotify_sync_requested">Spotify verification requested</string>
     <string name="settings_spotify_client_id_required">Enter a valid Spotify Client ID first.</string>
     <string name="settings_spotify_no_browser">No browser is available for Spotify login.</string>
+    <string name="backup_export_format_title">Export backup</string>
+    <string name="backup_export_format_description">A full backup includes Appearance Studio settings and saved looks. The original Tempo format omits them.</string>
+    <string name="backup_export_format_full">Full backup (v10)</string>
+    <string name="backup_export_format_v9">Original Tempo backup (v9)</string>
+    <string name="backup_export_v9_image_limit">This backup exceeds the original Tempo image limit. Turn off Include local images and try again.</string>
 </resources>

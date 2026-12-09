@@ -119,6 +119,16 @@ sealed class ImportExportResult {
     ) : ImportExportResult()
 }
 
+enum class BackupExportFormat {
+    FULL,
+    UPSTREAM_V9;
+
+    internal fun prepare(data: TempoExportData): TempoExportData = when (this) {
+        FULL -> data
+        UPSTREAM_V9 -> data.copy(version = 9, appearance = null)
+    }
+}
+
 enum class BackupAppearanceStatus { INCLUDED, RESTORED, UNCHANGED }
 
 enum class BackupRestoreWarning {

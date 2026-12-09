@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -45,6 +46,7 @@ import me.avinas.tempo.data.drive.*
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
+import me.avinas.tempo.data.importexport.BackupExportFormat
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -171,6 +173,39 @@ fun BackupRestoreScreen(
         uri?.let { viewModel.exportData(it) }
     }
     
+    val upstreamExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        uri?.let { viewModel.exportData(it, BackupExportFormat.UPSTREAM_V9) }
+    }
+    var showExportFormat by rememberSaveable { mutableStateOf(false) }
+    if (showExportFormat) {
+        AlertDialog(
+            onDismissRequest = { showExportFormat = false },
+            containerColor = TempoSurfaceDialog,
+            title = { Text(stringResource(R.string.backup_export_format_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.backup_export_format_description))
+                    TextButton(onClick = {
+                        showExportFormat = false
+                        upstreamExportLauncher.launch("tempo_backup_v9_${System.currentTimeMillis()}.tempo")
+                    }) {
+                        Text(stringResource(R.string.backup_export_format_v9))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showExportFormat = false
+                    exportLauncher.launch("tempo_backup_${System.currentTimeMillis()}.zip")
+                }) {
+                    Text(stringResource(R.string.backup_export_format_full))
+                }
+            },
+        )
+    }
+
     // Show result snackbar after successful import/restore
     LaunchedEffect(importExportResult) {
         importExportResult?.let { result ->
@@ -297,9 +332,7 @@ fun BackupRestoreScreen(
                         uiState = uiState,
                         onToggleLocalImages = viewModel::toggleIncludeLocalImages,
                         onChooseAutoBackupFolder = viewModel::chooseLocalBackupFolder,
-                        onExport = {
-                            exportLauncher.launch("tempo_backup_${System.currentTimeMillis()}.zip")
-                        },
+                        onExport = { showExportFormat = true },
                         onImport = {
                             importLauncher.launch(
                                 arrayOf(
