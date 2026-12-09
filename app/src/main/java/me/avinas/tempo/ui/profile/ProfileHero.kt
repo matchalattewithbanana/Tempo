@@ -4,7 +4,14 @@ import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +23,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +88,9 @@ internal fun HeroProfileSection(
     compact: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val reducedMotion = rememberReducedMotion()
+    val cardEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    var showProgress by rememberSaveable { mutableStateOf(false) }
     val tierAccent = getLevelTierAccent(userLevel.currentLevel)
     val stacked = shouldStackProfileIdentity(compact, LocalDensity.current.fontScale)
     val locale = observableLocale()
@@ -101,40 +112,84 @@ internal fun HeroProfileSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (stacked) {
+            AnimatedContent(
+                targetState = showProgress,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = {
+                    if (reducedMotion) {
+                        ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
+                    } else {
+                        ContentTransform(
+                            fadeIn(animationSpec = cardEffects) + scaleIn(
+                                animationSpec = cardEffects,
+                                initialScale = 0.97f,
+                            ),
+                            fadeOut(animationSpec = cardEffects),
+                            sizeTransform = null,
+                        )
+                    }
+                },
+                label = "profileCardFace",
+            ) { progressVisible ->
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ProfileAvatar(userName, profileImagePath)
-                    ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer, centered = true)
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ProfileAvatar(userName, profileImagePath)
-                    Box(Modifier.weight(1f)) {
-                        ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer)
+                    if (progressVisible) {
+                        Text(
+                            text = stringResource(R.string.profile_level_progress),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.share_profile_level, userLevel.currentLevel),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        LinearProgressIndicator(
+                            progress = { userLevel.levelProgress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.onSecondaryContainer,
+                        )
+                        Text(
+                            text = stringResource(R.string.profile_xp_to_next_level, remaining),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSecondaryContainer,
+                        )
+                    } else {
+                        if (stacked) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                ProfileAvatar(userName, profileImagePath)
+                                ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer, centered = true)
+                            }
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                ProfileAvatar(userName, profileImagePath)
+                                Box(Modifier.weight(1f)) {
+                                    ProfileIdentityText(userName, userTitle, userLevel.currentLevel, colors.onSecondaryContainer)
+                                }
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.share_text_metric, stringResource(R.string.profile_bento_total_xp), total),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             }
-            Text(
-                text = stringResource(R.string.share_text_metric, stringResource(R.string.profile_bento_total_xp), total),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            LinearProgressIndicator(
-                progress = { userLevel.levelProgress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.onSecondaryContainer,
-            )
-            Text(
-                text = stringResource(R.string.profile_xp_to_next_level, remaining),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSecondaryContainer,
-            )
+            TextButton(
+                onClick = { showProgress = !showProgress },
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(stringResource(
+                    if (showProgress) R.string.profile_card_show_identity else R.string.profile_card_show_progress,
+                ))
+            }
         }
     }
 }
