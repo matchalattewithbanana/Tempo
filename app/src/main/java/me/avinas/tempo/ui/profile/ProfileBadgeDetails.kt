@@ -335,7 +335,7 @@ fun BadgeDetailsOverlay(
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(bottom = 24.dp)
-                    .graphicsLayer { alpha = contentAlpha.value },
+                    .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
