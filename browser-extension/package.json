@@ -1,6 +1,6 @@
 {
   "name": "tempo-stats-extension",
-  "version": "5.2.84",
+  "version": "5.3.0-beta",
   "description": "Tempo Stats \u2014 Advanced browser music tracking extension",
   "private": true,
   "scripts": {

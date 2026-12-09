@@ -4,6 +4,15 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.3.0-beta — Profile, Now Playing and faster tab returns
+
+- Rework Profile with a tiered identity card, a tap-to-flip progress view, direct avatar editing, and a denser badge archive.
+- Keep completed Home, Stats, and History data when returning to a tab with unchanged inputs. Remove duplicated queries and decorative redraws from the main screens.
+- Simplify Now Playing and update the card and compact strip as playback status changes.
+- Fix daily genre challenges on Android builds that lack SQLite JSON support, and hide Xiaomi-specific background instructions on other devices.
+
+[Beta release notes](docs/releases/v5.3.0-beta.md).
+
 ## 5.2.84 — Reliability, performance and Material UI refinements
 
 - Reduce statistics and dashboard query churn, bound cache memory and background enrichment, preserve visible data during refresh, and improve History pagination and widget refresh coordination.
