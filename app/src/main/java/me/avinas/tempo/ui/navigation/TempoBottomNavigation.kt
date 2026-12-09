@@ -3,6 +3,8 @@
 package me.avinas.tempo.ui.navigation
 
 import me.avinas.tempo.ui.components.PLAYBACK_FRESH_MS
+import me.avinas.tempo.ui.components.PlaybackStatusMark
+import me.avinas.tempo.ui.components.playbackStatus
 import me.avinas.tempo.ui.components.rememberPlaybackLabelTime
 
 import androidx.compose.ui.res.painterResource
@@ -18,24 +20,15 @@ import me.avinas.tempo.ui.components.NowPlayingArtworkIdentity
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,8 +45,6 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 
 import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 /**
@@ -266,17 +257,13 @@ internal fun CompactNowPlayingStrip() {
     }
     val preferredArtwork = current.albumArtUri ?: choice?.localUrl
     val scheme = MaterialTheme.colorScheme
-    val iconEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val fresh = checkedAtMs - current.updatedAtMs < PLAYBACK_FRESH_MS
-    val playing = current.playing && fresh
+    val status = playbackStatus(
+        playing = current.playing,
+        fresh = checkedAtMs - current.updatedAtMs < PLAYBACK_FRESH_MS,
+    )
     val color = scheme.surfaceContainerHigh
     val foreground = scheme.onSurface
     val supportingForeground = scheme.onSurfaceVariant
-    val stateLabel = when {
-        !fresh -> stringResource(R.string.now_playing_last_detected)
-        current.playing -> stringResource(R.string.now_playing_playing)
-        else -> stringResource(R.string.now_playing_paused)
-    }
 
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -316,43 +303,13 @@ internal fun CompactNowPlayingStrip() {
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stateLabel,
+                    text = stringResource(status.labelRes),
                     color = supportingForeground,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                 )
             }
-            Surface(
-                modifier = Modifier.size(42.dp),
-                shape = MaterialShapes.Cookie6Sided.toShape(),
-                color = foreground.copy(alpha = 0.10f),
-                contentColor = foreground,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AnimatedContent(
-                        targetState = when {
-                            playing -> 0
-                            fresh -> 1
-                            else -> 2
-                        },
-                        transitionSpec = {
-                            fadeIn(animationSpec = iconEffects) togetherWith
-                                fadeOut(animationSpec = iconEffects)
-                        },
-                        label = "compactPlaybackIcon",
-                    ) { status ->
-                        Icon(
-                            imageVector = when (status) {
-                                0 -> Icons.Rounded.GraphicEq
-                                1 -> Icons.Rounded.PauseCircle
-                                else -> Icons.Rounded.MusicNote
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            }
+            PlaybackStatusMark(status, size = 32.dp)
         }
     }
 }

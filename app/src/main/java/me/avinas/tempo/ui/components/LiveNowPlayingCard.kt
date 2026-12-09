@@ -1,5 +1,11 @@
 package me.avinas.tempo.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,8 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -27,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -37,6 +47,7 @@ import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.appearance.rememberNowPlayingAccent
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 internal const val PLAYBACK_FRESH_MS = 120_000L
 internal const val PLAYBACK_VISIBLE_MS = 900_000L
@@ -116,11 +127,7 @@ fun LiveNowPlayingCard(
                 val choice = artwork?.takeIf { it.identity == identity }
                 val localCover = presence.albumArtUri ?: choice?.localUrl
                 val cover = localCover ?: choice?.remoteUrl
-                val stateLabel = stringResource(when {
-                    stale -> R.string.now_playing_last_detected
-                    presence.playing -> R.string.now_playing_playing
-                    else -> R.string.now_playing_paused
-                })
+                val status = playbackStatus(playing = presence.playing, fresh = !stale)
                 val subtitle = remember(presence.artist, presence.album) {
                     listOfNotNull(presence.artist, presence.album).filter { it.isNotBlank() }.joinToString(" · ")
                 }
@@ -162,11 +169,17 @@ fun LiveNowPlayingCard(
                             Text(subtitle, style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(
-                            text = stateLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (presence.playing && !stale) colors.primary else colors.onSurfaceVariant,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PlaybackStatusMark(status = status, size = 22.dp)
+                            Text(
+                                text = stringResource(status.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
                 if (!stale && (presence.durationMs > 0 || presence.listenedMs != null)) {
@@ -185,6 +198,68 @@ fun LiveNowPlayingCard(
             }
         }
     }
+}
+
+internal enum class PlaybackStatus(val labelRes: Int) {
+    PLAYING(R.string.now_playing_playing),
+    PAUSED(R.string.now_playing_paused),
+    LAST_DETECTED(R.string.now_playing_last_detected),
+}
+
+internal fun playbackStatus(playing: Boolean, fresh: Boolean): PlaybackStatus = when {
+    !fresh -> PlaybackStatus.LAST_DETECTED
+    playing -> PlaybackStatus.PLAYING
+    else -> PlaybackStatus.PAUSED
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PlaybackStatusMark(status: PlaybackStatus, size: Dp) {
+    val reduced = rememberReducedMotion()
+    val scheme = MaterialTheme.colorScheme
+    val corner by animateDpAsState(
+        targetValue = when (status) {
+            PlaybackStatus.PLAYING -> size * 0.5f
+            PlaybackStatus.PAUSED -> size * 0.26f
+            PlaybackStatus.LAST_DETECTED -> size * 0.14f
+        },
+        animationSpec = if (reduced) snap() else MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
+        label = "playbackStatusCorners",
+    )
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    Surface(
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(corner.coerceIn(0.dp, size * 0.5f)),
+        color = scheme.secondaryContainer,
+        contentColor = scheme.onSecondaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (reduced) {
+                PlaybackStatusGlyph(status, size * 0.55f)
+            } else {
+                AnimatedContent(
+                    targetState = status,
+                    transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                    label = "playbackStatusGlyph",
+                ) { value ->
+                    PlaybackStatusGlyph(value, size * 0.55f)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackStatusGlyph(status: PlaybackStatus, size: Dp) {
+    Icon(
+        imageVector = when (status) {
+            PlaybackStatus.PLAYING -> Icons.Rounded.GraphicEq
+            PlaybackStatus.PAUSED -> Icons.Rounded.Pause
+            PlaybackStatus.LAST_DETECTED -> Icons.Rounded.MusicNote
+        },
+        contentDescription = null,
+        modifier = Modifier.size(size),
+    )
 }
 
 /** Only the timed content ticks, and only while visible and advancing. */

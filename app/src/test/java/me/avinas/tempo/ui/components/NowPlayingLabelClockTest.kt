@@ -14,6 +14,13 @@ class NowPlayingLabelClockTest {
         assertNull(nextPlaybackLabelChange(started + PLAYBACK_VISIBLE_MS, started, started))
     }
 
+    @Test fun stalePlaybackCannotShowAsPlayingOrPaused() {
+        assertEquals(PlaybackStatus.PLAYING, playbackStatus(playing = true, fresh = true))
+        assertEquals(PlaybackStatus.PAUSED, playbackStatus(playing = false, fresh = true))
+        assertEquals(PlaybackStatus.LAST_DETECTED, playbackStatus(playing = true, fresh = false))
+        assertEquals(PlaybackStatus.LAST_DETECTED, playbackStatus(playing = false, fresh = false))
+    }
+
     @Test fun catchesFutureTimestampAndStopsWhenExpiredWithoutVerification() {
         assertEquals(started, nextPlaybackLabelChange(started - 1, started, null))
         assertNull(nextPlaybackLabelChange(started + PLAYBACK_VISIBLE_MS + 1, started, null))
