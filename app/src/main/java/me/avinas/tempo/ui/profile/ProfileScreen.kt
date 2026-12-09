@@ -13,6 +13,7 @@ import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -116,12 +117,11 @@ fun ProfileScreen(
                     .fillMaxWidth()
                     .padding(horizontal = sidePadding)
             val badgeColumns =
-                when (adaptiveLayout.widthClass) {
-                    TempoWidthClass.COMPACT -> 2
-                    TempoWidthClass.MEDIUM -> 3
-                    TempoWidthClass.EXPANDED,
-                    TempoWidthClass.LARGE,
-                    TempoWidthClass.EXTRA_LARGE -> 4
+                when {
+                    LocalDensity.current.fontScale >= 1.3f || maxWidth < 340.dp -> 2
+                    adaptiveLayout.widthClass == TempoWidthClass.COMPACT ||
+                        adaptiveLayout.widthClass == TempoWidthClass.MEDIUM -> 3
+                    else -> 4
                 }
             val tabs = listOf(
                 stringResource(R.string.profile_challenges),

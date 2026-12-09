@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.profile
 import androidx.compose.foundation.selection.selectableGroup
-import me.avinas.tempo.ui.util.observableLocale
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -35,6 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Badge
@@ -44,8 +46,6 @@ import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
 
 internal fun getCategoryColor(category: String): Color =
     when (category) {
@@ -190,20 +190,44 @@ internal fun LazyListScope.badgeSection(
             }
         }
     }
-    items(
-        filteredBadges.chunked(badgeColumns),
-        key = { rowBadges -> rowBadges.joinToString("-") { it.badgeId } },
-    ) { rowBadges ->
-        Column(modifier = contentModifier) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                rowBadges.forEach { badge ->
-                    BadgeCard(badge = badge, onClick = { onBadgeClick(badge) }, modifier = Modifier.weight(1f))
-                }
-                repeat(badgeColumns - rowBadges.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+    filteredBadges.groupBy { it.category }.forEach { (category, badges) ->
+        if (selectedCategory == null && category.isNotBlank()) {
+            item(key = "badge-category-$category") {
+                Row(
+                    modifier = contentModifier.padding(top = 12.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = getCategoryLabel(category),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.profile_bento_badge_progress,
+                            badges.count { it.isEarned },
+                            badges.size,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+        }
+        items(
+            items = badges.chunked(badgeColumns),
+            key = { row -> "badge-row-${row.first().badgeId}" },
+        ) { row ->
+            Row(
+                modifier = contentModifier.padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { badge ->
+                    BadgeTile(badge, onClick = { onBadgeClick(badge) }, modifier = Modifier.weight(1f))
+                }
+                repeat(badgeColumns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -333,160 +357,43 @@ private fun SpotlightBadgeCard(
 }
 
 @Composable
-private fun BadgeCard(
+private fun BadgeTile(
     badge: Badge,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val appearancePalette = LocalTempoPalette.current
-    val isEarned = badge.isEarned
-    val intrinsicColor = getUniqueBadgeColor(badge.badgeId)
-    val rarity = GamificationEngine.getRarity(badge.badgeId)
-    val rarityColor = getRarityColor(rarity)
-    val isBeginner = badge.badgeId in GamificationEngine.BEGINNER_BADGES
-    val animatedProgress by animateFloatAsState(
-        targetValue = badge.progressFraction,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "badgeProgress",
-    )
-    val badgeLocale = observableLocale()
-    val earnedDate =
-        remember(badge.earnedAt, badge.isEarned, badgeLocale) {
-            if (badge.isEarned && badge.earnedAt > 0L) {
-                SimpleDateFormat("MMM yyyy", badgeLocale)
-                    .format(Date(badge.earnedAt))
-            } else {
-                null
-            }
-        }
-
-    val haptic = LocalHapticFeedback.current
-    GlassCard(
-        modifier =
-            modifier.premiumClickable(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
-                },
-                pressedScale = 0.95f,
-            ),
-        shape = RoundedCornerShape(18.dp),
-        variant = if (isEarned) GlassCardVariant.TintedSolid else GlassCardVariant.Obsidian,
-        accentColor = if (isEarned) intrinsicColor else null,
-        borderColor = if (isEarned) intrinsicColor.copy(alpha = 0.32f) else appearancePalette.border.copy(alpha = 0.45f),
-        borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(14.dp),
+    val status = if (badge.isEarned) {
+        stringResource(R.string.profile_unlocked)
+    } else {
+        stringResource(R.string.profile_badge_locked_progress, badge.progress, badge.maxProgress)
+    }
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.semantics { stateDescription = status },
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            BadgeEmblem(badge = badge, intrinsicColor = intrinsicColor, modifier = Modifier.size(64.dp))
+            BadgeEmblem(
+                badge = badge,
+                intrinsicColor = getUniqueBadgeColor(badge.badgeId),
+                modifier = Modifier.size(48.dp).clearAndSetSemantics { },
+            )
             Text(
                 text = badge.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (isEarned) appearancePalette.onSurface else appearancePalette.mutedText,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (badge.isEarned) colors.onSurface else colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.heightIn(min = 36.dp),
             )
-            Text(
-                text = badge.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = appearancePalette.mutedText,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.heightIn(min = 32.dp),
-            )
-            Text(
-                text = rarity.label.uppercase(observableLocale()),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = profileTextColor(if (isEarned) rarityColor else appearancePalette.mutedText),
-                letterSpacing = 1.sp,
-                fontSize = MaterialTheme.typography.labelSmall.fontSize,
-            )
-            if (isEarned) {
-                if (isBeginner) {
-                    Text(
-                        text = "UNLOCKED",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = profileTextColor(intrinsicColor),
-                        letterSpacing = 1.sp,
-                        fontSize = MaterialTheme.typography.labelSmall.fontSize,
-                    )
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (i in 1..5) {
-                            val starColor =
-                                if (i <= badge.stars) {
-                                    if (badge.isMaxed) intrinsicColor else TempoWarningBright
-                                } else {
-                                    appearancePalette.border
-                                }
-                            Icon(
-                                imageVector = if (i <= badge.stars) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                                contentDescription = null,
-                                tint = profileIndicatorColor(starColor),
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
-                    if (badge.isMaxed) {
-                        Text(
-                            text = "MAXED",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = profileTextColor(TempoWarningBright),
-                            letterSpacing = 1.sp,
-                            fontSize = MaterialTheme.typography.labelSmall.fontSize,
-                        )
-                    } else {
-                        ProgressTrack(
-                            progress = animatedProgress,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = intrinsicColor,
-                            height = 4.dp,
-                        )
-                        Text(
-                            text = "${badge.progress} / ${badge.maxProgress}  →  ★${badge.stars + 1}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = appearancePalette.mutedText,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 9.sp,
-                        )
-                    }
-                }
-                if (earnedDate != null) {
-                    Text(
-                        text = "EARNED · $earnedDate",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 8.sp,
-                        letterSpacing = 1.5.sp,
-                        color = profileTextColor(intrinsicColor.copy(alpha = 0.85f)),
-                    )
-                }
-            } else {
-                ProgressTrack(
-                    progress = animatedProgress,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = intrinsicColor.copy(alpha = 0.55f),
-                    height = 4.dp,
-                )
-                Text(
-                    text = "${badge.progress} / ${badge.maxProgress}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = appearancePalette.mutedText,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 9.sp,
-                )
-            }
         }
     }
 }
