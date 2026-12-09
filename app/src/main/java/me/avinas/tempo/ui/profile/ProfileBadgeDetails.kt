@@ -24,13 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import me.avinas.tempo.R
@@ -87,6 +85,7 @@ fun BadgeDetailsOverlay(
         remember(badge.badgeId) {
             GamificationEngine.ALL_BADGE_DEFINITIONS.firstOrNull { it.badgeId == badge.badgeId }
         }
+    val reducedMotion = rememberReducedMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = badge.progressFraction,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -104,53 +103,27 @@ fun BadgeDetailsOverlay(
         }
     val xpEarned = GamificationEngine.getBadgeXpContribution(badge.badgeId, badge.stars)
 
-    val reducedMotion = rememberReducedMotion()
-    val fastSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    val defaultSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val fastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val coroutineScope = rememberCoroutineScope()
+    val motionSpec = if (reducedMotion) snap<Float>() else MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val transition = remember(badge.badgeId, reducedMotion) {
+        Animatable(if (reducedMotion) 1f else 0f)
+    }
     val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current.density
-    var isClosing by remember { mutableStateOf(false) }
+    val dismiss by rememberUpdatedState(onDismiss)
+    var isClosing by remember(badge.badgeId) { mutableStateOf(false) }
 
-    // Entrance animation state
-    val emblemScale = remember { Animatable(if (reducedMotion) 0.85f else 0.35f) }
-    val emblemAlpha = remember { Animatable(0f) }
-    val glowScale = remember { Animatable(0.20f) }
-    val contentAlpha = remember { Animatable(0f) }
-    val contentOffsetY = remember { Animatable(if (reducedMotion) 0f else 48f) }
-
-    // MotionScheme selects expressive springs normally and instant snap specs when
-    // Android / Tempo disables animation. No fixed delays block dismissal.
-    fun dismissSmoothly() {
-        if (isClosing) return
-        isClosing = true
-        if (!reducedMotion) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        coroutineScope.launch {
-            val jobs = listOf(
-                launch { contentAlpha.animateTo(0f, fastEffectsSpec) },
-                launch { contentOffsetY.animateTo(if (reducedMotion) 0f else 28f, fastSpatialSpec) },
-                launch { emblemScale.animateTo(if (reducedMotion) 1f else 0.38f, fastSpatialSpec) },
-                launch { emblemAlpha.animateTo(0f, fastEffectsSpec) },
-                launch { glowScale.animateTo(0.20f, fastSpatialSpec) },
-            )
-            jobs.forEach { it.join() }
-            onDismiss()
+    LaunchedEffect(transition, isClosing) {
+        if (isClosing) {
+            if (!reducedMotion) transition.animateTo(0f, motionSpec)
+            dismiss()
+        } else if (!reducedMotion) {
+            transition.animateTo(1f, motionSpec)
         }
     }
 
-    LaunchedEffect(badge.badgeId, reducedMotion) {
-        if (!reducedMotion) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        launch { emblemAlpha.animateTo(1f, fastEffectsSpec) }
-        launch { glowScale.animateTo(1.18f, defaultSpatialSpec) }
-        launch { emblemScale.animateTo(1f, defaultSpatialSpec) }
-        launch { contentAlpha.animateTo(1f, fastEffectsSpec) }
-        launch { contentOffsetY.animateTo(0f, defaultSpatialSpec) }
-    }
-
+    val requestDismiss: () -> Unit = { if (reducedMotion) dismiss() else isClosing = true }
     ProfileModal(
         title = badge.name,
-        onDismiss = { dismissSmoothly() },
+        onDismiss = requestDismiss,
         modifier =
             Modifier
                 .fillMaxSize()
@@ -164,6 +137,7 @@ fun BadgeDetailsOverlay(
                     .align(Alignment.Center)
                     .fillMaxWidth()
                     .safeDrawingPadding()
+                    .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) }
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 32.dp),
         ) {
@@ -172,37 +146,20 @@ fun BadgeDetailsOverlay(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.padding(top = 8.dp),
             ) {
-                // Ambient glow behind emblem
                 Box(
-                    modifier =
-                        Modifier
-                            .size(176.dp)
-                            .graphicsLayer {
-                                scaleX = glowScale.value
-                                scaleY = glowScale.value
-                                alpha = (0.50f * emblemAlpha.value).coerceIn(0f, 0.50f)
-                            }.background(
-                                brush =
-                                    Brush.radialGradient(
-                                        colors =
-                                            listOf(
-                                                intrinsicColor.copy(alpha = 0.45f),
-                                                intrinsicColor.copy(alpha = 0.0f),
-                                            ),
-                                    ),
-                                shape = CircleShape,
-                            ),
+                    modifier = Modifier.size(176.dp).background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(intrinsicColor.copy(alpha = 0.18f), Color.Transparent),
+                        ),
+                        shape = CircleShape,
+                    ),
                 )
-
-                // Scaled badge emblem
                 Box(
-                    modifier =
-                        Modifier.graphicsLayer {
-                            scaleX = emblemScale.value
-                            scaleY = emblemScale.value
-                            alpha = emblemAlpha.value
-                            cameraDistance = 12f * density
-                        },
+                    modifier = Modifier.graphicsLayer {
+                        val scale = 0.88f + 0.12f * transition.value.coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                    },
                 ) {
                     BadgeEmblem(
                         badge = badge,
@@ -217,12 +174,7 @@ fun BadgeDetailsOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            alpha = contentAlpha.value
-                            translationY = contentOffsetY.value * density
-                        },
+                    Modifier.fillMaxWidth(),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -423,7 +375,7 @@ fun BadgeDetailsOverlay(
                         .clip(RoundedCornerShape(50))
                         .background(appearancePalette.elevatedSurface)
                         .border(0.8.dp, profileIndicatorColor(appearancePalette.border), RoundedCornerShape(50))
-                        .clickable { dismissSmoothly() }
+                        .clickable(onClick = requestDismiss)
                         .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

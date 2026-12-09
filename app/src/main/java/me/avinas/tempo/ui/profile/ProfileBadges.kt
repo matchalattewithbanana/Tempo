@@ -369,8 +369,10 @@ private fun BadgeTile(
     }
     val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
-        modifier = modifier.semantics { stateDescription = status },
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .premiumClickable(onClick = onClick, pressedScale = 0.97f)
+            .semantics { stateDescription = status },
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
