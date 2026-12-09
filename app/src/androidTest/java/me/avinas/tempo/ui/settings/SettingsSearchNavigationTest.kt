@@ -40,6 +40,7 @@ class SettingsSearchNavigationTest {
                     analyticsConfigured = false,
                     spotifyConnected = false,
                     spotifyAccountLoaded = false,
+                    isXiaomiDevice = false,
                 )
             }
         }
