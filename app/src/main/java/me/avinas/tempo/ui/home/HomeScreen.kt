@@ -47,7 +47,6 @@ import me.avinas.tempo.data.repository.observeClockChanges
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import me.avinas.tempo.ui.components.LiveNowPlayingCard
-import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.components.TimePeriodMenu
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
@@ -544,13 +543,10 @@ item(key = "insights_feed") {
 
 @Composable
 private fun HomeNowPlaying() {
-    // Subscribing inside this list item prevents high-frequency local presence
-    // updates from recomposing the entire Home dashboard.
-    val presence by SpotifyBroadcastPresence.presence.collectAsStateWithLifecycle()
-    if (presence != null) {
-        LiveNowPlayingCard(modifier = Modifier.padding(horizontal = 16.dp),
-            compact = LocalTempoAppearance.current.nowListening == AppearanceNowListening.COMPACT)
-    }
+    LiveNowPlayingCard(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        hideWhenIdle = true,
+    )
 }
 
 @Composable

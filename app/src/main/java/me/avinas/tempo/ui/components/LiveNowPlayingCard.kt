@@ -2,36 +2,18 @@ package me.avinas.tempo.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
-import androidx.compose.animation.animateContentSize
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PauseCircle
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,230 +24,162 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import me.avinas.tempo.R
 import me.avinas.tempo.service.SpotifyBroadcastPresence
+import me.avinas.tempo.ui.appearance.rememberNowPlayingAccent
 
-/**
- * Local, privacy-preserving live presence card shared by Home/Profile/Settings.
- * Artwork is resolved only on track changes and decoded at thumbnail size.
- * The second-by-second timer is isolated below so it does not recompose the
- * cover and track text every second.
- */
+internal const val PLAYBACK_FRESH_MS = 120_000L
+internal const val PLAYBACK_VISIBLE_MS = 900_000L
+internal const val PLAYBACK_VERIFIED_MS = 180_000L
+
+internal fun nextPlaybackLabelChange(now: Long, updated: Long, verified: Long?): Long? =
+    listOfNotNull(
+        updated,
+        updated + PLAYBACK_FRESH_MS,
+        updated + PLAYBACK_VISIBLE_MS,
+        verified?.plus(PLAYBACK_VERIFIED_MS),
+    ).filter { it > now }.minOrNull()
+
+/** Wake only at the timestamps which can change what the playback UI displays. */
+@Composable
+internal fun rememberPlaybackLabelTime(updated: Long?, verified: Long? = null): Long {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember(updated, verified) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lifecycle, updated, verified) {
+        if (updated == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                val next = nextPlaybackLabelChange(now, updated, verified) ?: break
+                delay(next - now)
+            }
+        }
+    }
+    return now
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LiveNowPlayingCard(
     modifier: Modifier = Modifier,
-    artworkViewModel: NowPlayingArtworkViewModel = hiltViewModel(),
-    compact: Boolean = false,
+    hideWhenIdle: Boolean = false,
 ) {
     val current by SpotifyBroadcastPresence.presence.collectAsStateWithLifecycle()
-    val artwork by artworkViewModel.artwork.collectAsStateWithLifecycle()
-    val choiceForAccent = artwork?.takeIf {
-        it.identity == current?.let { p -> NowPlayingArtworkIdentity(p.packageName, p.title, p.artist, p.album) }
-    }
-    val accent = me.avinas.tempo.ui.appearance.rememberNowPlayingAccent(
-        current?.let { "${it.packageName}|${it.title}|${it.artist}|${it.album}" },
-        current?.albumArtUri ?: choiceForAccent?.localUrl ?: choiceForAccent?.remoteUrl,
-    )
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    // Slow freshness clock, distinct from the progress ticker. It also expires
-    // a paused/stopped presence without keeping a 1 Hz coroutine alive.
-    var checkedAtMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(lifecycleOwner, current?.updatedAtMs) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            checkedAtMs = System.currentTimeMillis()
-            while (true) {
-                delay(60_000L)
-                checkedAtMs = System.currentTimeMillis()
-            }
-        }
-    }
-
     val presence = current
-    val ageMs = if (presence == null) Long.MAX_VALUE
-        else (checkedAtMs - presence.updatedAtMs).coerceAtLeast(0L)
-    val isRecent = presence != null && ageMs < 15 * 60_000L
+    val now = rememberPlaybackLabelTime(presence?.updatedAtMs, presence?.verifiedByApiAtMs)
+    val age = presence?.let { (now - it.updatedAtMs).coerceAtLeast(0L) } ?: Long.MAX_VALUE
+    val recent = presence != null && presence.title.isNotBlank() && age < PLAYBACK_VISIBLE_MS
+    if (!recent && hideWhenIdle) return
+    val colors = MaterialTheme.colorScheme
 
-    val scheme = MaterialTheme.colorScheme
-    val iconEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    val activePlayback = isRecent && presence?.playing == true && ageMs <= 2 * 60_000L
-    val surface by animateColorAsState(
-        targetValue = if (activePlayback) scheme.surfaceContainerHigh else scheme.surfaceContainerLow,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "playingContainer",
-    )
-    val foreground = scheme.onSurface
-    val stale = isRecent && ageMs > 2 * 60_000L
-    val stateLabel = when {
-        !isRecent -> stringResource(R.string.now_playing_idle)
-        stale -> stringResource(R.string.now_playing_last_detected)
-        presence?.playing == true -> stringResource(R.string.now_playing_playing)
-        else -> stringResource(R.string.now_playing_paused)
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth().animateContentSize(animationSpec = sizeSpec),
-        shape = MaterialTheme.shapes.extraExtraLarge,
-        colors = CardDefaults.cardColors(containerColor = surface),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(if (compact) 14.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = MaterialShapes.Cookie6Sided.toShape(),
-                    color = if (activePlayback) scheme.primary.copy(alpha = 0.12f)
-                        else scheme.secondaryContainer,
-                    contentColor = foreground,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        AnimatedContent(
-                            targetState = when {
-                                activePlayback -> 0
-                                isRecent && !stale -> 1
-                                else -> 2
-                            },
-                            transitionSpec = {
-                                fadeIn(animationSpec = iconEffects) togetherWith
-                                    fadeOut(animationSpec = iconEffects)
-                            },
-                            label = "nowPlayingStateIcon",
-                        ) { playbackState ->
-                            Icon(
-                                imageVector = when (playbackState) {
-                                    0 -> Icons.Rounded.GraphicEq
-                                    1 -> Icons.Rounded.PauseCircle
-                                    else -> Icons.Rounded.MusicNote
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(23.dp),
-                            )
-                        }
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.now_playing_heading),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = foreground,
-                    )
-                    Text(
-                        text = stateLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = foreground.copy(alpha = 0.80f),
-                    )
-                }
-                // Artwork-accent selection still affects the tiny ornamental
-                // dot, without compromising the semantic text contrast.
-                Box(Modifier.size(7.dp).background(accent, CircleShape))
-            }
-            if (!isRecent || presence == null) {
+            Text(
+                text = stringResource(R.string.now_playing_heading),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            if (!recent || presence == null) {
                 Text(
                     text = stringResource(R.string.now_playing_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = foreground,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     text = stringResource(R.string.now_playing_empty_help),
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                 )
             } else {
-                val choice = artwork?.takeIf {
-                    it.identity == NowPlayingArtworkIdentity(
-                        presence.packageName, presence.title, presence.artist, presence.album,
-                    )
+                val stale = age >= PLAYBACK_FRESH_MS
+                val artworkViewModel: NowPlayingArtworkViewModel = hiltViewModel()
+                val artwork by artworkViewModel.artwork.collectAsStateWithLifecycle()
+                val identity = NowPlayingArtworkIdentity(
+                    presence.packageName, presence.title, presence.artist, presence.album,
+                )
+                val choice = artwork?.takeIf { it.identity == identity }
+                val localCover = presence.albumArtUri ?: choice?.localUrl
+                val cover = localCover ?: choice?.remoteUrl
+                val stateLabel = stringResource(when {
+                    stale -> R.string.now_playing_last_detected
+                    presence.playing -> R.string.now_playing_playing
+                    else -> R.string.now_playing_paused
+                })
+                val subtitle = remember(presence.artist, presence.album) {
+                    listOfNotNull(presence.artist, presence.album).filter { it.isNotBlank() }.joinToString(" · ")
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Device / MediaSession art remains first choice, with enriched
-                    // art used only as fallback. This is not another artwork fetch.
-                    val preferredArtwork = presence.albumArtUri ?: choice?.localUrl
-                    Surface(
-                        modifier = Modifier.size(if (compact) 54.dp else 88.dp),
-                        shape = MaterialTheme.shapes.large,
-                        color = scheme.surfaceContainerHigh,
-                    ) {
+                    val coverSize = 64.dp
+                    val targetPx = with(LocalDensity.current) { coverSize.roundToPx() }
+                    if (cover == null) {
+                        Surface(
+                            modifier = Modifier.size(coverSize),
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.MusicNote, contentDescription = null)
+                            }
+                        }
+                    } else {
                         AlbumArtImage(
-                            albumArtUrl = preferredArtwork ?: choice?.remoteUrl,
-                            localArtUrl = if (preferredArtwork != null) choice?.remoteUrl else null,
-                            contentDescription = stringResource(R.string.now_playing_cover_description, presence.title),
+                            albumArtUrl = cover,
+                            localArtUrl = if (localCover != null) choice?.remoteUrl else null,
+                            contentDescription = null,
                             placeholderEmoji = "♫",
-                            targetSizePx = 256,
-                            modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.large),
+                            targetSizePx = targetPx,
+                            modifier = Modifier.size(coverSize).clip(MaterialTheme.shapes.medium),
                         )
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
+                        Text(presence.title, style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (subtitle.isNotBlank()) {
+                            Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                         Text(
-                            text = presence.title,
-                            style = if (compact) MaterialTheme.typography.titleMediumEmphasized
-                                else MaterialTheme.typography.titleLargeEmphasized,
-                            color = foreground,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = listOfNotNull(presence.artist, presence.album)
-                                .filter { it.isNotBlank() }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = foreground.copy(alpha = 0.80f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            text = stateLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (presence.playing && !stale) colors.primary else colors.onSurfaceVariant,
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    // Status is informational: never imply a player-control API.
-                    Text(
-                        text = stateLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = foreground,
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = if (presence.verifiedByApiAtMs != null &&
-                            checkedAtMs - presence.verifiedByApiAtMs < 3 * 60_000L
-                        ) "${presence.source} · API verified" else presence.source,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = foreground.copy(alpha = 0.76f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (!stale && (presence.durationMs > 0 || presence.listenedMs != null)) {
+                    LivePlaybackProgress(presence, cover)
                 }
-                if (!compact && !stale) LivePlaybackProgress(presence)
-                if (stale) {
+                val verified = presence.verifiedByApiAtMs
+                if (presence.source.isNotBlank()) {
                     Text(
-                        text = stringResource(R.string.now_playing_stale_help),
+                        text = if (verified != null && now - verified < PLAYBACK_VERIFIED_MS) {
+                            stringResource(R.string.now_playing_verified_source, presence.source)
+                        } else presence.source,
                         style = MaterialTheme.typography.labelSmall,
-                        color = foreground.copy(alpha = 0.76f),
+                        color = colors.onSurfaceVariant,
                     )
                 }
             }
@@ -273,52 +187,49 @@ fun LiveNowPlayingCard(
     }
 }
 
-/** The only subtree ticking at 1 Hz, and only while visible and playing. */
+/** Only the timed content ticks, and only while visible and advancing. */
 @Composable
-private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var nowMs by remember(current.updatedAtMs) {
-        mutableLongStateOf(System.currentTimeMillis())
-    }
-    LaunchedEffect(lifecycleOwner, current.updatedAtMs, current.playing) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            nowMs = System.currentTimeMillis()
-            while (current.playing) {
+private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence, cover: String?) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember(current.updatedAtMs) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lifecycle, current) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                val age = (now - current.updatedAtMs).coerceAtLeast(0L)
+                if (!current.playing || age >= PLAYBACK_FRESH_MS ||
+                    current.listenedMs == null && current.positionMs + age >= current.durationMs
+                ) break
                 delay(1_000L)
-                nowMs = System.currentTimeMillis()
             }
         }
     }
 
-    val ageMs = (nowMs - current.updatedAtMs).coerceAtLeast(0L)
-    if (current.listenedMs != null) {
-        val liveListenedMs = (current.listenedMs +
-            if (current.playing) ageMs else 0L).coerceAtLeast(0L)
-        Text(
-            text = "Listening this session · ${liveListenedMs / 60_000}:" +
-                (liveListenedMs / 1000 % 60).toString().padStart(2, '0'),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = "Live estimate · saved to statistics after playback ends",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    val age = if (current.playing) (now - current.updatedAtMs).coerceAtLeast(0L) else 0L
     if (current.durationMs > 0L) {
-        val position = (current.positionMs + if (current.playing) ageMs else 0L)
-            .coerceIn(0L, current.durationMs)
+        val position = (current.positionMs + age).coerceIn(0L, current.durationMs)
+        val accent = rememberNowPlayingAccent(
+            "${current.packageName}|${current.title}|${current.artist}|${current.album}", cover,
+        )
         LinearProgressIndicator(
             progress = { position.toFloat() / current.durationMs.toFloat() },
+            color = accent,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = "${position / 60_000}:${(position / 1000 % 60).toString().padStart(2, '0')} / " +
-                "${current.durationMs / 60_000}:${(current.durationMs / 1000 % 60).toString().padStart(2, '0')}",
+            text = stringResource(R.string.now_playing_time_pair, playbackTime(position), playbackTime(current.durationMs)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    current.listenedMs?.let {
+        Text(
+            text = stringResource(R.string.now_playing_live_session, playbackTime((it + age).coerceAtLeast(0L))),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
+
+private fun playbackTime(ms: Long): String =
+    "${ms / 60_000}:${(ms / 1_000 % 60).toString().padStart(2, '0')}"

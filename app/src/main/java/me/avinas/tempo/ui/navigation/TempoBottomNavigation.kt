@@ -2,6 +2,9 @@
 
 package me.avinas.tempo.ui.navigation
 
+import me.avinas.tempo.ui.components.PLAYBACK_FRESH_MS
+import me.avinas.tempo.ui.components.rememberPlaybackLabelTime
+
 import androidx.compose.ui.res.painterResource
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
@@ -33,10 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,9 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -255,21 +252,7 @@ internal fun CompactNowPlayingStrip() {
     if (LocalTempoAppearance.current.nowListening != AppearanceNowListening.COMPACT) return
     val presence by SpotifyBroadcastPresence.presence.collectAsStateWithLifecycle()
     val current = presence ?: return
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var checkedAtMs by remember(current.updatedAtMs) {
-        mutableLongStateOf(System.currentTimeMillis())
-    }
-    // The strip is present on three destinations, but time checks must stop
-    // while the activity is not visible. Playback tracking is unaffected.
-    LaunchedEffect(lifecycleOwner, current.updatedAtMs) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            checkedAtMs = System.currentTimeMillis()
-            while (true) {
-                delay(60_000L)
-                checkedAtMs = System.currentTimeMillis()
-            }
-        }
-    }
+    val checkedAtMs = rememberPlaybackLabelTime(current.updatedAtMs)
     if (!shouldShowCompactStrip(
             AppearanceNowListening.COMPACT,
             current.title, current.updatedAtMs, checkedAtMs,
@@ -284,15 +267,11 @@ internal fun CompactNowPlayingStrip() {
     val preferredArtwork = current.albumArtUri ?: choice?.localUrl
     val scheme = MaterialTheme.colorScheme
     val iconEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val fresh = checkedAtMs - current.updatedAtMs <= 2 * 60_000L
+    val fresh = checkedAtMs - current.updatedAtMs < PLAYBACK_FRESH_MS
     val playing = current.playing && fresh
-    val color by animateColorAsState(
-        targetValue = if (playing) scheme.primaryContainer else scheme.surfaceContainerHigh,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "compactPlaybackColor",
-    )
-    val foreground = if (playing) scheme.onPrimaryContainer else scheme.onSurface
-    val supportingForeground = if (playing) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+    val color = scheme.surfaceContainerHigh
+    val foreground = scheme.onSurface
+    val supportingForeground = scheme.onSurfaceVariant
     val stateLabel = when {
         !fresh -> stringResource(R.string.now_playing_last_detected)
         current.playing -> stringResource(R.string.now_playing_playing)
