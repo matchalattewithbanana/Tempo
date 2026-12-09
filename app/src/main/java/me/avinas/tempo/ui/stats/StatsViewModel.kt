@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.stats
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,8 @@ import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.data.stats.CombinedBasicStats
 import me.avinas.tempo.data.stats.StatItem
 import me.avinas.tempo.data.stats.TimeRange
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 @OptIn(FlowPreview::class)
@@ -73,6 +76,21 @@ class StatsViewModel
 
         private var defaultsLoaded = false
 
+        private val dataRevision = MutableStateFlow(0L)
+        private var loadedRead: Triple<Long, LocalDate, ZoneId>? = null
+
+        init {
+            viewModelScope.launch {
+                merge(statsRepository.observeListeningStatsChanges(), statsRepository.observeMetadataUpdates())
+                    .collect { dataRevision.update { it + 1 } }
+            }
+        }
+
+        private fun readStamp(): Triple<Long, LocalDate, ZoneId> {
+            val zone = ZoneId.systemDefault()
+            return Triple(dataRevision.value, LocalDate.now(zone), zone)
+        }
+
         suspend fun observeWhileVisible() {
             if (!defaultsLoaded && !userSelectedFilters) {
                 val defaults = appearancePreferences.settings.first()
@@ -101,7 +119,7 @@ class StatsViewModel
                 coroutineScope {
                     visibleScope = this
                     var initialLoad = true
-                    merge(statsRepository.observeListeningStatsChanges(), statsRepository.observeMetadataUpdates())
+                    dataRevision
                         .debounce { if (initialLoad) 0L else 300L }
                         .conflate()
                         .collect {
@@ -115,6 +133,10 @@ class StatsViewModel
                             // A newer explicit request owns the result now.
                             if (generation != resultGeneration) return@collect
                             val state = _uiState.value
+                            if (loadedRead == readStamp() && !state.isLoading &&
+                                state.error == null && state.periodTotals != null
+                            ) return@collect
+
                             if (state.items.isNotEmpty()) {
                                 _uiState.update { it.copy(isRefreshing = true) }
                             }
@@ -214,6 +236,7 @@ class StatsViewModel
 
         private fun loadData(isLoadMore: Boolean = false, preservePages: Boolean = false): Job? {
             val generation = resultGeneration
+            val read = readStamp()
             return visibleScope?.launch {
                 try {
                     val current = _uiState.value
@@ -251,6 +274,7 @@ class StatsViewModel
                     }
 
                     if (generation != resultGeneration) return@launch
+                    if (!isLoadMore) loadedRead = read
                     _uiState.update { state ->
                         val newItems = if (isLoadMore) {
                             (state.items + items).distinctBy(::statsItemKey)

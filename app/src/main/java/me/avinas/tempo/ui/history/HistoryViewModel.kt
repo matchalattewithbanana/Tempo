@@ -11,7 +11,6 @@ import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.repository.ListeningRepository
-import me.avinas.tempo.data.repository.RefreshCoordinator
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.data.stats.TimeRange
@@ -22,12 +21,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -48,7 +46,6 @@ class HistoryViewModel @Inject constructor(
     private val userPreferencesDao: me.avinas.tempo.data.local.dao.UserPreferencesDao,
     private val lastFmImportMetadataDao: LastFmImportMetadataDao,
     private val scrobbleArchiveDao: ScrobbleArchiveDao,
-    private val refreshCoordinator: RefreshCoordinator,
     private val tracker: AnalyticsTracker,
     private val transactionRunner: DatabaseTransactionRunner,
 ) : ViewModel() {
@@ -77,7 +74,18 @@ class HistoryViewModel @Inject constructor(
     private var viewModeInitialized = false
     private var viewModeInitJob: kotlinx.coroutines.Job? = null
 
+    private val dataRevision = MutableStateFlow(0L)
+    private var loadedRead: Triple<Long, LocalDate, ZoneId>? = null
+
+    private fun readStamp(): Triple<Long, LocalDate, ZoneId> {
+        val zone = ZoneId.systemDefault()
+        return Triple(dataRevision.value, LocalDate.now(zone), zone)
+    }
+
     init {
+        viewModelScope.launch {
+            statsRepository.observeListeningStatsChanges().collect { dataRevision.update { it + 1 } }
+        }
         initializeViewMode()
     }
     
@@ -135,10 +143,7 @@ class HistoryViewModel @Inject constructor(
 
     /** Retained navigation destinations should not run passive history queries offscreen. */
     suspend fun observeWhileVisible() {
-        merge(
-            listeningRepository.recentEvents(1).map { Unit },
-            refreshCoordinator.refreshEvents.map { Unit },
-        )
+        dataRevision
             .debounce(300)
             .conflate()
             .collect {
@@ -149,6 +154,7 @@ class HistoryViewModel @Inject constructor(
                 archiveLoadJob?.join()
                 if (generation != loadGeneration) return@collect
                 val state = _uiState.value
+                if (loadedRead == readStamp() && !state.loadFailed && state.lastFmFailedPage == null) return@collect
                 if (viewModeInitialized && state.page == 0 && state.lastFmPage == 0 &&
                     !state.searchPending && !state.isRefreshing && !state.isMarking &&
                     !suppressObserverRefresh
@@ -190,6 +196,7 @@ class HistoryViewModel @Inject constructor(
      * Mirrors the logic in loadHistory() / loadLastFmHistory() but runs sequentially.
      */
     private suspend fun fetchHistoryForRefresh(generation: Long) {
+        val read = readStamp()
         var loadingLastFm = false
         try {
             val currentState = _uiState.value
@@ -236,6 +243,7 @@ class HistoryViewModel @Inject constructor(
                 )
             }
 
+            loadedRead = read
             if (separated) {
                 loadingLastFm = true
                 val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
@@ -398,6 +406,7 @@ class HistoryViewModel @Inject constructor(
     private fun loadHistory(isLoadMore: Boolean = false) {
         if (!isLoadMore) invalidateHistoryLoads()
         val generation = loadGeneration
+        val read = readStamp()
         historyLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value
@@ -487,6 +496,7 @@ class HistoryViewModel @Inject constructor(
                         )
                     }
                 }
+                if (!isLoadMore && generation == loadGeneration) loadedRead = read
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.e(TAG, "Error loading history", e)

@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModelStore
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
 import me.avinas.tempo.data.local.dao.*
@@ -18,6 +19,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryContentCorrectionTest {
+    private val listeningChanges = MutableSharedFlow<Unit>()
     private var failPage: Int? = null
     private var historyRows = emptyList<HistoryItem>()
     private var failDelete = false
@@ -36,7 +38,7 @@ class HistoryContentCorrectionTest {
     )
     private fun viewModel() = HistoryViewModel(
         fake<StatsRepository> { name, args -> when (name) {
-            "observeListeningStatsChanges" -> emptyFlow<Any>()
+            "observeListeningStatsChanges" -> listeningChanges
             "getHistory" -> {
                 val page = args[7] as Int
                 requestedPages.add(page)
@@ -49,10 +51,6 @@ class HistoryContentCorrectionTest {
         fake<ListeningRepository> { name, args -> when (name) {
             "deleteById" -> { check(!failDelete) { "Delete failed" }; 1 }
             "deleteByTrackId" -> { deletedPlays.add(args[0] as Long); Unit }
-            // History now observes one Room row as its inexpensive invalidation
-            // signal. Keep the test double aligned with that dependency rather
-            // than throwing IllegalStateException at ViewModel construction.
-            "recentEvents" -> emptyFlow<List<ListeningEvent>>()
             else -> error(name)
         } },
         fake<TrackRepository> { name, args -> when (name) {
@@ -74,12 +72,35 @@ class HistoryContentCorrectionTest {
         } },
         fake<LastFmImportMetadataDao> { name, _ -> if (name == "getLatestCompleted") null else error(name) },
         fake<ScrobbleArchiveDao> { name, _ -> error(name) },
-        RefreshCoordinator(),
         NoOpAnalyticsTracker(),
         object : DatabaseTransactionRunner {
             override suspend fun <T> run(block: suspend () -> T): T = block()
         }
     )
+
+    @Test fun unchangedHistoryIsReusedAndHiddenWritesRefreshOnReturn() = checkCorrection { model ->
+        val initiallyRequested = requestedPages.toList()
+        assertEquals(listOf(0), initiallyRequested)
+
+        val firstVisit = backgroundScope.launch { model.observeWhileVisible() }
+        runCurrent()
+        advanceTimeBy(301)
+        runCurrent()
+        assertEquals(initiallyRequested, requestedPages)
+        firstVisit.cancel()
+        runCurrent()
+
+        listeningChanges.emit(Unit)
+        runCurrent()
+        assertEquals(initiallyRequested, requestedPages)
+
+        val returnVisit = backgroundScope.launch { model.observeWhileVisible() }
+        runCurrent()
+        advanceTimeBy(301)
+        runCurrent()
+        assertEquals(listOf(0, 0), requestedPages)
+        returnVisit.cancel()
+    }
 
     private fun checkCorrection(block: suspend TestScope.(HistoryViewModel) -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
