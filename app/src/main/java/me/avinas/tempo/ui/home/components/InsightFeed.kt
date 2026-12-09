@@ -452,55 +452,137 @@ fun InsightFeed(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeAppBar(
     userName: String,
     profileImagePath: String?,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    userLevel: Int? = null,
+    levelProgress: Float = 0f,
+    levelTitle: String? = null,
+    isGamificationEnabled: Boolean = true,
 ) {
+    val colors = MaterialTheme.colorScheme
     val profileLabel = stringResource(R.string.settings_profile)
-    TopAppBar(
-        title = { Text(stringResource(R.string.app_name)) },
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        actions = {
-            IconButton(
-                onClick = onProfileClick,
-                modifier = Modifier.semantics {
-                    contentDescription = profileLabel
-                },
+    val showLevel = isGamificationEnabled && userLevel != null
+    val showTitle = showLevel && !levelTitle.isNullOrBlank()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            onClick = onProfileClick,
+            modifier = Modifier.weight(1f, fill = false)
+                .widthIn(max = 288.dp)
+                .heightIn(min = if (showTitle) 72.dp else 64.dp)
+                .semantics { contentDescription = profileLabel },
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surfaceContainer,
+            contentColor = colors.onSurface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline.copy(alpha = 0.85f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = CircleShape,
-                ) {
-                    if (profileImagePath.isNullOrBlank()) {
-                        Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    if (showLevel) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val stroke = 3.dp.toPx()
+                            val arcSize = androidx.compose.ui.geometry.Size(
+                                (size.width - stroke).coerceAtLeast(0f),
+                                (size.height - stroke).coerceAtLeast(0f),
+                            )
+                            val origin = Offset(stroke / 2f, stroke / 2f)
+                            drawArc(colors.surfaceContainerLowest, -90f, 360f, false,
+                                topLeft = origin, size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round))
+                            drawArc(colors.primary, -90f,
+                                360f * levelProgress.coerceIn(0f, 1f), false,
+                                topLeft = origin, size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round))
+                        }
+                    }
+                    Box(
+                        modifier = Modifier.size(if (showLevel) 40.dp else 48.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (profileImagePath.isNullOrBlank()) {
                             Text(
-                                text = userName.take(1).uppercase(),
-                                style = MaterialTheme.typography.titleSmall,
+                                text = userName.firstOrNull()?.uppercase() ?: "U",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        } else {
+                            CachedAsyncImage(
+                                imageUrl = profileImagePath,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
                             )
                         }
-                    } else {
-                        CachedAsyncImage(
-                            imageUrl = profileImagePath,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = userName,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (showLevel) {
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.tertiaryContainer,
+                                contentColor = colors.onTertiaryContainer,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_lvl) + " " + userLevel,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    if (showTitle) {
+                        Text(
+                            text = levelTitle.orEmpty().uppercase(observableLocale()),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.tertiary,
+                            letterSpacing = 0.7.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-            IconButton(onClick = onSettingsClick) {
-                Icon(
-                    painter = painterResource(R.drawable.material_symbol_settings),
-                    contentDescription = stringResource(R.string.home_settings),
-                )
-            }
-        },
-    )
+        }
+        Spacer(Modifier.width(12.dp))
+        FilledTonalIconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.material_symbol_settings),
+                contentDescription = stringResource(R.string.home_settings),
+            )
+        }
+    }
 }
 
 /**

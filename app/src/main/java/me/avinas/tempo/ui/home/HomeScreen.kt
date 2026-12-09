@@ -204,6 +204,10 @@ fun HomeScreen(
                             profileImagePath = uiState.profileImagePath,
                             onProfileClick = onNavigateToProfile,
                             onSettingsClick = onNavigateToSettings,
+                            userLevel = userLevel?.currentLevel,
+                            levelProgress = userLevel?.levelProgress ?: 0f,
+                            levelTitle = userLevel?.title,
+                            isGamificationEnabled = uiState.isGamificationEnabled,
                         )
                     }
                     
