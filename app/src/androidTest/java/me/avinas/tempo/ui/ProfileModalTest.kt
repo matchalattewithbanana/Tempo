@@ -2,6 +2,7 @@ package me.avinas.tempo.ui
 
 import android.view.KeyEvent
 import android.view.View
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import me.avinas.tempo.ui.profile.ProfileModal
 import org.junit.Rule
@@ -19,7 +21,7 @@ class ProfileModalTest {
 
     @Test fun backDismissesOnlyTheTopModal() {
         val detailOpen = mutableStateOf(true)
-        val shareOpen = mutableStateOf(true)
+        val shareOpen = mutableStateOf(false)
         var detailView: View? = null
         var shareView: View? = null
         compose.setContent {
@@ -28,7 +30,9 @@ class ProfileModalTest {
                 ProfileModal("Badge details", onDismiss = { detailOpen.value = false }) {
                     val view = LocalView.current
                     SideEffect { detailView = view }
-                    Text("Details content")
+                    Button(onClick = { shareOpen.value = true }) {
+                        Text("Details content")
+                    }
                 }
             }
             if (shareOpen.value) {
@@ -40,6 +44,11 @@ class ProfileModalTest {
             }
         }
 
+        // Match the real profile flow: establish the detail window before
+        // opening a second dialog from an interaction inside it.
+        compose.onNodeWithText("Details content").assertExists()
+        awaitWindowFocus { detailView }
+        compose.onNodeWithText("Details content").performClick()
         compose.onNodeWithText("Share content").assertExists()
         // Espresso's default root matcher can select the underlying Activity
         // instead of either dialog. Wait for actual dialog focus and inject a
@@ -53,7 +62,7 @@ class ProfileModalTest {
         compose.onNodeWithText("Profile content").assertExists()
     }
 
-    private fun pressBackWhenFocused(view: () -> View?) {
+    private fun awaitWindowFocus(view: () -> View?) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         compose.waitUntil(timeoutMillis = 15_000L) {
             var focused = false
@@ -62,7 +71,11 @@ class ProfileModalTest {
             }
             focused
         }
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+    }
+
+    private fun pressBackWhenFocused(view: () -> View?) {
+        awaitWindowFocus(view)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
     }
 
