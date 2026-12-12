@@ -251,7 +251,9 @@ private fun PosterAlbumPicker(
                     Text(stringResource(if (catalogBusy) R.string.ui_loading else R.string.album_poster_catalog))
                 }
                 if (error) Text(stringResource(R.string.album_poster_search_failed), color = MaterialTheme.colorScheme.error)
-                val results = (library.orEmpty() + online.orEmpty()).distinctBy { it.identity }
+                val results = remember(library, online) {
+                    (library.orEmpty() + online.orEmpty()).distinctBy { it.identity }
+                }
                 if (term.length >= 2 && library != null && results.isEmpty() && !catalogBusy && !error) {
                     Text(stringResource(R.string.album_poster_no_matches))
                 }
