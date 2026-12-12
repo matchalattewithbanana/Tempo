@@ -68,8 +68,19 @@ internal class StatsResultCache(
                         false
                     } else {
                         if (weight <= maxWeight) {
+                            val now = nowMillis()
+                            // Expired entries can be more recently accessed than valid
+                            // ones. Reclaim them first rather than evicting useful data.
+                            val iterator = entries.values.iterator()
+                            while (iterator.hasNext()) {
+                                val entry = iterator.next()
+                                if (now - entry.storedAt > ttlMillis) {
+                                    retainedWeight -= entry.weight
+                                    iterator.remove()
+                                }
+                            }
                             removeEntry(key)
-                            entries[key] = Entry(value, nowMillis(), weight)
+                            entries[key] = Entry(value, now, weight)
                             retainedWeight += weight
                             while (entries.size > maxEntries || retainedWeight > maxWeight) {
                                 removeEntry(entries.keys.first())

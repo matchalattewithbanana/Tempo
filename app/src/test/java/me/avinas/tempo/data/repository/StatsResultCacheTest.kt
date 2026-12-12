@@ -64,6 +64,36 @@ class StatsResultCacheTest {
     }
 
     @Test
+    fun expiredRecentlyAccessedEntryDoesNotEvictFreshOlderEntry() = runTest {
+        var now = 0L
+        val cache = StatsResultCache(2, 10) { now }
+        cache.getOrCompute("expired") { 1 }
+        now = 5
+        cache.getOrCompute("fresh") { 2 }
+        now = 6
+        assertEquals(1, cache.getOrCompute("expired") { -1 })
+        now = 11
+        cache.getOrCompute("new") { 3 }
+        assertEquals(2, cache.getOrCompute("fresh") { -1 })
+        assertEquals(3, cache.getOrCompute("new") { -1 })
+    }
+
+    @Test
+    fun expiredWeightIsReclaimedBeforeEvictingFreshResults() = runTest {
+        var now = 0L
+        val cache = StatsResultCache(10, 10, maxWeight = 5, weigh = ::estimateStatsResultWeight) { now }
+        cache.getOrCompute("expired") { listOf(1, 2, 3) }
+        now = 5
+        cache.getOrCompute("fresh") { listOf(4, 5) }
+        now = 6
+        cache.getOrCompute("expired") { emptyList<Int>() }
+        now = 11
+        cache.getOrCompute("new") { listOf(6, 7, 8) }
+        assertEquals(listOf(4, 5), cache.getOrCompute("fresh") { emptyList<Int>() })
+        assertEquals(listOf(6, 7, 8), cache.getOrCompute("new") { emptyList<Int>() })
+    }
+
+    @Test
     fun cancellationDoesNotPoisonKey() = runTest {
         val cache = StatsResultCache(2, 100) { testScheduler.currentTime }
         val gate = CompletableDeferred<Unit>()
