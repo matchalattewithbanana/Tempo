@@ -17,13 +17,11 @@ import me.avinas.tempo.data.local.DeviceTimeZone
     tableName = "listening_events",
     foreignKeys = [ForeignKey(entity = Track::class, parentColumns = ["id"], childColumns = ["track_id"], onDelete = ForeignKey.CASCADE)],
     indices = [
-        Index(value = ["track_id"]),
         Index(value = ["session_id"]),
         Index(value = ["was_skipped"]),  // For skip rate queries
         Index(value = ["is_replay"]),    // For replay count queries
-        Index(value = ["source"]),       // For filtering by source (Last.fm vs live)
-        Index(value = ["source", "timestamp"]),  // For source + time queries
-        Index(name = "index_listening_events_timestamp_track_id", value = ["timestamp", "track_id"]),
+        // Composite prefixes also cover source-only, track-only and timestamp range lookups.
+        Index(value = ["source", "timestamp"]),
         Index(name = "index_listening_events_track_id_timestamp", value = ["track_id", "timestamp"]),
         Index(name = "index_listening_events_stats", value = ["timestamp", "track_id", "playDuration", "completionPercentage"]),
         Index(value = ["content_fingerprint"])  // Layer 1 idempotency lookups

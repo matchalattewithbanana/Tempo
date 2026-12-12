@@ -33,7 +33,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 58, // Migration 55->58 (squashed): detected_apps inbox, per-play tz offset, hide-streaks
+    version = 59, // Migration 58->59: consolidate redundant listening-event indexes
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -78,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 58
+        const val VERSION = 59
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -2655,6 +2655,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /**
+         * Drop only redundant non-unique prefixes; every row, column and constraint stays intact.
+         * The legacy runtime-only NOCASE index is removed before Room validates the schema.
+         * DatabaseModule reinstates that optimization after a successful open.
+         */
+        val MIGRATION_58_59 =
+            object : Migration(58, 59) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("DROP INDEX IF EXISTS index_listening_events_track_id")
+                    db.execSQL("DROP INDEX IF EXISTS index_listening_events_source")
+                    db.execSQL("DROP INDEX IF EXISTS index_listening_events_timestamp_track_id")
+                    db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                }
+            }
+
+        /**
          * All migrations in order.
          */
         val ALL_MIGRATIONS =
@@ -2712,6 +2727,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // them ship as one migration out of 55 -- the last schema v4.8.11 actually
                 // shipped. See MIGRATION_55_58.
                 MIGRATION_55_58, // detected_apps inbox + per-play tz offset + hide-streaks pref
+                MIGRATION_58_59, // Redundant listening-event index consolidation
             )
     }
 }

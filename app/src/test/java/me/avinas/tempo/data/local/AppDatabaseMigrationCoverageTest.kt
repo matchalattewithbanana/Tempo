@@ -55,7 +55,7 @@ class AppDatabaseMigrationCoverageTest {
         )
         assertEquals(
             "the migration out of 55 must carry the unreleased 56-58 work",
-            AppDatabase.VERSION,
+            58,
             AppDatabase.ALL_MIGRATIONS.first { it.startVersion == 55 }.endVersion,
         )
     }

@@ -90,6 +90,14 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
 
         start.createIn(connection)
         seedLibrary()
+        if (startVersion >= 58) {
+            // A real schema-58 library may already carry frozen offsets and the
+            // optional runtime title index. Exercise both without rerunning 55->58.
+            connection.createStatement().use {
+                it.execute("UPDATE listening_events SET tz_offset_minutes = (strftime('%s', datetime(timestamp / 1000, 'unixepoch', 'localtime')) - timestamp / 1000) / 60")
+                it.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)")
+            }
+        }
         before = snapshot()
         beforeById = start.tableNames.associateWith { imagesById(it) }
         redundantSaveIds = findRedundantSaveIds()
@@ -390,9 +398,10 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         // A process killed during the squashed 55 -> 58 step re-enters it: the CREATE and ALTER
         // statements have to tolerate running twice, the seed must not double, and the backfill
         // must not move an offset that is already stamped.
-        AppDatabase.MIGRATION_55_58.migrate(proxyDatabase())
+        if (startVersion < 58) AppDatabase.MIGRATION_55_58.migrate(proxyDatabase())
+        AppDatabase.MIGRATION_58_59.migrate(proxyDatabase())
 
-        assertEquals("re-entering the last migration changed the database", afterFirstRun, endState())
+        assertEquals("re-entering the migration changed the database", afterFirstRun, endState())
     }
 
     // ---- Harness -----------------------------------------------------------
