@@ -15,6 +15,7 @@ import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
+import me.avinas.tempo.data.local.dao.countDecodedPlaysInRange
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -2033,19 +2034,7 @@ class LastFmImportService
         suspend fun getArchivePlayCountInRange(
             startTime: Long,
             endTime: Long,
-        ): Int {
-            // Use a very high limit to get all archives in range for accurate count
-            // This is a stats method, so accuracy is more important than speed
-            val archives = scrobbleArchiveDao.getInDateRange(startTime, endTime, limit = 10000)
-
-            var totalCount = 0
-            for (archive in archives) {
-                val timestamps = ArchiveTimestampCodec.decompress(archive.timestampsBlob)
-                totalCount += timestamps.count { it in startTime..endTime }
-            }
-
-            return totalCount
-        }
+        ): Int = scrobbleArchiveDao.countDecodedPlaysInRange(startTime, endTime)
 
         /** Archived plays for one artist, for the complete-history view in artist details. */
         suspend fun getArchiveHistoryForArtist(

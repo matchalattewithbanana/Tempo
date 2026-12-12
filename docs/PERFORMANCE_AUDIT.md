@@ -9,6 +9,33 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Archive promotion and bounded play counting
+
+Archive timestamp encoding retains the legacy big-endian wire format,
+but allocates the output buffer once and rejects descending or
+unrepresentable deltas. Decoding rejects nonpositive counts and
+arithmetic overflow without inventing plays. Legacy trailing bytes
+remain accepted. Standalone Kotlin checks passed 2,000 randomized
+wire-compatibility comparisons, 2,000 decoding comparisons and
+12 edge cases.
+
+Promotion now refuses unreadable timestamps and transfers events and
+removes the unchanged archive row in one Room transaction. Merge
+rejects unreadable incoming or existing timestamp data rather than
+overwriting it with a subset. Track resolution still precedes the
+transfer transaction. Corrupt rows remain available for recovery;
+there is no automatic repair, and raw backup SKIP inserts have not
+been changed.
+
+Archive play counting no longer stops after 10,000 tracks. It reads
+only IDs and timestamp blobs in primary-key pages of 256, with a
+starting high-water ID, checked addition and cancellation checks.
+The scan is not transactionally isolated from concurrent edits.
+Unreadable blobs still contribute zero and stored date bounds are
+used to select candidates. Archive history lists retain their
+existing candidate limits; this change is only for play counts.
+The Room regression suite has not been executed.
+
 ### Album statistics and archive value consistency
 
 Explicit nonblank album membership now takes precedence over the

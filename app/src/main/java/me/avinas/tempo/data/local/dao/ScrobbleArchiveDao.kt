@@ -144,6 +144,21 @@ interface ScrobbleArchiveDao {
     suspend fun getByArtistNormalized(artistNormalized: String): List<ScrobbleArchive>
 
     // Date Range Queries
+    /** Only the fields needed to count decoded plays, in bounded primary-key pages. */
+    @Query("""
+        SELECT id, timestamps_blob FROM scrobbles_archive
+        WHERE id > :afterId AND id <= :maxId
+          AND first_scrobble <= :endTime AND last_scrobble >= :startTime
+        ORDER BY id ASC LIMIT :limit
+    """)
+    suspend fun getTimestampPageInDateRange(
+        startTime: Long,
+        endTime: Long,
+        afterId: Long,
+        maxId: Long,
+        limit: Int,
+    ): List<ArchiveTimestampPageRow>
+
     @Query(
         """
         SELECT * FROM scrobbles_archive 
@@ -393,3 +408,9 @@ interface ScrobbleArchiveDao {
         return archives.size
     }
 }
+
+/** A lightweight archive projection; no track metadata is materialized during counting. */
+data class ArchiveTimestampPageRow(
+    val id: Long,
+    @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray,
+)

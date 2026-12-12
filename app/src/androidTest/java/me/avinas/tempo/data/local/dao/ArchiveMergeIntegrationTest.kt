@@ -85,4 +85,30 @@ class ArchiveMergeIntegrationTest {
         }
     }
 
+
+    @Test fun archiveCountCrossesFormerTenThousandRowLimit() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val dao = db.scrobbleArchiveDao()
+            val rows = List(10_025) { i ->
+                val times = listOf(1000L, 2000L, 4000L)
+                ScrobbleArchive(
+                    trackHash = "count-$i", trackTitle = "Song $i", artistName = "Artist",
+                    artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                    playCount = times.size, firstScrobble = times.first(),
+                    lastScrobble = times.last(), importId = 1L,
+                )
+            }
+            dao.insertAllBatched(rows)
+            assertEquals(20_050, dao.countDecodedPlaysInRange(1000L, 2000L))
+            assertEquals(10_025, dao.countDecodedPlaysInRange(4000L, 4000L))
+            assertEquals(0, dao.countDecodedPlaysInRange(3000L, 3000L))
+            assertEquals(0, dao.countDecodedPlaysInRange(2000L, 1000L))
+        } finally {
+            db.close()
+        }
+    }
+
 }
