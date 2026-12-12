@@ -11,6 +11,7 @@ import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
 import me.avinas.tempo.data.local.dao.isManagedLocalArtworkFile
 import me.avinas.tempo.data.local.dao.managedArtworkFileOrNull
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -69,6 +70,8 @@ class RoomTrackRepository @Inject constructor(
     override suspend fun insert(track: Track): Long = dao.insert(track)
     override suspend fun insertAll(tracks: List<Track>): List<Long> = dao.insertAll(tracks)
     override suspend fun update(track: Track) = dao.updatePreservingManualArtwork(track)
+    override suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track =
+        dao.backfillMissingMetadata(trackId, patch)
     override suspend fun updateTitle(trackId: Long, title: String): Int =
         dao.updateTitle(trackId, title)
     override suspend fun updateAutomaticAlbumArtUrl(

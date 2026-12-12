@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.repository
 
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import kotlinx.coroutines.flow.Flow
 
 interface TrackRepository {
@@ -16,6 +17,8 @@ interface TrackRepository {
     suspend fun insert(track: Track): Long
     suspend fun insertAll(tracks: List<Track>): List<Long>
     suspend fun update(track: Track)
+    /** Fill only missing fields atomically and return the actual persisted row. */
+    suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track
     suspend fun updateTitle(trackId: Long, title: String): Int
     suspend fun updateAutomaticAlbumArtUrl(trackId: Long, albumArtUrl: String?): String?
     suspend fun consumeLocalAlbumArtBackup(

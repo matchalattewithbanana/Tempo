@@ -4,6 +4,7 @@ import androidx.room.*
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.io.IOException
@@ -68,6 +69,39 @@ interface TrackDao {
 
     @Update
     suspend fun update(track: Track)
+
+    /**
+     * Identity backfill is based on the current row inside the write transaction,
+     * never a stale Track returned by an earlier lookup. A conflicting provider
+     * ID (including an ID owned by a different row) fails atomically rather than
+     * merging two recordings or returning metadata that was not persisted.
+     */
+    @Transaction
+    suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track {
+        val current = checkNotNull(getTrackById(trackId)) { "Resolved track no longer exists" }
+        val updated = patch.applyTo(current)
+        if (updated != current) {
+            check(updateIdentityAndMissingMetadata(
+                trackId, updated.spotifyId, updated.musicbrainzId, updated.youtubeId,
+                updated.album, updated.duration,
+            ) == 1) { "Resolved track disappeared during metadata backfill" }
+        }
+        return updated
+    }
+
+    @Query("""
+        UPDATE tracks SET spotify_id = :spotifyId, musicbrainz_id = :musicbrainzId,
+            youtube_id = :youtubeId, album = :album, duration = :duration
+        WHERE id = :trackId
+    """)
+    suspend fun updateIdentityAndMissingMetadata(
+        trackId: Long,
+        spotifyId: String?,
+        musicbrainzId: String?,
+        youtubeId: String?,
+        album: String?,
+        duration: Long?,
+    ): Int
 
     /**
      * Full-row Track updates are used for artist, album, duration and identifier

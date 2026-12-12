@@ -3,6 +3,7 @@ package me.avinas.tempo.data.repository
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -68,6 +69,12 @@ class TrackResolverAliasTest {
                 "findCandidatesByTitle" -> exactCandidates
                 "findByTitleAndArtistFuzzy" -> fuzzyCandidate
                 "getById" -> null
+                "backfillMissingMetadata" -> {
+                    val id = args!![0] as Long
+                    val current = (listOfNotNull(exactTitleMatch, aliasTarget, fuzzyCandidate) + exactCandidates)
+                        .first { it.id == id }
+                    (args[1] as TrackMetadataPatch).applyTo(current)
+                }
                 "insert" -> {
                     inserted.add(args!![0] as Track)
                     NEW_TRACK_ID
@@ -178,6 +185,7 @@ class TrackResolverAliasTest {
         val trackRepository = createProxy<TrackRepository> { method, args ->
             when (method) {
                 "findBySpotifyId" -> byId
+                "backfillMissingMetadata" -> (args!![1] as TrackMetadataPatch).applyTo(byId)
                 "findByTitleAndArtist" -> track(id = 11L, title = "Mayiliragae")
                 "insert" -> {
                     inserted.add(args!![0] as Track)

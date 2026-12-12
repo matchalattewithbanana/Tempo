@@ -2,6 +2,7 @@ package me.avinas.tempo.data.repository
 
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import me.avinas.tempo.utils.ArtistParser
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -188,35 +189,20 @@ class TrackResolver @Inject constructor(
 
     /** Layer 4 for one track: gap-fill only, never overwrite. */
     private suspend fun merge(existing: Track, query: Query): Resolution {
-        var updated = existing
-        var dirty = false
-
-        if (query.spotifyId != null && existing.spotifyId == null) {
-            updated = updated.copy(spotifyId = query.spotifyId)
-            dirty = true
-        }
-        if (query.musicbrainzId != null && existing.musicbrainzId == null) {
-            updated = updated.copy(musicbrainzId = query.musicbrainzId)
-            dirty = true
-        }
-        if (query.youtubeId != null && existing.youtubeId == null) {
-            trackRepository.updateYoutubeIdIfMissing(existing.id, query.youtubeId)
-            updated = updated.copy(youtubeId = query.youtubeId)
-        }
-        if (query.album != null && existing.album == null) {
-            updated = updated.copy(album = query.album)
-            dirty = true
-        }
+        val patch = TrackMetadataPatch(
+            spotifyId = query.spotifyId,
+            musicbrainzId = query.musicbrainzId,
+            youtubeId = query.youtubeId,
+            // Do not reattach an album or duration that was populated at lookup
+            // time but was subsequently cleared by another writer.
+            album = query.album.takeIf { existing.album == null },
+            duration = query.duration.takeIf { existing.duration == null },
+        )
+        var updated = if (patch.applyTo(existing) != existing) {
+            trackRepository.backfillMissingMetadata(existing.id, patch)
+        } else existing
         val automaticArtworkCandidate = query.albumArtUrl
-            ?.takeIf { it.isNotBlank() && existing.albumArtUrl.isNullOrBlank() }
-
-        if (query.duration != null && existing.duration == null) {
-            updated = updated.copy(duration = query.duration)
-            dirty = true
-        }
-        if (dirty) {
-            trackRepository.update(updated)
-        }
+            ?.takeIf { it.isNotBlank() && updated.albumArtUrl.isNullOrBlank() }
 
         // Artwork has a separate guarded write path. Generic full-row updates deliberately
         // preserve the currently stored artwork, so routing automatic backfill through

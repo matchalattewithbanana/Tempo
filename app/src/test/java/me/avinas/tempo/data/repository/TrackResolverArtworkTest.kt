@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -164,6 +165,41 @@ class TrackResolverArtworkTest {
         assertEquals(existing, result.track)
     }
 
+    @Test
+    fun backfillDoesNotUndoManualEditsAfterIdentityLookup() = runTest {
+        val existing = track(albumArtUrl = null).copy(album = "Old album")
+        val repository = FakeTrackRepository(existing, beforeBackfill = {
+            it.copy(title = "Renamed", artist = "Edited artist", album = null,
+                contentType = "PODCAST", albumArtUrl = "https://manual.example/cover.jpg")
+        })
+        val result = TrackResolver(repository, noAliasDao()).resolve(TrackResolver.Query(
+            title = existing.title, artist = existing.artist, album = "Old album",
+            spotifyId = "spotify-id", albumArtUrl = "https://automatic.example/cover.jpg",
+        ))
+        assertEquals("Renamed", result.track.title)
+        assertEquals("Edited artist", result.track.artist)
+        assertNull(result.track.album)
+        assertEquals("PODCAST", result.track.contentType)
+        assertEquals("spotify-id", result.track.spotifyId)
+        assertEquals("https://manual.example/cover.jpg", result.track.albumArtUrl)
+        assertEquals(0, repository.automaticArtworkUpdates)
+        assertEquals(repository.storedTrack, result.track)
+    }
+
+    @Test
+    fun validProviderIdsRepairLegacyBlankValues() = runTest {
+        val existing = track(albumArtUrl = null).copy(spotifyId = "", musicbrainzId = " ", youtubeId = "\t")
+        val repository = FakeTrackRepository(existing)
+        val result = TrackResolver(repository, noAliasDao()).resolve(TrackResolver.Query(
+            title = existing.title, artist = existing.artist,
+            spotifyId = "sp", musicbrainzId = "mb", youtubeId = "yt",
+        ))
+        assertEquals("sp", result.track.spotifyId)
+        assertEquals("mb", result.track.musicbrainzId)
+        assertEquals("yt", result.track.youtubeId)
+        assertEquals(repository.storedTrack, result.track)
+    }
+
     private fun track(albumArtUrl: String?): Track =
         Track(
             id = 42L,
@@ -180,6 +216,7 @@ class TrackResolverArtworkTest {
     private class FakeTrackRepository(
         initialTrack: Track,
         private val resolveAutomaticArtwork: (String?) -> String? = { it },
+        private val beforeBackfill: (Track) -> Track = { it },
     ) : TrackRepository {
         var storedTrack: Track = initialTrack
             private set
@@ -212,6 +249,12 @@ class TrackResolverArtworkTest {
         override suspend fun update(track: Track) {
             // Mirrors RoomTrackRepository.update(): generic row updates preserve artwork.
             storedTrack = track.copy(albumArtUrl = storedTrack.albumArtUrl)
+        }
+
+        override suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track {
+            check(storedTrack.id == trackId)
+            storedTrack = patch.applyTo(beforeBackfill(storedTrack))
+            return storedTrack
         }
 
         override suspend fun updateTitle(trackId: Long, title: String): Int {
