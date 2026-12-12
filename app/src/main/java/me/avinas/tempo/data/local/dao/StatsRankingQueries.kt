@@ -11,24 +11,32 @@ interface StatsRankingQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        SELECT 
+        WITH event_totals AS (
+            SELECT le.track_id,
+                   COUNT(le.id) as play_count,
+                   SUM(le.playDuration) as total_time_ms,
+                   MIN(le.timestamp) as first_played,
+                   MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        )
+        SELECT
             t.id as track_id,
             t.title,
             t.artist,
             t.album,
             COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            MIN(le.timestamp) as first_played,
-            MAX(le.timestamp) as last_played,
+            et.play_count,
+            et.total_time_ms,
+            et.first_played,
+            et.last_played,
             em.preview_url as preview_url,
             NULL as combined_score
-        FROM listening_events le
-        INNER JOIN tracks t ON le.track_id = t.id
+        FROM event_totals et
+        INNER JOIN tracks t ON et.track_id = t.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
-        WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-        GROUP BY t.id
-        ORDER BY play_count DESC, total_time_ms DESC
+        ORDER BY play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
     """,
     )
@@ -42,24 +50,32 @@ interface StatsRankingQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        SELECT 
+        WITH event_totals AS (
+            SELECT le.track_id,
+                   COUNT(le.id) as play_count,
+                   SUM(le.playDuration) as total_time_ms,
+                   MIN(le.timestamp) as first_played,
+                   MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        )
+        SELECT
             t.id as track_id,
             t.title,
             t.artist,
             t.album,
             COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            MIN(le.timestamp) as first_played,
-            MAX(le.timestamp) as last_played,
+            et.play_count,
+            et.total_time_ms,
+            et.first_played,
+            et.last_played,
             em.preview_url as preview_url,
             NULL as combined_score
-        FROM listening_events le
-        INNER JOIN tracks t ON le.track_id = t.id
+        FROM event_totals et
+        INNER JOIN tracks t ON et.track_id = t.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
-        WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-        GROUP BY t.id
-        ORDER BY total_time_ms DESC, play_count DESC
+        ORDER BY total_time_ms DESC, play_count DESC, track_id ASC
         LIMIT :limit OFFSET :offset
     """,
     )
@@ -74,23 +90,31 @@ interface StatsRankingQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH event_totals AS (
+            SELECT le.track_id,
+                   COUNT(le.id) as play_count,
+                   SUM(le.playDuration) as total_time_ms,
+                   MIN(le.timestamp) as first_played,
+                   MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        ),
+        stats AS (
+        SELECT
                 t.id as track_id,
                 t.title,
                 t.artist,
                 t.album,
                 COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                MIN(le.timestamp) as first_played,
-                MAX(le.timestamp) as last_played,
+                et.play_count,
+                et.total_time_ms,
+                et.first_played,
+                et.last_played,
                 em.preview_url as preview_url
-            FROM listening_events le
-            INNER JOIN tracks t ON le.track_id = t.id
+            FROM event_totals et
+            INNER JOIN tracks t ON et.track_id = t.id
             LEFT JOIN enriched_metadata em ON t.id = em.track_id
-            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-            GROUP BY t.id
         ),
         max_values AS (
             SELECT 
@@ -110,7 +134,7 @@ interface StatsRankingQueries {
             END as combined_score
         FROM stats
         CROSS JOIN max_values
-        ORDER BY combined_score DESC, play_count DESC, total_time_ms DESC
+        ORDER BY combined_score DESC, play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
     """,
     )
