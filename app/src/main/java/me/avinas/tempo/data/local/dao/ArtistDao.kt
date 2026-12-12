@@ -55,6 +55,12 @@ interface ArtistDao {
     fun search(query: String): Flow<List<Artist>>
     
     @Query("""
+        WITH matches AS (
+            SELECT id FROM artists
+            WHERE LOWER(name) LIKE '%' || LOWER(:query) || '%'
+            ORDER BY name ASC, id ASC
+            LIMIT 50
+        )
         SELECT a.id, a.name, a.normalized_name,
                COALESCE(
                    NULLIF(a.image_url, ''),
@@ -78,10 +84,9 @@ interface ArtistDao {
                     LIMIT 1)
                ) as image_url,
                a.genres, a.musicbrainz_id, a.spotify_id, a.country, a.artist_type
-        FROM artists a
-        WHERE LOWER(a.name) LIKE '%' || LOWER(:query) || '%'
-        ORDER BY a.name ASC
-        LIMIT 50
+        FROM matches m
+        INNER JOIN artists a ON a.id = m.id
+        ORDER BY a.name ASC, a.id ASC
     """)
     suspend fun searchSync(query: String): List<Artist>
     
