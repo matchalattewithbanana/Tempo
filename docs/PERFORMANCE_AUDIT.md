@@ -9,6 +9,30 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Per-play archive history correctness
+
+The Last.fm per-play timeline no longer selects an arbitrary number
+of archive rows by lifetime play count before expanding timestamps.
+It scans overlapping candidates by primary-key pages of 128 and
+retains only the requested newest plays in a bounded heap. Equal
+timestamps use descending archive ID as a deterministic tie-breaker.
+History search matches title, artist or album using the existing
+SQLite LIKE semantics; artist-specific history matches the exact
+raw artist name with SQLite NOCASE, not a substring. Existing
+compressed rows are not rewritten. Cancellation is checked between
+pages and rows, and decoding runs on IO.
+
+Standalone Kotlin selection tests using minimal entity/service stubs
+matched full expansion and sorting in 1,000 randomized cases.
+A synthetic 3,000-row SQLite fixture matched the candidate query
+reference in 72 paginated searches, date ranges and artist filters.
+The Android build and repository JUnit tests have not run. The
+scan uses a starting maximum row ID rather than an isolated snapshot.
+It may still scan the entire matching archive and materializes one
+decoded timestamp list per row. Stored date bounds must be accurate
+to select the correct candidate rows. The main History screen uses
+a separate grouped-record query and is unchanged.
+
 ### Archive promotion and bounded play counting
 
 Archive timestamp encoding retains the legacy big-endian wire format,

@@ -3,6 +3,8 @@ package me.avinas.tempo.data.lastfm
 import android.util.Log
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1969,60 +1971,36 @@ class LastFmImportService
             endTime: Long,
             searchQuery: String? = null,
             limit: Int = 100,
-        ): List<ArchiveHistoryItem> {
-            // Get archives that overlap with the date range
-            // Use a higher limit for archives since each archive can have multiple timestamps
-            // and we'll filter/limit after expanding
-            val archiveLimit = limit * 5 // Fetch more archives to account for filtering
-            val archives =
-                if (searchQuery.isNullOrBlank()) {
-                    scrobbleArchiveDao.getInDateRange(startTime, endTime, archiveLimit)
-                } else {
-                    // Search within date range
-                    scrobbleArchiveDao.searchByTitle(searchQuery, limit).filter { archive ->
-                        // Check if any timestamps fall within range
-                        archive.firstScrobble <= endTime && archive.lastScrobble >= startTime
-                    }
-                }
+        ): List<ArchiveHistoryItem> = scanArchiveHistory(
+            startTime, endTime, searchQuery?.takeUnless { it.isBlank() }, null, limit,
+        )
 
-            // Expand compressed timestamps and keep only the newest `limit` plays.
-            return newestArchivePlays(archives, startTime, endTime, limit)
-        }
-
-        /**
-         * Collect the newest [limit] archived plays in [startTime]..[endTime].
-         *
-         * Uses a bounded min-heap instead of expanding every timestamp of every candidate
-         * archive into a list: a `limit*5` archive window can carry hundreds of thousands of
-         * timestamps, all of which used to be materialised just to discard all but `limit`.
-         */
-        private fun newestArchivePlays(
-            archives: List<ScrobbleArchive>,
+        private suspend fun scanArchiveHistory(
             startTime: Long,
             endTime: Long,
+            searchQuery: String?,
+            artistName: String?,
             limit: Int,
-        ): List<ArchiveHistoryItem> {
-            if (limit <= 0) return emptyList()
-            val newest = java.util.PriorityQueue<ArchiveHistoryItem>(limit + 1, compareBy { it.timestamp })
-            for (archive in archives) {
-                for (ts in ArchiveTimestampCodec.decompress(archive.timestampsBlob)) {
-                    if (ts < startTime || ts > endTime) continue
-                    val oldestKept = newest.peek()
-                    if (oldestKept != null && newest.size >= limit && ts <= oldestKept.timestamp) continue
-                    newest.add(
-                        ArchiveHistoryItem(
-                            archiveId = archive.id,
-                            trackTitle = archive.trackTitle,
-                            artistName = archive.artistName,
-                            albumName = archive.albumName,
-                            timestamp = ts,
-                            albumArtUrl = archive.albumArtUrl,
-                        ),
-                    )
-                    if (newest.size > limit) newest.poll()
+        ): List<ArchiveHistoryItem> = withContext(Dispatchers.IO) {
+            if (limit <= 0 || startTime > endTime) return@withContext emptyList()
+            val selection = ArchiveHistorySelection(startTime, endTime, limit)
+            val maxId = scrobbleArchiveDao.getMaxArchiveId()
+            var afterId = 0L
+            val pageSize = 128
+            while (afterId < maxId) {
+                currentCoroutineContext().ensureActive()
+                val page = scrobbleArchiveDao.getHistoryCandidatePage(
+                    startTime, endTime, afterId, maxId, searchQuery, artistName, pageSize,
+                )
+                if (page.isEmpty()) break
+                for (archive in page) {
+                    currentCoroutineContext().ensureActive()
+                    selection.add(archive)
                 }
+                afterId = page.last().id
+                if (page.size < pageSize) break
             }
-            return newest.sortedByDescending { it.timestamp }
+            selection.result()
         }
 
         /**
@@ -2043,12 +2021,11 @@ class LastFmImportService
             endTime: Long? = null,
             limit: Int = 100,
         ): List<ArchiveHistoryItem> {
-            val archives = scrobbleArchiveDao.searchByArtist(artistName, limit * 2)
-
-            return newestArchivePlays(
-                archives = archives,
+            return scanArchiveHistory(
                 startTime = startTime ?: Long.MIN_VALUE,
                 endTime = endTime ?: Long.MAX_VALUE,
+                searchQuery = null,
+                artistName = artistName,
                 limit = limit,
             )
         }

@@ -144,6 +144,27 @@ interface ScrobbleArchiveDao {
     suspend fun getByArtistNormalized(artistNormalized: String): List<ScrobbleArchive>
 
     // Date Range Queries
+    /** Bounded candidate scan for the per-play history timeline. */
+    @Query("""
+        SELECT * FROM scrobbles_archive
+        WHERE id > :afterId AND id <= :maxId
+          AND first_scrobble <= :endTime AND last_scrobble >= :startTime
+          AND (:searchQuery IS NULL OR track_title LIKE '%' || :searchQuery || '%'
+              OR artist_name LIKE '%' || :searchQuery || '%'
+              OR album_name LIKE '%' || :searchQuery || '%')
+          AND (:artistName IS NULL OR artist_name = :artistName COLLATE NOCASE)
+        ORDER BY id ASC LIMIT :limit
+    """)
+    suspend fun getHistoryCandidatePage(
+        startTime: Long,
+        endTime: Long,
+        afterId: Long,
+        maxId: Long,
+        searchQuery: String?,
+        artistName: String?,
+        limit: Int,
+    ): List<ScrobbleArchive>
+
     /** Only the fields needed to count decoded plays, in bounded primary-key pages. */
     @Query("""
         SELECT id, timestamps_blob FROM scrobbles_archive
