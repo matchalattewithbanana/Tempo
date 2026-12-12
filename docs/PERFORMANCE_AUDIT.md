@@ -71,7 +71,20 @@ Narrow one keep-rule family at a time and compare against the same build
 variant. Smoke-test cold launch, tracking/recovery, imports, backup/restore,
 Google authentication, QR pairing, widgets and background workers.
 Preserve serialization and reflective entry points until their narrower
-rules are verified. No shrinker rules have been removed in this phase.
+rules are verified. The default release configuration still retains every existing keep directive.
+The five broad Compose package keeps have been separated into
+`app/proguard-compose-compat.pro`, with an explicit local Gradle experiment
+`-Ptempo.r8NarrowComposeKeep=true` that omits only those five rules.
+The default is false. Annotation, ViewModel and reflective entry-point rules
+remain in both modes. This is not a recommended release flag until the
+experiment passes minified device smoke tests.
+
+When a local build is authorized, archive the baseline APK and
+`app/build/outputs/mapping/release/` before building the candidate with
+the property above. Compare the exact same version/signing configuration,
+then test all major navigation and appearance paths on a real device.
+Do not publish an experimental APK or overwrite the baseline mapping.
+Neither configuration has been built during this phase.
 
 ## Schema 59 consolidation — implementation status
 

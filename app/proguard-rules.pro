@@ -162,11 +162,8 @@
 
 # JETPACK COMPOSE (Updated for R8 Full Mode)
 -dontwarn androidx.compose.**
--keep class androidx.compose.runtime.** { *; }
--keep class androidx.compose.ui.** { *; }
--keep class androidx.compose.foundation.** { *; }
--keep class androidx.compose.material.** { *; }
--keep class androidx.compose.material3.** { *; }
+# Broad Compose compatibility rules live in proguard-compose-compat.pro,
+# included by default. Keep annotation and entry-point rules below in both modes.
 
 # Keep Composable functions
 -keep @androidx.compose.runtime.Composable class * { *; }

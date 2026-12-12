@@ -126,6 +126,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // Explicit local experiment only. Normal releases retain identical keep rules.
+            if (!providers.gradleProperty("tempo.r8NarrowComposeKeep").map { it.toBooleanStrict() }.orElse(false).get()) {
+                proguardFiles("proguard-compose-compat.pro")
+            }
         }
     }
 
