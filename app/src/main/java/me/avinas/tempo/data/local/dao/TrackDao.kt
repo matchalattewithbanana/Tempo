@@ -435,6 +435,12 @@ interface TrackDao {
      * INSTR keeps '%'/'_' in the query literal (no wildcard surprises).
      */
     @Query("""
+        WITH matches AS (
+            SELECT id FROM tracks
+            WHERE INSTR(LOWER(title), LOWER(:query)) > 0
+            ORDER BY title ASC, id ASC
+            LIMIT 50
+        )
         SELECT t.id, t.title, t.artist, t.album, t.duration,
                COALESCE(
                    NULLIF(t.album_art_url, ''),
@@ -442,11 +448,10 @@ interface TrackDao {
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
                t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
-        FROM tracks t
+        FROM matches m
+        INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
-        WHERE INSTR(LOWER(t.title), LOWER(:query)) > 0
-        ORDER BY t.title ASC
-        LIMIT 50
+        ORDER BY t.title ASC, t.id ASC
     """)
     suspend fun searchByTitle(query: String): List<Track>
     
@@ -456,6 +461,12 @@ interface TrackDao {
      * INSTR keeps '%'/'_' in the query literal (no wildcard surprises).
      */
     @Query("""
+        WITH matches AS (
+            SELECT id FROM tracks
+            WHERE INSTR(LOWER(artist), LOWER(:query)) > 0
+            ORDER BY title ASC, id ASC
+            LIMIT 50
+        )
         SELECT t.id, t.title, t.artist, t.album, t.duration,
                COALESCE(
                    NULLIF(t.album_art_url, ''),
@@ -463,11 +474,10 @@ interface TrackDao {
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
                t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
-        FROM tracks t
+        FROM matches m
+        INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
-        WHERE INSTR(LOWER(t.artist), LOWER(:query)) > 0
-        ORDER BY t.title ASC
-        LIMIT 50
+        ORDER BY t.title ASC, t.id ASC
     """)
     suspend fun searchByArtist(query: String): List<Track>
     
