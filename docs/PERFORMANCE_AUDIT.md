@@ -9,6 +9,29 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Release readiness and artwork sizing follow-up
+
+Manual validation now retains Room compiler exports as artifacts; publication
+requires the current generated schema to be byte-identical to HEAD and the
+schema directory to be unchanged. Seven Python guard tests passed in temporary
+Git repositories. The manual CI platform matrix now includes API 26 and 35;
+neither emulator job has been run. On the next authorized validation, retrieve
+and review the actual 59.json, commit it, and rerun migration checks before
+publication. An artifact can contain only older schemas if compilation failed
+before the new export was produced.
+
+The current GitHub release workflows still assemble and publish debug APKs.
+Those builds disable R8; the optional Compose keep-rule experiment applies to
+the minified release build type only. Do not infer published APK size savings
+or ART profile improvements from that experiment. Moving distribution to a
+minified variant requires explicit signing compatibility and device testing.
+
+Both metadata artwork downsampling and local artwork persistence now share
+integer dimension calculations, with a 512-pixel cap, no upscaling and a
+minimum of one pixel per side. Eight fixed cases and 10,000 randomized sizing
+checks passed in a standalone Kotlin run. Actual Android bitmap allocation,
+scaling and compression still require device tests.
+
 ### Search correctness and index lifecycle follow-up
 
 Ranking search now uses the exact trimmed query as its cache identity.

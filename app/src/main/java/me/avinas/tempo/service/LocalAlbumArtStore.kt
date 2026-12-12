@@ -124,17 +124,9 @@ internal class LocalAlbumArtStore(
         bitmap: Bitmap,
         maxDimension: Int,
     ): Bitmap {
-        val width = bitmap.width.toFloat()
-        val height = bitmap.height.toFloat()
-        if (width <= maxDimension && height <= maxDimension) return bitmap
-
-        val ratio = (maxDimension / maxOf(width, height)).coerceAtMost(1f)
-        return Bitmap.createScaledBitmap(
-            bitmap,
-            (width * ratio).toInt().coerceAtLeast(1),
-            (height * ratio).toInt().coerceAtLeast(1),
-            true,
-        )
+        if (bitmap.width <= maxDimension && bitmap.height <= maxDimension) return bitmap
+        val (width, height) = boundedArtworkDimensions(bitmap.width, bitmap.height, maxDimension)
+        return Bitmap.createScaledBitmap(bitmap, width, height, true)
     }
 
     private companion object {

@@ -314,12 +314,10 @@ data class LocalMediaMetadata(
          */
         private fun downsample(bitmap: Bitmap?, maxDimension: Int = 512): Bitmap? {
             if (bitmap == null) return null
-            val w = bitmap.width.toFloat()
-            val h = bitmap.height.toFloat()
-            if (w <= maxDimension && h <= maxDimension) return bitmap
-            val ratio = (maxDimension / maxOf(w, h)).coerceAtMost(1f)
+            if (bitmap.width <= maxDimension && bitmap.height <= maxDimension) return bitmap
             return try {
-                Bitmap.createScaledBitmap(bitmap, (w * ratio).toInt(), (h * ratio).toInt(), true)
+                val (width, height) = boundedArtworkDimensions(bitmap.width, bitmap.height, maxDimension)
+                Bitmap.createScaledBitmap(bitmap, width, height, true)
             } catch (e: Exception) {
                 bitmap
             }
