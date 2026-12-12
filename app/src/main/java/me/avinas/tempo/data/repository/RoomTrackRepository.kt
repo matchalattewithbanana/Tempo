@@ -169,11 +169,8 @@ class RoomTrackRepository @Inject constructor(
         dao.updateYoutubeIdIfMissing(trackId, youtubeId)
     override fun all(): Flow<List<Track>> = dao.all()
     
-    override suspend fun searchTracks(query: String): List<Track> {
-        val byTitle = dao.searchByTitle(query)
-        val byArtist = dao.searchByArtist(query)
-        return (byTitle + byArtist).distinctBy { it.id }
-    }
+    override suspend fun searchTracks(query: String): List<Track> =
+        dao.searchByTitleOrArtist(query)
     
     override suspend fun deleteById(id: Long): Int = dao.deleteById(id)
     

@@ -479,6 +479,44 @@ interface TrackDao {
     """)
     suspend fun searchByArtist(query: String): List<Track>
     
+    /**
+     * Preserve the two independent 50-result caps and title-first ordering of
+     * library search, while fetching each matching track's artwork only once.
+     * Group the bounded candidate sets, not the entire library.
+     */
+    @Query("""
+        WITH title_matches AS (
+            SELECT id FROM tracks
+            WHERE INSTR(LOWER(title), LOWER(:query)) > 0
+            ORDER BY title ASC, id ASC
+            LIMIT 50
+        ), artist_matches AS (
+            SELECT id FROM tracks
+            WHERE INSTR(LOWER(artist), LOWER(:query)) > 0
+            ORDER BY title ASC, id ASC
+            LIMIT 50
+        ), matches AS (
+            SELECT id, MIN(priority) AS priority FROM (
+                SELECT id, 0 AS priority FROM title_matches
+                UNION ALL
+                SELECT id, 1 AS priority FROM artist_matches
+            )
+            GROUP BY id
+        )
+        SELECT t.id, t.title, t.artist, t.album, t.duration,
+               COALESCE(
+                   NULLIF(t.album_art_url, ''),
+                   NULLIF(em.album_art_url, ''),
+                   (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
+               ) as album_art_url,
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
+        FROM matches m
+        INNER JOIN tracks t ON t.id = m.id
+        LEFT JOIN enriched_metadata em ON t.id = em.track_id
+        ORDER BY m.priority ASC, t.title ASC, t.id ASC
+    """)
+    suspend fun searchByTitleOrArtist(query: String): List<Track>
+
     // Content Type Operations
     
     /**
