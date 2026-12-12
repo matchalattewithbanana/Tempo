@@ -234,6 +234,11 @@ internal class BackupDatabaseRestorer(
                     )
                     if (backfilled != existing) database.trackDao().update(backfilled)
                 }
+                // Local manual choices win; restore incoming explicit choices only into
+                // a target that has no local override (regardless of conflict strategy).
+                if (!existing.albumManuallySet && remapped.albumManuallySet) {
+                    database.trackDao().setTrackAlbum(existing.id, remapped.album)
+                }
                 ids[track.id] = existing.id
                 continue
             }

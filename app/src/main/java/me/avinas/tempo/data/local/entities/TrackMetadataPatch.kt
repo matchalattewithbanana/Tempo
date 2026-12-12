@@ -23,7 +23,7 @@ data class TrackMetadataPatch(
             spotifyId = providerId(current.spotifyId, spotifyId),
             musicbrainzId = providerId(current.musicbrainzId, musicbrainzId),
             youtubeId = providerId(current.youtubeId, youtubeId),
-            album = current.album ?: album,
+            album = if (current.albumManuallySet) current.album else current.album ?: album,
             duration = current.duration ?: duration,
         )
     }

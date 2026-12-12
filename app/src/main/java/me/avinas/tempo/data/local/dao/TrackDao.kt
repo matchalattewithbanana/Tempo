@@ -68,7 +68,17 @@ interface TrackDao {
     suspend fun insertAll(tracks: List<Track>): List<Long>
 
     @Update
-    suspend fun update(track: Track)
+    suspend fun updateRowUnchecked(track: Track)
+
+    /** Full-row metadata writes cannot change a manual album decision or its flag. */
+    @Transaction
+    suspend fun update(track: Track) {
+        val current = getTrackById(track.id) ?: return
+        updateRowUnchecked(track.copy(
+            album = if (current.albumManuallySet) current.album else track.album,
+            albumManuallySet = current.albumManuallySet,
+        ))
+    }
 
     /**
      * Identity backfill is based on the current row inside the write transaction,
@@ -257,7 +267,7 @@ interface TrackDao {
     @Query("""
         UPDATE tracks
         SET musicbrainz_id = :recordingId, album = CASE
-            WHEN album IS :expectedAlbum AND (album IS NULL OR album = '') THEN :albumTitle
+            WHEN album_manually_set = 0 AND album IS :expectedAlbum AND (album IS NULL OR album = '') THEN :albumTitle
             ELSE album END
         WHERE id = :trackId
     """)
@@ -267,13 +277,13 @@ interface TrackDao {
 
     // ponytail: album membership is denormalized via the `album` string column, matched
     // against (album title, artist name) in StatsDao. Null = not on any album.
-    @Query("UPDATE tracks SET album = :albumTitle WHERE id = :trackId")
+    @Query("UPDATE tracks SET album = :albumTitle, album_manually_set = 1 WHERE id = :trackId")
     suspend fun setTrackAlbum(trackId: Long, albumTitle: String?)
 
     @Query("""
         UPDATE tracks SET album = (
             SELECT title FROM albums WHERE id = :albumId
-        )
+        ), album_manually_set = 1
         WHERE id = :trackId AND EXISTS (
             SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
             WHERE a.id = :albumId
@@ -283,7 +293,7 @@ interface TrackDao {
     suspend fun assignTrackToAlbum(trackId: Long, albumId: Long): Int
 
     @Query("""
-        UPDATE tracks SET album = NULL
+        UPDATE tracks SET album = NULL, album_manually_set = 1
         WHERE id = :trackId AND EXISTS (
             SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
             WHERE a.id = :albumId AND tracks.album = a.title
@@ -291,6 +301,10 @@ interface TrackDao {
         )
     """)
     suspend fun removeTrackFromAlbum(trackId: Long, albumId: Long): Int
+
+    /** Resume automatic gap-fill without deleting the currently assigned album. */
+    @Query("UPDATE tracks SET album_manually_set = 0 WHERE id = :trackId AND album_manually_set = 1")
+    suspend fun resetManualAlbumMembership(trackId: Long): Int
 
     // ponytail: match on primary_artist_id (feat. tracks keep the main artist as
     // primary) with exact-string fallback for legacy unlinked tracks.
@@ -326,7 +340,7 @@ interface TrackDao {
 
     @Query("""
         UPDATE tracks
-        SET album = :targetAlbumTitle
+        SET album = :targetAlbumTitle, album_manually_set = 1
         WHERE album = :sourceAlbumTitle
         AND (
             primary_artist_id = :artistId
@@ -479,7 +493,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -505,7 +519,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -543,7 +557,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id

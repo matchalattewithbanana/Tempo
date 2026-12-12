@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.local
 
+import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.lang.reflect.Proxy
 import java.sql.DriverManager
@@ -40,14 +41,32 @@ class Migration58To59Test {
                         SupportSQLiteDatabase::class.java.classLoader,
                         arrayOf(SupportSQLiteDatabase::class.java),
                     ) { _, method, args ->
-                        check(method.name == "execSQL" && args?.size == 1) { method.name }
-                        sql.execute(args!![0] as String)
-                        null
+                        when (method.name) {
+                            "execSQL" -> { sql.execute(args!![0] as String); null }
+                            "query" -> {
+                                val statement = connection.createStatement()
+                                val rs = statement.executeQuery(args!![0] as String)
+                                Proxy.newProxyInstance(Cursor::class.java.classLoader, arrayOf(Cursor::class.java)) { _, cursorMethod, cursorArgs ->
+                                    when (cursorMethod.name) {
+                                        "moveToNext" -> rs.next()
+                                        "getColumnIndex" -> rs.findColumn(cursorArgs!![0] as String) - 1
+                                        "getString" -> rs.getString((cursorArgs!![0] as Int) + 1)
+                                        "close" -> { rs.close(); statement.close(); null }
+                                        else -> error(cursorMethod.name)
+                                    }
+                                } as Cursor
+                            }
+                            else -> error(method.name)
+                        }
                     } as SupportSQLiteDatabase
 
                     repeat(2) {
                         AppDatabase.MIGRATION_58_59.migrate(proxy)
                         assertEquals(before, eventRows())
+                        sql.executeQuery("SELECT album_manually_set FROM tracks WHERE id = 1").use { rs ->
+                            assertTrue(rs.next())
+                            assertEquals(0, rs.getInt(1))
+                        }
                         assertEquals(expected, indexes("listening_events"))
                         assertEquals(schema.table("tracks").indices.map { it.name }.toSet(), indexes("tracks"))
                         sql.executeQuery("PRAGMA integrity_check").use { rs ->

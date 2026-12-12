@@ -70,4 +70,7 @@ data class Track(
      */
     @ColumnInfo(name = "content_type", defaultValue = "MUSIC")
     val contentType: String = "MUSIC",
+    /** A user decision, including an explicitly absent album. */
+    @ColumnInfo(name = "album_manually_set", defaultValue = "0")
+    val albumManuallySet: Boolean = false,
 )

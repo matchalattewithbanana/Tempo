@@ -305,6 +305,10 @@ open class TrackAliasRepository @Inject constructor(
                 }
                 if (updatedTarget != targetTrack) {
                     trackDao.update(updatedTarget)
+                    // Transfer a source decision only when the surviving target has none.
+                    if (!targetTrack.albumManuallySet && updatedTarget.albumManuallySet) {
+                        trackDao.setTrackAlbum(targetTrackId, updatedTarget.album)
+                    }
                     Log.d(TAG, "Updated target track metadata")
                 }
                 if (artistOverridden) {
@@ -369,8 +373,12 @@ open class TrackAliasRepository @Inject constructor(
     private fun mergeTrackMetadata(source: Track, target: Track): Track {
         var result = target
         
-        if (target.album.isNullOrBlank() && !source.album.isNullOrBlank()) {
-            result = result.copy(album = source.album)
+        if (!target.albumManuallySet) {
+            if (source.albumManuallySet) {
+                result = result.copy(album = source.album, albumManuallySet = true)
+            } else if (target.album.isNullOrBlank() && !source.album.isNullOrBlank()) {
+                result = result.copy(album = source.album)
+            }
         }
         
         if (target.albumArtUrl.isNullOrBlank() && !source.albumArtUrl.isNullOrBlank()) {

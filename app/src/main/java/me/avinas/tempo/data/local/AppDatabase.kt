@@ -33,7 +33,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 59, // Migration 58->59: consolidate redundant listening-event indexes
+    version = 59, // Migration 58->59: consolidate indexes and preserve manual album membership
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -2655,7 +2655,8 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         /**
-         * Drop only redundant non-unique prefixes; every row, column and constraint stays intact.
+         * Consolidate redundant index prefixes and record explicit album membership decisions.
+         * Existing membership remains automatic: old data cannot identify deliberate removals.
          * The legacy runtime-only NOCASE index is removed before Room validates the schema.
          * DatabaseModule reinstates that optimization after a successful open.
          */
@@ -2666,6 +2667,9 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL("DROP INDEX IF EXISTS index_listening_events_source")
                     db.execSQL("DROP INDEX IF EXISTS index_listening_events_timestamp_track_id")
                     db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                    if (!db.hasColumn("tracks", "album_manually_set")) {
+                        db.execSQL("ALTER TABLE tracks ADD COLUMN album_manually_set INTEGER NOT NULL DEFAULT 0")
+                    }
                 }
             }
 
@@ -2727,7 +2731,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // them ship as one migration out of 55 -- the last schema v4.8.11 actually
                 // shipped. See MIGRATION_55_58.
                 MIGRATION_55_58, // detected_apps inbox + per-play tz offset + hide-streaks pref
-                MIGRATION_58_59, // Redundant listening-event index consolidation
+                MIGRATION_58_59, // Listening-event index consolidation + manual album membership
             )
     }
 }
