@@ -149,8 +149,18 @@ data class ScrobbleArchive(
         if (trackHash != other.trackHash) return false
         if (trackTitle != other.trackTitle) return false
         if (artistName != other.artistName) return false
+        if (artistNameNormalized != other.artistNameNormalized) return false
+        if (albumName != other.albumName) return false
+        if (musicbrainzId != other.musicbrainzId) return false
         if (!timestampsBlob.contentEquals(other.timestampsBlob)) return false
         if (playCount != other.playCount) return false
+        if (firstScrobble != other.firstScrobble) return false
+        if (lastScrobble != other.lastScrobble) return false
+        if (albumArtUrl != other.albumArtUrl) return false
+        if (wasLoved != other.wasLoved) return false
+        if (importId != other.importId) return false
+        if (createdAt != other.createdAt) return false
+        if (updatedAt != other.updatedAt) return false
 
         return true
     }
@@ -160,11 +170,21 @@ data class ScrobbleArchive(
         result = 31 * result + trackHash.hashCode()
         result = 31 * result + trackTitle.hashCode()
         result = 31 * result + artistName.hashCode()
+        result = 31 * result + artistNameNormalized.hashCode()
+        result = 31 * result + albumName.hashCode()
+        result = 31 * result + musicbrainzId.hashCode()
         result = 31 * result + timestampsBlob.contentHashCode()
-        result = 31 * result + playCount
+        result = 31 * result + playCount.hashCode()
+        result = 31 * result + firstScrobble.hashCode()
+        result = 31 * result + lastScrobble.hashCode()
+        result = 31 * result + albumArtUrl.hashCode()
+        result = 31 * result + wasLoved.hashCode()
+        result = 31 * result + importId.hashCode()
+        result = 31 * result + createdAt.hashCode()
+        result = 31 * result + updatedAt.hashCode()
         return result
     }
-    
+
     companion object {
         /**
          * Generate a track hash from artist and title.

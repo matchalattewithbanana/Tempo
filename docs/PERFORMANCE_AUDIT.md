@@ -9,6 +9,29 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Album statistics and archive value consistency
+
+Explicit nonblank album membership now takes precedence over the
+provider's single-release classification in filtered ranking pages,
+ranked searches, filtered album counts, overview totals and the legacy
+unfiltered top-album query. The two-distinct-played-track requirement
+and podcast/audiobook filters are unchanged. A standalone SQLite
+fixture compared ranking aggregates and overview totals to an
+independent event-level reference: 128 assertions over 64 combinations
+of manual flags, content filters and date ranges passed. Room and JDBC
+regressions are updated but not executed.
+
+ScrobbleArchive equality and hashing now include all persisted fields
+while retaining byte-content equality for compressed timestamps.
+Metadata-only changes can no longer compare equal solely because the
+track hash and timestamps are unchanged. No stored archive data is
+rewritten. The archive has no stable Track foreign key, and its
+artist/title hash can represent more than one recording; blindly
+propagating manual album edits by that hash could corrupt history.
+An explicit recording-identity mapping is needed before historical
+membership can safely follow these edits. The regression tests are
+committed but have not run.
+
 ### Persistent manual album membership
 
 The pending, not-yet-exported schema 59 now includes
