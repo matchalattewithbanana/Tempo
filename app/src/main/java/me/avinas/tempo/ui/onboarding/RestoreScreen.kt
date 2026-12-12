@@ -66,6 +66,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.data.drive.DriveRestoreResult
@@ -138,20 +139,20 @@ fun RestoreScreen(
     }
 
     // Handle system back press - block during active operations
-    val driveOperation by viewModel.driveOperation.collectAsState()
-    val importExportProgress by viewModel.importExportProgress.collectAsState()
+    val driveOperation by viewModel.driveOperation.collectAsStateWithLifecycle()
+    val importExportProgress by viewModel.importExportProgress.collectAsStateWithLifecycle()
 
     // Last.fm State
-    val lastFmUiState by lastFmViewModel.uiState.collectAsState()
-    val lastFmImportProgress by lastFmViewModel.importProgress.collectAsState()
+    val lastFmUiState by lastFmViewModel.uiState.collectAsStateWithLifecycle()
+    val lastFmImportProgress by lastFmViewModel.importProgress.collectAsStateWithLifecycle()
 
     // Spotify JSON Import State
-    val spotifyJsonImportUiState by spotifyJsonImportViewModel.uiState.collectAsState()
-    val spotifyJsonImportState by spotifyJsonImportViewModel.importState.collectAsState()
+    val spotifyJsonImportUiState by spotifyJsonImportViewModel.uiState.collectAsStateWithLifecycle()
+    val spotifyJsonImportState by spotifyJsonImportViewModel.importState.collectAsStateWithLifecycle()
 
     // YouTube Music Import State
-    val youTubeMusicImportUiState by youTubeMusicImportViewModel.uiState.collectAsState()
-    val youTubeMusicImportState by youTubeMusicImportViewModel.importState.collectAsState()
+    val youTubeMusicImportUiState by youTubeMusicImportViewModel.uiState.collectAsStateWithLifecycle()
+    val youTubeMusicImportState by youTubeMusicImportViewModel.importState.collectAsStateWithLifecycle()
 
     val isOperationActive =
         driveOperation is DriveOperationState.Downloading ||
@@ -168,21 +169,21 @@ fun RestoreScreen(
         if (!isOperationActive) onBack()
     }
 
-    val isSignedIn by viewModel.isSignedIn.collectAsState()
-    val driveBackups by viewModel.driveBackups.collectAsState()
-    val importExportResult by viewModel.importExportResult.collectAsState()
+    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
+    val driveBackups by viewModel.driveBackups.collectAsStateWithLifecycle()
+    val importExportResult by viewModel.importExportResult.collectAsStateWithLifecycle()
 
     // Dialog States
-    val conflictDialogUri by viewModel.showConflictDialog.collectAsState()
-    val driveRestoreDialog by viewModel.showDriveRestoreDialog.collectAsState()
+    val conflictDialogUri by viewModel.showConflictDialog.collectAsStateWithLifecycle()
+    val driveRestoreDialog by viewModel.showDriveRestoreDialog.collectAsStateWithLifecycle()
 
     // Error Handling State
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Handle Sign-In/Restore/Consent callbacks
-    val signInRequested by viewModel.signInRequested.collectAsState()
-    val sessionRestoreRequested by viewModel.sessionRestoreRequested.collectAsState()
-    val consentRequested by viewModel.consentRequested.collectAsState()
+    val signInRequested by viewModel.signInRequested.collectAsStateWithLifecycle()
+    val sessionRestoreRequested by viewModel.sessionRestoreRequested.collectAsStateWithLifecycle()
+    val consentRequested by viewModel.consentRequested.collectAsStateWithLifecycle()
 
     // Consent Flow Launcher
     val consentLauncher =
