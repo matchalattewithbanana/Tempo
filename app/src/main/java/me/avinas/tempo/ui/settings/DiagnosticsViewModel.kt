@@ -12,6 +12,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,14 +57,21 @@ class DiagnosticsViewModel @Inject constructor(
     val uiState: StateFlow<DiagnosticsUiState> = _uiState.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var reportRequested = false
     private val offlineStore = OfflineEventStore(context)
     private val sessionRecoveryStore = SessionRecoveryStore(context)
 
     init {
-        refresh()
+        refreshInternal()
     }
 
     fun refresh() {
+        reportRequested = true
+        refreshInternal()
+    }
+
+    private fun refreshInternal() {
+        val includeReport = reportRequested
         // Rapid taps should never allow an older report to overwrite the latest.
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
@@ -70,13 +82,18 @@ class DiagnosticsViewModel @Inject constructor(
             val sessionCount = withContext(Dispatchers.IO) {
                 try { sessionRecoveryStore.count() } catch (_: RuntimeException) { null }
             }
-            val report = try {
-                DiagnosticsReport.build(collectInputs(recoveryRequired, sessionCount))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            // Recovery controls must be available without scanning the whole library.
+            // Only the explicitly expanded/refreshed report needs full diagnostics.
+            val report = if (includeReport) {
+                try {
+                    DiagnosticsReport.build(collectInputs(recoveryRequired, sessionCount))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            } else null
+            currentCoroutineContext().ensureActive()
             _uiState.value = _uiState.value.copy(
                 isLoading = false, report = report,
                 recoveryRequired = recoveryRequired ?: _uiState.value.recoveryRequired,
@@ -93,7 +110,7 @@ class DiagnosticsViewModel @Inject constructor(
                 runCatching { offlineStore.discardRecoveryData() }.isSuccess
             }
             _uiState.value = _uiState.value.copy(discardingRecovery = false, recoveryDiscardFailed = !discarded)
-            refresh()
+            refreshInternal()
         }
     }
 
@@ -119,7 +136,7 @@ class DiagnosticsViewModel @Inject constructor(
                 }
             }
             _uiState.value = _uiState.value.copy(sessionRecoveryBusy = false, sessionRecoveryResult = success)
-            refresh()
+            refreshInternal()
         }
     }
 
@@ -166,14 +183,24 @@ class DiagnosticsViewModel @Inject constructor(
      * Reads WorkManager state directly rather than through the worker companions, because most
      * of those hold their unique work names privately.
      */
-    private fun scheduledWorkerStates(): Map<String, String> {
+    private suspend fun scheduledWorkerStates(): Map<String, String> = coroutineScope {
         val workManager = WorkManager.getInstance(context)
-        return TRACKED_WORKERS.associateWith { name ->
-            runCatching {
-                val infos = workManager.getWorkInfosForUniqueWork(name).get()
-                if (infos.isEmpty()) "none" else infos.joinToString("/") { it.state.label() }
-            }.getOrDefault("unknown")
-        }
+        // All seven requests are independent. Await them concurrently, with a
+        // bounded wait, and stop collecting immediately on refresh cancellation.
+        TRACKED_WORKERS.associateWith { name ->
+            async {
+                try {
+                    withTimeoutOrNull(WORKER_QUERY_TIMEOUT_MS) {
+                        val infos = workManager.getWorkInfosForUniqueWorkFlow(name).first()
+                        if (infos.isEmpty()) "none" else infos.joinToString("/") { it.state.label() }
+                    } ?: "unknown"
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    "unknown"
+                }
+            }
+        }.mapValues { (_, result) -> result.await() }
     }
 
     private fun WorkInfo.State.label(): String = when (this) {
@@ -186,6 +213,7 @@ class DiagnosticsViewModel @Inject constructor(
     }
 
     private companion object {
+        const val WORKER_QUERY_TIMEOUT_MS = 3_000L
         val TRACKED_WORKERS = listOf(
             "service_health_check",
             "music_enrichment",

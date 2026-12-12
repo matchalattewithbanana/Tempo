@@ -9,6 +9,24 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Import identity and on-demand diagnostics
+
+TrackResolver now normalizes blank Spotify, MusicBrainz and YouTube IDs
+to null before any lookup, insert, retry or metadata backfill. It does
+not trim or change nonblank identifiers or rewrite existing database
+rows. The normalization function passed 1,000 standalone Kotlin
+combinations, including Unicode whitespace and mixed valid/missing IDs.
+Three repository regression tests are committed but not run.
+
+Opening Data & diagnostics now checks recovery availability without
+building the full library report. Expanding the report triggers collection.
+Worker state lookups use cancellable WorkManager flows, run concurrently,
+and time out individually after three seconds instead of blocking on
+seven sequential Future.get calls. Cancellation is checked before
+publishing a report. Android compilation, runtime timings and UI behavior
+remain to be validated. Legacy blank IDs and concurrent full-row metadata
+backfill require separate review.
+
 ### Cross-instance tracking persistence and corrupt journal handling
 
 The service now acquires a process-local persistence handoff ticket when
