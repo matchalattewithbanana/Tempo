@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoEmblemStyle
@@ -72,20 +73,20 @@ fun BackupRestoreScreen(
     onNavigateBack: () -> Unit,
     viewModel: BackupRestoreViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val importExportProgress by viewModel.importExportProgress.collectAsState()
-    val importExportResult by viewModel.importExportResult.collectAsState()
-    val conflictDialogUri by viewModel.showConflictDialog.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val importExportProgress by viewModel.importExportProgress.collectAsStateWithLifecycle()
+    val importExportResult by viewModel.importExportResult.collectAsStateWithLifecycle()
+    val conflictDialogUri by viewModel.showConflictDialog.collectAsStateWithLifecycle()
     
     val scope = rememberCoroutineScope()
     
     // Google Drive states
-    val googleAccount by viewModel.googleAccount.collectAsState()
-    val isSignedIn by viewModel.isSignedIn.collectAsState()
-    val driveBackups by viewModel.driveBackups.collectAsState()
-    val backupSettings by viewModel.backupSettings.collectAsState()
-    val driveOperation by viewModel.driveOperation.collectAsState()
-    val driveRestoreDialog by viewModel.showDriveRestoreDialog.collectAsState()
+    val googleAccount by viewModel.googleAccount.collectAsStateWithLifecycle()
+    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
+    val driveBackups by viewModel.driveBackups.collectAsStateWithLifecycle()
+    val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
+    val driveOperation by viewModel.driveOperation.collectAsStateWithLifecycle()
+    val driveRestoreDialog by viewModel.showDriveRestoreDialog.collectAsStateWithLifecycle()
     
     val snackbarHostState = remember { SnackbarHostState() }
     
@@ -106,9 +107,9 @@ fun BackupRestoreScreen(
         importExportProgress != null
     BackHandler(enabled = isOperationActive) { }
     // Handle sign-in request from ViewModel
-    val signInRequested by viewModel.signInRequested.collectAsState()
-    val sessionRestoreRequested by viewModel.sessionRestoreRequested.collectAsState()
-    val consentRequested by viewModel.consentRequested.collectAsState()
+    val signInRequested by viewModel.signInRequested.collectAsStateWithLifecycle()
+    val sessionRestoreRequested by viewModel.sessionRestoreRequested.collectAsStateWithLifecycle()
+    val consentRequested by viewModel.consentRequested.collectAsStateWithLifecycle()
     
     // Consent Flow Launcher
     val consentLauncher = rememberLauncherForActivityResult(
