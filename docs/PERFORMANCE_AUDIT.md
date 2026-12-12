@@ -2,6 +2,43 @@
 
 Audit of the Tempo Android app (Kotlin/Compose/Room), ~159K LOC across 463 source files.
 
+## Search compatibility and release optimization — follow-up
+
+Track, artist and album merge dialogs now debounce eligible queries for
+200 ms, cancel obsolete requests and cancel dialog-only lookup work on
+disposal. Cancellation is not a merge failure. Confirmed merge operations
+remain separate. Three ViewModel regression tests are committed but not run.
+
+### Full-text search compatibility
+
+The current track search uses literal, ASCII-case-insensitive substring
+matching with INSTR(LOWER(...), LOWER(...)). Token matching cannot replace
+it transparently. A SQLite 3.46.1 fixture with 11 titles and 12 queries
+showed that FTS4 unicode61 misses interior fragments (head in Radiohead),
+matches a_b against a b, and matches accent variants that the current
+query keeps distinct. FTS5 trigram matched longer fragments but missed
+one- and two-character inputs. Reproduce with
+`python3 scripts/audit_search_compatibility.py`.
+
+Keep the existing SQL as the correctness baseline. A future optional
+trigram accelerator requires runtime SQLite feature detection, safe
+candidate generation, post-filtering with the original predicate,
+short-query fallback, and a reliable rebuild/update lifecycle.
+No virtual table or schema change is included in this follow-up.
+
+### R8 release gate
+
+The current app rules keep whole Compose, Hilt, Room, service, worker,
+widget, networking and serialization packages. Broad keep rules can
+block shrinking and optimization, but removing them without a minified
+runtime test risks release-only crashes. Use the next authorized build
+to record APK/DEX sizes, mapping, configuration, seeds and usage reports.
+Narrow one keep-rule family at a time and compare against the same build
+variant. Smoke-test cold launch, tracking/recovery, imports, backup/restore,
+Google authentication, QR pairing, widgets and background workers.
+Preserve serialization and reflective entry points until their narrower
+rules are verified. No shrinker rules have been removed in this phase.
+
 ## Schema 59 consolidation — implementation status
 
 Commit `7c92a20` adds the forward-only 58 → 59 migration, removes three
