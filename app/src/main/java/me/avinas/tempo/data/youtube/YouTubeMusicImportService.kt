@@ -6,6 +6,7 @@ import android.util.Log
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.ListeningImportPolicy
+import me.avinas.tempo.data.importexport.boundedImportCache
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.TrackDao
@@ -57,6 +59,7 @@ class YouTubeMusicImportService
         companion object {
             private const val TAG = "YouTubeMusicImport"
             private const val BATCH_SIZE = 50
+            private const val MAX_CACHE_SIZE = 50_000
             private const val MAX_STRING_LENGTH = 500
             private const val CANCELLATION_CHECK_INTERVAL = 100
             private const val MAX_RECORDED_WATCH_MS = 24 * 60 * 60 * 1_000L
@@ -300,7 +303,7 @@ class YouTubeMusicImportService
                 }
 
                 // Shared across files so re-imported tracks resolve identically.
-                val trackCache = mutableMapOf<String, Long>()
+                val trackCache = boundedImportCache<String, Long>(MAX_CACHE_SIZE)
                 val pendingEvents = mutableListOf<ListeningEvent>()
                 val pendingEnrichedMetadata = mutableListOf<Pair<Long, ParsedEntry>>()
                 val existingTrackIds = mutableSetOf<Long>()
@@ -321,9 +324,12 @@ class YouTubeMusicImportService
                             TAG,
                             "Batch inserted ${insertResult.inserted} events, skipped ${insertResult.skipped} duplicates, replaced ${insertResult.replaced} lower-authority",
                         )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.e(TAG, "Batch insert failed, falling back to individual inserts", e)
                         for (event in batch) {
+                            coroutineContext.ensureActive()
                             try {
                                 // Never bypass centralized DB reconciliation after a
                                 // bulk failure: raw insert() can silently duplicate
@@ -332,6 +338,8 @@ class YouTubeMusicImportService
                                 eventsCreated += result.newlyAdded
                                 eventsReconciled += result.replaced
                                 duplicatesSkipped += result.skipped
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
                             } catch (e2: Exception) {
                                 Log.e(TAG, "Failed to insert event for track ${event.track_id}", e2)
                             }
@@ -352,6 +360,8 @@ class YouTubeMusicImportService
                             .map { (trackId, entry) -> buildEnrichedMetadata(trackId, entry) }
                             .chunked(METADATA_UPSERT_BATCH)
                             .forEach { enrichedMetadataDao.upsertAllFromAutomaticEnrichment(it) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed to batch-upsert enriched metadata for ${batch.size} tracks", e)
                     }
@@ -385,6 +395,8 @@ class YouTubeMusicImportService
                                 ProcessResult.Duplicate -> duplicatesSkipped++
                                 ProcessResult.Repaired -> tracksRepaired++
                             }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (e: Exception) {
                             Log.e(TAG, "Failed to import: ${entry.trackName}", e)
                             addError("Failed: ${entry.trackName}")
@@ -477,6 +489,8 @@ class YouTubeMusicImportService
                                 "($tracksImported tracks imported so far). " +
                                 "Re-export from Takeout choosing JSON format.",
                         )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to parse $fileName", e)
                         addError("Failed to parse $fileName: ${e.message}")
@@ -535,6 +549,8 @@ class YouTubeMusicImportService
                             TAG,
                             "Scheduled post-import enrichment for $tracksImported new + $tracksRepaired repaired + $requeuedCount re-queued tracks",
                         )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed to schedule post-import enrichment", e)
                     }
@@ -790,6 +806,8 @@ class YouTubeMusicImportService
                     errors = allErrors + "Not enough memory to finish $fileName; try a smaller export.",
                     nonMusicSkipped = nonMusicSkipped,
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read ZIP $fileName", e)
                 return ParseResult(errors = listOf("Failed to read ZIP $fileName: ${e.message}"))
@@ -846,6 +864,8 @@ class YouTubeMusicImportService
                         } else {
                             entries.add(entry)
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         try {
                             reader.skipValue()
@@ -856,6 +876,8 @@ class YouTubeMusicImportService
                 reader.endArray()
 
                 ParseResult(parsed = entries, errors = errors, nonMusicSkipped = nonMusicSkipped)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to parse JSON array in $fileName", e)
                 ParseResult(errors = listOf("Failed to parse $fileName: ${e.message}"))
@@ -1303,6 +1325,8 @@ class YouTubeMusicImportService
                 if (isNewTrack) {
                     try {
                         artistLinkingService.linkArtistsForTrack(resolution.track)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed to link artists for track $trackId", e)
                     }
@@ -1381,6 +1405,8 @@ class YouTubeMusicImportService
                 val merged =
                     try {
                         trackAliasRepository.mergeTracks(existing.id, twin.id)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed to merge artifact track ${existing.id} into ${twin.id}", e)
                         false
@@ -1411,6 +1437,8 @@ class YouTubeMusicImportService
                         "'${existing.artist}' -> '$goodArtist' (track ${existing.id})",
                 )
                 existing.id
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to repair artifact track ${existing.id} ('${entry.trackName}')", e)
                 null
@@ -1440,6 +1468,8 @@ class YouTubeMusicImportService
                         cacheTimestamp = System.currentTimeMillis(),
                     )
                 enrichedMetadataDao.upsertFromAutomaticEnrichment(repaired)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to re-queue repaired track $trackId for enrichment", e)
             }
@@ -1500,7 +1530,8 @@ class YouTubeMusicImportService
             if (existingTrackIds.isEmpty()) return 0
 
             var requeued = 0
-            existingTrackIds.chunked(BATCH_SIZE).forEach { batch ->
+            existingTrackIds.asSequence().chunked(METADATA_UPSERT_BATCH).forEach { batch ->
+                coroutineContext.ensureActive()
                 try {
                     requeued += enrichedMetadataDao.requeueTracksForEnrichment(batch)
 
@@ -1522,6 +1553,8 @@ class YouTubeMusicImportService
                         )
                         requeued += missingIds.size
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to re-queue batch of ${batch.size} tracks for enrichment", e)
                 }
@@ -1637,6 +1670,8 @@ class YouTubeMusicImportService
                 }
 
                 Log.i(TAG, "Parsed ${entries.size} YouTube Music entries from HTML $fileName (skipped $nonMusicSkipped non-music)")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to parse HTML $fileName", e)
                 errors.add("Failed to parse HTML $fileName: ${e.message}")
@@ -1717,6 +1752,8 @@ class YouTubeMusicImportService
                         null
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to get file name", e)
                 null

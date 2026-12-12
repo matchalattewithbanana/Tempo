@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.importexport.boundedImportCache
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -134,7 +135,7 @@ class SpotifyJsonImportService @Inject constructor(
 
         // Track cache persists across files so a track resolved in an earlier file
         // is reused in later files without re-querying the database.
-        val trackCache = mutableMapOf<String, Long>()
+        val trackCache = boundedImportCache<String, Long>(MAX_CACHE_SIZE)
         val processedFiles = mutableMapOf<okio.ByteString, Int>()
 
         for ((index, uri) in boundedUris.withIndex()) {
@@ -775,9 +776,6 @@ class SpotifyJsonImportService @Inject constructor(
             )
             trackId = resolution.trackId
             trackCache[cacheKey] = trackId
-            // ponytail: adversarial files with unique junk per row could grow this without
-            // bound; clearing only costs re-resolution, never correctness.
-            if (trackCache.size > MAX_CACHE_SIZE) trackCache.clear()
             isNewTrack = resolution.isNewTrack
 
             if (isNewTrack) {
