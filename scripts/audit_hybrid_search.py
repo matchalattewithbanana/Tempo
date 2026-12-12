@@ -1,4 +1,8 @@
-"""Disposable FTS5 experiment. Never opens a Tempo user's database."""
+"""Initial FTS5 timing experiment. Never opens a Tempo user's database.
+
+Not a correctness-complete search: see audit_hybrid_search_lifecycle.py
+for embedded-NUL handling and transactional index maintenance.
+"""
 import random
 import sqlite3
 import statistics

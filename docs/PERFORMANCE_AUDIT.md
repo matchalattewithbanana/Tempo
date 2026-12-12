@@ -9,6 +9,29 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Search correctness and index lifecycle follow-up
+
+Ranking search now uses the exact trimmed query as its cache identity.
+SQLite LIKE does not apply Kotlin's Unicode case folding, so folding the
+key previously conflated distinct SQL results such as É and é.
+
+The initial trigram trial also missed matches after an embedded NUL in
+stored text (even for a NUL-free ASCII query). A separate lifecycle
+experiment, `python3 scripts/audit_hybrid_search_lifecycle.py`, places
+affected rows in a small auxiliary candidate table and applies the
+original predicate to both indexed and overflow candidates. The
+single-connection fixture on SQLite 3.46.1 passed 480 result comparisons
+across initialization, inserts, title/artist updates, ID changes, deletion,
+provider-unique REPLACE, an uncommitted update and rollback. Each stage
+also compares the complete sets of indexed and overflow row IDs. The
+fixture includes more than 50 matches to exercise ordering and limits.
+
+REPLACE depends on recursive_triggers being enabled on the writer
+connection. This is not established for all Android Room writers.
+Production deployment still requires transaction and connection-lifecycle
+verification, feature detection, selective routing and safe rebuilds.
+No virtual table or trigger is installed in the application.
+
 ### Combined library search and hybrid FTS trial
 
 The repository now requests both 50-result candidate groups in a single Room
