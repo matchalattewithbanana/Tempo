@@ -86,7 +86,7 @@ class RoomListeningRepository @Inject constructor(
         // while an insert is in flight is still caught.
         if (!isAlwaysMusic) {
             val reliableDuration = track.duration?.takeIf { it > 0L }
-                ?: enrichedMetadataDao.forTrackSync(event.track_id)?.trackDurationMs?.takeIf { it > 0L }
+                ?: enrichedMetadataDao.getTrackDurationForPersistence(event.track_id)?.takeIf { it > 0L }
             if (reliableDuration != null) {
                 val maxDuration = trackingRules.getMaxMusicDurationMs(event.source)
                 if (maxDuration != null && reliableDuration > maxDuration) return false

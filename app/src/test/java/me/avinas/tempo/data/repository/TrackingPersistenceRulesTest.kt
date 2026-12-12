@@ -39,7 +39,7 @@ class TrackingPersistenceRulesTest {
             }
         },
         fake<ManualContentMarkDao> { name, _ -> if (name == "getAllSync") marks else error(name) },
-        fake<EnrichedMetadataDao> { name, _ -> if (name == "forTrackSync") null else error(name) },
+        fake<EnrichedMetadataDao> { name, _ -> if (name == "getTrackDurationForPersistence") null else error(name) },
         context
     )
     private fun event(duration: Long = 25_000) = ListeningEvent(

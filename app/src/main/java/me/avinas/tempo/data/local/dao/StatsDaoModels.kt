@@ -4,6 +4,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import me.avinas.tempo.data.stats.*
 
+data class TrackListeningSummary(
+    val playCount: Int,
+    val totalTimeMs: Long,
+    val firstPlayed: Long?,
+    val lastPlayed: Long?,
+)
+
 data class TrackWithStatsRaw(
     @Embedded val track: me.avinas.tempo.data.local.entities.Track,
     val play_count: Int,

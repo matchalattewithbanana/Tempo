@@ -1448,10 +1448,11 @@ class RoomStatsRepository @Inject constructor(
                 track = track.copy(albumArtUrl = primaryUrl)
             }
             
-            val playCount = statsDao.getTrackPlayCount(trackId)
-            val totalTime = statsDao.getTrackTotalTime(trackId)
-            val firstPlayed = statsDao.getTrackFirstPlayed(trackId)
-            val lastPlayed = statsDao.getTrackLastPlayed(trackId)
+            val listening = statsDao.getTrackListeningSummary(trackId)
+            val playCount = listening.playCount
+            val totalTime = listening.totalTimeMs
+            val firstPlayed = listening.firstPlayed
+            val lastPlayed = listening.lastPlayed
             
             // Peak Position (All Time Rank) based on play count
             val peakRank = if (playCount > 0) {

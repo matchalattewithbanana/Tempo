@@ -8,6 +8,18 @@ import me.avinas.tempo.data.stats.*
 interface StatsSingleEntityQueries {
     // Single Entity Stats
 
+    // One result snapshot and one Room call. Keep MIN/MAX as scalar subqueries
+    // so SQLite can seek the endpoints of the (track_id, timestamp) index.
+    @Query("""
+        SELECT COUNT(*) AS playCount,
+               COALESCE(SUM(playDuration), 0) AS totalTimeMs,
+               (SELECT MIN(timestamp) FROM listening_events WHERE track_id = :trackId) AS firstPlayed,
+               (SELECT MAX(timestamp) FROM listening_events WHERE track_id = :trackId) AS lastPlayed
+        FROM listening_events WHERE track_id = :trackId
+    """)
+    suspend fun getTrackListeningSummary(trackId: Long): TrackListeningSummary
+
+
     @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId")
     suspend fun getTrackPlayCount(trackId: Long): Int
 

@@ -16,6 +16,9 @@ interface EnrichedMetadataDao {
     @Query("SELECT * FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
     suspend fun forTrackSync(trackId: Long): EnrichedMetadata?
 
+    @Query("SELECT track_duration_ms FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
+    suspend fun getTrackDurationForPersistence(trackId: Long): Long?
+
     @Query("SELECT * FROM enriched_metadata WHERE track_id IN (:trackIds)")
     suspend fun forTracksSync(trackIds: List<Long>): List<EnrichedMetadata>
     
@@ -78,7 +81,8 @@ interface EnrichedMetadataDao {
     @Query("SELECT album_art_url FROM tracks WHERE id = :trackId LIMIT 1")
     suspend fun getTrackAlbumArtUrlForArtwork(trackId: Long): String?
 
-    @Query("UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId")
+    // Null-safe comparison avoids dirtying tracks and waking observers for unchanged artwork.
+    @Query("UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId AND album_art_url IS NOT :albumArtUrl")
     suspend fun updateTrackAlbumArtUrlForArtwork(trackId: Long, albumArtUrl: String?)
 
     /**
