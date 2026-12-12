@@ -6,6 +6,8 @@ import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.UUID
+import java.io.StringWriter
+import org.json.JSONObject
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +43,23 @@ class SessionPersistenceIntegrationTest {
             storage.clearSessions()
             assertTrue(storage.loadSessions().isEmpty())
             assertEquals(4, prefs.all.keys.count { it.startsWith("quarantined_sessions_") })
+
+            val recovery = SessionRecoveryStore(isolated)
+            storage.saveSessions(mapOf(live.sessionId to live))
+            storage.markServiceActive()
+            val writer = StringWriter()
+            recovery.exportTo(writer)
+            val export = JSONObject(writer.toString())
+            assertEquals("tempo-session-recovery-v1", export.getString("format"))
+            val payloads = export.getJSONArray("payloads")
+            assertEquals(setOf("{broken", "null", "[null]", "[{}]"),
+                (0 until payloads.length()).map { payloads.getString(it) }.toSet())
+            assertEquals(4, recovery.count())
+            assertEquals(listOf(live), storage.loadSessions())
+            recovery.discard()
+            assertEquals(0, recovery.count())
+            assertEquals(listOf(live), storage.loadSessions())
+            assertTrue(storage.wasUncleanShutdown())
         } finally {
             context.deleteSharedPreferences(name)
         }

@@ -104,6 +104,16 @@ class DiagnosticsReportTest {
         assertTrue(report.contains("Last media session    : just now"))
     }
 
+    @Test
+    fun `session recovery reports counts without exposing payloads`() {
+        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = 3))
+            .contains("Session recovery files: 3"))
+        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = 0))
+            .contains("Session recovery files: 0"))
+        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = null))
+            .contains("Session recovery files: unknown"))
+    }
+
     /** A record with no tracks must not read as if it had some. */
     @Test
     fun `works with a single track and no events`() {

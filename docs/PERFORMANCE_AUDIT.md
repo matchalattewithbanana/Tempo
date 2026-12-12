@@ -31,8 +31,17 @@ Limitations: the handoff is process-local and assumes the normal
 NotificationListenerService destruction lifecycle; it is not a cross-process
 lock. A blocked predecessor IO operation can delay successor persistence,
 and a process kill during the handoff can still lose uncheckpointed progress.
-Malformed journal inspection/export and bounded retention need a separate
-user-facing design. No Android compile, emulator or real-device tests ran.
+Malformed journal retention is now explicitly user-controlled through
+Settings > Data & diagnostics. The diagnostic report exposes only a count.
+A separate, confirmed document-picker export writes a versioned JSON
+envelope containing the original payloads as escaped strings, including
+invalid JSON. It may contain private listening history; no automatic
+sharing or upload is performed. Explicit confirmed discard removes only
+quarantine keys, not active sessions, saved history or pending offline plays.
+The quarantine is not a backup-import format and has no automatic expiry
+or repair. Tests cover raw payload round-trip and preservation of the
+active journal and service marker during export/discard, but have not run.
+No Android compile, emulator or real-device tests ran.
 
 ### Playback recovery reliability follow-up
 
