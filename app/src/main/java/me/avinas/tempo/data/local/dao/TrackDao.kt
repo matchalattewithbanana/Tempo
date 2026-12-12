@@ -337,13 +337,14 @@ interface TrackDao {
      * Both `COLLATE NOCASE` arms are deliberate: dropping them would change matching semantics
      * and start creating duplicate tracks for case-only differences.
      *
-     * DatabaseModule creates the optional NOCASE title index on open for both
+     * DatabaseModule creates the optional composite NOCASE title/artist index on open for both
      * fresh and upgraded installations. The query remains correct without it.
      */
     @Query("""
         SELECT * FROM tracks 
         WHERE title = :title COLLATE NOCASE
         AND artist = :artist COLLATE NOCASE
+        ORDER BY id ASC
         LIMIT 1
     """)
     suspend fun findByTitleAndArtist(title: String, artist: String): Track?
@@ -360,6 +361,7 @@ interface TrackDao {
             OR INSTR(LOWER(artist), LOWER(:artist)) > 0
             OR INSTR(LOWER(:artist), LOWER(artist)) > 0
         )
+        ORDER BY id ASC
         LIMIT 1
     """)
     suspend fun findByTitleAndArtistFuzzy(title: String, artist: String): Track?
@@ -368,7 +370,7 @@ interface TrackDao {
      * Any-artist intersection matching when the strict/fuzzy queries miss. Unlike the
      * partial-match queries below, this one is not capped.
      */
-    @Query("SELECT * FROM tracks WHERE title = :title COLLATE NOCASE")
+    @Query("SELECT * FROM tracks WHERE title = :title COLLATE NOCASE ORDER BY id ASC")
     suspend fun findCandidatesByTitle(title: String): List<Track>
 
     /**

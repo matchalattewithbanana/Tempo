@@ -193,7 +193,7 @@ object DatabaseModule {
 
     /**
      * Room's @Index cannot express a per-index NOCASE collation. This optional
-     * runtime index accelerates exact track title lookups on fresh and upgraded
+     * runtime composite index accelerates exact title/artist lookups on fresh and upgraded
      * databases. A populated database missing it pays a one-time index build.
      *
      * It is intentionally created AFTER Room validates the declared schema.
@@ -204,7 +204,7 @@ object DatabaseModule {
     private fun ensureTrackLookupIndex(db: SupportSQLiteDatabase) {
         try {
             db.execSQL(
-                "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)",
+                "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)",
             )
         } catch (e: Exception) {
             // A missing optimisation index must never stop the database from opening; the

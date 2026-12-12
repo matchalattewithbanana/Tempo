@@ -61,7 +61,7 @@ class Migration58To59Test {
 
                     // Mirrors the optional onOpen repair; the index is not part of Room's
                     // declared schema and must be absent during migration validation.
-                    sql.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)")
+                    sql.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)")
                     sql.executeQuery("SELECT id FROM tracks WHERE title = 'SONG' COLLATE NOCASE AND artist = 'artist' COLLATE NOCASE").use { rs ->
                         assertTrue(rs.next())
                         assertEquals(1, rs.getInt(1))
