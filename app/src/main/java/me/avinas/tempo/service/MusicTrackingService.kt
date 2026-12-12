@@ -2608,17 +2608,23 @@ class MusicTrackingService : NotificationListenerService() {
                         try {
                             // Music players often send metadata in stages — genre, year, etc.
                             // may arrive in later updates.
-                            val localMetadata = LocalMediaMetadata.fromMediaMetadata(metadata, packageName)
-                            if (localMetadata == null) return@launch
+                            val cachedBefore = localMetadataCache.get(trackId)
+                            val localMetadata = LocalMediaMetadata.fromMediaMetadata(
+                                metadata,
+                                packageName,
+                                includeArtwork = cachedBefore?.albumArtBitmap == null,
+                            ) ?: return@launch
 
-                            // Update cache with latest metadata
+                            // Read again: another callback may have filled the cache during parsing.
                             val cached = localMetadataCache.get(trackId)
                             val hasNewData =
                                 cached == null ||
                                     (localMetadata.genre != null && cached.genre == null) ||
                                     (localMetadata.year != null && cached.year == null) ||
                                     (localMetadata.album != null && cached.album == null) ||
-                                    (localMetadata.durationMs != null && cached.durationMs == null)
+                                    (localMetadata.durationMs != null && cached.durationMs == null) ||
+                                    (localMetadata.albumArtBitmap != null && cached.albumArtBitmap == null) ||
+                                    (localMetadata.albumArtUri != null && cached.albumArtUri == null)
 
                             if (hasNewData) {
                                 // Always update the cache with latest data

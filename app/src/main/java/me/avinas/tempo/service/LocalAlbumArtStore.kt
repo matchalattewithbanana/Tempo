@@ -4,10 +4,11 @@ import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
+import android.util.AtomicFile
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
 import java.io.File
-import java.io.FileOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import me.avinas.tempo.data.repository.TrackRepository
 
@@ -28,33 +29,51 @@ internal class LocalAlbumArtStore(
         notification: Notification,
         title: String,
         artist: String,
-    ): String? = extract(notification)?.let { save(it, title, artist) }
+    ): String? {
+        // Returning known art first avoids unparcelling or decoding repeated notification icons.
+        cachedArtUrl(artFile(title, artist))?.let { return it }
+        return extract(notification)?.let { save(it, title, artist) }
+    }
 
+    private fun artFile(title: String, artist: String): File =
+        File(directory, "art_${PlaybackIdentityKey.of(title, artist)}.jpg")
+
+    private fun cachedArtUrl(file: File): String? =
+        if (file.isFile && file.length() > 0L) "file://${file.absolutePath}" else null
+
+    @Synchronized
     fun save(
         bitmap: Bitmap,
         title: String,
         artist: String,
     ): String? {
         return try {
-            if (!directory.isDirectory && !directory.mkdirs()) {
+            if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
                 throw java.io.IOException("Could not create local album-art directory")
             }
 
-            val file = File(directory, "art_${PlaybackIdentityKey.of(title, artist)}.jpg")
-            if (file.exists()) return "file://${file.absolutePath}"
+            val file = artFile(title, artist)
+            cachedArtUrl(file)?.let { return it }
 
             val toSave = downsample(bitmap, MAX_DIMENSION_PX)
+            val atomic = AtomicFile(file)
             try {
-                FileOutputStream(file).use { output ->
+                val output = atomic.startWrite()
+                try {
                     check(toSave.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)) {
                         "Bitmap encoder rejected local album art"
                     }
+                    atomic.finishWrite(output)
+                } catch (failure: Throwable) {
+                    atomic.failWrite(output)
+                    throw failure
                 }
             } finally {
                 if (toSave !== bitmap) toSave.recycle()
             }
 
-            "file://${file.absolutePath}"
+            // Never publish an empty file as a cached artwork hit.
+            checkNotNull(cachedArtUrl(file)) { "Local artwork was not committed" }
         } catch (failure: Exception) {
             Log.e(TAG, "Unable to save local album art", failure)
             null
@@ -70,6 +89,8 @@ internal class LocalAlbumArtStore(
             if (track.albumArtUrl.isNullOrBlank()) {
                 trackRepository.updateAutomaticAlbumArtUrl(trackId, localArtUrl)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             Log.e(TAG, "Unable to apply local album-art fallback for track $trackId", failure)
         }
