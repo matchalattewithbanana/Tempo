@@ -132,7 +132,7 @@
     <string name="perm_we_ignore">Nous ignorons les SMS,\ncodes de vérification,\ne-mails et tout le reste</string>
     <string name="perm_enable_access">Activer l\'accès aux notifications</string>
     <string name="perm_do_later">Je ferai ça plus tard</string>
-    <string name="perm_runs_efficient">Fonctionne efficacement en arrière-plan • Aucun impact sur la batterie</string>
+    <string name="perm_runs_efficient">Suit la lecture en arrière-plan</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ Tempo fonctionne avec toutes les applis musicales !</string>
@@ -1299,4 +1299,30 @@
     <string name="appearance_backdrop_wash">Voile coloré</string>
     <string name="appearance_presets">Préréglages</string>
     <string name="profile_xp_to_next_level">%1$s XP avant le niveau suivant</string>
+    <string name="tempo_daily_avg">Moyenne quotidienne</string>
+    <string name="tempo_active_days">Jours actifs</string>
+    <string name="tempo_peak_day">Meilleur jour</string>
+    <string name="tempo_restore_from_cloud">Restaurer depuis le cloud</string>
+    <string name="tempo_uploading_to_google_drive">Envoi vers Google Drive…</string>
+    <string name="tempo_downloading_from_google_drive">Téléchargement depuis Google Drive…</string>
+    <string name="tempo_search_installed_apps">Rechercher une application installée…</string>
+    <string name="tempo_add">Ajouter</string>
+    <string name="tempo_connecting_to_desktop">Connexion à l’ordinateur…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Connexion directe sans rappel</string>
+    <string name="tempo_direct_pairing_hint">Saisissez le jeton affiché par spotracker pair --direct. L’ordinateur se connectera à ce téléphone.</string>
+    <string name="tempo_loading_your_cards">Chargement des cartes…</string>
+    <string name="tempo_card">Carte</string>
+    <string name="tempo_text">Texte</string>
+    <string name="tempo_bg">Fond</string>
+    <string name="tempo_move_left">Déplacer à gauche</string>
+    <string name="tempo_move_right">Déplacer à droite</string>
+    <string name="tempo_move_down">Déplacer vers le bas</string>
+    <string name="tempo_rotate">Faire pivoter</string>
+    <string name="tempo_enlarge">Agrandir</string>
+    <string name="tempo_shrink">Réduire</string>
+    <string name="tempo_edit_text">Modifier le texte</string>
+    <string name="tempo_featured_almost_unlocked">Presque débloqué</string>
+    <string name="tempo_featured_next_tier">Niveau suivant</string>
+    <string name="tempo_badge_remaining">Encore %1$s</string>
+    <string name="tempo_tier_achieved">Niveau atteint</string>
 </resources>

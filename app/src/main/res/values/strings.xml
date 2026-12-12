@@ -154,7 +154,7 @@
     <string name="perm_we_ignore">We ignore chats,\nOTPs, emails, and\neverything else</string>
     <string name="perm_enable_access">Enable Notification Access</string>
     <string name="perm_do_later">I\'ll do this later</string>
-    <string name="perm_runs_efficient">Runs efficiently in background • No battery drain</string>
+    <string name="perm_runs_efficient">Tracks playback in the background</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ Tempo works with any music app!</string>
@@ -2117,4 +2117,30 @@
     <string name="backup_export_format_full">Full backup (v10)</string>
     <string name="backup_export_format_v9">Original Tempo backup (v9)</string>
     <string name="backup_export_v9_image_limit">This backup exceeds the original Tempo image limit. Turn off Include local images and try again.</string>
+    <string name="tempo_daily_avg">DAILY AVG</string>
+    <string name="tempo_active_days">ACTIVE DAYS</string>
+    <string name="tempo_peak_day">PEAK DAY</string>
+    <string name="tempo_restore_from_cloud">Restore from Cloud</string>
+    <string name="tempo_uploading_to_google_drive">Uploading to Google Drive...</string>
+    <string name="tempo_downloading_from_google_drive">Downloading from Google Drive...</string>
+    <string name="tempo_search_installed_apps">Search installed apps...</string>
+    <string name="tempo_add">Add</string>
+    <string name="tempo_connecting_to_desktop">Connecting to desktop…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Direct connection (no desktop callback)</string>
+    <string name="tempo_direct_pairing_hint">Enter the token shown by spotracker pair --direct. The desktop connects to this phone instead.</string>
+    <string name="tempo_loading_your_cards">Loading your cards...</string>
+    <string name="tempo_card">Card</string>
+    <string name="tempo_text">Text</string>
+    <string name="tempo_bg">Bg</string>
+    <string name="tempo_move_left">Move left</string>
+    <string name="tempo_move_right">Move right</string>
+    <string name="tempo_move_down">Move down</string>
+    <string name="tempo_rotate">Rotate</string>
+    <string name="tempo_enlarge">Enlarge</string>
+    <string name="tempo_shrink">Shrink</string>
+    <string name="tempo_edit_text">Edit text</string>
+    <string name="tempo_featured_almost_unlocked">Featured · Almost unlocked</string>
+    <string name="tempo_featured_next_tier">Featured · Next tier</string>
+    <string name="tempo_badge_remaining">%1$s to go</string>
+    <string name="tempo_tier_achieved">Tier achieved</string>
 </resources>

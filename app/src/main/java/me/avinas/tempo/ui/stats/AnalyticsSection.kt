@@ -191,6 +191,6 @@ fun InsightItem(insight: InsightCardData) {
     InsightCard(
         insight = insight,
         onCloseClick = null,
-        onClick = {}
+
     )
 }

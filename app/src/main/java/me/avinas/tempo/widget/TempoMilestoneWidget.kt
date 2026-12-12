@@ -85,7 +85,7 @@ class TempoMilestoneWidget : GlanceAppWidget() {
                 ) {
                      Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = "Milestone Artifact",
+                        contentDescription = "$trackName, $artistName, $badge",
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )

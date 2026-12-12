@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.ui.components.TempoSettingsDestination
+import me.avinas.tempo.ui.components.TempoSettingsBento
 import me.avinas.tempo.R
 
 /**
@@ -152,21 +154,20 @@ internal fun SettingsOverview(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 if (tokens.isEmpty()) {
-                    item(key = "destination-appearance") {
-                        SettingsNavigationRow(
-                            title = stringResource(R.string.appearance_title),
-                            subtitle = stringResource(R.string.appearance_settings_summary),
-                            icon = Icons.Rounded.Palette,
-                            onClick = { onNavigate(SettingsDestination.APPEARANCE) },
+                    item(key = "settings-destinations") {
+                        val appearance = TempoSettingsDestination(
+                            stringResource(R.string.appearance_title),
+                            stringResource(R.string.appearance_settings_summary),
+                            Icons.Rounded.Palette,
+                            { onNavigate(SettingsDestination.APPEARANCE) },
+                            featured = true,
                         )
-                    }
-                    items(SettingsSection.browseOrder, key = { "category-${it.name}" }) { section ->
-                        SettingsNavigationRow(
-                            title = stringResource(section.titleRes),
-                            subtitle = stringResource(section.descriptionRes),
-                            icon = section.icon,
-                            onClick = { onSectionSelected(section) },
-                        )
+                        TempoSettingsBento(listOf(appearance) + SettingsSection.browseOrder.map { section ->
+                            TempoSettingsDestination(
+                                stringResource(section.titleRes), stringResource(section.descriptionRes),
+                                section.icon, { onSectionSelected(section) },
+                            )
+                        })
                     }
                 } else {
                     items(

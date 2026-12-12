@@ -38,6 +38,9 @@ data class ArchiveHistoryItem(
 )
 
 
+internal fun HistoryUiState.rangeStart(now: Long = System.currentTimeMillis()): Long? =
+    rangeDays?.let { now - it * 86_400_000L }
+
 @Immutable
 data class HistoryUiState(
     val isLoading: Boolean = true,
@@ -65,8 +68,7 @@ data class HistoryUiState(
     // Filters
     val searchQuery: String = "",
     val searchPending: Boolean = false,
-    val startDate: Long? = null,
-    val endDate: Long? = null,
+    val rangeDays: Int? = null,
     val showSkips: Boolean = true,
     val showCoachMark: Boolean = false,
     // User feedback

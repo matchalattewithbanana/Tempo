@@ -348,9 +348,9 @@ internal fun MasterStatMasthead(
                 }
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 metrics.forEach { metric ->
-                    ProfileProgressTile(metric, Modifier.weight(1f))
+                    ProfileProgressTile(metric, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }

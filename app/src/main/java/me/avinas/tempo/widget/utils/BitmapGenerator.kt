@@ -372,67 +372,19 @@ object BitmapGenerator {
         val percents = if (genrePercents.isNotEmpty()) genrePercents
         else topGenres.map { (it.second * 100) / total }
 
-        // Treemap layout: largest genre takes left 7/12 of full height
-        // Second genre takes top-right 5/12 width, top half
-        // Third and fourth share bottom-right
-        val genres = topGenres.take(4)
-        val percs = percents.take(4)
-
-        // Left block: genres[0] (dominant)
-        val leftW = width * 7f / 12f
-        drawGenreBlock(
-            context, canvas, 0f, 0f, leftW - gap, height.toFloat(), 
-            genres.getOrNull(0)?.first ?: "", percs.getOrNull(0) ?: 0,
-            GENRE_COLORS[0], width, isLarge = true
-        )
-
-        // Top-right block: genres[1]
-        val rightX = leftW + gap
-        val rightW = width.toFloat() - rightX
-        val topH = height * 3f / 6f
-        drawGenreBlock(
-            context, canvas, rightX, 0f, rightX + rightW, topH - gap,
-            genres.getOrNull(1)?.first ?: "", percs.getOrNull(1) ?: 0,
-            GENRE_COLORS[1], width, isLarge = false
-        )
-
-        // Bottom-right: split between genres[2] and genres[3]
-        val botY = topH + gap
-        val botH = height.toFloat()
-        if (genres.size >= 4) {
-            val splitX = rightX + rightW * 0.6f
-            drawGenreBlock(
-                context, canvas, rightX, botY, splitX - gap, botH,
-                genres[2].first, percs[2],
-                GENRE_COLORS[2], width, isLarge = false
-            )
-            drawGenreBlock(
-                context, canvas, splitX + gap, botY, rightX + rightW, botH,
-                genres[3].first, percs[3],
-                GENRE_COLORS[3], width, isLarge = false
-            )
-        } else if (genres.size >= 3) {
-            drawGenreBlock(
-                context, canvas, rightX, botY, rightX + rightW, botH,
-                genres[2].first, percs[2],
-                GENRE_COLORS[2], width, isLarge = false
-            )
+        val genres = topGenres.take(5)
+        val leftWidth = if (genres.size == 1) width.toFloat() else width * 0.52f
+        drawGenreBlock(context, canvas, 0f, 0f, leftWidth, height.toFloat(),
+            genres.first().first, percents.first(), GENRE_COLORS.first(), width, isLarge = true)
+        val rightCount = genres.size - 1
+        for (index in 1 until genres.size) {
+            val top = height.toFloat() * (index - 1) / rightCount
+            val bottom = height.toFloat() * index / rightCount
+            drawGenreBlock(context, canvas, leftWidth + gap, top, width.toFloat(),
+                if (index == rightCount) bottom else bottom - gap,
+                genres[index].first, percents[index], GENRE_COLORS[index % GENRE_COLORS.size],
+                width, isLarge = false)
         }
-
-        // "TEMPO" branding in top-right
-        val dotPaint = Paint().apply {
-            color = TEAL_PRIMARY
-            isAntiAlias = true
-        }
-        canvas.drawCircle(rightX + width * 0.02f, width * 0.04f, width * 0.012f, dotPaint)
-        val brandPaint = Paint().apply {
-            color = Color.WHITE
-            textSize = width * 0.03f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-            letterSpacing = 0.15f
-        }
-        canvas.drawText("TEMPO", rightX + width * 0.04f, width * 0.048f, brandPaint)
 
         return bitmap
     }

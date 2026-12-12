@@ -132,7 +132,7 @@
     <string name="perm_we_ignore">Мы игнорируем чаты,\nСМС, почту и всё\nостальное</string>
     <string name="perm_enable_access">Разрешить доступ к уведомлениям</string>
     <string name="perm_do_later">Я сделаю это позже</string>
-    <string name="perm_runs_efficient">Эффективная работа в фоне • Батарея не расходуется</string>
+    <string name="perm_runs_efficient">Отслеживает воспроизведение в фоновом режиме</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ Tempo работает с любым музыкальным приложением!</string>
@@ -1527,4 +1527,30 @@
     <string name="appearance_backdrop_wash">С оттенком акцента</string>
     <string name="appearance_presets">Готовые темы</string>
     <string name="profile_xp_to_next_level">До следующего уровня: %1$s XP</string>
+    <string name="tempo_daily_avg">В среднем за день</string>
+    <string name="tempo_active_days">Активные дни</string>
+    <string name="tempo_peak_day">Лучший день</string>
+    <string name="tempo_restore_from_cloud">Восстановить из облака</string>
+    <string name="tempo_uploading_to_google_drive">Отправка на Google Диск…</string>
+    <string name="tempo_downloading_from_google_drive">Загрузка с Google Диска…</string>
+    <string name="tempo_search_installed_apps">Поиск установленных приложений…</string>
+    <string name="tempo_add">Добавить</string>
+    <string name="tempo_connecting_to_desktop">Подключение к компьютеру…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Прямое подключение без обратного вызова</string>
+    <string name="tempo_direct_pairing_hint">Введите токен из команды spotracker pair --direct. Компьютер подключится к этому телефону.</string>
+    <string name="tempo_loading_your_cards">Загрузка карточек…</string>
+    <string name="tempo_card">Карточка</string>
+    <string name="tempo_text">Текст</string>
+    <string name="tempo_bg">Фон</string>
+    <string name="tempo_move_left">Сдвинуть влево</string>
+    <string name="tempo_move_right">Сдвинуть вправо</string>
+    <string name="tempo_move_down">Сдвинуть вниз</string>
+    <string name="tempo_rotate">Повернуть</string>
+    <string name="tempo_enlarge">Увеличить</string>
+    <string name="tempo_shrink">Уменьшить</string>
+    <string name="tempo_edit_text">Изменить текст</string>
+    <string name="tempo_featured_almost_unlocked">Почти открыто</string>
+    <string name="tempo_featured_next_tier">Следующий уровень</string>
+    <string name="tempo_badge_remaining">Осталось %1$s</string>
+    <string name="tempo_tier_achieved">Уровень достигнут</string>
 </resources>

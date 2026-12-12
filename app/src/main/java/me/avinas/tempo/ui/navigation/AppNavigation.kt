@@ -158,6 +158,7 @@ fun AppNavigation(
                 launchSingleTop = true
                 restoreState = true
             }
+            onWidgetNavigationHandled()
         } else if (navigationTrigger == "background_protection") {
             navController.navigateSettingsDestination(SettingsDestination.BACKGROUND_PROTECTION)
             onWidgetNavigationHandled()

@@ -63,7 +63,7 @@ fun ShareCanvasScreen(
     val captureController = rememberCaptureController()
     val shareActions = rememberCardShareActions(captureController, "tempo-canvas.png", TempoFeature.SHARE_CANVAS)
     var showExportMenu by remember { mutableStateOf(false) }
-    val configuration = LocalConfiguration.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
     
     val generatedCards by viewModel.allCards.collectAsState()
@@ -73,12 +73,12 @@ fun ShareCanvasScreen(
     }
     val isLoading by viewModel.isLoading.collectAsState()
     
-    val screenWidth = configuration.screenWidthDp.dp
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenWidth = maxWidth
+    val screenHeight = maxHeight
     val storyAspectRatio = 9f / 16f
 
     // Size by height first; fall back to width when that overflows the side margins.
-    val maxCanvasHeight = screenHeight * 0.85f
+    val maxCanvasHeight = (screenHeight - 160.dp).coerceAtLeast(1.dp)
     val maxCanvasWidth = screenWidth * 0.90f // 5% margin on each side
 
     val widthByHeight = maxCanvasHeight * storyAspectRatio
@@ -153,7 +153,7 @@ fun ShareCanvasScreen(
                     CircularProgressIndicator(color = appearancePalette.accent)
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Loading your cards...",
+                        text = stringResource(R.string.tempo_loading_your_cards),
                         color = appearancePalette.mutedText,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -318,7 +318,7 @@ fun ShareCanvasScreen(
                                     )
                                     Spacer(Modifier.height(16.dp))
                                     Text(
-                                        text = "Tap + to add cards or text",
+                                        text = stringResource(R.string.canvas_add_cards),
                                         color = Color.White.copy(alpha = 0.5f),
                                         style = MaterialTheme.typography.bodyLarge
                                     )
@@ -333,7 +333,7 @@ fun ShareCanvasScreen(
                                 .padding(bottom = 16.dp)
                         ) {
                             Text(
-                                text = "Tempo Spotlight",
+                                text = stringResource(R.string.home_spotlight_title),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = 1.5.sp
@@ -365,7 +365,7 @@ fun ShareCanvasScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = stringResource(R.string.insight_close),
                     tint = appearancePalette.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
@@ -373,7 +373,7 @@ fun ShareCanvasScreen(
             
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Share Story",
+                    text = stringResource(R.string.spotlight_share_story),
                     style = MaterialTheme.typography.titleMedium,
                     color = appearancePalette.onSurface,
                     fontWeight = FontWeight.SemiBold,
@@ -422,7 +422,7 @@ fun ShareCanvasScreen(
                         ) {
                             DockItem(
                                 icon = Icons.Default.Add,
-                                label = "Card",
+                                label = stringResource(R.string.tempo_card),
                                 enabled = canvasState.canAddMoreCards,
                                 modifier = Modifier.weight(1f),
                                 onClick = { canvasState = canvasState.copy(showCardPicker = true) }
@@ -437,7 +437,7 @@ fun ShareCanvasScreen(
                             
                             DockItem(
                                 icon = Icons.Default.TextFields,
-                                label = "Text",
+                                label = stringResource(R.string.tempo_text),
                                 enabled = canvasState.canAddMoreText,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
@@ -467,7 +467,7 @@ fun ShareCanvasScreen(
 
                             DockItem(
                                 icon = Icons.Default.Palette,
-                                label = "Bg",
+                                label = stringResource(R.string.tempo_bg),
                                 enabled = true,
                                 modifier = Modifier.weight(1f),
                                 onClick = { canvasState = canvasState.copy(showBackgroundPicker = true) }
@@ -572,6 +572,7 @@ fun ShareCanvasScreen(
                 }
             )
         }
+    }
     }
 }
 

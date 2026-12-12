@@ -245,7 +245,7 @@ internal fun SettingsDialogs(
         SettingsDialog.LANGUAGE -> {
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
-                containerColor = TempoSurfaceDialog,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Text(
@@ -295,7 +295,7 @@ internal fun SettingsDialogs(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = onDismissLocalDialog) {
-                        Text(stringResource(R.string.settings_cancel), color = TextTertiary)
+                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
             )
@@ -304,7 +304,7 @@ internal fun SettingsDialogs(
         SettingsDialog.COVER_SOURCE -> {
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
-                containerColor = TempoSurfaceDialog,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Text(
@@ -358,7 +358,7 @@ internal fun SettingsDialogs(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = onDismissLocalDialog) {
-                        Text(stringResource(R.string.settings_cancel), color = TextTertiary)
+                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
             )
@@ -411,7 +411,7 @@ internal fun SettingsDialogs(
     importExportProgress?.let { progress ->
         AlertDialog(
             onDismissRequest = {},
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
@@ -450,7 +450,7 @@ internal fun SettingsDialogs(
                         Text(
                             text = "${progress.current}%",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextTertiary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -462,7 +462,7 @@ internal fun SettingsDialogs(
     conflictDialogUri?.let { uri ->
         AlertDialog(
             onDismissRequest = viewModel::cancelImport,
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
@@ -489,9 +489,9 @@ internal fun SettingsDialogs(
                 }
             },
             dismissButton = {
-                Row {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = viewModel::cancelImport) {
-                        Text(stringResource(R.string.settings_cancel), color = TextTertiary)
+                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(
                         onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },

@@ -76,7 +76,7 @@ data class AppearanceSettings(
     val statsSummary: AppearanceStatsSummary = AppearanceStatsSummary.TRACKS,
     // Append new persisted options so older positional constructors remain source-compatible.
     val statsDurationPrecision: AppearanceDurationPrecision = AppearanceDurationPrecision.TWO,
-    val navigationStyle: AppearanceNavigationStyle = AppearanceNavigationStyle.BAR,
+    val navigationStyle: AppearanceNavigationStyle = AppearanceNavigationStyle.FLOATING,
     val ambientAnimation: Boolean = false,
     val sensorTilt: Boolean = false,
     val listEntranceMotion: Boolean = false,
