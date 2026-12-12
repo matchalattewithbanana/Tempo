@@ -65,8 +65,18 @@ jobs:
             echo "Validation-only build with the runner debug signer."
           fi
       - run: chmod +x gradlew
+      - name: Test schema publication guard
+        run: python3 .github/scripts/test_check_room_schema.py
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Retain Room compiler schema exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-exports
+          path: app/schemas/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Retain unit test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -88,6 +98,9 @@ jobs:
           if-no-files-found: warn
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Require committed Room schema before publication
+        if: ${{ inputs.publish_beta }}
+        run: python3 .github/scripts/check_room_schema.py
       - name: Verify APK and expected version
         env:
           TEMPO_BETA_SIGNER_SHA256: ${{ vars.TEMPO_BETA_SIGNER_SHA256 || 'fa14beee34664d2c41bc5db00f630b564992da649fa66cb4e62c523915c95407' }}

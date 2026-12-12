@@ -32,8 +32,18 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Test schema publication guard
+        run: python3 .github/scripts/test_check_room_schema.py
       - name: Run Unit Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Retain Room compiler schema exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-exports
+          path: app/schemas/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
@@ -50,8 +60,12 @@ jobs:
           if-no-files-found: warn
 
   android-platform-tests:
-    name: Android Platform Tests
+    name: Android Platform Tests (API ${{ matrix.api }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 35]
     env:
       GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
     timeout-minutes: 30
@@ -79,11 +93,20 @@ jobs:
       - name: Run Android platform tests
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Retain platform test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-platform-reports-api-${{ matrix.api }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
 
   browser-extension-validation:
     name: Browser extension typecheck and smoke checks

@@ -43,8 +43,18 @@ jobs:
           fi
       - name: Make Gradle executable
         run: chmod +x gradlew
+      - name: Test schema publication guard
+        run: python3 .github/scripts/test_check_room_schema.py
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Retain Room compiler schema exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-exports
+          path: app/schemas/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
       - name: Upload APK
