@@ -125,6 +125,8 @@ fun ProfileScreen(
                         adaptiveLayout.widthClass == TempoWidthClass.MEDIUM -> 3
                     else -> 4
                 }
+            val filteredBadges = uiState.filteredBadges
+            val groupedBadges = remember(filteredBadges) { filteredBadges.groupBy { it.category } }
             val tabs = listOf(
                 stringResource(R.string.profile_challenges),
                 stringResource(R.string.profile_badges),
@@ -222,7 +224,7 @@ fun ProfileScreen(
                                 }
                             } else if (uiState.badgesLoaded) {
                                 badgeSection(
-                                    filteredBadges = uiState.filteredBadges,
+                                    filteredBadges = filteredBadges,
                                     categories = uiState.categories,
                                     selectedCategory = uiState.selectedCategory,
                                     onCategorySelected = viewModel::onCategorySelected,
@@ -231,6 +233,7 @@ fun ProfileScreen(
                                     },
                                     contentModifier = contentModifier,
                                     badgeColumns = badgeColumns,
+                                    groupedBadges = groupedBadges,
                                 )
                             }
                             if (appearance.showProfileNowPlaying) item(key = "now_playing") {
