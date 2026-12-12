@@ -9,6 +9,31 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Cross-instance tracking persistence and corrupt journal handling
+
+The service now acquires a process-local persistence handoff ticket when
+initializing tracking components. A replacement service's journal and
+offline queue restoration await the prior ticket on IO. Teardown releases
+the ticket after cancelled service callbacks and tracking manager work have
+finished, including on timeout or failure. An abandoned intermediate ticket
+cannot bypass its predecessor. The main lifecycle thread does not await the
+handoff. The standalone Kotlin coroutine test passed initial acquisition,
+successor waiting, an abandoned intermediate run, and 100 repeated handoffs.
+
+Unreadable session JSON (including null journals or null elements) is saved
+verbatim under a quarantine preference key and removed from the active slot
+in the same checked commit. Preference read and quarantine write failures
+propagate rather than being interpreted as empty history. The quarantine
+is not an automatic recovery mechanism; no raw payload is logged. Android
+integration coverage is committed but has not run.
+
+Limitations: the handoff is process-local and assumes the normal
+NotificationListenerService destruction lifecycle; it is not a cross-process
+lock. A blocked predecessor IO operation can delay successor persistence,
+and a process kill during the handoff can still lose uncheckpointed progress.
+Malformed journal inspection/export and bounded retention need a separate
+user-facing design. No Android compile, emulator or real-device tests ran.
+
 ### Playback recovery reliability follow-up
 
 Startup recovery and live checkpoints previously used the same persisted

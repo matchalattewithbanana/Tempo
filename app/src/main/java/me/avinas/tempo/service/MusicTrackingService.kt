@@ -3241,39 +3241,39 @@ class MusicTrackingService : NotificationListenerService() {
                 serviceScope.coroutineContext[Job]?.join()
                 if (!::sessionJournal.isInitialized || !::trackingManager.isInitialized) return@launch
                 val flushed =
-                try {
-                    withTimeoutOrNull(SHUTDOWN_FLUSH_TIMEOUT_MS) {
-                        // This is intentionally off the lifecycle thread. Commit the final recovery
-                        // snapshot first; only clear it after every final event and pending queue
-                        // entry has reached durable database/offline storage.
-                        sessionJournal.checkpointSnapshot(recoverySnapshot)
-                        playbackSnapshot.forEach { session ->
-                            saveListeningEventSuspend(session, requireFinalization = true)
-                        }
-                        trackingManager.flushAll()
-                        true
-                    } ?: false
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    Log.e(TAG, "Error during asynchronous shutdown flush", failure)
-                    false
-                }
-
-            if (flushed) {
-                try {
-                    if (sessionJournal.completeCleanShutdown()) {
-                        Log.i(TAG, "Shutdown flush complete, metrics: ${trackingManager.getMetrics()}")
-                    } else {
-                        Log.w(TAG, "Shutdown flushed live events; unfinished recovery remains journaled")
+                    try {
+                        withTimeoutOrNull(SHUTDOWN_FLUSH_TIMEOUT_MS) {
+                            // This is intentionally off the lifecycle thread. Commit the final recovery
+                            // snapshot first; only clear it after every final event and pending queue
+                            // entry has reached durable database/offline storage.
+                            sessionJournal.checkpointSnapshot(recoverySnapshot)
+                            playbackSnapshot.forEach { session ->
+                                saveListeningEventSuspend(session, requireFinalization = true)
+                            }
+                            trackingManager.flushAll()
+                            true
+                        } ?: false
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Log.e(TAG, "Error during asynchronous shutdown flush", failure)
+                        false
                     }
-                } catch (failure: Exception) {
-                    // Keep the service-active marker on failure so recovery remains conservative.
-                    Log.w(TAG, "Error clearing persisted sessions on shutdown", failure)
+
+                if (flushed) {
+                    try {
+                        if (sessionJournal.completeCleanShutdown()) {
+                            Log.i(TAG, "Shutdown flush complete, metrics: ${trackingManager.getMetrics()}")
+                        } else {
+                            Log.w(TAG, "Shutdown flushed live events; unfinished recovery remains journaled")
+                        }
+                    } catch (failure: Exception) {
+                        // Keep the service-active marker on failure so recovery remains conservative.
+                        Log.w(TAG, "Error clearing persisted sessions on shutdown", failure)
+                    }
+                } else {
+                    Log.w(TAG, "Shutdown flush incomplete — persisted sessions left for recovery")
                 }
-            } else {
-                Log.w(TAG, "Shutdown flush incomplete — persisted sessions left for recovery")
-            }
 
             } finally {
                 // Keep the handoff closed until even a timed-out older manager has stopped.
