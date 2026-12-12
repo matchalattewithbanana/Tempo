@@ -81,14 +81,30 @@ interface StatsExtendedArtistQueries {
     )
     suspend fun getArtistPeakListeningHour(artistName: String): Int?
 
-    /** Searches the artist name inside multi-artist strings with `LIKE`. */
+    /** Prefer the artist named by enrichment; otherwise use primary or exact legacy identity. */
     @Query(
         """
         SELECT em.artist_country
         FROM enriched_metadata em
         INNER JOIN tracks t ON em.track_id = t.id
-        WHERE (LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%') 
-              AND em.artist_country IS NOT NULL AND em.artist_country != ''
+        LEFT JOIN artists a ON a.id = t.primary_artist_id
+        WHERE TRIM(:artistName) != ''
+          AND em.artist_country IS NOT NULL AND TRIM(em.artist_country) != ''
+          AND (
+              em.artist_name = :artistName COLLATE NOCASE
+              OR (
+                  (em.artist_name IS NULL OR TRIM(em.artist_name) = '')
+                  AND (
+                      a.name = :artistName COLLATE NOCASE
+                      OR (t.primary_artist_id IS NULL AND t.artist = :artistName COLLATE NOCASE)
+                  )
+              )
+          )
+        ORDER BY CASE
+            WHEN em.artist_name = :artistName COLLATE NOCASE THEN 0
+            WHEN a.name = :artistName COLLATE NOCASE THEN 1
+            ELSE 2
+        END, t.id
         LIMIT 1
     """,
     )
