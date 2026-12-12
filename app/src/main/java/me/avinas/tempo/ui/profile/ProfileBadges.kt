@@ -84,6 +84,7 @@ internal fun LazyListScope.badgeSection(
     onBadgeClick: (Badge) -> Unit,
     contentModifier: Modifier,
     badgeColumns: Int = 2,
+    groupedBadges: Map<String, List<Badge>> = filteredBadges.groupBy { it.category },
 ) {
     item(key = "badges_header") {
         val appearancePalette = LocalTempoPalette.current
@@ -190,7 +191,7 @@ internal fun LazyListScope.badgeSection(
             }
         }
     }
-    filteredBadges.groupBy { it.category }.forEach { (category, badges) ->
+    groupedBadges.forEach { (category, badges) ->
         if (selectedCategory == null && category.isNotBlank()) {
             item(key = "badge-category-$category") {
                 Row(
