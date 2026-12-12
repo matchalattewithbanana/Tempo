@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -827,7 +828,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                     val bubbleSize = dimens.bubbleMain
                     Box(
                         modifier = Modifier
-                            .offset(y = floatOffset.dp)
+                            .offset { IntOffset(0, floatOffset.dp.roundToPx()) }
                             .size(bubbleSize)
                             .background(Color(0xFF10B981), CircleShape)
                             .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.3f), CircleShape)
@@ -889,10 +890,11 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                         Box(
                             modifier = Modifier
                                 .align(positions[index])
-                                .offset(
-                                    x = if (index % 2 == 0) 20.dp * dimens.scale else -(20.dp * dimens.scale),
-                                    y = (if (index < 2) 20.dp * dimens.scale else -(20.dp * dimens.scale)) + otherFloatOffset.dp
-                                )
+                                .offset {
+                                    val x = if (index % 2 == 0) 20.dp * dimens.scale else -(20.dp * dimens.scale)
+                                    val y = (if (index < 2) 20.dp * dimens.scale else -(20.dp * dimens.scale)) + otherFloatOffset.dp
+                                    IntOffset(x.roundToPx(), y.roundToPx())
+                                }
                         ) {
                             EnterAnimation(delay = 400 + (index * 150)) {
                                 val smallBubbleSize = dimens.bubbleMain * 0.5f
