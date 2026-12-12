@@ -354,15 +354,28 @@ interface ListeningEventDao {
         }
 
         // Insert the survivors (fingerprint already set on each).
-        val inserted =
-            if (toInsert.isEmpty()) {
-                0
-            } else {
-                toInsert.chunked(BATCH_SIZE).sumOf { batch -> insertAll(batch).size }
-            }
+        val insertedIds = ArrayList<Long>(toInsert.size)
+        for (batch in toInsert.chunked(BATCH_SIZE)) {
+            insertedIds.addAll(insertAll(batch))
+        }
 
-        return InsertResult(inserted = inserted, skipped = skipped,
-            replaced = toDelete.size + toUpdate.size, updated = toUpdate.size)
+        return InsertResult(inserted = insertedIds.size, skipped = skipped,
+            replaced = toDelete.size + toUpdate.size, updated = toUpdate.size,
+            insertedIds = insertedIds)
+    }
+
+    /**
+     * Live tracking expects one result per input in input order. Preserve sequential
+     * reconciliation (later events observe earlier inserts), but commit the window
+     * atomically and use Room's actual inserted IDs, not a second fingerprint lookup.
+     * Zero means duplicate; an exception rolls back the whole window.
+     */
+    @Transaction
+    suspend fun insertReconciledInOrder(events: List<ListeningEvent>): List<Long> {
+        return events.map { event ->
+            val result = insertAllBatchedWithDedup(listOf(event))
+            if (result.inserted == 0) 0L else result.insertedIds.single()
+        }
     }
 
     /**
@@ -394,6 +407,8 @@ interface ListeningEventDao {
         val replaced: Int = 0,
         // Exact-fingerprint metadata updates are counted in replaced, not inserted.
         val updated: Int = 0,
+        // Actual Room-generated IDs of physical inserts, in insertion order.
+        val insertedIds: List<Long> = emptyList(),
     ) {
         val total: Int get() = inserted + skipped
         val newlyAdded: Int get() = (inserted - replaced + updated).coerceAtLeast(0)

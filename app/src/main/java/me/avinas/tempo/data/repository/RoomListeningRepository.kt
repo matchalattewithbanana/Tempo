@@ -3,7 +3,6 @@ package me.avinas.tempo.data.repository
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
-import me.avinas.tempo.data.local.EventFingerprint
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ManualContentMarkDao
@@ -38,18 +37,12 @@ class RoomListeningRepository @Inject constructor(
      * A tiny batch (at most 10 finished plays) is cheaper than repairing
      * inflated statistics after the fact.
      */
-    private suspend fun insertReconciled(event: ListeningEvent): Long {
-        val fingerprint = event.contentFingerprint ?: EventFingerprint.compute(event)
-        val candidate = event.copy(contentFingerprint = fingerprint)
-        val outcome = dao.insertAllBatchedWithDedup(listOf(candidate))
-        if (outcome.inserted == 0) return 0L
-        return dao.findIdByFingerprint(fingerprint)
-            ?: error("New listening event could not be resolved by its fingerprint")
-    }
+    override suspend fun insert(event: ListeningEvent): Long =
+        dao.insertReconciledInOrder(listOf(event)).single()
 
-    override suspend fun insert(event: ListeningEvent): Long = insertReconciled(event)
     override suspend fun insertAll(events: List<ListeningEvent>): List<Long> =
-        events.map { insertReconciled(it) }
+        if (events.isEmpty()) emptyList() else dao.insertReconciledInOrder(events)
+
     override suspend fun delete(event: ListeningEvent) = dao.delete(event)
     override suspend fun deleteById(id: Long): Int = dao.deleteById(id)
     override suspend fun deleteByTrackId(trackId: Long) = dao.deleteByTrackId(trackId)
