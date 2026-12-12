@@ -9,6 +9,34 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Transactional track metadata backfill
+
+TrackResolver now passes a gap-fill patch to TrackRepository rather than
+updating a stale full Track row. The DAO rereads the current row inside
+one transaction, checks provider identity compatibility and writes only
+provider IDs, album and duration when the current values need filling.
+The database uniqueness constraints reject IDs owned by another track;
+the transaction fails rather than silently associating the recording
+with a conflicting row. The result is based on the current persisted
+row, and artwork still uses the guarded artwork writer.
+
+Valid incoming IDs repair legacy null, empty or whitespace-only IDs
+on matched rows. No global cleanup or schema bump is required. Existing
+nonblank IDs are not changed. Album/duration candidates are omitted if
+the initial lookup already had those fields, so concurrent removal is
+not undone by that patch. An album explicitly removed before the initial
+lookup is indistinguishable from a never-populated null album; a durable
+manual-removal override would require a separate design. Other automatic
+metadata writers have not been audited by this change.
+
+Standalone Kotlin tests using the patch implementation and a minimal
+Track fixture passed 46,656 provider combinations and two gap-fill
+assertions. The targeted SQL update and two uniqueness rollback checks
+passed in local SQLite. These are not Android/Room tests. Added resolver
+regressions and an in-memory Room integration test for manual field
+preservation, legacy blank IDs, idempotence and provider conflicts.
+The Android tests are committed but not run.
+
 ### Import identity and on-demand diagnostics
 
 TrackResolver now normalizes blank Spotify, MusicBrainz and YouTube IDs
