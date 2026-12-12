@@ -56,4 +56,33 @@ class ArchiveMergeIntegrationTest {
             database.close()
         }
     }
+
+    @Test fun unreadableArchivesAreNotSilentlyReplacedOrInserted() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val dao = db.scrobbleArchiveDao()
+            val valid = ScrobbleArchive(
+                trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
+                artistNameNormalized = "artist",
+                timestampsBlob = ArchiveTimestampCodec.compress(listOf(1000L)),
+                playCount = 1, firstScrobble = 1000L, lastScrobble = 1000L, importId = 1L,
+            )
+            val corrupt = valid.copy(timestampsBlob = byteArrayOf(1, 2, 3))
+            val id = dao.insert(corrupt)
+            suspend fun merge(row: ScrobbleArchive) = dao.upsertWithMerge(
+                row, ArchiveTimestampCodec::decompress, ArchiveTimestampCodec::compress)
+            assertTrue(runCatching { merge(valid) }.isFailure)
+            assertEquals(corrupt.copy(id = id), dao.getById(id))
+            assertTrue(runCatching { merge(corrupt.copy(trackHash = "new")) }.isFailure)
+            assertEquals(null, dao.getByTrackHash("new"))
+            dao.update(valid.copy(id = id))
+            assertTrue(runCatching { merge(corrupt) }.isFailure)
+            assertEquals(valid.copy(id = id), dao.getById(id))
+        } finally {
+            db.close()
+        }
+    }
+
 }

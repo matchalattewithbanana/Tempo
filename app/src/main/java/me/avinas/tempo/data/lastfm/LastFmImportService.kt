@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.lastfm
 
 import android.util.Log
+import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -1820,6 +1821,8 @@ class LastFmImportService
                     val archive =
                         scrobbleArchiveDao.getById(archiveId)
                             ?: return@withContext Result.failure(Exception("Archive entry not found"))
+                    val timestamps = ArchiveTimestampCodec.decompress(archive.timestampsBlob)
+                    check(timestamps.isNotEmpty()) { "Archived timestamps are unreadable; original history was retained" }
 
                     // Find or create the track
                     val resolution =
@@ -1845,9 +1848,6 @@ class LastFmImportService
                             Log.w(TAG, "Failed to link artists during promotion", e)
                         }
                     }
-
-                    // Decompress timestamps
-                    val timestamps = ArchiveTimestampCodec.decompress(archive.timestampsBlob).sorted()
 
                     // Create listening events for each timestamp, calculating isReplay
                     val events = mutableListOf<ListeningEvent>()
@@ -1880,11 +1880,19 @@ class LastFmImportService
                         previousTimestamp = timestampMs
                     }
 
-                    // Batch insert with dedup
-                    val insertResult = listeningEventDao.insertAllBatchedWithDedup(events)
-
-                    // Delete from archive
-                    scrobbleArchiveDao.deleteById(archiveId)
+                    // A concurrent import may have appended plays while we resolved
+                    // metadata. Do not delete a newer archive snapshot. Transfer plays
+                    // and retire the exact source row in one Room transaction.
+                    val insertResult = appDatabase.withTransaction {
+                        check(scrobbleArchiveDao.getById(archiveId) == archive) {
+                            "Archive changed during promotion; retry"
+                        }
+                        val inserted = listeningEventDao.insertAllBatchedWithDedup(events)
+                        check(scrobbleArchiveDao.deleteById(archiveId) == 1) {
+                            "Archive disappeared during promotion"
+                        }
+                        inserted
+                    }
 
                     // Invalidate stats cache since play counts changed
                     statsRepository.invalidateCache()

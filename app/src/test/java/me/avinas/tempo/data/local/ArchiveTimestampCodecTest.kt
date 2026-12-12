@@ -112,6 +112,31 @@ class ArchiveTimestampCodecTest {
     }
 
     @Test
+    fun `nonpositive counts and timestamp overflow are rejected`() {
+        assertTrue(ArchiveTimestampCodec.decompress(blob(1000L, 0)).isEmpty())
+        assertTrue(ArchiveTimestampCodec.decompress(blob(1000L, -1)).isEmpty())
+        assertTrue(ArchiveTimestampCodec.decompress(blob(Long.MAX_VALUE, 2, 1)).isEmpty())
+    }
+
+    @Test
+    fun `encoder refuses descending or unrepresentable deltas`() {
+        for (timestamps in listOf(
+            listOf(1000L, 999L),
+            listOf(Long.MIN_VALUE, Long.MAX_VALUE),
+            listOf(0L, (Int.MAX_VALUE.toLong() + 1) * 1000),
+        )) {
+            assertTrue(runCatching { ArchiveTimestampCodec.compress(timestamps) }.isFailure)
+        }
+    }
+
+    @Test
+    fun `maximum representable delta and legacy trailing bytes remain readable`() {
+        assertEquals(listOf(Long.MIN_VALUE, Long.MIN_VALUE + Int.MAX_VALUE.toLong() * 1000),
+            ArchiveTimestampCodec.decompress(blob(Long.MIN_VALUE, 2, Int.MAX_VALUE)))
+        assertEquals(listOf(123L), ArchiveTimestampCodec.decompress(blob(123L, 1) + byteArrayOf(0)))
+    }
+
+    @Test
     fun `implausible timestamps are preserved rather than rejected`() {
         // Deliberate: the codec does no magnitude checking. A clock-skew or date-range guard
         // would reject a valid archive written by a device whose clock was wrong, and callers

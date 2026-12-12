@@ -323,13 +323,15 @@ interface ScrobbleArchiveDao {
         decompressTimestamps: (ByteArray) -> List<Long>,
         compressTimestamps: (List<Long>) -> ByteArray,
     ): Pair<Long, Int> {
+        val newTimestamps = decompressTimestamps(archive.timestampsBlob)
+        check(newTimestamps.isNotEmpty()) { "Incoming archive timestamps are unreadable" }
         val existing = getByTrackHash(archive.trackHash)
 
         return if (existing != null) {
-            // Merge timestamps
+            // Never replace an unreadable existing history with a readable subset.
             val decoded = decompressTimestamps(existing.timestampsBlob)
+            check(decoded.isNotEmpty()) { "Existing archive timestamps are unreadable" }
             val existingTimestamps = decoded.toMutableSet()
-            val newTimestamps = decompressTimestamps(archive.timestampsBlob)
 
             val sizeBefore = existingTimestamps.size
             existingTimestamps.addAll(newTimestamps)
@@ -350,11 +352,6 @@ interface ScrobbleArchiveDao {
 
             // Recompress merged timestamps
             val sortedTimestamps = existingTimestamps.sorted()
-            if (sortedTimestamps.isEmpty()) {
-                // Neither blob decoded to anything (corrupt or forged backup data). Leave the
-                // existing row untouched - the code below would throw on first()/last().
-                return Pair(existing.id, 0)
-            }
             val mergedBlob = compressTimestamps(sortedTimestamps)
 
             // Update with merged data
@@ -371,7 +368,6 @@ interface ScrobbleArchiveDao {
             Pair(existing.id, newCount)
         } else {
             val id = insert(archive)
-            val newTimestamps = decompressTimestamps(archive.timestampsBlob)
             Pair(id, newTimestamps.size)
         }
     }
