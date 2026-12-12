@@ -81,6 +81,9 @@ interface EnrichedMetadataDao {
     @Query("SELECT album_art_url FROM tracks WHERE id = :trackId LIMIT 1")
     suspend fun getTrackAlbumArtUrlForArtwork(trackId: Long): String?
 
+    @Query("SELECT id AS trackId, album_art_url AS artworkUrl FROM tracks WHERE id IN (:trackIds)")
+    suspend fun getTrackArtworkMirrors(trackIds: List<Long>): List<TrackArtworkMirror>
+
     // Null-safe comparison avoids dirtying tracks and waking observers for unchanged artwork.
     @Query("UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId AND album_art_url IS NOT :albumArtUrl")
     suspend fun updateTrackAlbumArtUrlForArtwork(trackId: Long, albumArtUrl: String?)
@@ -154,10 +157,10 @@ interface EnrichedMetadataDao {
     ): List<Long> {
         if (metadata.isEmpty()) return emptyList()
 
-        // Last.fm currently flushes at 500 rows, safely below Android SQLite's
-        // conservative bind-variable limit. Read existing rows once instead of
-        // issuing one SELECT per imported metadata row.
-        val currentByTrackId = forTracksSync(metadata.map { it.trackId }.distinct())
+        // Bound IN queries even for callers larger than the usual 500-row batch.
+        val trackIds = metadata.map { it.trackId }.distinct()
+        val currentByTrackId = trackIds.chunked(900)
+            .flatMap { forTracksSync(it) }
             .associateBy { it.trackId }
             .toMutableMap()
         val merged = ArrayList<EnrichedMetadata>(metadata.size)
@@ -176,21 +179,28 @@ interface EnrichedMetadataDao {
 
         // Keep Track mirrors aligned for batch imports too, without discarding a
         // local file:// fallback that is deliberately stored outside metadata.
+        val artworkMirrors = trackIds.chunked(900)
+            .flatMap { getTrackArtworkMirrors(it) }
+            .associate { it.trackId to it.artworkUrl }
+            .toMutableMap()
         for (resolved in merged) {
-            val currentTrackArtwork = getTrackAlbumArtUrlForArtwork(resolved.trackId)
-            when {
-                resolved.albumArtSource == AlbumArtSource.USER_RESET ->
-                    updateTrackAlbumArtUrlForArtwork(resolved.trackId, null)
+            val currentTrackArtwork = artworkMirrors[resolved.trackId]
+            val nextArtwork = when {
+                resolved.albumArtSource == AlbumArtSource.USER_RESET -> null
                 resolved.albumArtSource == AlbumArtSource.USER_SELECTED &&
-                    !resolved.albumArtUrl.isNullOrBlank() ->
-                    updateTrackAlbumArtUrlForArtwork(resolved.trackId, resolved.albumArtUrl)
+                    !resolved.albumArtUrl.isNullOrBlank() -> resolved.albumArtUrl
                 shouldPreserveLocalTrackBackup(
                     source = resolved.albumArtSource,
                     canonicalArtworkUrl = resolved.albumArtUrl,
                     currentTrackArtworkUrl = currentTrackArtwork,
-                ) -> Unit
-                !resolved.albumArtUrl.isNullOrBlank() ->
-                    updateTrackAlbumArtUrlForArtwork(resolved.trackId, resolved.albumArtUrl)
+                ) -> currentTrackArtwork
+                !resolved.albumArtUrl.isNullOrBlank() -> resolved.albumArtUrl
+                else -> currentTrackArtwork
+            }
+            if (nextArtwork != currentTrackArtwork) {
+                updateTrackAlbumArtUrlForArtwork(resolved.trackId, nextArtwork)
+                // Repeated track IDs in this transaction see the preceding write.
+                artworkMirrors[resolved.trackId] = nextArtwork
             }
         }
 
@@ -677,6 +687,8 @@ interface EnrichedMetadataDao {
     """)
     suspend fun insertPendingForUnqueuedTracks(now: Long): Long
 }
+
+data class TrackArtworkMirror(val trackId: Long, val artworkUrl: String?)
 
 data class TrackIsrcRef(
     @ColumnInfo(name = "track_id") val trackId: Long,

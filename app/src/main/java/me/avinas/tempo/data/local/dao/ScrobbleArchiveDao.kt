@@ -327,12 +327,26 @@ interface ScrobbleArchiveDao {
 
         return if (existing != null) {
             // Merge timestamps
-            val existingTimestamps = decompressTimestamps(existing.timestampsBlob).toMutableSet()
+            val decoded = decompressTimestamps(existing.timestampsBlob)
+            val existingTimestamps = decoded.toMutableSet()
             val newTimestamps = decompressTimestamps(archive.timestampsBlob)
 
             val sizeBefore = existingTimestamps.size
             existingTimestamps.addAll(newTimestamps)
             val newCount = existingTimestamps.size - sizeBefore
+
+            // Re-imports frequently contain only already archived timestamps.
+            // Skip encoding and the database write only when the existing row
+            // is already canonical; still repair incorrect summaries or duplicate
+            // timestamps instead of silently preserving corrupted aggregates.
+            if (newCount == 0 && decoded.size == sizeBefore &&
+                decoded.isNotEmpty() && existing.playCount == decoded.size &&
+                existing.firstScrobble == decoded.first() &&
+                existing.lastScrobble == decoded.last() &&
+                (1 until decoded.size).all { decoded[it - 1] < decoded[it] }
+            ) {
+                return Pair(existing.id, 0)
+            }
 
             // Recompress merged timestamps
             val sortedTimestamps = existingTimestamps.sorted()
