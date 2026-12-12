@@ -55,6 +55,28 @@ class ArtworkPersistenceIntegrationTest {
     }
 
     @Test
+    fun largeAutomaticBatchReadsArtworkInBoundedChunksAndRetainsManualChoice() = runBlocking {
+        val tracks = database.trackDao()
+        val metadata = database.enrichedMetadataDao()
+        val ids = tracks.insertAll((1..901).map { index ->
+            Track(title = "Song $index", artist = "Artist", album = null, duration = null,
+                albumArtUrl = null, spotifyId = null, musicbrainzId = null)
+        })
+        val manual = "https://example.test/manual.jpg"
+        val automatic = "https://example.test/automatic.jpg"
+        metadata.setUserSelectedArtwork(ids.first(), manual, manual, manual, 1L)
+        val rows = ids.map { id ->
+            EnrichedMetadata(trackId = id, albumArtUrl = automatic, albumArtSource = AlbumArtSource.ITUNES)
+        }
+        val result = metadata.upsertAllFromAutomaticEnrichment(rows + rows.last())
+        assertEquals(902, result.size)
+        assertEquals(manual, tracks.getTrackById(ids.first())?.albumArtUrl)
+        assertEquals(automatic, tracks.getTrackById(ids.last())?.albumArtUrl)
+        assertEquals(automatic, metadata.forTrackSync(ids.last())?.albumArtUrl)
+        assertEquals(AlbumArtSource.USER_SELECTED, metadata.forTrackSync(ids.first())?.albumArtSource)
+    }
+
+    @Test
     fun albumCoverObserverTracksArtworkChangesWithoutReadingPlaybackHistory() = runBlocking {
         val artistId = database.artistDao().insert(Artist(name = "Fixture Artist", imageUrl = null))
         val albums = database.albumDao()

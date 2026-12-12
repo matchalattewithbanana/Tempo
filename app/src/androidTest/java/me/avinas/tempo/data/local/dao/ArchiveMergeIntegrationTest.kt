@@ -1,0 +1,59 @@
+package me.avinas.tempo.data.local.dao
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.ArchiveTimestampCodec
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ArchiveMergeIntegrationTest {
+    @Test fun repeatedArchiveImportAvoidsEncodingAndStillRepairsSummaries() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val dao = database.scrobbleArchiveDao()
+            val times = listOf(1_000L, 2_000L, 3_000L)
+            val archive = ScrobbleArchive(
+                trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
+                artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(),
+                importId = 1L, createdAt = 1L, updatedAt = 1L,
+            )
+            val id = dao.insert(archive)
+            var encodes = 0
+            suspend fun merge(incoming: ScrobbleArchive): Pair<Long, Int> =
+                dao.upsertWithMerge(incoming, ArchiveTimestampCodec::decompress) {
+                    encodes++
+                    ArchiveTimestampCodec.compress(it)
+                }
+
+            assertEquals(id to 0, merge(archive))
+            assertEquals(0, encodes)
+            assertEquals(1L, requireNotNull(dao.getById(id)).updatedAt)
+
+            dao.update(archive.copy(id = id, playCount = 99))
+            assertEquals(id to 0, merge(archive))
+            assertEquals(1, encodes)
+            assertEquals(3, requireNotNull(dao.getById(id)).playCount)
+
+            val incoming = archive.copy(timestampsBlob = ArchiveTimestampCodec.compress(listOf(3_000L, 4_000L)))
+            assertEquals(id to 1, merge(incoming))
+            assertEquals(2, encodes)
+            val merged = requireNotNull(dao.getById(id))
+            assertEquals(times + 4_000L, ArchiveTimestampCodec.decompress(merged.timestampsBlob))
+            assertEquals(4, merged.playCount)
+            assertTrue(merged.updatedAt > 1L)
+        } finally {
+            database.close()
+        }
+    }
+}
