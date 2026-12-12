@@ -100,6 +100,53 @@ class ListeningReconciliationIntegrationTest {
         assertEquals(1, database.listeningEventDao().getEventsForTrack(id).size)
     }
 
+    @Test fun normalizedImportReturnsActualRowIdAndIgnoresStaleFingerprint() = runBlocking {
+        val id = trackId()
+        val event = localPlay(id).copy(
+            source = "com.deezer.music.import.xlsx",
+            playDuration = 240_000L,
+            completionPercentage = 100,
+            sessionId = null,
+            contentFingerprint = "stale-export-fingerprint",
+        )
+        val listening = repository()
+        val insertedId = listening.insert(event)
+        val row = database.listeningEventDao().getEventsForTrack(id).single()
+        assertTrue(insertedId > 0L)
+        assertEquals(row.id, insertedId)
+        assertEquals(60_000L, row.playDuration)
+        assertEquals(EventFingerprint.compute(row), row.contentFingerprint)
+        assertEquals(0L, listening.insert(event))
+    }
+
+    @Test fun orderedBatchReturnsIdsAndDuplicateSlotsInInputOrder() = runBlocking {
+        val id = trackId()
+        val first = localPlay(id)
+        val second = first.copy(
+            timestamp = first.timestamp + 180_000L,
+            endTimestamp = first.endTimestamp!! + 180_000L,
+            sessionId = "second-session",
+        )
+        val listening = repository()
+        val results = listening.insertAll(listOf(first, first, second))
+        val rows = database.listeningEventDao().getEventsForTrack(id).associateBy { it.timestamp }
+        assertEquals(2, rows.size)
+        assertEquals(listOf(rows.getValue(first.timestamp).id, 0L, rows.getValue(second.timestamp).id), results)
+    }
+
+    @Test fun failedBatchRollsBackEarlierWrites() = runBlocking {
+        val id = trackId()
+        val first = localPlay(id)
+        val invalid = first.copy(
+            track_id = Long.MAX_VALUE,
+            sessionId = "invalid-track",
+            timestamp = first.timestamp + 180_000L,
+            endTimestamp = first.endTimestamp!! + 180_000L,
+        )
+        assertTrue(runCatching { repository().insertAll(listOf(first, invalid)) }.isFailure)
+        assertEquals(0, database.listeningEventDao().getCount())
+    }
+
     @Test fun importedUnknownCompletionIsNotCountedAsSkipped() = runBlocking {
         val id = trackId()
         database.listeningEventDao().insertAllBatchedWithDedup(listOf(apiPlay(id)))
