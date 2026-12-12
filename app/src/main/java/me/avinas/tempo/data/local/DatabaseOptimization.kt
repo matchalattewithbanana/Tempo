@@ -1,9 +1,6 @@
 package me.avinas.tempo.data.local
 
-import android.content.Context
 import android.util.Log
-import androidx.room.RoomDatabase
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +70,7 @@ class DatabaseOptimization @Inject constructor(
         
         try {
             // Checkpoint WAL first
-            database.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
             
             // Run VACUUM
             database.openHelper.writableDatabase.execSQL("VACUUM")
@@ -103,7 +100,7 @@ class DatabaseOptimization @Inject constructor(
      */
     suspend fun checkpointWal() = withContext(Dispatchers.IO) {
         try {
-            database.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(PASSIVE)")
+            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(PASSIVE)").use { it.moveToFirst() }
             Log.d(TAG, "WAL checkpoint completed")
         } catch (e: Exception) {
             Log.w(TAG, "WAL checkpoint failed", e)
@@ -119,7 +116,7 @@ class DatabaseOptimization @Inject constructor(
         var pageCount = 0L
         var pageSize = 0L
         var freePageCount = 0L
-        var walPages = 0L
+        var walBytes = 0L
         
         try {
             db.query("PRAGMA page_count").use { cursor ->
@@ -131,8 +128,12 @@ class DatabaseOptimization @Inject constructor(
             db.query("PRAGMA freelist_count").use { cursor ->
                 if (cursor.moveToFirst()) freePageCount = cursor.getLong(0)
             }
-            db.query("PRAGMA wal_checkpoint").use { cursor ->
-                if (cursor.moveToFirst()) walPages = cursor.getLong(1)
+            // A wal_checkpoint pragma is a write-side maintenance operation,
+            // not a read-only size query. Diagnostics must not run a checkpoint.
+            // This is physical WAL allocation (including reusable frames), not
+            // the amount of uncheckpointed data.
+            db.path?.takeUnless { it.isBlank() || it == ":memory:" }?.let { path ->
+                walBytes = File("$path-wal").length().coerceAtLeast(0L)
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to get database stats", e)
@@ -142,7 +143,7 @@ class DatabaseOptimization @Inject constructor(
             totalSize = pageCount * pageSize,
             usedSize = (pageCount - freePageCount) * pageSize,
             freeSpace = freePageCount * pageSize,
-            walSize = walPages * pageSize,
+            walSize = walBytes,
             pageSize = pageSize.toInt()
         )
     }
@@ -183,10 +184,10 @@ class DatabaseOptimization @Inject constructor(
         // Always run ANALYZE (lightweight)
         analyzeDatabase()
         
-        // Checkpoint WAL if it's getting large
-        if (stats.walSize > 1024 * 1024) { // > 1MB
-            checkpointWal()
-        }
+        // SQLite's configured auto-checkpoint handles routine writes. A physical WAL
+        // allocation can remain large even after a successful checkpoint, so do not
+        // repeatedly checkpoint solely because that file has retained its capacity.
+        // Explicit full maintenance still performs a passive checkpoint.
         
         // Run VACUUM if there's significant free space (>10% of database)
         val freePercent = if (stats.totalSize > 0) {
@@ -246,7 +247,7 @@ class DatabaseOptimization @Inject constructor(
             integrityOk = integrityOk,
             tableStats = tableStats,
             indexStats = indexStats,
-            queryMetrics = queryTimes.toList(),
+            queryMetrics = synchronized(queryTimes) { queryTimes.toList() },
             lastVacuumTime = lastVacuumTime,
             lastOptimizeTime = System.currentTimeMillis()
         )
@@ -434,7 +435,7 @@ data class DatabaseStats(
     val totalSize: Long,
     val usedSize: Long,
     val freeSpace: Long,
-    val walSize: Long,
+    val walSize: Long, // Physical allocated WAL bytes, not pending checkpoint bytes.
     val pageSize: Int
 )
 
