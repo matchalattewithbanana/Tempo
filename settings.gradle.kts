@@ -19,4 +19,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Tempo"
-include(":app")
+include(":app", ":baselineprofile")
