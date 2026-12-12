@@ -190,6 +190,26 @@ class TempoExportJsonCodecRoundTripTest {
     }
 
     @Test
+    fun `manual album decisions survive backup including explicit absence`() = runBlocking {
+        val shell = sampleShell().let { it.copy(tracks = it.tracks.map { track ->
+            track.copy(albumManuallySet = true)
+        }) }
+        val decoded = codec.read(JsonReader.of(writeDocument(shell)), TempoExportJsonCodec.StreamHandlers())
+        assertEquals(shell.tracks, decoded.tracks)
+        assertTrue(decoded.tracks.all { it.albumManuallySet })
+        assertEquals(null, decoded.tracks.last().album)
+    }
+
+    @Test
+    fun `legacy track without membership flag defaults to automatic management`() {
+        val track = moshi.adapter(Track::class.java).fromJson(
+            """{"id":1,"title":"Old Song","artist":"Artist","album":"Album","duration":null,"albumArtUrl":null,"spotifyId":null,"musicbrainzId":null}"""
+        )
+        assertEquals("Album", track?.album)
+        assertEquals(false, track?.albumManuallySet)
+    }
+
+    @Test
     fun `document from a newer app version parses with unknown fields skipped`() = runBlocking {
         val raw = writeDocument().readUtf8()
         val mutated = raw.replaceFirst(

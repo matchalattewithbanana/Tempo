@@ -9,6 +9,41 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Persistent manual album membership
+
+The pending, not-yet-exported schema 59 now includes
+`tracks.album_manually_set INTEGER NOT NULL DEFAULT 0`. Its 58-to-59
+migration checks for the column before adding it. Existing membership is
+unchanged and older rows default to automatic management; past intentional
+removals cannot be inferred. Do not install this schema over an earlier
+unreleased schema-59 build: it would need a new versioned migration. The
+release gate still requires the compiler-generated 59.json.
+
+Manual assignment/removal and explicit album rename/merge lock the membership.
+TrackResolver gap-fill, MusicBrainz recording writes, and general TrackDao
+full-row updates respect the current locked value, including null. The
+full-row guard rereads the current track in a transaction, adding a read to
+that path. Duplicate-track merge prefers the surviving target's manual
+decision, otherwise transfers the source's decision. Backup restoration
+preserves existing local choices and transfers an incoming manual decision
+when no local decision exists. The additive Boolean is included in Track
+serialization; missing fields default to false. Older upstream versions
+may ignore the protection flag; compatibility has not been device-tested.
+
+Song details exposes a confirmed reset for locked tracks. Reset unlocks
+the current value without changing it or triggering a network request;
+future automatic gap-fill can populate an absent album. It is not an
+immediate provider metadata lookup.
+
+Fifteen standalone SQLite assertions on a synthetic schema passed
+(column migration/re-entry, artist-scoped removal/assignment, MusicBrainz
+guard, rename, reset, unrelated rows and integrity). Added Room integration
+and backup-codec regression coverage; these tests are unexecuted. This
+change protects live track membership, not every enriched display field
+or compressed historical archive record. Audit remaining writers and
+archive/display semantics before claiming comprehensive manual metadata
+protection. No Android compilation, workflow or release was initiated.
+
 ### Transactional track metadata backfill
 
 TrackResolver now passes a gap-fill patch to TrackRepository rather than
