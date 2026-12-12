@@ -149,6 +149,8 @@ class MusicTrackingManager(
                     // Keep the in-memory play eligible for immediate insert and later checkpoint.
                     Log.w(TAG, "Failed to stage offline event", e)
                 }
+                // Wake even if cancellation prevents the normal channel send.
+                offlineWakeup.trySend(Unit)
             }
         }
         eventChannel.send(pendingEvent)
@@ -502,23 +504,26 @@ class MusicTrackingManager(
     private fun startOfflineQueueProcessor() {
         offlineJob = scope.launch {
             restoreJob.join()
-            var consecutiveEmptyChecks = 0
             while (isActive) {
-                // Adaptive delay: check more frequently when we have items, less when empty
-                val checkInterval = if (offlineQueue.isEmpty()) {
-                    consecutiveEmptyChecks++
-                    // Exponential backoff up to 5 minutes when queue is persistently empty
-                    (60_000L * (1 shl consecutiveEmptyChecks.coerceAtMost(3))).coerceAtMost(300_000L)
-                } else {
-                    consecutiveEmptyChecks = 0
-                    1_000L // Retry due work promptly without a sleep for each event
-                }
-                
-                withTimeoutOrNull(checkInterval) { offlineWakeup.receive() }
-                
-                // Only process if there are items
-                if (offlineQueue.isNotEmpty()) {
-                    processOfflineQueue()
+                val nextAttemptAt = offlineQueue.values.minOfOrNull { it.nextAttemptAt }
+                val waitMs = OfflineRetrySchedule.waitMillis(nextAttemptAt, System.currentTimeMillis())
+                when {
+                    // All producers signal after staging or rescheduling.
+                    waitMs == null -> offlineWakeup.receive()
+                    // Give the ordinary 750ms batch writer its existing head start.
+                    // Wakeup signals must not postpone already-due work.
+                    waitMs == OfflineRetrySchedule.MIN_WAIT_MS -> {
+                        delay(waitMs)
+                        processOfflineQueue()
+                    }
+                    else -> {
+                        val signaled = withTimeoutOrNull(waitMs) {
+                            offlineWakeup.receive()
+                            true
+                        } ?: false
+                        // Recalculate if a newly staged event has an earlier deadline.
+                        if (!signaled) processOfflineQueue()
+                    }
                 }
             }
         }

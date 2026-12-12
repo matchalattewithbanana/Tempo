@@ -26,6 +26,8 @@ internal class ActiveSessionJournal(
     private val persistence = SessionPersistence(context.applicationContext)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
+    // Accessed only under checkpointMutex; null means no acknowledged snapshot.
+    private var lastCheckpoint: Map<String, SessionState>? = null
 
     /**
      * Starts a service run and returns sessions only when the previous run was unclean.
@@ -49,6 +51,7 @@ internal class ActiveSessionJournal(
 
     suspend fun recoveryHandled() {
         checkpointMutex.withLock {
+            lastCheckpoint = null
             persistence.clearSessions()
         }
     }
@@ -104,7 +107,8 @@ internal class ActiveSessionJournal(
      */
     suspend fun checkpointSnapshot(snapshot: Map<String, SessionState>) {
         checkpointMutex.withLock {
-            persistSnapshot(snapshot)
+            // Teardown still demands a fresh durable acknowledgement.
+            persistSnapshot(snapshot, force = true)
         }
     }
 
@@ -113,17 +117,23 @@ internal class ActiveSessionJournal(
      */
     suspend fun completeCleanShutdown() {
         checkpointMutex.withLock {
+            lastCheckpoint = null
             persistence.clearSessions()
             persistence.markServiceInactive()
         }
     }
 
-    private suspend fun persistSnapshot(snapshot: Map<String, SessionState>) {
+    private suspend fun persistSnapshot(snapshot: Map<String, SessionState>, force: Boolean = false) {
+        if (!force && lastCheckpoint == snapshot) return
+        // A failed commit can have modified in-memory SharedPreferences. Do not
+        // regard any previous snapshot as durable after an unsuccessful write.
+        lastCheckpoint = null
         if (snapshot.isEmpty()) {
             persistence.clearSessions()
         } else {
             persistence.saveSessions(snapshot)
         }
+        lastCheckpoint = snapshot
     }
 
     private companion object {
