@@ -1,7 +1,6 @@
 package me.avinas.tempo.ui.settings
 
 import androidx.compose.foundation.selection.selectableGroup
-import android.app.Activity
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +83,6 @@ internal fun SettingsDialogs(
     resetInProgress: Boolean,
     viewModel: SettingsViewModel,
 ) {
-    val context = LocalContext.current
     var historyBackupConfirmed by rememberSaveable(activeDialog) { mutableStateOf(false) }
     var tempName by rememberSaveable(activeDialog, uiState.userName) {
         mutableStateOf(uiState.userName)
@@ -258,14 +255,12 @@ internal fun SettingsDialogs(
                     )
                 },
                 text = {
-                    Column(modifier = Modifier.selectableGroup()) {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                         languages.forEach { (langTag, langName) ->
                             val selectLanguage: () -> Unit = {
                                 val localeList = LocaleListCompat.forLanguageTags(langTag)
-                                AppCompatDelegate.setApplicationLocales(localeList)
                                 onDismissLocalDialog()
-                                (context as? Activity)?.recreate()
-                                Unit
+                                AppCompatDelegate.setApplicationLocales(localeList)
                             }
                             Row(
                                 modifier = Modifier
@@ -276,6 +271,7 @@ internal fun SettingsDialogs(
                                         onClick = selectLanguage,
                                         role = Role.RadioButton,
                                     )
+                                    .heightIn(min = 48.dp)
                                     .padding(vertical = 12.dp, horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -318,7 +314,7 @@ internal fun SettingsDialogs(
                     )
                 },
                 text = {
-                    Column {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                         Text(
                             stringResource(R.string.settings_cover_source_description),
                             style = MaterialTheme.typography.bodySmall,
@@ -338,6 +334,7 @@ internal fun SettingsDialogs(
                                         },
                                         role = Role.RadioButton,
                                     )
+                                    .heightIn(min = 48.dp)
                                     .padding(vertical = 10.dp, horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

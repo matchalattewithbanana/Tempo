@@ -4,7 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
+import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -105,7 +105,7 @@ fun SettingsScreen(
     val selectedCoverSourceName =
         coverSourceOptions.firstOrNull { it.first == uiState.preferredCoverSource }?.second
             ?: stringResource(R.string.settings_cover_source_automatic)
-    val currentLocale = AppCompatDelegate.getApplicationLocales().get(0)?.language ?: "en"
+    val currentLocale = observableLocale().language
     val languages =
         listOf(
             "en" to stringResource(R.string.settings_language_english),

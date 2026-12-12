@@ -1,6 +1,10 @@
 package me.avinas.tempo.ui.settings
 
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
@@ -112,7 +116,7 @@ internal fun MinimumPlayDurationDialog(
     onDismiss: () -> Unit,
     onSave: (Long) -> Unit
 ) {
-    var secondsText by remember { mutableStateOf((initialMs / 1000L).toString()) }
+    var secondsText by rememberSaveable(initialMs) { mutableStateOf((initialMs / 1000L).toString()) }
     val seconds = secondsText.toLongOrNull()
     val isValid = seconds != null && seconds in 1L..600L
 
@@ -120,7 +124,7 @@ internal fun MinimumPlayDurationDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tracking_minimum_listening_time)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.tracking_minimum_listening_description))
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
@@ -155,11 +159,11 @@ internal fun DefaultMaxDurationDialog(
     onDismiss: () -> Unit,
     onSave: (Long?) -> Unit
 ) {
-    var noLimit by remember { mutableStateOf(initialMs == null) }
-    var minutesText by remember {
+    var noLimit by rememberSaveable(initialMs) { mutableStateOf(initialMs == null) }
+    var minutesText by rememberSaveable(initialMs) {
         mutableStateOf(((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 60_000L).toString())
     }
-    var secondsText by remember {
+    var secondsText by rememberSaveable(initialMs) {
         mutableStateOf((((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 1000L) % 60L).toString())
     }
 
@@ -170,17 +174,18 @@ internal fun DefaultMaxDurationDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tracking_default_max_duration)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.tracking_default_max_description))
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { noLimit = !noLimit }
+                        .toggleable(value = noLimit, role = Role.Switch, onValueChange = { noLimit = it })
+                        .heightIn(min = 48.dp)
                         .padding(vertical = 4.dp)
                 ) {
-                    Switch(checked = noLimit, onCheckedChange = { noLimit = it })
+                    Switch(checked = noLimit, onCheckedChange = null)
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(stringResource(R.string.tracking_no_maximum_duration))
                 }
@@ -220,7 +225,7 @@ internal fun AppDurationDialog(
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
-    var mode by remember(app.packageName) {
+    var mode by rememberSaveable(app.packageName) {
         mutableStateOf(trackingRules.getAppDurationMode(app.packageName))
     }
     val initialCustom = remember(app.packageName) {
@@ -228,10 +233,10 @@ internal fun AppDurationDialog(
             ?: trackingRules.defaultMaxMusicDurationMs
             ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS
     }
-    var minutesText by remember(app.packageName) {
+    var minutesText by rememberSaveable(app.packageName) {
         mutableStateOf((initialCustom / 60_000L).toString())
     }
-    var secondsText by remember(app.packageName) {
+    var secondsText by rememberSaveable(app.packageName) {
         mutableStateOf(((initialCustom / 1000L) % 60L).toString())
     }
     val customMs = durationFieldsToMs(minutesText, secondsText)
@@ -241,7 +246,7 @@ internal fun AppDurationDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tracking_app_duration_limit, app.displayName)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Column(modifier = Modifier.selectableGroup()) {
                     DurationModeRow(
                         selected = mode == DurationMode.GLOBAL,

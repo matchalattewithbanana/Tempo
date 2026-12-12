@@ -81,7 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
 import me.avinas.tempo.data.InstalledApp
-import me.avinas.tempo.data.local.entities.AppPreference
+import androidx.compose.runtime.saveable.rememberSaveable
 import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
@@ -114,10 +114,10 @@ fun SupportedAppsScreen(
     val trackingRules = remember(context) { TrackingRulesPreferences(context.applicationContext) }
 
     var showAddAppDialog by remember { mutableStateOf(false) }
-    var showMinPlayDialog by remember { mutableStateOf(false) }
-    var showDefaultMaxDialog by remember { mutableStateOf(false) }
+    var showMinPlayDialog by rememberSaveable { mutableStateOf(false) }
+    var showDefaultMaxDialog by rememberSaveable { mutableStateOf(false) }
     var showContentOverridesDialog by remember { mutableStateOf(false) }
-    var durationApp by remember { mutableStateOf<AppPreference?>(null) }
+    var durationPackage by rememberSaveable { mutableStateOf<String?>(null) }
     var rulesRevision by remember { mutableIntStateOf(0) }
 
     // Reading the duration SharedPreferences is cheap; revision makes summaries refresh
@@ -128,7 +128,13 @@ fun SupportedAppsScreen(
     val trackUnrecognizedApps = remember(rulesRevision) { trackingRules.trackUnrecognizedApps }
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(uiState.searchQuery) { listState.scrollToItem(0) }
+    var lastDisplayedQuery by rememberSaveable { mutableStateOf(uiState.searchQuery) }
+    LaunchedEffect(uiState.searchQuery, uiState.isLoading) {
+        if (!uiState.isLoading && uiState.searchQuery != lastDisplayedQuery) {
+            listState.scrollToItem(0)
+            lastDisplayedQuery = uiState.searchQuery
+        }
+    }
     val overrideCount = uiState.contentOverrides.size
 
     Scaffold(
@@ -298,7 +304,7 @@ fun SupportedAppsScreen(
                                                     viewModel.toggleAppEnabled(app.packageName, enabled)
                                                 },
                                                 onBlock = { viewModel.blockApp(app.packageName) },
-                                                onDurationClick = { durationApp = app },
+                                                onDurationClick = { durationPackage = app.packageName },
                                                 durationSummary = appDurationSummary(trackingRules, app.packageName),
                                                 showDivider = index < uiState.preinstalledApps.size - 1,
                                                 isInstalled = app.packageName in uiState.installedPackageNames
@@ -326,7 +332,7 @@ fun SupportedAppsScreen(
                                                     viewModel.toggleAppEnabled(app.packageName, enabled)
                                                 },
                                                 onRemove = { viewModel.removeApp(app.packageName) },
-                                                onDurationClick = { durationApp = app },
+                                                onDurationClick = { durationPackage = app.packageName },
                                                 durationSummary = appDurationSummary(trackingRules, app.packageName),
                                                 showDivider = index < uiState.userAddedApps.size - 1,
                                                 isUserAdded = true,
@@ -439,7 +445,10 @@ fun SupportedAppsScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = if (uiState.isScanningInstalledApps) stringResource(R.string.ui_loading) else "No apps found",
+                                        text = stringResource(
+                                            if (uiState.isScanningInstalledApps) R.string.ui_loading
+                                            else R.string.supported_apps_no_apps
+                                        ),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -499,14 +508,18 @@ fun SupportedAppsScreen(
         )
     }
 
+    val durationApp = durationPackage?.let { packageName ->
+        uiState.preinstalledApps.firstOrNull { it.packageName == packageName }
+            ?: uiState.userAddedApps.firstOrNull { it.packageName == packageName }
+    }
     durationApp?.let { app ->
         AppDurationDialog(
             app = app,
             trackingRules = trackingRules,
-            onDismiss = { durationApp = null },
+            onDismiss = { durationPackage = null },
             onSaved = {
                 rulesRevision++
-                durationApp = null
+                durationPackage = null
             }
         )
     }
