@@ -111,7 +111,18 @@ class SpotifyJsonImportService @Inject constructor(
         val isPodcast: Boolean = false
     )
 
-    suspend fun importFromUris(
+    suspend fun importFromUris(context: Context, uris: List<Uri>): ImportResult =
+        try {
+            importFromUrisInternal(context, uris)
+        } catch (cancelled: CancellationException) {
+            // Previous committed batches survive cancellation; readers must see them.
+            statsRepository.invalidateCache()
+            refreshCoordinator.notifyNewTrackRecorded()
+            _importState.value = ImportState.Idle
+            throw cancelled
+        }
+
+    private suspend fun importFromUrisInternal(
         context: Context,
         uris: List<Uri>
     ): ImportResult = withContext(Dispatchers.IO) {

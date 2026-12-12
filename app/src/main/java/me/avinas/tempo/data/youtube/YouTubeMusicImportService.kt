@@ -272,7 +272,17 @@ class YouTubeMusicImportService
             val msPlayed: Long? = null,
         )
 
-        suspend fun importFromUris(
+        suspend fun importFromUris(context: Context, uris: List<Uri>): ImportResult =
+            try {
+                importFromUrisInternal(context, uris)
+            } catch (cancelled: CancellationException) {
+                // Earlier committed windows are still present after a cancellation.
+                statsRepository.invalidateCache()
+                _importState.value = ImportState.Idle
+                throw cancelled
+            }
+
+        private suspend fun importFromUrisInternal(
             context: Context,
             uris: List<Uri>,
         ): ImportResult =

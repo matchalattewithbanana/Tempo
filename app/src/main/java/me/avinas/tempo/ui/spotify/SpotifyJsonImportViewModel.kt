@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,6 +65,9 @@ class SpotifyJsonImportViewModel @Inject constructor(
                 } else {
                     SpotifyJsonImportUiState.Error(result.errors.joinToString("; "))
                 }
+            } catch (cancelled: CancellationException) {
+                _uiState.value = SpotifyJsonImportUiState.Idle
+                throw cancelled
             } catch (e: Exception) {
                 Log.e("SpotifyJsonImportVM", "Import failed", e)
                 tracker.track(
