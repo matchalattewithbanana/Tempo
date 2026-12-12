@@ -6,14 +6,24 @@ import android.util.Log
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal interface SessionJournalStorage {
+    suspend fun saveSessions(sessions: Map<String, SessionState>)
+    suspend fun loadSessions(): List<SessionState>
+    suspend fun clearSessions()
+    suspend fun markServiceActive()
+    suspend fun markServiceInactive()
+    suspend fun wasUncleanShutdown(): Boolean
+}
 
 /**
  * SharedPreferences + JSON backing for active playback sessions, so they survive service
  * restarts, crashes, and reboots that never got to close them.
  */
-class SessionPersistence(private val context: Context) {
+internal class SessionPersistence(private val context: Context) : SessionJournalStorage {
     
     companion object {
         private const val TAG = "SessionPersistence"
@@ -37,7 +47,7 @@ class SessionPersistence(private val context: Context) {
     private val sessionListType = Types.newParameterizedType(List::class.java, SerializableSession::class.java)
     private val jsonAdapter = moshi.adapter<List<SerializableSession>>(sessionListType)
     
-    suspend fun saveSessions(sessions: Map<String, SessionState>) = withContext(Dispatchers.IO) {
+    override suspend fun saveSessions(sessions: Map<String, SessionState>): Unit = withContext(Dispatchers.IO) {
         try {
             if (sessions.isEmpty()) {
                 prefs.edit()
@@ -63,7 +73,7 @@ class SessionPersistence(private val context: Context) {
     }
     
     /** Loads persisted sessions, dropping any older than [SESSION_STALE_THRESHOLD_MS]. */
-    suspend fun loadSessions(): List<SessionState> = withContext(Dispatchers.IO) {
+    override suspend fun loadSessions(): List<SessionState> = withContext(Dispatchers.IO) {
         try {
             val json = prefs.getString(KEY_ACTIVE_SESSIONS, null) ?: return@withContext emptyList()
             
@@ -86,13 +96,15 @@ class SessionPersistence(private val context: Context) {
             Log.d(TAG, "Loaded ${validSessions.size} sessions from persistent storage")
             
             validSessions
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load sessions", e)
             emptyList()
         }
     }
     
-    suspend fun clearSessions() = withContext(Dispatchers.IO) {
+    override suspend fun clearSessions(): Unit = withContext(Dispatchers.IO) {
         prefs.edit()
             .remove(KEY_ACTIVE_SESSIONS)
             .putLong(KEY_LAST_SAVE_TIMESTAMP, System.currentTimeMillis())
@@ -101,27 +113,19 @@ class SessionPersistence(private val context: Context) {
     }
     
     /** Records the service as active so [wasUncleanShutdown] can spot a crash or kill. */
-    suspend fun markServiceActive() = withContext(Dispatchers.IO) {
-        try {
-            if (!prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, System.currentTimeMillis()).commit()) {
-                Log.w(TAG, "Unable to persist active-service marker")
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Unable to persist active-service marker", e)
+    override suspend fun markServiceActive(): Unit = withContext(Dispatchers.IO) {
+        check(prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, System.currentTimeMillis()).commit()) {
+            "Unable to persist active-service marker"
         }
     }
     
-    suspend fun markServiceInactive() = withContext(Dispatchers.IO) {
-        try {
-            if (!prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, 0).commit()) {
-                Log.w(TAG, "Unable to persist inactive-service marker")
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Unable to persist inactive-service marker", e)
+    override suspend fun markServiceInactive(): Unit = withContext(Dispatchers.IO) {
+        check(prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, 0).commit()) {
+            "Unable to persist inactive-service marker"
         }
     }
     
-    suspend fun wasUncleanShutdown(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun wasUncleanShutdown(): Boolean = withContext(Dispatchers.IO) {
         prefs.getLong(KEY_SERVICE_LAST_ACTIVE, 0) > 0
     }
     

@@ -20,39 +20,46 @@ import kotlinx.coroutines.sync.withLock
  * or a successful clean-shutdown flush.
  */
 internal class ActiveSessionJournal(
-    context: Context,
+    private val persistence: SessionJournalStorage,
     private val scope: CoroutineScope,
 ) {
-    private val persistence = SessionPersistence(context.applicationContext)
+    constructor(context: Context, scope: CoroutineScope) :
+        this(SessionPersistence(context.applicationContext), scope)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
     // Accessed only under checkpointMutex; null means no acknowledged snapshot.
     private var lastCheckpoint: Map<String, SessionState>? = null
 
-    /**
-     * Starts a service run and returns sessions only when the previous run was unclean.
-     * The old marker is read before this run is marked active; reversing that order would make
-     * every startup look like a crash recovery.
-     */
-    suspend fun beginRun(): List<SessionState> {
-        val needsRecovery = persistence.wasUncleanShutdown()
-        val recovered =
-            if (needsRecovery) {
-                persistence.loadSessions()
-            } else {
-                // A clean previous run should have cleared this already. Clear defensively before
-                // marking the new run active so a crash during startup cannot resurrect stale data.
-                persistence.clearSessions()
-                emptyList()
-            }
+    // All three snapshots are guarded by checkpointMutex. In particular, a
+    // playback callback may arrive before the recovery coroutine starts.
+    private var pendingRecovery: Map<String, SessionState>? = null
+    private var latestLiveSnapshot: Map<String, SessionState> = emptyMap()
+
+    suspend fun beginRun(): List<SessionState> = checkpointMutex.withLock {
+        initializeLocked().values.toList()
+    }
+
+    private suspend fun initializeLocked(): Map<String, SessionState> {
+        pendingRecovery?.let { return it }
+        val recovered = if (persistence.wasUncleanShutdown()) {
+            persistence.loadSessions().associateBy { it.sessionId }
+        } else {
+            persistence.clearSessions()
+            emptyMap()
+        }
         persistence.markServiceActive()
+        pendingRecovery = recovered
         return recovered
     }
 
     suspend fun recoveryHandled() {
         checkpointMutex.withLock {
-            lastCheckpoint = null
-            persistence.clearSessions()
+            val pending = initializeLocked()
+            if (pending.isEmpty()) return@withLock
+            // Never clear the current run's checkpoint when retiring old sessions.
+            // Keep pendingRecovery until the replacement is acknowledged.
+            persistSnapshot(latestLiveSnapshot, force = true)
+            pendingRecovery = emptyMap()
         }
     }
 
@@ -92,7 +99,7 @@ internal class ActiveSessionJournal(
                     sessions.associate { session ->
                         session.sessionId to session.recoverySnapshot()
                     }
-                persistSnapshot(snapshot)
+                checkpointLiveLocked(snapshot)
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -107,20 +114,33 @@ internal class ActiveSessionJournal(
      */
     suspend fun checkpointSnapshot(snapshot: Map<String, SessionState>) {
         checkpointMutex.withLock {
-            // Teardown still demands a fresh durable acknowledgement.
-            persistSnapshot(snapshot, force = true)
+            checkpointLiveLocked(snapshot, force = true)
         }
     }
 
     /**
      * Call only after final listening events and the manager's pending queue are durable.
      */
-    suspend fun completeCleanShutdown() {
-        checkpointMutex.withLock {
-            lastCheckpoint = null
-            persistence.clearSessions()
+    suspend fun completeCleanShutdown(): Boolean = checkpointMutex.withLock {
+        val pending = initializeLocked()
+        if (pending.isNotEmpty()) {
+            // Live events have been flushed, but startup recovery may have failed
+            // or been cancelled. Leave the older sessions and active marker intact.
+            persistSnapshot(pending, force = true)
+            latestLiveSnapshot = emptyMap()
+            false
+        } else {
+            persistSnapshot(emptyMap(), force = true)
             persistence.markServiceInactive()
+            latestLiveSnapshot = emptyMap()
+            true
         }
+    }
+
+    private suspend fun checkpointLiveLocked(snapshot: Map<String, SessionState>, force: Boolean = false) {
+        val pending = initializeLocked()
+        latestLiveSnapshot = snapshot.toMap()
+        persistSnapshot(pending + latestLiveSnapshot, force)
     }
 
     private suspend fun persistSnapshot(snapshot: Map<String, SessionState>, force: Boolean = false) {

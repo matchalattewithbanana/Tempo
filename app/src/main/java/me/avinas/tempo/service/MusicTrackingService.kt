@@ -808,11 +808,7 @@ class MusicTrackingService : NotificationListenerService() {
                             // persisted copy was stale when we were killed), do NOT
                             // re-queue it — that would double-count the play.
                             val alreadySaved =
-                                try {
-                                    listeningRepository.getEventsBySessionId(state.sessionId).isNotEmpty()
-                                } catch (e: Exception) {
-                                    false
-                                }
+                                listeningRepository.getEventsBySessionId(state.sessionId).isNotEmpty()
                             if (alreadySaved) {
                                 Log.i(TAG, "Skipping recovery of '${state.trackTitle}' — event already saved (session ${state.sessionId})")
                                 continue
@@ -847,16 +843,8 @@ class MusicTrackingService : NotificationListenerService() {
                             // we were killed) used to be dropped here — losing the play
                             // entirely. Resolve by title/artist instead.
                             val trackId =
-                                state.trackId ?: try {
-                                    getOrInsertTrack(state.trackTitle, state.trackArtist, state.trackAlbum).id
-                                } catch (e: Exception) {
-                                    Log.e(TAG, "Could not resolve track for recovered session '${state.trackTitle}'", e)
-                                    null
-                                }
-                            if (trackId == null) {
-                                Log.w(TAG, "Dropping unrecoverable session '${state.trackTitle}' (no trackId, resolution failed)")
-                                continue
-                            }
+                                state.trackId ?: getOrInsertTrack(state.trackTitle, state.trackArtist, state.trackAlbum).id
+                            check(trackId > 0L) { "Could not resolve recovered session track" }
 
                             // Resolve a reliable duration and apply the same content/duration
                             // rules as the live save paths before replaying a recovered session.
@@ -868,6 +856,8 @@ class MusicTrackingService : NotificationListenerService() {
                                         ?.duration
                                         ?.takeIf { it > 0L }
                                         ?: getTrackDurationFromMetadata(trackId)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (e: Exception) {
                                     null
                                 }
@@ -916,8 +906,11 @@ class MusicTrackingService : NotificationListenerService() {
                                     wasInterrupted = true, // Mark as recovered/interrupted session
                                 )
 
-                            trackingManager.queueEvent(event, state.sessionId)
-                            Log.i(TAG, "Queued recovered event for '${state.trackTitle}': ${finalPlayTime}ms (was ${estimatedPlayTime}ms)")
+                            // Queue acceptance alone is not a durability acknowledgement:
+                            // staging may fail and leave an event only in memory. Recovery
+                            // must retain the journal until the immediate insert succeeds.
+                            trackingManager.saveEventImmediate(event).getOrThrow()
+                            Log.i(TAG, "Reconciled recovered event for '${state.trackTitle}': ${finalPlayTime}ms (was ${estimatedPlayTime}ms)")
                         }
                 }
 
@@ -3260,8 +3253,11 @@ class MusicTrackingService : NotificationListenerService() {
 
             if (flushed) {
                 try {
-                    sessionJournal.completeCleanShutdown()
-                    Log.i(TAG, "Shutdown flush complete, metrics: ${trackingManager.getMetrics()}")
+                    if (sessionJournal.completeCleanShutdown()) {
+                        Log.i(TAG, "Shutdown flush complete, metrics: ${trackingManager.getMetrics()}")
+                    } else {
+                        Log.w(TAG, "Shutdown flushed live events; unfinished recovery remains journaled")
+                    }
                 } catch (failure: Exception) {
                     // Keep the service-active marker on failure so recovery remains conservative.
                     Log.w(TAG, "Error clearing persisted sessions on shutdown", failure)
