@@ -1,0 +1,73 @@
+package me.avinas.tempo.data.local
+
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.lang.reflect.Proxy
+import java.sql.DriverManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Migration58To59Test {
+    @Test
+    fun removesOnlyExpectedIndexesAndPreservesHistory() {
+        for (hasRuntimeIndex in listOf(false, true)) {
+            DriverManager.getConnection("jdbc:sqlite::memory:").use { connection ->
+                val schema = ShippedSchemas.load(58)
+                schema.createIn(connection)
+                connection.createStatement().use { sql ->
+                    sql.execute("PRAGMA foreign_keys = ON")
+                    if (hasRuntimeIndex) {
+                        sql.execute("CREATE INDEX index_tracks_title_lower ON tracks(title COLLATE NOCASE)")
+                    }
+                    sql.execute("INSERT INTO tracks(id,title,artist) VALUES (1,'Song','Artist')")
+                    // Unknown and non-local historical offsets are legitimate schema-58 data.
+                    sql.execute("INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source,session_id,content_fingerprint,tz_offset_minutes) VALUES (1,1,1000,59999,50,'player','session','fingerprint',330),(2,1,300000,60001,50,'import',NULL,NULL,NULL),(3,1,600000,123,0,'player','another-session','another-fingerprint',-240)")
+                    fun eventRows(): List<List<Any?>> =
+                        sql.executeQuery("SELECT * FROM listening_events ORDER BY id").use { rs ->
+                            buildList {
+                                while (rs.next()) add((1..rs.metaData.columnCount).map(rs::getObject))
+                            }
+                        }
+                    fun indexes(table: String): Set<String> =
+                        sql.executeQuery("PRAGMA index_list($table)").use { rs ->
+                            buildSet { while (rs.next()) add(rs.getString("name")) }
+                        }
+                    val before = eventRows()
+                    val expected = schema.table("listening_events").indices.map { it.name }.toSet() -
+                        setOf("index_listening_events_track_id", "index_listening_events_source",
+                            "index_listening_events_timestamp_track_id")
+                    val proxy = Proxy.newProxyInstance(
+                        SupportSQLiteDatabase::class.java.classLoader,
+                        arrayOf(SupportSQLiteDatabase::class.java),
+                    ) { _, method, args ->
+                        check(method.name == "execSQL" && args?.size == 1) { method.name }
+                        sql.execute(args!![0] as String)
+                        null
+                    } as SupportSQLiteDatabase
+
+                    repeat(2) {
+                        AppDatabase.MIGRATION_58_59.migrate(proxy)
+                        assertEquals(before, eventRows())
+                        assertEquals(expected, indexes("listening_events"))
+                        assertEquals(schema.table("tracks").indices.map { it.name }.toSet(), indexes("tracks"))
+                        sql.executeQuery("PRAGMA integrity_check").use { rs ->
+                            assertTrue(rs.next())
+                            assertEquals("ok", rs.getString(1))
+                        }
+                        sql.executeQuery("PRAGMA foreign_key_check").use { rs ->
+                            assertTrue(!rs.next())
+                        }
+                    }
+
+                    // Mirrors the optional onOpen repair; the index is not part of Room's
+                    // declared schema and must be absent during migration validation.
+                    sql.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)")
+                    sql.executeQuery("SELECT id FROM tracks WHERE title = 'SONG' COLLATE NOCASE AND artist = 'artist' COLLATE NOCASE").use { rs ->
+                        assertTrue(rs.next())
+                        assertEquals(1, rs.getInt(1))
+                    }
+                }
+            }
+        }
+    }
+}

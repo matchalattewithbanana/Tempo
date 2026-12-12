@@ -2,6 +2,25 @@
 
 Audit of the Tempo Android app (Kotlin/Compose/Room), ~159K LOC across 463 source files.
 
+## Schema 59 consolidation — implementation status
+
+Commit `7c92a20` adds the forward-only 58 → 59 migration, removes three
+non-unique listening-event index declarations and temporarily drops the
+runtime-only NOCASE title index before Room validates the migrated schema.
+The existing onOpen callback reinstates the optional title index.
+
+The four DROP INDEX statements were exercised locally with schema-58
+tracks/listening_events definitions, 10,000 fixture plays, both optional-index
+states and repeated execution. All rows, foreign keys, integrity checks,
+track-delete cascades and restored title lookup checks passed. The Kotlin
+migration test and full historical schema upgrade suite have not been run.
+
+**Release gate:** Generate and commit Room's actual 59.json during the next
+authorized Android compilation; run the full migration suite and device
+upgrade checks. Do not hand-edit the exported identity hash or claim that
+SQLite-only verification establishes Room compiler compatibility. Database
+version 59 is implemented in source, not applied to any user database.
+
 ## Index consolidation and maintenance follow-up — 12 December 2026
 
 Schema 58 declares ten listening-event indexes. Three nonunique indexes are
