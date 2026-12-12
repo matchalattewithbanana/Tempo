@@ -38,7 +38,7 @@ sealed class Screen(
     object ArtistDetails : Screen("artist_details/{artistId}?artistName={artistName}") {
         fun createRouteById(artistId: Long) = "artist_details/$artistId"
 
-        fun createRouteByName(artistName: String) = "artist_details/0?artistName=${java.net.URLEncoder.encode(artistName, "UTF-8")}"
+        fun createRouteByName(artistName: String) = "artist_details/0?artistName=${Uri.encode(artistName)}"
 
         // Legacy method for backwards compatibility
         fun createRoute(artistName: String) = createRouteByName(artistName)

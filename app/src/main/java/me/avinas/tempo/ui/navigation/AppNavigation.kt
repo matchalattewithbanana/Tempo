@@ -528,10 +528,7 @@ fun AppNavigation(
                             ),
                     ) { backStackEntry ->
                         val artistId = backStackEntry.arguments?.getLong("artistId") ?: 0L
-                        val artistName =
-                            backStackEntry.arguments?.getString("artistName")?.let {
-                                java.net.URLDecoder.decode(it, "UTF-8")
-                            }
+                        val artistName = backStackEntry.arguments?.getString("artistName")
 
                         if (artistId > 0) {
                             me.avinas.tempo.ui.details.ArtistDetailsScreen(
@@ -548,7 +545,7 @@ fun AppNavigation(
                                 onNavigateToSong = { trackId -> navController.safeNavigate(Screen.SongDetails.createRoute(trackId)) },
                             )
                         } else {
-                            navController.popBackStack()
+                            androidx.compose.runtime.LaunchedEffect(backStackEntry) { navController.popBackStack() }
                         }
                     }
 
