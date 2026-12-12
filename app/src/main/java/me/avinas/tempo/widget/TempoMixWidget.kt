@@ -86,7 +86,7 @@ class TempoMixWidget : GlanceAppWidget() {
                 ) {
                      Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = "Mix Portal",
+                        contentDescription = "$mixTitle, $subtitle, ${chartData.joinToString { widgetListeningTime(context, it.toLong()) }}",
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )

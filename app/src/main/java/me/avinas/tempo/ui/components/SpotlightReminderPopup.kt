@@ -44,6 +44,7 @@ fun SpotlightReminderPopup(
     onDismiss: () -> Unit,
     onViewStory: () -> Unit
 ) {
+    val reduceMotion = me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy.current.reduceMotion
     var visible by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -84,6 +85,7 @@ fun SpotlightReminderPopup(
     }
 
     fun dismissAnimated(action: () -> Unit) {
+        if (reduceMotion) { action(); return }
         visible = false
         coroutineScope.launch {
             delay(200)
@@ -101,8 +103,8 @@ fun SpotlightReminderPopup(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(animationSpec = tween(250)),
-            exit = fadeOut(animationSpec = tween(180))
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = tween(250)),
+            exit = if (reduceMotion) ExitTransition.None else fadeOut(animationSpec = tween(180))
         ) {
             Box(
                 modifier = Modifier
@@ -112,14 +114,14 @@ fun SpotlightReminderPopup(
             ) {
                 AnimatedVisibility(
                     visible = visible,
-                    enter = scaleIn(
+                    enter = if (reduceMotion) EnterTransition.None else scaleIn(
                         initialScale = 0.90f,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMedium
                         )
                     ) + fadeIn(animationSpec = tween(250)),
-                    exit = scaleOut(targetScale = 0.90f, animationSpec = tween(180)) +
+                    exit = if (reduceMotion) ExitTransition.None else scaleOut(targetScale = 0.90f, animationSpec = tween(180)) +
                             fadeOut(animationSpec = tween(180))
                 ) {
                     Box(

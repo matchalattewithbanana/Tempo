@@ -79,7 +79,7 @@ fun HistoryScreen(
     // (parent remember includes searchQuery). No manual scroll-to-item here:
     // issuing a scroll request mid-fling fights the fling's own remeasure and
     // was itself a trigger for the subcompose IllegalArgumentException.
-    val listState = remember(uiState.viewMode, uiState.startDate, uiState.endDate, uiState.showSkips, uiState.searchQuery) { LazyListState() }
+    val listState = remember(uiState.viewMode, uiState.rangeDays, uiState.showSkips, uiState.searchQuery) { LazyListState() }
     LaunchedEffect(scrollToTop, listState) {
         if (scrollToTop) {
             listState.scrollToItem(0)
@@ -147,14 +147,13 @@ fun HistoryScreen(
         ) {
             HistoryFilterSheetContent(
                 currentShowSkips = uiState.showSkips,
-                currentStartDate = uiState.startDate,
-                currentEndDate = uiState.endDate,
-                onApply = { start, end, skips ->
-                    viewModel.onFilterChanged(start, end, skips)
+                currentDays = uiState.rangeDays,
+                onApply = { days, skips ->
+                    viewModel.onFilterChanged(days, skips)
                     showFilterSheet = false
                 },
                 onReset = {
-                    viewModel.onFilterChanged(null, null, true)
+                    viewModel.onFilterChanged(null, true)
                     showFilterSheet = false
                 }
             )
@@ -277,7 +276,7 @@ fun HistoryScreen(
                                 }
 
                                 // Filter Button
-                                val isFilterActive = uiState.startDate != null || uiState.endDate != null || !uiState.showSkips
+                                val isFilterActive = uiState.rangeDays != null || !uiState.showSkips
                                 val filterState = stringResource(
                                     if (isFilterActive) R.string.history_filters_active
                                     else R.string.history_filters_inactive,

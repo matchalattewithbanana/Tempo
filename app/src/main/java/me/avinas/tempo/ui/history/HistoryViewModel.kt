@@ -209,8 +209,8 @@ class HistoryViewModel @Inject constructor(
             val window = loadHistoryWindow(currentState.page) { page ->
                 if (separated) statsRepository.getHistoryExcludingLastFm(
                     searchQuery = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
+                    startTime = currentState.rangeStart(),
+                    endTime = null,
                     includeSkips = currentState.showSkips,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
@@ -218,8 +218,8 @@ class HistoryViewModel @Inject constructor(
                 ) else statsRepository.getHistory(
                     timeRange = TimeRange.ALL_TIME,
                     searchQuery = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
+                    startTime = currentState.rangeStart(),
+                    endTime = null,
                     includeSkips = currentState.showSkips,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
@@ -249,8 +249,8 @@ class HistoryViewModel @Inject constructor(
                 val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
                     statsRepository.getHistoryLastFmOnly(
                         searchQuery = searchQuery,
-                        startTime = currentState.startDate,
-                        endTime = currentState.endDate,
+                        startTime = currentState.rangeStart(),
+                        endTime = null,
                         includeSkips = currentState.showSkips,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
@@ -259,8 +259,8 @@ class HistoryViewModel @Inject constructor(
                 }
                 val archiveItems = loadArchiveItems(
                     query = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
+                    startTime = currentState.rangeStart(),
+                    endTime = null,
                     page = 0,
                 )
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -316,13 +316,12 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
-    fun onFilterChanged(startTime: Long?, endTime: Long?, showSkips: Boolean) {
+    fun onFilterChanged(rangeDays: Int?, showSkips: Boolean) {
         searchJob?.cancel()
         // Deliberate (the filter sheet was applied), unlike the per-keystroke search callback.
         tracker.track(FeatureFirstUsed(TempoFeature.HISTORY_FILTER))
         _uiState.update { it.copy(
-            startDate = startTime,
-            endDate = endTime,
+            rangeDays = rangeDays,
             searchPending = false,
             showSkips = showSkips,
             page = 0,
@@ -423,8 +422,8 @@ class HistoryViewModel @Inject constructor(
                     // SEPARATED MODE: Load only non-Last.fm events for "Recent Activity"
                     val result = statsRepository.getHistoryExcludingLastFm(
                         searchQuery = searchQuery,
-                        startTime = currentState.startDate,
-                        endTime = currentState.endDate,
+                        startTime = currentState.rangeStart(),
+                        endTime = null,
                         includeSkips = currentState.showSkips,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
@@ -466,8 +465,8 @@ class HistoryViewModel @Inject constructor(
                     val result = statsRepository.getHistory(
                         timeRange = TimeRange.ALL_TIME,
                         searchQuery = searchQuery,
-                        startTime = currentState.startDate,
-                        endTime = currentState.endDate,
+                        startTime = currentState.rangeStart(),
+                        endTime = null,
                         includeSkips = currentState.showSkips,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
@@ -534,8 +533,8 @@ class HistoryViewModel @Inject constructor(
                 // Load Last.fm imported events from listening_events table
                 val result = statsRepository.getHistoryLastFmOnly(
                     searchQuery = searchQuery,
-                    startTime = currentState.startDate,
-                    endTime = currentState.endDate,
+                    startTime = currentState.rangeStart(),
+                    endTime = null,
                     includeSkips = currentState.showSkips,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
@@ -550,8 +549,8 @@ class HistoryViewModel @Inject constructor(
                 if (!isLoadMore) {
                     archiveItems = loadArchiveItems(
                         query = searchQuery,
-                        startTime = currentState.startDate,
-                        endTime = currentState.endDate,
+                        startTime = currentState.rangeStart(),
+                        endTime = null,
                         page = 0
                     )
                 }

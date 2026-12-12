@@ -82,8 +82,9 @@ class TempoHeatmapWidget : GlanceAppWidget() {
                 
                 // Get widget size
                 val size = LocalSize.current
-                val widthPx = size.width.value.toInt() * 3
-                val heightPx = size.height.value.toInt() * 3
+                val pixels = me.avinas.tempo.widget.utils.getPixelSize(context, size)
+                val widthPx = pixels.width
+                val heightPx = pixels.height
                 
                 val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateHeatmapSynth(
                     context,
@@ -101,7 +102,7 @@ class TempoHeatmapWidget : GlanceAppWidget() {
                 ) {
                      Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = "Heatmap Synth",
+                        contentDescription = topGenres.mapIndexed { index, genre -> "${genre.first} ${genrePercents[index]}%" }.joinToString().ifEmpty { context.getString(me.avinas.tempo.R.string.widget_no_listening) },
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )

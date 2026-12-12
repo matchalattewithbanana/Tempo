@@ -198,7 +198,7 @@ internal fun StatsErrorState(message: String, onRetry: () -> Unit, modifier: Mod
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = TextOnAccent
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(stringResource(R.string.stats_error_retry))

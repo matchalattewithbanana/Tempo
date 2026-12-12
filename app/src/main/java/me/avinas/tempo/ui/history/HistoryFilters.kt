@@ -25,17 +25,16 @@ import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.*
 import me.avinas.tempo.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HistoryFilterSheetContent(
     currentShowSkips: Boolean,
-    currentStartDate: Long?,
-    currentEndDate: Long?,
-    onApply: (Long?, Long?, Boolean) -> Unit,
+    currentDays: Int?,
+    onApply: (Int?, Boolean) -> Unit,
     onReset: () -> Unit
 ) {
     var showSkips by remember { mutableStateOf(currentShowSkips) }
-    var selectedRange by remember { mutableStateOf(getRangeLabel(currentStartDate)) }
+    var selectedRange by remember { mutableStateOf(currentDays) }
     val haptics = LocalHapticFeedback.current
 
     Column(
@@ -64,8 +63,8 @@ fun HistoryFilterSheetContent(
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onReset()
                 },
-                enabled = currentStartDate != null || currentEndDate != null || !currentShowSkips ||
-                    selectedRange != "All Time" || !showSkips,
+                enabled = currentDays != null || !currentShowSkips ||
+                    selectedRange != null || !showSkips,
             ) {
                 Text(stringResource(R.string.history_reset))
             }
@@ -86,11 +85,12 @@ fun HistoryFilterSheetContent(
         // Expressive segmented choices retain the History filter keys but
         // use native focus, selection and touch-target behavior.
         val ranges = listOf(
-            "All Time" to stringResource(R.string.history_all_time),
-            "Last 7 Days" to stringResource(R.string.history_7_days_abbr),
-            "Last 30 Days" to stringResource(R.string.history_30_days_abbr),
+            null to stringResource(R.string.history_all_time),
+            7 to stringResource(R.string.history_7_days_abbr),
+            30 to stringResource(R.string.history_30_days_abbr),
         )
-        Row(
+        FlowRow(
+            maxItemsInEachRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 1 else 3,
             modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
@@ -167,8 +167,7 @@ fun HistoryFilterSheetContent(
         Button(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val (start, end) = getRangeBounds(selectedRange)
-                onApply(start, end, showSkips)
+                onApply(selectedRange, showSkips)
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
@@ -178,25 +177,5 @@ fun HistoryFilterSheetContent(
                 fontWeight = FontWeight.Bold,
             )
         }
-    }
-}
-
-fun getRangeLabel(start: Long?): String {
-    if (start == null) return "All Time"
-    val now = System.currentTimeMillis()
-    val diff = now - start
-    return when {
-        diff <= 8 * 24 * 60 * 60 * 1000L -> "Last 7 Days"
-        diff <= 31 * 24 * 60 * 60 * 1000L -> "Last 30 Days"
-        else -> "All Time"
-    }
-}
-
-fun getRangeBounds(label: String): Pair<Long?, Long?> {
-    val now = System.currentTimeMillis()
-    return when (label) {
-        "Last 7 Days" -> Pair(now - 7 * 24 * 60 * 60 * 1000L, now)
-        "Last 30 Days" -> Pair(now - 30 * 24 * 60 * 60 * 1000L, now)
-        else -> Pair(null, null)
     }
 }

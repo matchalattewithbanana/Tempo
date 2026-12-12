@@ -64,7 +64,9 @@ fun TempoBottomNavigation(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val style = LocalTempoAppearance.current.navigationStyle
+    val appearance = LocalTempoAppearance.current
+    val showLabels = appearance.showNavigationLabels
+    val style = appearance.navigationStyle
     val floating = style != AppearanceNavigationStyle.BAR
     val scheme = MaterialTheme.colorScheme
     val destinations = listOf(
@@ -79,7 +81,7 @@ fun TempoBottomNavigation(
         Box(
             modifier = Modifier.fillMaxWidth().then(
                 if (floating) {
-                    Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)
+                    Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)
                 } else {
                     Modifier
                 },
@@ -88,7 +90,7 @@ fun TempoBottomNavigation(
         ) {
             if (floating) {
                 Surface(
-                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+                    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                     color = scheme.surfaceContainerHigh,
                     contentColor = scheme.onSurface,
@@ -144,7 +146,7 @@ fun TempoBottomNavigation(
                             ) {
                                 Icon(
                                     painter = painterResource(if (selected) destination.second.first else destination.second.second),
-                                    contentDescription = null,
+                                    contentDescription = if (showLabels) null else destination.third,
                                     tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp).graphicsLayer {
                                         scaleX = iconScale
@@ -152,7 +154,7 @@ fun TempoBottomNavigation(
                                     },
                                 )
                             }
-                            Text(
+                            if (showLabels) Text(
                                 text = destination.third,
                                 style = if (selected) MaterialTheme.typography.labelLargeEmphasized
                                     else MaterialTheme.typography.labelLarge,
@@ -215,13 +217,13 @@ fun TempoBottomNavigation(
                                     ) {
                                         Icon(
                                             painter = painterResource(if (selected) destination.second.first else destination.second.second),
-                                            contentDescription = null,
+                                            contentDescription = if (showLabels) null else destination.third,
                                             tint = if (selected) scheme.onSecondaryContainer
                                                 else scheme.onSurfaceVariant,
                                             modifier = Modifier.size(24.dp),
                                         )
                                     }
-                                    Text(
+                                    if (showLabels) Text(
                                         text = destination.third,
                                         style = if (selected) MaterialTheme.typography.labelLargeEmphasized
                                             else MaterialTheme.typography.labelMedium,

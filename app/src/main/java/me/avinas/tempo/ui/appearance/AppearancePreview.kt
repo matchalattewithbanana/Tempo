@@ -73,8 +73,9 @@ internal fun AppearancePreviewPanel(settings: AppearanceSettings) {
                         AppearancePreviewTarget.STATS -> StatsAppearancePreview()
                         AppearancePreviewTarget.PROFILE -> ProfileAppearancePreview()
                     }
-                    NavigationAppearancePreview(
+                    if (target != AppearancePreviewTarget.PROFILE) NavigationAppearancePreview(
                         style = settings.navigationStyle,
+                        showLabels = settings.showNavigationLabels,
                         selectedStats = target == AppearancePreviewTarget.STATS,
                     )
                     Text(
@@ -97,6 +98,7 @@ internal fun AppearancePreviewPanel(settings: AppearanceSettings) {
 private fun NavigationAppearancePreview(
     style: AppearanceNavigationStyle,
     selectedStats: Boolean,
+    showLabels: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
     val items = listOf(
@@ -165,7 +167,7 @@ private fun NavigationAppearancePreview(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    Text(
+                    if (showLabels) Text(
                         text = label,
                         style = if (selected) MaterialTheme.typography.labelLargeEmphasized
                             else MaterialTheme.typography.labelLarge,

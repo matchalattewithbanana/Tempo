@@ -1,5 +1,7 @@
 package me.avinas.tempo.ui.spotlight.canvas
 
+import me.avinas.tempo.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -20,6 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
+import androidx.compose.ui.input.key.*
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.semantics.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +67,15 @@ fun CanvasCard(
     canvasSize: androidx.compose.ui.unit.IntSize,
     modifier: Modifier = Modifier
 ) {
+    val moveLeftLabel = stringResource(R.string.tempo_move_left)
+    val moveRightLabel = stringResource(R.string.tempo_move_right)
+    val moveUpLabel = stringResource(R.string.appearance_move_up)
+    val moveDownLabel = stringResource(R.string.tempo_move_down)
+    val rotateLabel = stringResource(R.string.tempo_rotate)
+    val enlargeLabel = stringResource(R.string.tempo_enlarge)
+    val shrinkLabel = stringResource(R.string.tempo_shrink)
+    val removeLabel = stringResource(R.string.common_remove)
+    val step = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
     val hapticFeedback = LocalHapticFeedback.current
     
     // Selection animation
@@ -110,6 +124,35 @@ fun CanvasCard(
                 rotationZ = rotation
             }
             // Transform gestures (drag, pinch, rotate)
+            .semantics {
+                selected = isSelected
+                onClick { onSelect(); true }
+                customActions = listOf(
+                    CustomAccessibilityAction(moveLeftLabel) { onTransform(offsetX - step, offsetY, scale, rotation); true },
+                    CustomAccessibilityAction(moveRightLabel) { onTransform(offsetX + step, offsetY, scale, rotation); true },
+                    CustomAccessibilityAction(moveUpLabel) { onTransform(offsetX, offsetY - step, scale, rotation); true },
+                    CustomAccessibilityAction(moveDownLabel) { onTransform(offsetX, offsetY + step, scale, rotation); true },
+                    CustomAccessibilityAction(rotateLabel) { onTransform(offsetX, offsetY, scale, rotation + 15f); true },
+                    CustomAccessibilityAction(enlargeLabel) { onTransform(offsetX, offsetY, (scale + 0.1f).coerceAtMost(1.5f), rotation); true },
+                    CustomAccessibilityAction(shrinkLabel) { onTransform(offsetX, offsetY, (scale - 0.1f).coerceAtLeast(0.3f), rotation); true },
+                    CustomAccessibilityAction(removeLabel) { onDelete(); true },
+                )
+            }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (event.key) {
+                    Key.DirectionLeft -> onTransform(offsetX - step, offsetY, scale, rotation)
+                    Key.DirectionRight -> onTransform(offsetX + step, offsetY, scale, rotation)
+                    Key.DirectionUp -> onTransform(offsetX, offsetY - step, scale, rotation)
+                    Key.DirectionDown -> onTransform(offsetX, offsetY + step, scale, rotation)
+                    Key.R -> onTransform(offsetX, offsetY, scale, rotation + 15f)
+                    Key.Delete -> onDelete()
+                    Key.Enter -> onSelect()
+                    else -> return@onKeyEvent false
+                }
+                true
+            }
+            .focusable()
             .pointerInput(item.id) {
                 detectTransformGesturesWithCallbacks(
                     onGestureStart = {

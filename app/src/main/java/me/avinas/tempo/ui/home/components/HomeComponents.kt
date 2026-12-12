@@ -162,7 +162,7 @@ fun HeroCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TelemetryMiniCell(
-                        label = "DAILY AVG",
+                        label = stringResource(R.string.tempo_daily_avg),
                         value = dailyAvgFormatted,
                         modifier = Modifier.weight(1f)
                     )
@@ -175,7 +175,7 @@ fun HeroCard(
                     )
 
                     TelemetryMiniCell(
-                        label = "ACTIVE DAYS",
+                        label = stringResource(R.string.tempo_active_days),
                         value = "$activeDays / $totalDays",
                         modifier = Modifier.weight(1f)
                     )
@@ -188,7 +188,7 @@ fun HeroCard(
                     )
 
                     TelemetryMiniCell(
-                        label = "PEAK DAY",
+                        label = stringResource(R.string.tempo_peak_day),
                         value = peakFormatted,
                         modifier = Modifier.weight(1f)
                     )
@@ -210,6 +210,7 @@ fun HeroCard(
                             lineColor = MaterialTheme.colorScheme.primary,
                             fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                             strokeWidth = 3.dp,
+                            inspectedIndex = selectedIndex,
                             onIndexSelected = { selectedIndex = it },
                             onSelectionCleared = { selectedIndex = null }
                         )
@@ -224,7 +225,7 @@ fun HeroCard(
                     }
                 }
                 if (dailyLabels.isNotEmpty() && trendData.size == dailyLabels.size) {
-                    TrendValues(dailyLabels, trendDurationsMs, selectedRange)
+                    TrendValues(dailyLabels, trendDurationsMs, selectedRange, selectedIndex ?: 0) { selectedIndex = it }
                 }
             }
             if (selectedRange == TimeRange.TODAY || selectedRange == TimeRange.THIS_WEEK) {
@@ -241,9 +242,9 @@ fun HeroCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRange) {
+private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRange, selectedIndex: Int, select: (Int) -> Unit) {
     var expanded by rememberSaveable(range) { mutableStateOf(false) }
-    var selectedIndex by rememberSaveable(range, labels) { mutableStateOf(0) }
+
 
     TextButton(onClick = { expanded = !expanded }) {
         Text(stringResource(if (expanded) R.string.home_trend_hide_values else R.string.home_trend_show_values))
@@ -258,10 +259,10 @@ private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRan
         )
         if (labels.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { selectedIndex = index - 1 }, enabled = index > 0) {
+                TextButton(onClick = { select(index - 1) }, enabled = index > 0) {
                     Text(stringResource(R.string.home_trend_previous))
                 }
-                TextButton(onClick = { selectedIndex = index + 1 }, enabled = index < labels.lastIndex) {
+                TextButton(onClick = { select(index + 1) }, enabled = index < labels.lastIndex) {
                     Text(stringResource(R.string.how_it_works_next))
                 }
             }

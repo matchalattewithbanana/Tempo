@@ -417,7 +417,7 @@ fun BatteryUsageMockup(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Tempo tracks music while your screen is off. Uses less than 1% battery daily.",
+                "Tempo tracks music while your screen is off. Battery use varies by device.",
                 color = LightBody,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,

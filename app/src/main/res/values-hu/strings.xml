@@ -132,7 +132,7 @@
     <string name="perm_we_ignore">Figyelmen kívül hagyjuk a chateket,\nOTP-ket, e-maileket, és\nminden mást</string>
     <string name="perm_enable_access">Értesítési Hozzáférés Engedélyezése</string>
     <string name="perm_do_later">Ezt később csinálom</string>
-    <string name="perm_runs_efficient">Hatékonyan fut a háttérben • Nem meríti az akkumulátort</string>
+    <string name="perm_runs_efficient">A lejátszás követése a háttérben</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ A Tempo bármely zenés alkalmazással működik!</string>
@@ -935,4 +935,30 @@
     <string name="appearance_backdrop_wash">Színezett</string>
     <string name="appearance_presets">Előbeállítások</string>
     <string name="profile_xp_to_next_level">A következő szintig még %1$s XP</string>
+    <string name="tempo_daily_avg">Napi átlag</string>
+    <string name="tempo_active_days">Aktív napok</string>
+    <string name="tempo_peak_day">Csúcsnap</string>
+    <string name="tempo_restore_from_cloud">Visszaállítás a felhőből</string>
+    <string name="tempo_uploading_to_google_drive">Feltöltés a Google Drive-ra…</string>
+    <string name="tempo_downloading_from_google_drive">Letöltés a Google Drive-ról…</string>
+    <string name="tempo_search_installed_apps">Telepített alkalmazások keresése…</string>
+    <string name="tempo_add">Hozzáadás</string>
+    <string name="tempo_connecting_to_desktop">Kapcsolódás a számítógéphez…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Közvetlen kapcsolat visszahívás nélkül</string>
+    <string name="tempo_direct_pairing_hint">Add meg a spotracker pair --direct által megjelenített tokent. A számítógép ehhez a telefonhoz kapcsolódik.</string>
+    <string name="tempo_loading_your_cards">Kártyák betöltése…</string>
+    <string name="tempo_card">Kártya</string>
+    <string name="tempo_text">Szöveg</string>
+    <string name="tempo_bg">Háttér</string>
+    <string name="tempo_move_left">Mozgatás balra</string>
+    <string name="tempo_move_right">Mozgatás jobbra</string>
+    <string name="tempo_move_down">Mozgatás lefelé</string>
+    <string name="tempo_rotate">Forgatás</string>
+    <string name="tempo_enlarge">Nagyítás</string>
+    <string name="tempo_shrink">Kicsinyítés</string>
+    <string name="tempo_edit_text">Szöveg szerkesztése</string>
+    <string name="tempo_featured_almost_unlocked">Hamarosan feloldható</string>
+    <string name="tempo_featured_next_tier">Következő szint</string>
+    <string name="tempo_badge_remaining">Még %1$s</string>
+    <string name="tempo_tier_achieved">Szint elérve</string>
 </resources>

@@ -177,7 +177,7 @@ internal fun UnpairedContent(
     }
     if (connecting) {
         TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
-        Text("Connecting to desktop…", modifier = Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.tempo_connecting_to_desktop), modifier = Modifier.padding(vertical = 8.dp))
     }
     // Scan button card
     GlassCard(
@@ -283,10 +283,10 @@ private fun ManualEntrySection(
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = direct, onCheckedChange = { direct = it }, enabled = !connecting)
-                    Text("Direct connection (no desktop callback)")
+                    Text(stringResource(R.string.tempo_direct_connection_no_desktop_callback))
                 }
                 if (direct) {
-                    Text("Enter the token shown by spotracker pair --direct. The desktop connects to this phone instead.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.tempo_direct_pairing_hint), style = MaterialTheme.typography.bodySmall)
                 } else {
                 DesktopTextField(
                     value = ip,

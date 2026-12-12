@@ -288,7 +288,7 @@ private fun SpotlightBadgeCard(
                                 .background(accent),
                     )
                     Text(
-                        text = if (isAlmostThere) "FEATURED · ALMOST UNLOCKED" else "FEATURED · NEXT TIER",
+                        text = if (isAlmostThere) stringResource(me.avinas.tempo.R.string.tempo_featured_almost_unlocked) else stringResource(me.avinas.tempo.R.string.tempo_featured_next_tier),
                         style = KickerSmall,
                         fontWeight = FontWeight.Bold,
                         color = profileTextColor(accent),
@@ -336,9 +336,9 @@ private fun SpotlightBadgeCard(
                     Text(
                         text =
                             if (isAlmostThere) {
-                                "$remainingLabel to go — keep the rhythm going."
+                                stringResource(me.avinas.tempo.R.string.tempo_badge_remaining, remainingLabel)
                             } else {
-                                "Tier achieved — push for the next star."
+                                stringResource(me.avinas.tempo.R.string.tempo_tier_achieved)
                             },
                         style = CaptionSmall,
                         color = appearancePalette.mutedText,

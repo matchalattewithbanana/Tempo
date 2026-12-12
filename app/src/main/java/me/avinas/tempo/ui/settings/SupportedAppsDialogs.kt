@@ -386,8 +386,9 @@ internal fun ContentOverridesDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(TempoDialogShape.shape)
-                .background(TempoSurfaceDialog)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(1.dp, GlassBorderSoft, TempoDialogShape.shape)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
             Text(
@@ -557,13 +558,14 @@ internal fun AddAppDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(TempoDialogShape.shape)
-                .background(TempoSurfaceDialog)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(1.dp, GlassBorderSoft, TempoDialogShape.shape)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
             Column(modifier = Modifier.animateContentSize()) {
                 Text(
-                    text = "Add App",
+                    text = stringResource(R.string.supported_apps_add),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -585,7 +587,7 @@ internal fun AddAppDialog(
                             .background(Color.Transparent),
                         placeholder = {
                             Text(
-                                "Search installed apps...",
+                                stringResource(R.string.tempo_search_installed_apps),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -656,7 +658,7 @@ internal fun AddAppDialog(
 
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Add",
+                                contentDescription = stringResource(R.string.tempo_add),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -685,7 +687,7 @@ internal fun AddAppDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    "No apps found",
+                                    stringResource(R.string.supported_apps_no_apps),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -701,7 +703,7 @@ internal fun AddAppDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

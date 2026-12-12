@@ -136,7 +136,7 @@ private fun TempoBentoDestination(
         BentoKind.SQUARE -> 168.dp
         BentoKind.SINGLE -> 104.dp
     }
-    val height = if (dense) (regularHeight - 14.dp).coerceAtLeast(92.dp) else regularHeight
+    val height = if (dense) (regularHeight - if (kind == BentoKind.TALL) 28.dp else 14.dp).coerceAtLeast(92.dp) else regularHeight
     // Keep feedback local to the tapped tile. The spring is a layer transform,
     // so the surrounding bento grid never reflows or interrupts navigation.
     val interactionSource = remember { MutableInteractionSource() }
@@ -164,7 +164,7 @@ private fun TempoBentoDestination(
         // One featured destination earns the accent surface. Other destinations
         // use a quieter Material surface so hierarchy survives custom palettes.
         color = if (kind == BentoKind.FEATURED) swatch.container
-            else MaterialTheme.colorScheme.surfaceContainerLow,
+            else MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(

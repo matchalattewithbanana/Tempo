@@ -388,7 +388,7 @@ fun ConstellationWeb(
             text = if (selectedType == null) stringResource(R.string.constellation_hint) else stringResource(R.string.constellation_active, selectedType.name.replace("_", " ")),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = 0.4f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
             letterSpacing = 1.2.sp
         )
@@ -443,7 +443,6 @@ fun InsightFeed(
                     insight = insight,
                     selectedType = selectedType,
                     onCloseClick = { selectedType = null },
-                    onClick = {},
                     onNavigateToArtist = onNavigateToArtist,
                     onNavigateToTrack = onNavigateToTrack
                 )
@@ -592,7 +591,6 @@ fun HomeAppBar(
 fun InsightCard(
     insight: InsightCardData,
     onCloseClick: (() -> Unit)? = null,
-    onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     selectedType: InsightType? = null,
     onNavigateToArtist: ((String) -> Unit)? = null,
@@ -642,8 +640,7 @@ fun InsightCard(
 
     GlassCard(
         modifier = modifier
-            .fillMaxWidth()
-            .premiumClickable(onClick = onClick, pressedScale = 0.985f),
+            .fillMaxWidth(),
         accentColor = color,
         accentStrength = 0.08f,
         variant = GlassCardVariant.Obsidian,

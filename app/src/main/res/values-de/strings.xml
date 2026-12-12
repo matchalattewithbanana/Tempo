@@ -132,7 +132,7 @@
     <string name="perm_we_ignore">Wir ignorieren Chats,\nOTPs, E-Mails und\nalles andere</string>
     <string name="perm_enable_access">Benachrichtigungszugriff aktivieren</string>
     <string name="perm_do_later">Ich mache das später</string>
-    <string name="perm_runs_efficient">Läuft effizient im Hintergrund • Kein Akkuverbrauch</string>
+    <string name="perm_runs_efficient">Erfasst die Wiedergabe im Hintergrund</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ Tempo funktioniert mit jeder Musik-App!</string>
@@ -1301,4 +1301,30 @@
     <string name="appearance_backdrop_wash">Akzentschimmer</string>
     <string name="appearance_presets">Vorlagen</string>
     <string name="profile_xp_to_next_level">Noch %1$s XP bis zur nächsten Stufe</string>
+    <string name="tempo_daily_avg">Tagesdurchschnitt</string>
+    <string name="tempo_active_days">Aktive Tage</string>
+    <string name="tempo_peak_day">Stärkster Tag</string>
+    <string name="tempo_restore_from_cloud">Aus der Cloud wiederherstellen</string>
+    <string name="tempo_uploading_to_google_drive">Wird auf Google Drive hochgeladen…</string>
+    <string name="tempo_downloading_from_google_drive">Wird von Google Drive heruntergeladen…</string>
+    <string name="tempo_search_installed_apps">Installierte Apps suchen…</string>
+    <string name="tempo_add">Hinzufügen</string>
+    <string name="tempo_connecting_to_desktop">Verbindung zum Desktop wird hergestellt…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Direktverbindung ohne Rückruf</string>
+    <string name="tempo_direct_pairing_hint">Gib das von spotracker pair --direct angezeigte Token ein. Der Desktop verbindet sich mit diesem Gerät.</string>
+    <string name="tempo_loading_your_cards">Karten werden geladen…</string>
+    <string name="tempo_card">Karte</string>
+    <string name="tempo_text">Text</string>
+    <string name="tempo_bg">Hintergrund</string>
+    <string name="tempo_move_left">Nach links</string>
+    <string name="tempo_move_right">Nach rechts</string>
+    <string name="tempo_move_down">Nach unten</string>
+    <string name="tempo_rotate">Drehen</string>
+    <string name="tempo_enlarge">Vergrößern</string>
+    <string name="tempo_shrink">Verkleinern</string>
+    <string name="tempo_edit_text">Text bearbeiten</string>
+    <string name="tempo_featured_almost_unlocked">Fast freigeschaltet</string>
+    <string name="tempo_featured_next_tier">Nächste Stufe</string>
+    <string name="tempo_badge_remaining">Noch %1$s</string>
+    <string name="tempo_tier_achieved">Stufe erreicht</string>
 </resources>

@@ -132,7 +132,7 @@
     <string name="perm_we_ignore">Ignoramos bate-papos,\nOTPs, e-mails e\ntodo o resto</string>
     <string name="perm_enable_access">Habilitar acesso a notificações</string>
     <string name="perm_do_later">Farei isso mais tarde</string>
-    <string name="perm_runs_efficient">Funciona com eficiência em segundo plano • Sem consumo de bateria</string>
+    <string name="perm_runs_efficient">Acompanha a reprodução em segundo plano</string>
 
     <!-- Spotify connection bottom sheet -->
     <string name="spotify_works_any_app">✓ Tempo funciona com qualquer aplicativo de música!</string>
@@ -1410,4 +1410,30 @@
     <string name="appearance_backdrop_wash">Tonalizado</string>
     <string name="appearance_presets">Predefinições</string>
     <string name="profile_xp_to_next_level">Faltam %1$s XP para o próximo nível</string>
+    <string name="tempo_daily_avg">Média diária</string>
+    <string name="tempo_active_days">Dias ativos</string>
+    <string name="tempo_peak_day">Melhor dia</string>
+    <string name="tempo_restore_from_cloud">Restaurar da nuvem</string>
+    <string name="tempo_uploading_to_google_drive">A enviar para o Google Drive…</string>
+    <string name="tempo_downloading_from_google_drive">A transferir do Google Drive…</string>
+    <string name="tempo_search_installed_apps">Procurar aplicações instaladas…</string>
+    <string name="tempo_add">Adicionar</string>
+    <string name="tempo_connecting_to_desktop">A ligar ao computador…</string>
+    <string name="tempo_direct_connection_no_desktop_callback">Ligação direta sem retorno</string>
+    <string name="tempo_direct_pairing_hint">Introduza o código apresentado por spotracker pair --direct. O computador liga-se a este telefone.</string>
+    <string name="tempo_loading_your_cards">A carregar cartões…</string>
+    <string name="tempo_card">Cartão</string>
+    <string name="tempo_text">Texto</string>
+    <string name="tempo_bg">Fundo</string>
+    <string name="tempo_move_left">Mover para a esquerda</string>
+    <string name="tempo_move_right">Mover para a direita</string>
+    <string name="tempo_move_down">Mover para baixo</string>
+    <string name="tempo_rotate">Rodar</string>
+    <string name="tempo_enlarge">Ampliar</string>
+    <string name="tempo_shrink">Reduzir</string>
+    <string name="tempo_edit_text">Editar texto</string>
+    <string name="tempo_featured_almost_unlocked">Quase desbloqueado</string>
+    <string name="tempo_featured_next_tier">Próximo nível</string>
+    <string name="tempo_badge_remaining">Faltam %1$s</string>
+    <string name="tempo_tier_achieved">Nível alcançado</string>
 </resources>

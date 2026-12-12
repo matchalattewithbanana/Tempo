@@ -119,7 +119,8 @@ fun ProfileScreen(
                     .padding(horizontal = sidePadding)
             val badgeColumns =
                 when {
-                    LocalDensity.current.fontScale >= 1.3f || maxWidth < 340.dp -> 2
+                    maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.8f -> 1
+                    LocalDensity.current.fontScale >= 1.3f || maxWidth < 400.dp -> 2
                     adaptiveLayout.widthClass == TempoWidthClass.COMPACT ||
                         adaptiveLayout.widthClass == TempoWidthClass.MEDIUM -> 3
                     else -> 4

@@ -93,7 +93,7 @@ object AppearanceCodec {
             statsDuration = enumOrDefault(json.optString("statsDuration"), AppearanceStatsDuration.AUTO),
             statsDurationPrecision = enumOrDefault(json.optString("statsDurationPrecision"), AppearanceDurationPrecision.TWO),
             statsSummary = enumOrDefault(json.optString("statsSummary"), AppearanceStatsSummary.TRACKS),
-            navigationStyle = enumOrDefault(json.optString("navigationStyle"), AppearanceNavigationStyle.BAR),
+            navigationStyle = enumOrDefault(json.optString("navigationStyle"), AppearanceSettings().navigationStyle),
             ambientAnimation = json.optBoolean("ambientAnimation", false),
             sensorTilt = json.optBoolean("sensorTilt", false),
             listEntranceMotion = json.optBoolean("listEntranceMotion", false),

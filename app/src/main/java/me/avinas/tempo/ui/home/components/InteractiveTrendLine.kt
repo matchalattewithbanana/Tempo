@@ -40,6 +40,7 @@ fun InteractiveTrendLine(
     onValueSelected: ((Float, String) -> Unit)? = null,
     onSelectionCleared: (() -> Unit)? = null,
     onIndexSelected: ((Int) -> Unit)? = null,
+    inspectedIndex: Int? = null,
 ) {
     if (dataPoints.isEmpty()) return
 
@@ -230,7 +231,7 @@ fun InteractiveTrendLine(
                             )
                         }
 
-                        selectedIndex?.let { index ->
+                        (inspectedIndex ?: selectedIndex)?.takeIf { it in dataPoints.indices }?.let { index ->
                             val x = if (dataPoints.size > 1) {
                                 (index.toFloat() / (dataPoints.size - 1)) * width
                             } else {

@@ -182,7 +182,7 @@ fun BackupRestoreScreen(
     if (showExportFormat) {
         AlertDialog(
             onDismissRequest = { showExportFormat = false },
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = { Text(stringResource(R.string.backup_export_format_title)) },
             text = {
                 Column {
@@ -358,7 +358,7 @@ fun BackupRestoreScreen(
     importExportProgress?.let { progress ->
         AlertDialog(
             onDismissRequest = { /* Cannot dismiss while in progress */ },
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
@@ -406,9 +406,9 @@ fun BackupRestoreScreen(
     conflictDialogUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelImport() },
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Import Options", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+            title = { Text(stringResource(R.string.settings_import_options), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.settings_import_conflict_msg),
@@ -422,18 +422,18 @@ fun BackupRestoreScreen(
                 TextButton(
                     onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
                 ) {
-                    Text("Replace Existing", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.settings_replace_existing), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                Row {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = { viewModel.cancelImport() }) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(
                         onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
                     ) {
-                        Text("Skip Duplicates", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.settings_skip_duplicates), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -444,10 +444,10 @@ fun BackupRestoreScreen(
     driveRestoreDialog?.let { backup ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelDriveRestore() },
-            containerColor = TempoSurfaceDialog,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(24.dp),
             icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Restore from Cloud", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+            title = { Text(stringResource(R.string.tempo_restore_from_cloud), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column {
                     Text("Restore backup from ${formatDate(backup.createdAt)}?", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -476,18 +476,18 @@ fun BackupRestoreScreen(
                 TextButton(
                     onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }
                 ) {
-                    Text("Replace Existing", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.settings_replace_existing), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                Row {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = { viewModel.cancelDriveRestore() }) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(
                         onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP) }
                     ) {
-                        Text("Skip Duplicates", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.settings_skip_duplicates), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -501,7 +501,7 @@ fun BackupRestoreScreen(
         is DriveOperationState.Restoring -> if (importExportProgress == null) {
             AlertDialog(
                 onDismissRequest = { },
-                containerColor = TempoSurfaceDialog,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Text(
@@ -529,9 +529,9 @@ fun BackupRestoreScreen(
         is DriveOperationState.Uploading -> {
             AlertDialog(
                 onDismissRequest = { },
-                containerColor = TempoSurfaceDialog,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(24.dp),
-                title = { Text("Uploading to Google Drive...", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.tempo_uploading_to_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -552,9 +552,9 @@ fun BackupRestoreScreen(
         is DriveOperationState.Downloading -> {
             AlertDialog(
                 onDismissRequest = { },
-                containerColor = TempoSurfaceDialog,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(24.dp),
-                title = { Text("Downloading from Google Drive...", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.tempo_downloading_from_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth(),

@@ -97,7 +97,16 @@ fun BadgeCelebrationOverlay(
     val starStampAnim = remember(currentIndex) { Animatable(0f) }
 
     // Launch emergence on entry or badge step
-    LaunchedEffect(badge.badgeId, currentIndex) {
+    LaunchedEffect(badge.badgeId, currentIndex, reducedMotion) {
+        if (reducedMotion) {
+            emblemAlpha.snapTo(1f)
+            emblemScale.snapTo(1f)
+            glowScale.snapTo(1.25f)
+            contentAlpha.snapTo(1f)
+            contentOffsetY.snapTo(0f)
+            starStampAnim.snapTo(1f)
+            return@LaunchedEffect
+        }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         launch {
             emblemAlpha.animateTo(1f, tween(120, easing = LinearEasing))

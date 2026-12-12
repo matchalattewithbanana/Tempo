@@ -62,8 +62,9 @@ class TempoArtistWidget : GlanceAppWidget() {
                 val size = LocalSize.current
                 // Convert Dp to Px (Approximate for now, or use a fixed high-res canvas like 800x800 and scale down)
                 // Since we can't easily get density here without context helper, we'll aim for a standard high-res
-                val widthPx = size.width.value.toInt() * 3 // 3x density assumption for crispness
-                val heightPx = size.height.value.toInt() * 3
+                val pixels = me.avinas.tempo.widget.utils.getPixelSize(context, size)
+                val widthPx = pixels.width
+                val heightPx = pixels.height
                 
                 // Decode artist image (with size cap to prevent OOM)
                 val artistBitmap = if (artistImageInfo != null) {
@@ -91,7 +92,7 @@ class TempoArtistWidget : GlanceAppWidget() {
                 ) {
                     Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = "Artist Spotlight for $artistName",
+                        contentDescription = "$artistName, $artistHours",
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )

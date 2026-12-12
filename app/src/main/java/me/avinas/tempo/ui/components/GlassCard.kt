@@ -104,7 +104,7 @@ fun GlassCard(
     val accent = accentColor ?: scheme.primary
     val color = when {
         backgroundColor != GlassFrostMedium && runtimePolicy.solidSurfaces && backgroundColor.alpha < 1f ->
-            palette.surface
+            backgroundColor.copy(alpha = 1f)
         backgroundColor != GlassFrostMedium -> backgroundColor
         variant == GlassCardVariant.Obsidian -> scheme.surfaceContainerLowest
         variant == GlassCardVariant.TintedSolid ->

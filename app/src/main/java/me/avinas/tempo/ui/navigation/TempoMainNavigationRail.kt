@@ -50,6 +50,7 @@ internal fun TempoMainNavigationRail(
         val label: String,
         val onClick: () -> Unit,
     )
+    val showLabels = me.avinas.tempo.ui.theme.LocalTempoAppearance.current.showNavigationLabels
     val destinations = listOf(
         Destination(Screen.Home.route, R.drawable.material_symbol_home_filled, R.drawable.material_symbol_home,
             stringResource(R.string.nav_home), onNavigateToHome),
@@ -76,11 +77,11 @@ internal fun TempoMainNavigationRail(
                 icon = {
                     Icon(
                         painter = painterResource(if (selected) destination.selectedIcon else destination.unselectedIcon),
-                        contentDescription = null,
+                        contentDescription = if (showLabels) null else destination.label,
                     )
                 },
                 label = {
-                    Text(
+                    if (showLabels) Text(
                         destination.label,
                         style = if (selected) MaterialTheme.typography.labelLargeEmphasized
                             else MaterialTheme.typography.labelLarge,

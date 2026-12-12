@@ -469,6 +469,9 @@ fun AppearanceScreen(
                         AppearanceNavigationStyle.EXPRESSIVE -> R.string.appearance_expressive_dock
                     } },
                 ) { draft = draft.copy(navigationStyle = it) }
+                SettingToggle(R.string.appearance_navigation_labels, draft.showNavigationLabels, !busy) {
+                    draft = draft.copy(showNavigationLabels = it)
+                }
                 SettingToggle(R.string.appearance_ambient_animation, draft.ambientAnimation, !busy) {
                     draft = draft.copy(ambientAnimation = it)
                 }

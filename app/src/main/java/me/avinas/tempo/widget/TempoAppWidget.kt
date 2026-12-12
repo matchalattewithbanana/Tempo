@@ -106,7 +106,7 @@ class TempoAppWidget : GlanceAppWidget() {
             Text(
                 text = totalTime,
                 style = TextStyle(
-                    color = ColorProvider(TempoWidgetColors.Primary),
+                    color = GlanceTheme.colors.primary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 ),
