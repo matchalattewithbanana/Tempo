@@ -9,6 +9,40 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Combined library search and hybrid FTS trial
+
+The repository now requests both 50-result candidate groups in a single Room
+query, preserving title-first order and fetching each deduplicated track once.
+A 100,000-row synthetic SQLite fixture matched all 22 old/new result comparisons.
+Median SQL times were roughly unchanged (the benefit is one fewer DAO call and
+one result materialization); an initial NOT IN variant repeated the title scan
+and was rejected. Android integration coverage is committed but unexecuted.
+
+An independent disposable FTS5 prototype indexes SQLite LOWER(title/artist)
+using the case-sensitive trigram tokenizer, accepts only ASCII queries with
+at least three characters and no embedded NUL, post-filters candidates using
+the original INSTR predicate, and falls back for unsupported queries or engines.
+Run `python3 scripts/audit_hybrid_search.py`. On SQLite 3.46.1, a 100,000-track
+fixture passed 104 comparisons (52 hybrid/eligible or fallback and 52 forced
+fallback). Index build took 337.51 ms. Seven-run median title lookup times:
+
+| Query | Scan (ms) | Hybrid (ms) |
+| --- | ---: | ---: |
+| Radio | 11.017 | 5.340 |
+| head | 11.326 | 5.264 |
+| missing | 22.393 | 0.056 |
+| a_b | 15.146 | 4.481 |
+| 100%_Real | 0.062 | 8.651 |
+| Beyonce | 3.806 | 9.274 |
+
+The hybrid is not universally faster: the sorted scan can stop as soon as
+50 early matches are found, while the candidate path sorts all matches.
+This prototype is deliberately not connected to the app or a user database.
+Before adopting it, design selective routing and transactionally consistent
+index maintenance (including imports, track edits, deletion, restore and
+migration), verify older SQLite fallback and benchmark disk/battery costs.
+Do not deploy a persistent virtual table before those checks.
+
 ### Full-text search compatibility
 
 The current track search uses literal, ASCII-case-insensitive substring
