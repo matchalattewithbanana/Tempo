@@ -178,17 +178,17 @@ interface StatsFilteredQueries {
      */
     @Query(
         """
-        SELECT 
+        WITH $PLAYED_TRACK_TOTALS
+        SELECT
             t.artist,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            COUNT(DISTINCT t.id) as unique_tracks,
-            MIN(le.timestamp) as first_played,
-            MAX(le.timestamp) as last_played
-        FROM listening_events le
-        INNER JOIN tracks t ON le.track_id = t.id
-        WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-            AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+            SUM(et.play_count) as play_count,
+            SUM(et.total_time_ms) as total_time_ms,
+            COUNT(*) as unique_tracks,
+            MIN(et.first_played) as first_played,
+            MAX(et.last_played) as last_played
+        FROM event_totals et
+        INNER JOIN tracks t ON et.track_id = t.id
+        WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
         GROUP BY t.artist
         ORDER BY play_count DESC, t.artist ASC
@@ -205,13 +205,14 @@ interface StatsFilteredQueries {
 
     @Query(
         """
-        SELECT 
+        WITH $PLAYED_TRACK_TOTALS
+        SELECT
             t.album,
             t.artist,
             COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            COUNT(DISTINCT t.id) as unique_tracks
+            SUM(et.play_count) as play_count,
+            SUM(et.total_time_ms) as total_time_ms,
+            COUNT(*) as unique_tracks
         $RANKED_ALBUM_GROUPS
         ORDER BY play_count DESC, total_time_ms DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
@@ -228,13 +229,14 @@ interface StatsFilteredQueries {
 
     @Query(
         """
-        SELECT 
+        WITH $PLAYED_TRACK_TOTALS
+        SELECT
             t.album,
             t.artist,
             COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            COUNT(DISTINCT t.id) as unique_tracks
+            SUM(et.play_count) as play_count,
+            SUM(et.total_time_ms) as total_time_ms,
+            COUNT(*) as unique_tracks
         $RANKED_ALBUM_GROUPS
         ORDER BY play_count DESC, total_time_ms DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
@@ -251,13 +253,14 @@ interface StatsFilteredQueries {
 
     @Query(
         """
-        SELECT 
+        WITH $PLAYED_TRACK_TOTALS
+        SELECT
             t.album,
             t.artist,
             COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            COUNT(DISTINCT t.id) as unique_tracks
+            SUM(et.play_count) as play_count,
+            SUM(et.total_time_ms) as total_time_ms,
+            COUNT(*) as unique_tracks
         $RANKED_ALBUM_GROUPS
         ORDER BY total_time_ms DESC, play_count DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
@@ -275,14 +278,15 @@ interface StatsFilteredQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH $PLAYED_TRACK_TOTALS,
+        stats AS (
+            SELECT
                 t.album,
                 t.artist,
                 COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                COUNT(DISTINCT t.id) as unique_tracks
+                SUM(et.play_count) as play_count,
+                SUM(et.total_time_ms) as total_time_ms,
+                COUNT(*) as unique_tracks
             $RANKED_ALBUM_GROUPS
         ),
         max_values AS (

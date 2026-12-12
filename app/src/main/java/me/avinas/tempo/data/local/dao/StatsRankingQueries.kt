@@ -271,16 +271,16 @@ interface StatsRankingQueries {
 
     @Query(
         """
-        SELECT 
+        WITH $PLAYED_TRACK_TOTALS
+        SELECT
             t.artist,
-            COUNT(le.id) as play_count,
-            SUM(le.playDuration) as total_time_ms,
-            COUNT(DISTINCT t.id) as unique_tracks,
-            MIN(le.timestamp) as first_played,
-            MAX(le.timestamp) as last_played
-        FROM listening_events le
-        INNER JOIN tracks t ON le.track_id = t.id
-        WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            SUM(et.play_count) as play_count,
+            SUM(et.total_time_ms) as total_time_ms,
+            COUNT(*) as unique_tracks,
+            MIN(et.first_played) as first_played,
+            MAX(et.last_played) as last_played
+        FROM event_totals et
+        INNER JOIN tracks t ON et.track_id = t.id
         GROUP BY t.artist
     """,
     )

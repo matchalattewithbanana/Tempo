@@ -232,14 +232,15 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH $PLAYED_TRACK_TOTALS,
+        stats AS (
+            SELECT
                 t.album,
                 t.artist,
                 COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                COUNT(DISTINCT t.id) as unique_tracks
+                SUM(et.play_count) as play_count,
+                SUM(et.total_time_ms) as total_time_ms,
+                COUNT(*) as unique_tracks
             $RANKED_ALBUM_GROUPS
         ),
         top_matches AS (
@@ -274,14 +275,15 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH $PLAYED_TRACK_TOTALS,
+        stats AS (
+            SELECT
                 t.album,
                 t.artist,
                 COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                COUNT(DISTINCT t.id) as unique_tracks
+                SUM(et.play_count) as play_count,
+                SUM(et.total_time_ms) as total_time_ms,
+                COUNT(*) as unique_tracks
             $RANKED_ALBUM_GROUPS
         ),
         top_matches AS (
@@ -316,14 +318,15 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH $PLAYED_TRACK_TOTALS,
+        stats AS (
+            SELECT
                 t.album,
                 t.artist,
                 COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                COUNT(DISTINCT t.id) as unique_tracks
+                SUM(et.play_count) as play_count,
+                SUM(et.total_time_ms) as total_time_ms,
+                COUNT(*) as unique_tracks
             $RANKED_ALBUM_GROUPS
         ),
         top_matches AS (
@@ -358,14 +361,15 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH $PLAYED_TRACK_TOTALS,
+        stats AS (
+            SELECT
                 t.album,
                 t.artist,
                 COALESCE(MAX(NULLIF(em.album_art_url, '')), MAX(NULLIF(t.album_art_url, ''))) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                COUNT(DISTINCT t.id) as unique_tracks
+                SUM(et.play_count) as play_count,
+                SUM(et.total_time_ms) as total_time_ms,
+                COUNT(*) as unique_tracks
             $RANKED_ALBUM_GROUPS
         ),
         max_values AS (
