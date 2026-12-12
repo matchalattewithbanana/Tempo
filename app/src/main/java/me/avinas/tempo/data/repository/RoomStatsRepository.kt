@@ -707,7 +707,7 @@ class RoomStatsRepository @Inject constructor(
         if (trimmed.isEmpty()) return emptyList()
 
         val prefs = getCachedUserPrefs()
-        val key = "search_tracks_${timeRange.name}_${sortBy.name}_${trimmed.lowercase()}_${limit}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
+        val key = "search_tracks_${timeRange.name}_${sortBy.name}_${StatsCacheKeyParts.rankingSearch(trimmed)}_${limit}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
         return getCached(key) {
             val startTime = timeRange.getStartTimestamp(withLeeway = withLeeway)
             val endTime = timeRange.getEndTimestamp(withLeeway = withLeeway)
@@ -756,7 +756,7 @@ class RoomStatsRepository @Inject constructor(
         if (trimmed.isEmpty()) return emptyList()
 
         val prefs = getCachedUserPrefs()
-        val key = "search_albums_${timeRange.name}_${sortBy.name}_${trimmed.lowercase()}_${limit}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
+        val key = "search_albums_${timeRange.name}_${sortBy.name}_${StatsCacheKeyParts.rankingSearch(trimmed)}_${limit}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
         return getCached(key) {
             val startTime = timeRange.getStartTimestamp(withLeeway = withLeeway)
             val endTime = timeRange.getEndTimestamp(withLeeway = withLeeway)

@@ -6,6 +6,11 @@ import java.security.MessageDigest
 internal object StatsCacheKeyParts {
     fun text(value: String?): String = if (value == null) "null" else "${value.length}:$value"
 
+    // SQLite LIKE is ASCII-case-insensitive by default, not Unicode-case-insensitive.
+    // Keep the original query bytes in the key rather than merging distinct SQL
+    // results (for example É and é). The caller passes the same trimmed string to SQL.
+    fun rankingSearch(query: String): String = text(query)
+
     // A 32-bit List.hashCode is not an identity. Hash length-prefixed UTF-8
     // names with SHA-256 so large requests do not retain large cache keys.
     fun names(values: List<String>): String {

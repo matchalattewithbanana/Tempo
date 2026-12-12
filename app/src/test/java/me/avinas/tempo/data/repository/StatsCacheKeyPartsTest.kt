@@ -20,6 +20,14 @@ class StatsCacheKeyPartsTest {
     }
 
     @Test
+    fun rankingSearchKeepsDistinctUnicodeQueriesSeparate() {
+        assertNotEquals(StatsCacheKeyParts.rankingSearch("Écho"), StatsCacheKeyParts.rankingSearch("écho"))
+        assertNotEquals(StatsCacheKeyParts.rankingSearch("İ"), StatsCacheKeyParts.rankingSearch("i\u0307"))
+        assertNotEquals(StatsCacheKeyParts.rankingSearch("%"), StatsCacheKeyParts.rankingSearch("_"))
+        assertEquals(StatsCacheKeyParts.rankingSearch("Écho"), StatsCacheKeyParts.rankingSearch("Écho"))
+    }
+
+    @Test
     fun calendarScopedEventOnlyKeysRemainMetadataIndependent() {
         assertFalse(StatsCacheDependencies.affectedByMetadata("streak|calendar:2026-12-05:Asia/Kolkata", false))
     }
