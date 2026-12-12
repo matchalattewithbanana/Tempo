@@ -10,7 +10,6 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.UUID
 
 internal interface SessionJournalStorage {
     suspend fun saveSessions(sessions: Map<String, SessionState>)
@@ -29,9 +28,8 @@ internal class SessionPersistence(private val context: Context) : SessionJournal
     
     companion object {
         private const val TAG = "SessionPersistence"
-        private const val PREFS_NAME = "tempo_session_persistence"
-        private const val KEY_ACTIVE_SESSIONS = "active_sessions"
-        private const val QUARANTINED_SESSION_PREFIX = "quarantined_sessions_"
+        private const val PREFS_NAME = SessionRecoveryStore.PREFS_NAME
+        private const val KEY_ACTIVE_SESSIONS = SessionRecoveryStore.ACTIVE_KEY
         private const val KEY_LAST_SAVE_TIMESTAMP = "last_save_timestamp"
         private const val KEY_SERVICE_LAST_ACTIVE = "service_last_active"
         
@@ -108,10 +106,7 @@ internal class SessionPersistence(private val context: Context) : SessionJournal
         // One atomic preference edit preserves the exact payload and frees the
         // active slot. If this fails, propagate the error: recovery cannot
         // acknowledge an unreadable journal as an empty one.
-        val key = QUARANTINED_SESSION_PREFIX + UUID.randomUUID()
-        check(prefs.edit().putString(key, raw).remove(KEY_ACTIVE_SESSIONS).commit()) {
-            "Unable to preserve unreadable session journal"
-        }
+        SessionRecoveryStore(context).preserve(raw)
         // Do not log raw listening history or exception messages containing JSON values.
         Log.w(TAG, "Preserved unreadable session journal (${failure.javaClass.simpleName})")
     }

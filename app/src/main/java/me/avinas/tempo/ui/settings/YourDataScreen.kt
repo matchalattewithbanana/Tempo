@@ -45,7 +45,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,10 +91,48 @@ fun YourDataScreen(
     onNavigateBack: () -> Unit,
     viewModel: DiagnosticsViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     var confirmRecoveryDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmSessionDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmSessionExport by rememberSaveable { mutableStateOf(false) }
+    val exportRecovery = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.exportSessionRecovery(uri)
+    }
+
+    if (confirmSessionExport) {
+        AlertDialog(
+            onDismissRequest = { confirmSessionExport = false },
+            title = { Text(stringResource(R.string.session_recovery_export)) },
+            text = { Text(stringResource(R.string.session_recovery_export_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSessionExport = false
+                    exportRecovery.launch("tempo-session-recovery.json")
+                }) { Text(stringResource(R.string.session_recovery_export)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSessionExport = false }) { Text(stringResource(R.string.settings_cancel)) }
+            },
+        )
+    }
+    if (confirmSessionDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmSessionDiscard = false },
+            title = { Text(stringResource(R.string.session_recovery_discard)) },
+            text = { Text(stringResource(R.string.session_recovery_discard_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSessionDiscard = false
+                    viewModel.discardSessionRecovery()
+                }) { Text(stringResource(R.string.session_recovery_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSessionDiscard = false }) { Text(stringResource(R.string.settings_cancel)) }
+            },
+        )
+    }
 
     if (confirmRecoveryDiscard && uiState.recoveryRequired) {
         AlertDialog(
@@ -169,6 +209,33 @@ fun YourDataScreen(
                                 onClick = { confirmRecoveryDiscard = true },
                                 enabled = !uiState.discardingRecovery && !uiState.isLoading,
                             ) { Text(stringResource(R.string.offline_queue_discard)) }
+                        }
+                    }
+                }
+
+                if ((uiState.quarantinedSessionCount ?: 0) > 0 || uiState.sessionRecoveryResult != null) {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.session_recovery_title), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.session_recovery_description, uiState.quarantinedSessionCount ?: 0))
+                            uiState.sessionRecoveryResult?.let { success ->
+                                Text(
+                                    stringResource(if (success) R.string.session_recovery_success else R.string.session_recovery_failed),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                            if ((uiState.quarantinedSessionCount ?: 0) > 0) {
+                                OutlinedButton(
+                                    onClick = { confirmSessionExport = true },
+                                    enabled = !uiState.sessionRecoveryBusy && !uiState.isLoading,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(stringResource(R.string.session_recovery_export)) }
+                                TextButton(
+                                    onClick = { confirmSessionDiscard = true },
+                                    enabled = !uiState.sessionRecoveryBusy && !uiState.isLoading,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(stringResource(R.string.session_recovery_discard)) }
+                            }
                         }
                     }
                 }

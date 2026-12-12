@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.settings
 
 import android.content.Context
 import android.os.Build
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -26,6 +27,7 @@ import me.avinas.tempo.data.repository.AppPreferenceRepository
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.service.OfflineEventStore
+import me.avinas.tempo.service.SessionRecoveryStore
 import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
 import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 import javax.inject.Inject
@@ -51,6 +53,7 @@ class DiagnosticsViewModel @Inject constructor(
 
     private var refreshJob: Job? = null
     private val offlineStore = OfflineEventStore(context)
+    private val sessionRecoveryStore = SessionRecoveryStore(context)
 
     init {
         refresh()
@@ -64,8 +67,11 @@ class DiagnosticsViewModel @Inject constructor(
             val recoveryRequired = withContext(Dispatchers.IO) {
                 runCatching { offlineStore.hasRecoveryData() }.getOrNull()
             }
+            val sessionCount = withContext(Dispatchers.IO) {
+                try { sessionRecoveryStore.count() } catch (_: RuntimeException) { null }
+            }
             val report = try {
-                DiagnosticsReport.build(collectInputs(recoveryRequired))
+                DiagnosticsReport.build(collectInputs(recoveryRequired, sessionCount))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -74,6 +80,7 @@ class DiagnosticsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 isLoading = false, report = report,
                 recoveryRequired = recoveryRequired ?: _uiState.value.recoveryRequired,
+                quarantinedSessionCount = sessionCount,
             )
         }
     }
@@ -90,7 +97,33 @@ class DiagnosticsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun collectInputs(recoveryRequired: Boolean?): DiagnosticsInput = withContext(Dispatchers.IO) {
+    fun exportSessionRecovery(uri: Uri) = runSessionRecoveryAction {
+        val stream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+        stream.bufferedWriter(Charsets.UTF_8).use { sessionRecoveryStore.exportTo(it) }
+    }
+
+    fun discardSessionRecovery() = runSessionRecoveryAction { sessionRecoveryStore.discard() }
+
+    private fun runSessionRecoveryAction(action: () -> Unit) {
+        if (_uiState.value.sessionRecoveryBusy) return
+        _uiState.value = _uiState.value.copy(sessionRecoveryBusy = true, sessionRecoveryResult = null)
+        viewModelScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                try {
+                    action()
+                    true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            _uiState.value = _uiState.value.copy(sessionRecoveryBusy = false, sessionRecoveryResult = success)
+            refresh()
+        }
+    }
+
+    private suspend fun collectInputs(recoveryRequired: Boolean?, sessionCount: Int?): DiagnosticsInput = withContext(Dispatchers.IO) {
         val heartbeat = TrackingServiceHeartbeat.snapshot(context)
         val capturedAt = System.currentTimeMillis()
         fun ageSince(timestamp: Long): Long? =
@@ -124,6 +157,7 @@ class DiagnosticsViewModel @Inject constructor(
             trackedAppCount = allApps.size,
             enabledAppCount = enabledApps.size,
             offlineQueueRecoveryRequired = recoveryRequired,
+            quarantinedSessionCount = sessionCount,
             workerStates = scheduledWorkerStates()
         )
     }
@@ -170,4 +204,7 @@ data class DiagnosticsUiState(
     val recoveryRequired: Boolean = false,
     val discardingRecovery: Boolean = false,
     val recoveryDiscardFailed: Boolean = false,
+    val quarantinedSessionCount: Int? = null,
+    val sessionRecoveryBusy: Boolean = false,
+    val sessionRecoveryResult: Boolean? = null,
 )

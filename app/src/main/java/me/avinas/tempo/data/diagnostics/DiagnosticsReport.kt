@@ -35,6 +35,7 @@ data class DiagnosticsInput(
     val lastNotificationCallbackAgoMillis: Long? = null,
     val lastMediaSessionCallbackAgoMillis: Long? = null,
     val offlineQueueRecoveryRequired: Boolean? = null,
+    val quarantinedSessionCount: Int? = null,
 )
 
 object DiagnosticsReport {
@@ -79,6 +80,7 @@ object DiagnosticsReport {
             appendLine("Last notification     : ${input.lastNotificationCallbackAgoMillis.describeAge()}")
             appendLine("Last media session    : ${input.lastMediaSessionCallbackAgoMillis.describeAge()}")
             appendLine("Offline queue recovery: ${input.offlineQueueRecoveryRequired?.yesNo() ?: "unknown"}")
+            appendLine("Session recovery files: ${input.quarantinedSessionCount?.toString() ?: "unknown"}")
             appendLine("Callbacks indicate player activity, not a confirmed saved listening event.")
             appendLine("Battery optimisation  : ${if (input.batteryOptimisationExempt) "exempt" else "NOT exempt"}")
             appendLine("Tracked apps          : ${input.trackedAppCount} (${input.enabledAppCount} enabled)")

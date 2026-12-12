@@ -13,4 +13,12 @@
     <string name="diagnostics_failed">Could not build the report.</string>
     <string name="diagnostics_share_subject">Tempo diagnostics report</string>
 
+    <string name="session_recovery_title">Interrupted playback recovery</string>
+    <string name="session_recovery_description">Preserved recovery payloads: %1$d. These records could not be read automatically. Export them for inspection or discard them when no longer needed.</string>
+    <string name="session_recovery_export">Export private recovery data</string>
+    <string name="session_recovery_export_confirmation">This separate JSON export may include track names, artists and listening timestamps. Choose a trusted storage location. It is not an anonymized diagnostics report.</string>
+    <string name="session_recovery_discard">Discard preserved sessions</string>
+    <string name="session_recovery_discard_confirmation">Permanently delete the preserved unreadable session records? Saved listening history, active playback and pending offline events are not deleted.</string>
+    <string name="session_recovery_success">Recovery data action completed.</string>
+    <string name="session_recovery_failed">Could not complete the recovery data action.</string>
 </resources>
