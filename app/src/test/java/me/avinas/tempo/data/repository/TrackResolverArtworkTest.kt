@@ -151,6 +151,19 @@ class TrackResolverArtworkTest {
         assertNull(result.track.albumArtUrl)
     }
 
+    @Test
+    fun blankIdentifiersDoNotBackfillAnExistingTrack() = runTest {
+        val existing = track(albumArtUrl = null)
+        val repository = FakeTrackRepository(existing)
+        val resolver = TrackResolver(repository, noAliasDao())
+        val result = resolver.resolve(TrackResolver.Query(
+            title = existing.title, artist = existing.artist,
+            spotifyId = " ", musicbrainzId = "", youtubeId = "\t",
+        ))
+        assertEquals(existing, repository.storedTrack)
+        assertEquals(existing, result.track)
+    }
+
     private fun track(albumArtUrl: String?): Track =
         Track(
             id = 42L,

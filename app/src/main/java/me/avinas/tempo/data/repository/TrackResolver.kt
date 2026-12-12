@@ -56,10 +56,25 @@ class TrackResolver @Inject constructor(
     )
 
     /** Resolve [query] to an existing track, or create one if none matches. */
-    suspend fun resolve(query: Query, contentType: String = "MUSIC"): Resolution {
-        // Blank IDs must be skipped: Last.fm returns mbid="" (not null) for non-MusicBrainz
-        // tracks, and a WHERE musicbrainz_id = '' lookup collides with the first track that
-        // also has an empty mbid — clubbing every empty-mbid scrobble onto one track row.
+    suspend fun resolve(query: Query, contentType: String = "MUSIC"): Resolution =
+        resolveNormalized(query.withoutBlankProviderIds(), contentType)
+
+    // Normalize once before any lookup, insert, race retry or metadata backfill.
+    // Empty strings are real values to SQLite's UNIQUE indexes, not missing IDs.
+    internal fun Query.withoutBlankProviderIds(): Query {
+        if (spotifyId?.isBlank() != true && musicbrainzId?.isBlank() != true &&
+            youtubeId?.isBlank() != true) return this
+        return copy(
+            spotifyId = spotifyId?.takeIf { it.isNotBlank() },
+            musicbrainzId = musicbrainzId?.takeIf { it.isNotBlank() },
+            youtubeId = youtubeId?.takeIf { it.isNotBlank() },
+        )
+    }
+
+    private suspend fun resolveNormalized(query: Query, contentType: String): Resolution {
+        // Last.fm returns mbid="" for tracks without a MusicBrainz recording ID.
+        // Normalize missing provider IDs before querying so such tracks never share
+        // a row merely because a provider omitted its identifier.
         query.spotifyId?.takeIf { it.isNotBlank() }?.let { id ->
             trackRepository.findBySpotifyId(id)?.let {
                 if (identifiersCompatible(it, query)) return merge(it, query)

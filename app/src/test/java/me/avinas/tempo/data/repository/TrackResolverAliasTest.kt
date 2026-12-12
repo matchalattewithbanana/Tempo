@@ -216,6 +216,32 @@ class TrackResolverAliasTest {
         assertNull(h.inserted().single().spotifyId)
     }
 
+    @Test
+    fun `blank provider identifiers are never inserted`() = runTest {
+        val h = harness()
+        val resolution = h.resolver.resolve(query("No provider IDs").copy(
+            spotifyId = "", musicbrainzId = "  ", youtubeId = "\t\n",
+        ))
+        assertTrue(resolution.isNewTrack)
+        val saved = h.inserted().single()
+        assertNull(saved.spotifyId)
+        assertNull(saved.musicbrainzId)
+        assertNull(saved.youtubeId)
+        assertEquals(saved.copy(id = NEW_TRACK_ID), resolution.track)
+    }
+
+    @Test
+    fun `nonblank identifiers retain their exact value`() = runTest {
+        val h = harness()
+        h.resolver.resolve(query("Known recording").copy(
+            spotifyId = "SpotifyID", musicbrainzId = "MusicBrainzID", youtubeId = "YouTubeID",
+        ))
+        val saved = h.inserted().single()
+        assertEquals("SpotifyID", saved.spotifyId)
+        assertEquals("MusicBrainzID", saved.musicbrainzId)
+        assertEquals("YouTubeID", saved.youtubeId)
+    }
+
     private companion object {
         const val NEW_TRACK_ID = 99L
     }
