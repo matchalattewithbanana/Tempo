@@ -209,6 +209,26 @@ interface ScrobbleArchiveDao {
     ): List<ScrobbleArchive>
 
     // Paginated Queries (for History Screen)
+    @Query("""
+        SELECT * FROM scrobbles_archive
+        WHERE id <= :maxId AND first_scrobble <= :endTime AND last_scrobble >= :startTime
+          AND (:beforeTimestamp IS NULL OR last_scrobble < :beforeTimestamp
+              OR (last_scrobble = :beforeTimestamp AND id < :beforeId))
+          AND (:query IS NULL OR track_title LIKE '%' || :query || '%'
+              OR artist_name LIKE '%' || :query || '%'
+              OR album_name LIKE '%' || :query || '%')
+        ORDER BY last_scrobble DESC, id DESC LIMIT :limit
+    """)
+    suspend fun getGroupedHistoryCandidates(
+        startTime: Long,
+        endTime: Long,
+        maxId: Long,
+        beforeTimestamp: Long?,
+        beforeId: Long,
+        query: String?,
+        limit: Int,
+    ): List<ScrobbleArchive>
+
     @Query(
         """
         SELECT * FROM scrobbles_archive 
