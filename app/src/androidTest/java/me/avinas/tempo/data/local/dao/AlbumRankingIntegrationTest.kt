@@ -19,7 +19,7 @@ class AlbumRankingIntegrationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
-            suspend fun play(artist: String, album: String, track: Int, releaseType: String? = null) {
+            suspend fun play(artist: String, album: String, track: Int, releaseType: String? = null): Long {
                 val trackId = db.trackDao().insert(Track(
                     title = "Track $track", artist = artist, album = album, duration = 180_000,
                     albumArtUrl = null, spotifyId = null, musicbrainzId = null,
@@ -31,6 +31,7 @@ class AlbumRankingIntegrationTest {
                     track_id = trackId, timestamp = 1_700_000_000_000 + track,
                     playDuration = 60_000, completionPercentage = 33, source = "fixture", wasSkipped = false,
                 )))
+                return trackId
             }
             for (track in 1..2) {
                 play("Artist B", "Same Title", track)
@@ -47,6 +48,26 @@ class AlbumRankingIntegrationTest {
             assertEquals("Artist A", dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 0).single().artist)
             assertEquals("Artist B", dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 1).single().artist)
             assertEquals(emptyList<Any>(), dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 2))
+
+            // Two provider-labelled singles become an album when the user assigns them.
+            val first = play("Artist E", "Manual compilation", 11, "SINGLE")
+            val second = play("Artist E", "Manual compilation", 12, "single")
+            assertEquals(2, dao.getUniqueAlbumsCountFiltered(0, end, false, false))
+            db.trackDao().setTrackAlbum(first, "Manual compilation")
+            assertEquals(2, dao.getUniqueAlbumsCountFiltered(0, end, false, false))
+            db.trackDao().setTrackAlbum(second, "Manual compilation")
+            assertEquals(3, dao.getUniqueAlbumsCountFiltered(0, end, false, false))
+            assertEquals(3, dao.getCombinedBasicStatsFiltered(0, end, false, false).uniqueAlbums)
+            val manual = dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 20, 0)
+                .single { it.album == "Manual compilation" }
+            assertEquals(2, manual.playCount)
+            assertEquals(120_000L, manual.totalTimeMs)
+            assertEquals(2, manual.uniqueTracks)
+            db.trackDao().setTrackAlbum(first, null)
+            assertEquals(2, dao.getUniqueAlbumsCountFiltered(0, end, false, false))
+            assertEquals(2, dao.getCombinedBasicStatsFiltered(0, end, false, false).uniqueAlbums)
+            db.trackDao().resetManualAlbumMembership(second)
+            assertEquals(2, dao.getUniqueAlbumsCountFiltered(0, end, false, false))
         } finally {
             db.close()
         }

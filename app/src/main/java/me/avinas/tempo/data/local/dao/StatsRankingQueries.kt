@@ -381,7 +381,7 @@ interface StatsRankingQueries {
     // Top Charts - Albums
 
     /**
-     * Excludes Singles - only includes releases marked as Album, EP, or unknown/null release types.
+     * Excludes automatic single releases unless the user explicitly assigned the track.
      */
     @Query(
         """
@@ -397,7 +397,7 @@ interface StatsRankingQueries {
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
         AND t.album IS NOT NULL AND t.album != ''
-        AND (em.release_type IS NULL OR em.release_type NOT IN ('Single', 'single'))
+        AND (t.album_manually_set = 1 OR em.release_type IS NULL OR LOWER(em.release_type) != 'single')
         GROUP BY t.album, t.artist
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC, total_time_ms DESC

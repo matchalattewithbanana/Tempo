@@ -70,7 +70,7 @@ class RankingPreaggregationTest {
             LEFT JOIN enriched_metadata em ON em.track_id = t.id
             WHERE le.timestamp BETWEEN :startTime AND :endTime AND $FILTERS
                 AND t.album IS NOT NULL AND TRIM(t.album) != ''
-                AND (em.release_type IS NULL OR LOWER(em.release_type) != 'single')
+                AND (t.album_manually_set = 1 OR em.release_type IS NULL OR LOWER(em.release_type) != 'single')
             GROUP BY t.album, t.artist HAVING COUNT(DISTINCT t.id) > 1
         """.trimIndent()
         val scoring = if (combined) """
@@ -133,6 +133,8 @@ class RankingPreaggregationTest {
                 (11,'Unplayed','Air','MUSIC',NULL),(12,'Unplayed','Air','MUSIC',NULL),
                 (13,'Zero','Z','MUSIC',NULL),(14,'Zero','Z','MUSIC',NULL)
             """.trimIndent())
+            s.execute("ALTER TABLE tracks ADD COLUMN album_manually_set INTEGER NOT NULL DEFAULT 0")
+            s.execute("UPDATE tracks SET album_manually_set = 1 WHERE id = 5")
             s.execute("INSERT INTO enriched_metadata VALUES (2,'album','remote'),(5,'SINGLE',NULL)")
             s.execute("""
                 INSERT INTO listening_events VALUES

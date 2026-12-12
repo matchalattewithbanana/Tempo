@@ -340,7 +340,7 @@ interface StatsFilteredQueries {
             WHERE timestamp >= :startTime AND timestamp <= :endTime
             GROUP BY track_id
         ), eligible AS (
-            SELECT p.track_id, p.plays, p.millis, t.artist, t.album
+            SELECT p.track_id, p.plays, p.millis, t.artist, t.album, t.album_manually_set
             FROM played p
             INNER JOIN tracks t ON p.track_id = t.id
             WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
