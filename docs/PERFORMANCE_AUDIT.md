@@ -9,6 +9,28 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Playback recovery reliability follow-up
+
+Startup recovery and live checkpoints previously used the same persisted
+session slot without a shared initialization/retirement boundary. A live
+checkpoint could replace previous-run records before recovery loaded them;
+recovery completion could also erase current-run records. The journal now
+initializes under its checkpoint mutex, retains pending recovery alongside
+the latest live snapshot, and retires pending recovery only after the
+replacement checkpoint succeeds. Recovered events use immediate persistence
+rather than treating queue acceptance as a durable acknowledgement. Failed
+service marker commits propagate instead of silently reporting success.
+
+A shutdown that flushes live events but has unfinished recovery leaves the
+old recovery records and active marker intact. Four JVM regression cases
+are committed. A standalone Kotlin harness using the journal implementation
+with in-memory storage, a minimal playback-state fixture and Android
+Context/Log stubs passed four scenarios. It is not a Room or SharedPreferences
+integration test. Actual Android process-death recovery, overlapping service
+instances during rapid restart, storage failures and malformed persisted
+session JSON still require validation. No change to the duration accounting
+algorithm was made.
+
 ### Release readiness and artwork sizing follow-up
 
 Manual validation now retains Room compiler exports as artifacts; publication

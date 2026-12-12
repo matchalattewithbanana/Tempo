@@ -18,13 +18,16 @@ class ActiveSessionJournalTest {
         var saved = initial
         var active = true
         var failWrite = false
+        var failMarker = false
+        var writes = 0
         override suspend fun saveSessions(sessions: Map<String, SessionState>) {
             check(!failWrite)
             saved = sessions.toMap()
+            writes++
         }
         override suspend fun loadSessions() = saved.values.toList()
         override suspend fun clearSessions() = saveSessions(emptyMap())
-        override suspend fun markServiceActive() { active = true }
+        override suspend fun markServiceActive() { check(!failMarker); active = true }
         override suspend fun markServiceInactive() { active = false }
         override suspend fun wasUncleanShutdown() = active
     }
@@ -60,4 +63,33 @@ class ActiveSessionJournalTest {
         assertTrue(storage.active)
         assertEquals(listOf(old), ActiveSessionJournal(storage, this).beginRun())
     }
+
+    @Test fun cleanStartupAndUnchangedCheckpointsDoNotRewriteJournal() = runTest {
+        val storage = Storage(emptyMap()).apply { active = false }
+        val journal = ActiveSessionJournal(storage, this)
+        assertTrue(journal.beginRun().isEmpty())
+        assertTrue(journal.checkpoint(emptyList()))
+        val writes = storage.writes
+        assertTrue(journal.checkpoint(emptyList()))
+        assertEquals(writes, storage.writes)
+        journal.recoveryHandled()
+        assertEquals(writes, storage.writes)
+        assertTrue(journal.completeCleanShutdown())
+        assertFalse(storage.active)
+    }
+
+    @Test fun failedActiveMarkerDoesNotRetireRecoveryRecords() = runTest {
+        val old = state("old")
+        val live = state("live")
+        val storage = Storage(mapOf("old" to old))
+        val journal = ActiveSessionJournal(storage, this)
+        storage.failMarker = true
+        assertTrue(runCatching { journal.beginRun() }.isFailure)
+        assertEquals(mapOf("old" to old), storage.saved)
+        storage.failMarker = false
+        assertEquals(listOf(old), journal.beginRun())
+        journal.checkpointSnapshot(mapOf("live" to live))
+        assertEquals(setOf("old", "live"), storage.saved.keys)
+    }
+
 }
