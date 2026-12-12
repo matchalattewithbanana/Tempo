@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,6 +127,7 @@ fun TempoBottomNavigation(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 60.dp)
+                                .testTag("tempo_nav_$index")
                                 .selectable(
                                     selected = selected,
                                     role = androidx.compose.ui.semantics.Role.Tab,
@@ -190,6 +192,7 @@ fun TempoBottomNavigation(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 80.dp)
+                                    .testTag("tempo_nav_$index")
                                     .selectable(
                                         selected = selected,
                                         role = androidx.compose.ui.semantics.Role.Tab,
