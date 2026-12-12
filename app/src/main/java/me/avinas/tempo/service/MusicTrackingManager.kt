@@ -25,6 +25,7 @@ class MusicTrackingManager(
     private val listeningRepository: ListeningRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val offlineEventStore: OfflineEventStore? = null,
+    private val awaitPreviousRun: suspend () -> Unit = {},
     // Called only after the database write has succeeded (not when merely queued).
     private val onPersisted: (List<ListeningEvent>) -> Unit = {}
 ) {
@@ -73,6 +74,7 @@ class MusicTrackingManager(
     private var offlineJob: Job? = null
     
     private val restoreJob = scope.launch(Dispatchers.IO) {
+        awaitPreviousRun()
         // Restore events that failed to persist in a previous process lifetime.
         // An OEM kill or reboot must not discard plays that were already recorded.
         offlineEventStore?.let { store ->
@@ -164,6 +166,7 @@ class MusicTrackingManager(
      * Use this for critical events that need immediate persistence.
      */
     suspend fun saveEventImmediate(event: ListeningEvent): Result<Long> {
+        restoreJob.join()
         if (!shouldPersistEvent(event)) return Result.success(0L)
 
         // Deduplicate by (sessionId, trackId, timestamp) before inserting.
@@ -242,6 +245,7 @@ class MusicTrackingManager(
      */
     suspend fun flushAll() {
         Log.i(TAG, "Flushing all pending events...")
+        restoreJob.join()
 
         // Close channel to stop accepting new events
         eventChannel.close()

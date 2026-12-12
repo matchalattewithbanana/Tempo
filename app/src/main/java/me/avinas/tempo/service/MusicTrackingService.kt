@@ -93,6 +93,7 @@ class MusicTrackingService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "MusicTrackingService"
+        private val persistenceRuns = TrackingPersistenceHandoff()
         private const val CHANNEL_ID = "tempo_tracking_channel"
 
         /**
@@ -237,6 +238,7 @@ class MusicTrackingService : NotificationListenerService() {
     // Enhanced tracking components
     private lateinit var trackingManager: MusicTrackingManager
     private lateinit var sessionJournal: ActiveSessionJournal
+    private var persistenceTicket: TrackingPersistenceHandoff.Ticket? = null
     private lateinit var durationEstimator: SmartDurationEstimator
     private lateinit var localAlbumArtStore: LocalAlbumArtStore
 
@@ -742,6 +744,7 @@ class MusicTrackingService : NotificationListenerService() {
     }
 
     private fun initializeTrackingComponents() {
+        val ticket = persistenceRuns.acquire().also { persistenceTicket = it }
         // Durable store for events that failed to reach the database — survives
         // OEM kills, crashes and reboots.
         val offlineStore =
@@ -756,6 +759,7 @@ class MusicTrackingService : NotificationListenerService() {
             // Initialize tracking manager for batched event saving
             trackingManager = MusicTrackingManager(
                 listeningRepository, trackingIoScope, offlineStore,
+                awaitPreviousRun = ticket::awaitPreviousRun,
                 onPersisted = { saved ->
                     if (saved.isNotEmpty()) {
                         (statsRepository as? RoomStatsRepository)?.onNewListeningEvent(
@@ -769,7 +773,7 @@ class MusicTrackingService : NotificationListenerService() {
             // Initialize session persistence only. Reading/writing its SharedPreferences
             // marker is deferred to the IO-owned recovery coroutine below so service onCreate
             // never performs a synchronous disk commit.
-            sessionJournal = ActiveSessionJournal(applicationContext, serviceScope)
+            sessionJournal = ActiveSessionJournal(applicationContext, serviceScope, ticket::awaitPreviousRun)
 
             // Initialize smart duration estimator
             durationEstimator = SmartDurationEstimator()
@@ -781,6 +785,7 @@ class MusicTrackingService : NotificationListenerService() {
             // Create fallback instances
             trackingManager = MusicTrackingManager(
                 listeningRepository, trackingIoScope, offlineStore,
+                awaitPreviousRun = ticket::awaitPreviousRun,
                 onPersisted = { saved ->
                     if (saved.isNotEmpty()) {
                         (statsRepository as? RoomStatsRepository)?.onNewListeningEvent(saved.maxOf { it.timestamp })
@@ -788,7 +793,7 @@ class MusicTrackingService : NotificationListenerService() {
                     }
                 },
             )
-            sessionJournal = ActiveSessionJournal(applicationContext, serviceScope)
+            sessionJournal = ActiveSessionJournal(applicationContext, serviceScope, ticket::awaitPreviousRun)
             durationEstimator = SmartDurationEstimator()
             localAlbumArtStore = LocalAlbumArtStore(applicationContext, trackRepository)
         }
@@ -3183,7 +3188,7 @@ class MusicTrackingService : NotificationListenerService() {
         if (::trackingRules.isInitialized) trackingRules.unregisterListener(durationRulesListener)
 
         // Stop journal scheduling and position polling so no further state changes arrive.
-        sessionJournal.cancelAutoSave()
+        if (::sessionJournal.isInitialized) sessionJournal.cancelAutoSave()
         positionPollingJob?.cancel()
         strandedReapJob?.cancel()
 
@@ -3231,7 +3236,11 @@ class MusicTrackingService : NotificationListenerService() {
         serviceScope.cancel()
 
         shutdownScope.launch {
-            val flushed =
+            try {
+                // Cancelled callbacks must finish before teardown snapshots are written.
+                serviceScope.coroutineContext[Job]?.join()
+                if (!::sessionJournal.isInitialized || !::trackingManager.isInitialized) return@launch
+                val flushed =
                 try {
                     withTimeoutOrNull(SHUTDOWN_FLUSH_TIMEOUT_MS) {
                         // This is intentionally off the lifecycle thread. Commit the final recovery
@@ -3266,13 +3275,21 @@ class MusicTrackingService : NotificationListenerService() {
                 Log.w(TAG, "Shutdown flush incomplete — persisted sessions left for recovery")
             }
 
-            trackingIoScope.cancel()
-            shutdownScope.cancel()
+            } finally {
+                // Keep the handoff closed until even a timed-out older manager has stopped.
+                withContext(NonCancellable) {
+                    trackingIoScope.coroutineContext[Job]?.cancelAndJoin()
+                    persistenceTicket?.finish()
+                }
+                shutdownScope.cancel()
+            }
         }
 
         // Log service uptime
         val uptime = System.currentTimeMillis() - serviceStartTime.get()
-        Log.i(TAG, "Service uptime: ${uptime / 1000}s, Duration estimator stats: ${durationEstimator.getStats()}")
+        if (::durationEstimator.isInitialized) {
+            Log.i(TAG, "Service uptime: ${uptime / 1000}s, Duration estimator stats: ${durationEstimator.getStats()}")
+        }
 
         TrackingServiceHeartbeat.markListenerDisconnected(this)
         super.onDestroy()

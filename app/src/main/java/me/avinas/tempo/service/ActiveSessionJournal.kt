@@ -22,9 +22,10 @@ import kotlinx.coroutines.sync.withLock
 internal class ActiveSessionJournal(
     private val persistence: SessionJournalStorage,
     private val scope: CoroutineScope,
+    private val awaitPreviousRun: suspend () -> Unit = {},
 ) {
-    constructor(context: Context, scope: CoroutineScope) :
-        this(SessionPersistence(context.applicationContext), scope)
+    constructor(context: Context, scope: CoroutineScope, awaitPreviousRun: suspend () -> Unit = {}) :
+        this(SessionPersistence(context.applicationContext), scope, awaitPreviousRun)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
     // Accessed only under checkpointMutex; null means no acknowledged snapshot.
@@ -41,6 +42,7 @@ internal class ActiveSessionJournal(
 
     private suspend fun initializeLocked(): Map<String, SessionState> {
         pendingRecovery?.let { return it }
+        awaitPreviousRun()
         val recovered = if (persistence.wasUncleanShutdown()) {
             persistence.loadSessions().associateBy { it.sessionId }
         } else {
