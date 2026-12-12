@@ -2,6 +2,47 @@
 
 Audit of the Tempo Android app (Kotlin/Compose/Room), ~159K LOC across 463 source files.
 
+## Index consolidation and maintenance follow-up — 12 December 2026
+
+Schema 58 declares ten listening-event indexes. Three nonunique indexes are
+strict column prefixes of other declared indexes:
+
+| Candidate for removal | Existing covering prefix |
+| --- | --- |
+| `index_listening_events_track_id` | `index_listening_events_track_id_timestamp` |
+| `index_listening_events_source` | `index_listening_events_source_timestamp` |
+| `index_listening_events_timestamp_track_id` | `index_listening_events_stats` |
+
+The shorter indexes may still be cheaper to scan, so prefix coverage alone
+is not sufficient justification for removal. A deterministic synthetic fixture
+of 100,000 events and 5,000 possible track IDs, using SQLite 3.46.1, compared
+all ten index definitions with a seven-index variant. Eight representative
+queries returned identical results. Track history and source/time lookups
+retained their existing index access paths; simple track/source counts and
+chronological pages used the longer alternatives. Chronological pages still
+needed a partial sort for the ID tiebreaker. One insertion run measured
+1,128.28 ms versus 827.78 ms, and allocated pages fell from 5,395 to 4,180
+(about 27% less insertion time and 23% fewer pages). These are in-memory,
+simplified-schema results, not Android measurements.
+
+Reproduce with `python3 scripts/audit_listening_indexes.py` (standard library
+only; timings vary). No index has been dropped. Before a schema change,
+compare the complete DAO workload, especially rare skip/replay predicates,
+history paging, and all-time counts. Keep session and fingerprint lookups.
+Run migration validation against exported schema 58 and a freshly created
+database, and measure read/write latency and WAL traffic on Android. Avoid
+runtime DROP INDEX on Room-declared indexes. The existing manually created
+NOCASE title index also needs explicit migration compatibility checks;
+do not multiply undeclared collation indexes as an interim workaround.
+
+Database size diagnostics now read physical WAL allocation without executing
+a checkpoint. Physical bytes include reusable frames and are not equivalent
+to the pending checkpoint backlog. Automatic SQLite checkpointing and
+explicit maintenance remain enabled; routine optimization no longer requests
+a checkpoint just because retained WAL capacity is large. Explicit checkpoint
+pragmas are consumed through query cursors. No listening records are removed
+by these changes. Android integration validation remains pending.
+
 ## Source reliability follow-up — 22 November 2026
 
 The following changes were committed with `[skip ci]` and are **source-reviewed but not yet
