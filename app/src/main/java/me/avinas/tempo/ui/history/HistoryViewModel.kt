@@ -159,7 +159,7 @@ class HistoryViewModel @Inject constructor(
                 groupedArchiveJob?.join()
                 if (generation != loadGeneration) return@collect
                 val state = _uiState.value
-                if (loadedRead == readStamp() && !state.loadFailed && state.lastFmFailedPage == null) return@collect
+                if (loadedRead == readStamp() && !state.loadFailed && state.lastFmFailedPage == null && !state.archiveLoadFailed) return@collect
                 if (viewModeInitialized && state.page == 0 && state.lastFmPage == 0 && state.archiveItems.size <= 50 &&
                     !state.searchPending && !state.isRefreshing && !state.isMarking &&
                     !suppressObserverRefresh

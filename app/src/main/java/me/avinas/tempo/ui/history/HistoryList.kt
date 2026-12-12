@@ -406,7 +406,11 @@ fun HistoryListContent(
             if (isLoadingArchive) {
                 item(key = "archive_loading") {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TempoCircularLoadingIndicator(modifier = Modifier.size(24.dp))
+                        TempoCircularLoadingIndicator(
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.5.dp,
+                        )
                     }
                 }
             } else if (archiveLoadFailed) {

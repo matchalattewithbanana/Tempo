@@ -9,6 +9,36 @@ Track, artist and album merge dialogs now debounce eligible queries for
 disposal. Cancellation is not a merge failure. Confirmed merge operations
 remain separate. Three ViewModel regression tests are committed but not run.
 
+### Grouped archive history in the main History screen
+
+Grouped archive cards now show the count and latest timestamp of
+readable plays within the selected date range, not lifetime totals.
+Overlapping archive rows with no actual matching plays are omitted.
+The main History screen has independent 50-group pagination, retry
+and loading state in both unified and separated modes; live history
+no longer waits for archive decoding. A stable initial range start
+and maximum row ID are retained between page requests. The header
+distinguishes loaded matching tracks from the library-wide archive size.
+
+The grouped selector scans keyset pages of 128 candidates ordered
+by stored last-scrobble timestamp and ID, retaining the best 51
+groups for a 50-result page. It stops early when remaining canonical
+rows cannot beat the lowest retained timestamp. A standalone Kotlin
+harness using the committed selector and minimal DAO/entity stubs
+passed four fixed checks, 200 independent full-window comparisons
+and 4,194 page assertions. SQLite keyset pagination matched a
+full-query reference in 48 scenarios over 3,000 synthetic rows.
+Repository JVM and Room integration tests are committed, not executed.
+
+Limitations: early stopping and candidate filtering rely on accurate
+stored first/last bounds; unreadable rows are omitted, not repaired.
+Later pages rescan newer candidates, so deep-page costs can grow.
+The high-water ID is not a transactional snapshot of row edits.
+Pull-to-refresh resets the archive page window. Existing archive
+availability still depends on Last.fm import detection, and archive
+records lack the content classifications of live listening rows.
+Android compilation, UI and runtime performance are unverified.
+
 ### Per-play archive history correctness
 
 The Last.fm per-play timeline no longer selects an arbitrary number
