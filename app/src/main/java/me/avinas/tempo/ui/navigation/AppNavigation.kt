@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -188,7 +190,7 @@ fun AppNavigation(
         me.avinas.tempo.ui.components.WalkthroughOverlay(
             controller = walkthroughController,
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 // On tablet/expanded widths, the rail frees vertical space
                 // and keeps Home, Stats, and History reachable at all times.
                 val adaptiveLayout = remember(maxWidth.value, maxHeight.value) {
