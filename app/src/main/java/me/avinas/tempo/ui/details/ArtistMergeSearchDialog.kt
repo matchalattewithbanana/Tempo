@@ -45,6 +45,10 @@ fun ArtistMergeSearchDialog(
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
 
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.cancelSearch() }
+    }
+
     LaunchedEffect(sourceArtistId) {
         viewModel.setSourceArtistId(sourceArtistId)
     }

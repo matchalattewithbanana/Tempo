@@ -48,6 +48,10 @@ fun AlbumMergeSearchDialog(
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
 
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.cancelSearch() }
+    }
+
     LaunchedEffect(sourceAlbumId, sourceArtistId) {
         viewModel.setSourceAlbum(sourceAlbumId, sourceArtistId)
     }

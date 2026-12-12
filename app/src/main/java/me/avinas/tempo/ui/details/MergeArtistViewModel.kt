@@ -3,6 +3,11 @@ package me.avinas.tempo.ui.details
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,12 +56,14 @@ class MergeArtistViewModel @Inject constructor(
 
     // Store the source artist ID (the one being merged FROM)
     private var sourceArtistId: Long = -1
+    private var searchJob: Job? = null
 
     /**
      * Set the source artist ID (the artist to be merged into another).
      * Always resets the UI state for a fresh dialog.
      */
     fun setSourceArtistId(id: Long) {
+        cancelSearch()
         // Always reset state when dialog opens - this fixes issue where
         // previous error/success states persisted if same artist selected again
         _uiState.value = MergeArtistUiState()
@@ -67,40 +74,39 @@ class MergeArtistViewModel @Inject constructor(
      * Handle search query changes.
      */
     fun onQueryChange(query: String) {
-        _uiState.value = _uiState.value.copy(query = query)
-        if (query.length >= 2) {
-            searchArtists(query)
-        } else {
-            _uiState.value = _uiState.value.copy(searchResults = emptyList())
-        }
-    }
-
-    /**
-     * Search for artists matching the query.
-     * Excludes the source artist from results.
-     */
-    private fun searchArtists(query: String) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSearching = true)
+        if (_uiState.value.query == query) return
+        searchJob?.cancel()
+        val eligible = query.length >= 2
+        _uiState.value = _uiState.value.copy(
+            query = query,
+            searchResults = emptyList(),
+            isSearching = eligible,
+        )
+        if (!eligible) return
+        val sourceId = sourceArtistId
+        searchJob = viewModelScope.launch {
             try {
-                val results = artistMergeRepository.searchArtists(
-                    query = query, 
-                    excludeArtistId = if (sourceArtistId > 0) sourceArtistId else null
-                )
-                // Limit results to 20 for UI performance
-                val filtered = results.take(20)
-                
-                _uiState.value = _uiState.value.copy(
-                    searchResults = filtered,
-                    isSearching = false
-                )
+                delay(200)
+                val results = artistMergeRepository.searchArtists(query, excludeArtistId = sourceId.takeIf { it > 0 }).take(20)
+                currentCoroutineContext().ensureActive()
+                _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
-                    mergeStatus = ArtistMergeStatus.Error(e.message ?: "Search failed")
+                    mergeStatus = ArtistMergeStatus.Error(e.message ?: "Search failed"),
                 )
             }
         }
+    }
+
+    /** Cancel only search work; a confirmed merge is a separate operation. */
+    fun cancelSearch() {
+        searchJob?.cancel()
+        searchJob = null
+        _uiState.value = _uiState.value.copy(isSearching = false)
     }
 
     /**
@@ -187,6 +193,7 @@ class MergeArtistViewModel @Inject constructor(
      * Reset the entire UI state.
      */
     fun reset() {
+        cancelSearch()
         sourceArtistId = -1
         _uiState.value = MergeArtistUiState()
     }

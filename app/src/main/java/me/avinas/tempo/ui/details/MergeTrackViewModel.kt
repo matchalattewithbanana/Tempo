@@ -4,6 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,12 +48,14 @@ class MergeTrackViewModel @Inject constructor(
     
     // Store the source track ID
     private var sourceTrackId: Long = -1
+    private var searchJob: Job? = null
 
     /**
      * Set the source track ID (the track to be merged into another).
      * Always resets the UI state for a fresh dialog.
      */
     fun setSourceTrackId(id: Long) {
+        cancelSearch()
         // Always reset state when dialog opens - this fixes issue where
         // previous error/success states persisted if same track selected again
         _uiState.value = MergeTrackUiState()
@@ -59,39 +66,40 @@ class MergeTrackViewModel @Inject constructor(
      * Handle search query changes.
      */
     fun onQueryChange(query: String) {
-        _uiState.value = _uiState.value.copy(query = query)
-        if (query.length >= 2) {
-            searchTracks(query)
-        } else {
-            _uiState.value = _uiState.value.copy(searchResults = emptyList())
-        }
-    }
-
-    /**
-     * Search for tracks matching the query.
-     * Excludes the source track from results.
-     */
-    private fun searchTracks(query: String) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSearching = true)
+        if (_uiState.value.query == query) return
+        searchJob?.cancel()
+        val eligible = query.length >= 2
+        _uiState.value = _uiState.value.copy(
+            query = query,
+            searchResults = emptyList(),
+            isSearching = eligible,
+        )
+        if (!eligible) return
+        val sourceId = sourceTrackId
+        searchJob = viewModelScope.launch {
             try {
-                val results = trackRepository.searchTracks(query)
-                val filtered = results.filter { 
-                    it.id != sourceTrackId // Exclude self
-                }.take(20)
-                
-                _uiState.value = _uiState.value.copy(
-                    searchResults = filtered,
-                    isSearching = false
-                )
+                delay(200)
+                val results = trackRepository.searchTracks(query).filter { it.id != sourceId }.take(20)
+                currentCoroutineContext().ensureActive()
+                _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Search failed: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
-                    mergeStatus = MergeStatus.Error(e.message ?: "Search failed")
+                    mergeStatus = MergeStatus.Error(e.message ?: "Search failed"),
                 )
             }
         }
+    }
+
+    /** Cancel only search work; a confirmed merge is a separate operation. */
+    fun cancelSearch() {
+        searchJob?.cancel()
+        searchJob = null
+        _uiState.value = _uiState.value.copy(isSearching = false)
     }
 
     /**
@@ -176,6 +184,7 @@ class MergeTrackViewModel @Inject constructor(
      * Reset the entire UI state.
      */
     fun reset() {
+        cancelSearch()
         sourceTrackId = -1
         _uiState.value = MergeTrackUiState()
     }

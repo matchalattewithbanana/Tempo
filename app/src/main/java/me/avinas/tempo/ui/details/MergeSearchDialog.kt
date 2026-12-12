@@ -40,6 +40,10 @@ fun MergeSearchDialog(
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
 
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.cancelSearch() }
+    }
+
     // Set source track ID once
     LaunchedEffect(sourceTrackId) {
         viewModel.setSourceTrackId(sourceTrackId)

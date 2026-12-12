@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,12 +65,14 @@ class MergeAlbumViewModel @Inject constructor(
     private var sourceAlbumId: Long = -1
     private var sourceArtistId: Long = -1
     private var searchJob: Job? = null
+    private var artistAlbumsJob: Job? = null
 
     /**
      * Set the source album and artist ID.
      * Resets state and eagerly loads other albums by the same artist.
      */
     fun setSourceAlbum(albumId: Long, artistId: Long) {
+        cancelSearch()
         _uiState.value = MergeAlbumUiState()
         sourceAlbumId = albumId
         sourceArtistId = artistId
@@ -75,18 +80,23 @@ class MergeAlbumViewModel @Inject constructor(
     }
 
     private fun loadArtistAlbums(artistId: Long, currentAlbumId: Long) {
-        viewModelScope.launch {
+        artistAlbumsJob?.cancel()
+        artistAlbumsJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoadingArtistAlbums = true)
             try {
                 val albums = albumMergeRepository.getAlbumsForArtist(
                     artistId = artistId,
                     excludeAlbumId = if (currentAlbumId > 0) currentAlbumId else null
                 )
+                currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(
                     artistAlbums = albums,
                     isLoadingArtistAlbums = false
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Failed to load artist albums: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(isLoadingArtistAlbums = false)
             }
@@ -97,41 +107,47 @@ class MergeAlbumViewModel @Inject constructor(
      * Handle search query changes with debounce.
      */
     fun onQueryChange(query: String) {
-        _uiState.value = _uiState.value.copy(query = query)
+        if (_uiState.value.query == query) return
         searchJob?.cancel()
         val trimmed = query.trim()
-        if (trimmed.length >= 2) {
-            searchJob = viewModelScope.launch {
+        val eligible = trimmed.length >= 2
+        _uiState.value = _uiState.value.copy(
+            query = query,
+            searchResults = emptyList(),
+            isSearching = eligible,
+        )
+        if (!eligible) return
+        val sourceId = sourceAlbumId
+        searchJob = viewModelScope.launch {
+            try {
                 delay(200)
-                searchAlbums(trimmed)
+                val results = albumMergeRepository.searchAlbums(
+                    query = trimmed,
+                    excludeAlbumId = sourceId.takeIf { it > 0 },
+                    limit = 25,
+                )
+                currentCoroutineContext().ensureActive()
+                _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                Log.e(TAG, "Search failed: ${e.message}", e)
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    mergeStatus = AlbumMergeStatus.Error(e.message ?: "Search failed"),
+                )
             }
-        } else {
-            _uiState.value = _uiState.value.copy(
-                searchResults = emptyList(),
-                isSearching = false
-            )
         }
     }
 
-    private suspend fun searchAlbums(query: String) {
-        _uiState.value = _uiState.value.copy(isSearching = true)
-        try {
-            val results = albumMergeRepository.searchAlbums(
-                query = query,
-                excludeAlbumId = if (sourceAlbumId > 0) sourceAlbumId else null,
-                limit = 25
-            )
-            _uiState.value = _uiState.value.copy(
-                searchResults = results,
-                isSearching = false
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Search failed: ${e.message}", e)
-            _uiState.value = _uiState.value.copy(
-                isSearching = false,
-                mergeStatus = AlbumMergeStatus.Error(e.message ?: "Search failed")
-            )
-        }
+    /** Cancel only dialog lookup work; a confirmed merge is independent. */
+    fun cancelSearch() {
+        searchJob?.cancel()
+        artistAlbumsJob?.cancel()
+        searchJob = null
+        artistAlbumsJob = null
+        _uiState.value = _uiState.value.copy(isSearching = false, isLoadingArtistAlbums = false)
     }
 
     /**
