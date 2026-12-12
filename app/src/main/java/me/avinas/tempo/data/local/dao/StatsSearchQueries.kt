@@ -7,6 +7,8 @@ import me.avinas.tempo.data.stats.*
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsSearchQueries {
     // Ranking Search Queries
+    // Aggregate listening events by track before joining metadata for track rankings.
+    // enriched_metadata.track_id is unique, so the join cannot change event multiplicity.
     // Live-filter the full ranking by a text query and report each match's
     // GLOBAL rank. The stats CTE is materialized once; the match filter and
     // LIMIT are applied first, in the same tie-break order the rank counts, so
@@ -18,25 +20,34 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH event_totals AS (
+            SELECT
+                le.track_id,
+                COUNT(le.id) as play_count,
+                SUM(le.playDuration) as total_time_ms,
+                MIN(le.timestamp) as first_played,
+                MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        ),
+        stats AS (
+            SELECT
                 t.id as track_id,
                 t.title,
                 t.artist,
                 t.album,
                 COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                MIN(le.timestamp) as first_played,
-                MAX(le.timestamp) as last_played,
+                et.play_count,
+                et.total_time_ms,
+                et.first_played,
+                et.last_played,
                 em.preview_url as preview_url
-            FROM listening_events le
-            INNER JOIN tracks t ON le.track_id = t.id
+            FROM event_totals et
+            INNER JOIN tracks t ON et.track_id = t.id
             LEFT JOIN enriched_metadata em ON t.id = em.track_id
-            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-                AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+            WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
                 AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
-            GROUP BY t.id
         ),
         top_matches AS (
             SELECT stats.*
@@ -72,25 +83,34 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH event_totals AS (
+            SELECT
+                le.track_id,
+                COUNT(le.id) as play_count,
+                SUM(le.playDuration) as total_time_ms,
+                MIN(le.timestamp) as first_played,
+                MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        ),
+        stats AS (
+            SELECT
                 t.id as track_id,
                 t.title,
                 t.artist,
                 t.album,
                 COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                MIN(le.timestamp) as first_played,
-                MAX(le.timestamp) as last_played,
+                et.play_count,
+                et.total_time_ms,
+                et.first_played,
+                et.last_played,
                 em.preview_url as preview_url
-            FROM listening_events le
-            INNER JOIN tracks t ON le.track_id = t.id
+            FROM event_totals et
+            INNER JOIN tracks t ON et.track_id = t.id
             LEFT JOIN enriched_metadata em ON t.id = em.track_id
-            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-                AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+            WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
                 AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
-            GROUP BY t.id
         ),
         top_matches AS (
             SELECT stats.*
@@ -130,25 +150,34 @@ interface StatsSearchQueries {
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
         """
-        WITH stats AS (
-            SELECT 
+        WITH event_totals AS (
+            SELECT
+                le.track_id,
+                COUNT(le.id) as play_count,
+                SUM(le.playDuration) as total_time_ms,
+                MIN(le.timestamp) as first_played,
+                MAX(le.timestamp) as last_played
+            FROM listening_events le
+            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
+            GROUP BY le.track_id
+        ),
+        stats AS (
+            SELECT
                 t.id as track_id,
                 t.title,
                 t.artist,
                 t.album,
                 COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-                COUNT(le.id) as play_count,
-                SUM(le.playDuration) as total_time_ms,
-                MIN(le.timestamp) as first_played,
-                MAX(le.timestamp) as last_played,
+                et.play_count,
+                et.total_time_ms,
+                et.first_played,
+                et.last_played,
                 em.preview_url as preview_url
-            FROM listening_events le
-            INNER JOIN tracks t ON le.track_id = t.id
+            FROM event_totals et
+            INNER JOIN tracks t ON et.track_id = t.id
             LEFT JOIN enriched_metadata em ON t.id = em.track_id
-            WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-                AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
+            WHERE (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
                 AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
-            GROUP BY t.id
         ),
         max_values AS (
             SELECT 
