@@ -21,11 +21,13 @@ object TrackingServiceHeartbeat {
     private const val KEY_LAST_MEDIA_SESSION_CALLBACK_AT = "last_media_session_callback_at"
     private const val KEY_LAST_REBIND_REQUESTED_AT = "last_rebind_requested_at"
 
+    internal const val CALLBACK_WRITE_INTERVAL_MS = 30_000L
     const val HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000L
     const val HEARTBEAT_STALE_MS = 30 * 60 * 1000L
     const val DISCONNECTED_GRACE_MS = 60 * 1000L
     const val FORCE_RESTART_AFTER_REBIND_MS = 10 * 60 * 1000L
 
+    @Synchronized
     fun markServiceCreated(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit()
             .putBoolean(KEY_LISTENER_CONNECTED, false)
@@ -34,12 +36,14 @@ object TrackingServiceHeartbeat {
             .apply()
     }
 
+    @Synchronized
     fun markServiceAlive(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit()
             .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
             .apply()
     }
 
+    @Synchronized
     fun markListenerConnected(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit()
             .putBoolean(KEY_LISTENER_CONNECTED, true)
@@ -48,6 +52,7 @@ object TrackingServiceHeartbeat {
             .apply()
     }
 
+    @Synchronized
     fun markListenerDisconnected(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit()
             .putBoolean(KEY_LISTENER_CONNECTED, false)
@@ -56,26 +61,40 @@ object TrackingServiceHeartbeat {
             .apply()
     }
 
-    fun markNotificationCallback(context: Context, now: Long = System.currentTimeMillis()) {
-        prefs(context).edit()
-            .putLong(KEY_LAST_NOTIFICATION_CALLBACK_AT, now)
+    fun markNotificationCallback(context: Context, now: Long = System.currentTimeMillis()) =
+        markCallback(context, KEY_LAST_NOTIFICATION_CALLBACK_AT, now)
+
+    fun markMediaSessionCallback(context: Context, now: Long = System.currentTimeMillis()) =
+        markCallback(context, KEY_LAST_MEDIA_SESSION_CALLBACK_AT, now)
+
+    // These timestamps are sampled diagnostic evidence, not playback records. Keep
+    // creation, bind, disconnect, rebind and periodic liveness writes immediate.
+    @Synchronized
+    private fun markCallback(context: Context, key: String, now: Long) {
+        val store = prefs(context)
+        val boundary = maxOf(
+            store.getLong(KEY_LAST_SERVICE_CREATED_AT, 0L),
+            store.getLong(KEY_LAST_LISTENER_CONNECTED_AT, 0L),
+        )
+        if (!shouldWriteCallback(store.getLong(key, 0L), boundary, now)) return
+        store.edit()
+            .putLong(key, now)
             .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
             .apply()
     }
 
-    fun markMediaSessionCallback(context: Context, now: Long = System.currentTimeMillis()) {
-        prefs(context).edit()
-            .putLong(KEY_LAST_MEDIA_SESSION_CALLBACK_AT, now)
-            .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
-            .apply()
-    }
+    internal fun shouldWriteCallback(previous: Long, lifecycleBoundary: Long, now: Long): Boolean =
+        previous <= 0L || previous < lifecycleBoundary || now < previous ||
+            now - previous >= CALLBACK_WRITE_INTERVAL_MS
 
+    @Synchronized
     fun markRebindRequested(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit()
             .putLong(KEY_LAST_REBIND_REQUESTED_AT, now)
             .apply()
     }
 
+    @Synchronized
     fun snapshot(context: Context): Snapshot {
         val prefs = prefs(context)
         return Snapshot(

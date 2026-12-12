@@ -26,6 +26,28 @@ class TrackingServiceHeartbeatTest {
         lastRebindRequestedAt = rebind,
     )
 
+    @Test fun callbackWritesAreSampledWithoutSuppressingNewLifecycle() {
+        val interval = TrackingServiceHeartbeat.CALLBACK_WRITE_INTERVAL_MS
+        assertTrue(TrackingServiceHeartbeat.shouldWriteCallback(0L, now, now))
+        assertFalse(TrackingServiceHeartbeat.shouldWriteCallback(now, now, now + interval - 1L))
+        assertTrue(TrackingServiceHeartbeat.shouldWriteCallback(now, now, now + interval))
+        assertTrue(TrackingServiceHeartbeat.shouldWriteCallback(now, now + 1L, now + 1L))
+        assertTrue(TrackingServiceHeartbeat.shouldWriteCallback(now, now, now - 1L))
+    }
+
+    @Test fun oneCallbackPerSecondProducesOnlyTwoWritesPerMinute() {
+        var previous = 0L
+        var writes = 0
+        repeat(60) { second ->
+            val time = now + second * 1_000L
+            if (TrackingServiceHeartbeat.shouldWriteCallback(previous, now, time)) {
+                previous = time
+                writes++
+            }
+        }
+        org.junit.Assert.assertEquals(2, writes)
+    }
+
     @Test fun healthyListenerNeedsNoRebind() {
         assertFalse(snapshot().shouldRequestRebind(now))
     }

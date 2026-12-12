@@ -538,9 +538,7 @@ class MusicTrackingService : NotificationListenerService() {
 
             Log.d(TAG, "Dependencies initialized successfully")
 
-            // Start watching the battery pause preference so the cached flag stays live
-            watchBatteryPreference()
-            // Live tracking-rule sources: app enable/block rows and manual content exceptions.
+            // Live tracking-rule sources, including the battery pause preference.
             watchAppPreferences()
             watchUserPreferences()
             watchManualContentMarks()
@@ -548,8 +546,6 @@ class MusicTrackingService : NotificationListenerService() {
             Log.e(TAG, "Failed to initialize dependencies", e)
             throw e
         }
-        // watchBatteryPreference is intentionally called INSIDE the try block above,
-        // but is safe because it only launches a coroutine (no throws).
     }
 
     private fun startHeartbeat() {
@@ -687,6 +683,7 @@ class MusicTrackingService : NotificationListenerService() {
     private fun watchUserPreferences() {
         serviceScope.launch {
             userPreferencesDao.preferences().collect { preferences ->
+                cachedPauseOnLowBattery = preferences?.pauseTrackingOnLowBattery ?: true
                 if (trackingPolicy.updateUserPreferences(preferences)) {
                     reevaluateActiveContent()
                 }
@@ -1202,8 +1199,9 @@ class MusicTrackingService : NotificationListenerService() {
 
         controllerSnapshot.forEach { (packageName, controller) ->
             try {
-                val playbackState = controller.playbackState ?: return@forEach
+                // Avoid a MediaController Binder read for packages with no tracked session.
                 val session = playbackStates[packageName] ?: return@forEach
+                val playbackState = controller.playbackState ?: return@forEach
 
                 val currentPosition = extrapolatedPlaybackPosition(
                     playbackState, session.estimatedDurationMs
@@ -3285,17 +3283,6 @@ class MusicTrackingService : NotificationListenerService() {
      */
     @Volatile
     private var cachedPauseOnLowBattery: Boolean = true
-
-    /**
-     * Called from [initializeDependencies] to keep [cachedPauseOnLowBattery] in sync.
-     */
-    private fun watchBatteryPreference() {
-        serviceScope.launch {
-            userPreferencesDao.preferences().collect { prefs ->
-                cachedPauseOnLowBattery = prefs?.pauseTrackingOnLowBattery ?: true
-            }
-        }
-    }
 
     /**
      * Returns true if tracking should be paused because:
