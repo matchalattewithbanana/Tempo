@@ -5,6 +5,7 @@ import me.avinas.tempo.data.analytics.NoOpAnalyticsTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -135,4 +136,35 @@ class MergeArtistViewModelTest {
         viewModel.cancelMerge()
         assertEquals(null, viewModel.uiState.value.pendingMergeTarget)
     }
+
+    @Test
+    fun `source change and dismissal cancel pending artist search`() = runTest(testDispatcher) {
+        val calls = mutableListOf<Pair<String, Long?>>()
+        val repository = object : ArtistMergeRepository(
+            createProxy { _, _ -> null }, createProxy { _, _ -> null },
+            createProxy { _, _ -> null }, createProxy { _, _ -> null },
+            createProxy { _, _ -> null }, createProxy { _, _ -> null },
+            createFakeDatabase(), createProxy { _, _ -> null }, NoOpAnalyticsTracker()
+        ) {
+            override suspend fun searchArtists(query: String, excludeArtistId: Long?): List<Artist> {
+                calls += query to excludeArtistId
+                return emptyList()
+            }
+        }
+        val viewModel = MergeArtistViewModel(repository)
+        viewModel.setSourceArtistId(1L)
+        viewModel.onQueryChange("Old")
+        advanceTimeBy(100)
+        viewModel.setSourceArtistId(2L)
+        viewModel.onQueryChange("New")
+        advanceUntilIdle()
+        assertEquals(listOf("New" to 2L), calls)
+        viewModel.onQueryChange("Cancelled")
+        advanceTimeBy(100)
+        viewModel.cancelSearch()
+        advanceUntilIdle()
+        assertEquals(listOf("New" to 2L), calls)
+        assertEquals(false, viewModel.uiState.value.isSearching)
+    }
+
 }

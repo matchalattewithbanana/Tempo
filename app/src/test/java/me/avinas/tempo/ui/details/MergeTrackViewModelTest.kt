@@ -3,6 +3,7 @@ package me.avinas.tempo.ui.details
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -130,4 +131,30 @@ class MergeTrackViewModelTest {
         viewModel.cancelMerge()
         assertEquals(null, viewModel.uiState.value.pendingMergeTarget)
     }
+
+    @Test
+    fun `rapid typing runs only the latest lookup and clearing cancels pending work`() = runTest(testDispatcher) {
+        val calls = mutableListOf<String>()
+        val repository = createProxy<TrackRepository> { name, args ->
+            if (name == "searchTracks") {
+                calls += args!![0] as String
+                emptyList<Track>()
+            } else null
+        }
+        val viewModel = MergeTrackViewModel(repository, allocateInstance(TrackAliasRepository::class.java))
+        viewModel.setSourceTrackId(1L)
+        viewModel.onQueryChange("So")
+        advanceTimeBy(100)
+        viewModel.onQueryChange("Song")
+        advanceUntilIdle()
+        assertEquals(listOf("Song"), calls)
+        viewModel.onQueryChange("Other")
+        advanceTimeBy(100)
+        viewModel.onQueryChange("")
+        advanceUntilIdle()
+        assertEquals(listOf("Song"), calls)
+        assertEquals(false, viewModel.uiState.value.isSearching)
+        assertEquals(emptyList<Track>(), viewModel.uiState.value.searchResults)
+    }
+
 }

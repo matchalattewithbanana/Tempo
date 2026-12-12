@@ -301,4 +301,30 @@ class MergeAlbumViewModelTest {
         assertEquals(AlbumMergeStatus.Idle, viewModel.uiState.value.mergeStatus)
         assertNull(viewModel.uiState.value.pendingMergeTarget)
     }
+
+    @Test
+    fun `cancelled in flight album query cannot publish an error`() = runTest(testDispatcher) {
+        val repository = object : AlbumMergeRepository(
+            createProxy { _, _ -> null }, createProxy { _, _ -> null },
+            createProxy { _, _ -> null }, allocateInstance(TrackAliasRepository::class.java),
+            createProxy { _, _ -> null }, createFakeDatabase(), createProxy { _, _ -> null }
+        ) {
+            override suspend fun getAlbumsForArtist(artistId: Long, excludeAlbumId: Long?): List<AlbumSearchResult> =
+                emptyList()
+            override suspend fun searchAlbums(query: String, excludeAlbumId: Long?, limit: Int): List<AlbumSearchResult> {
+                kotlinx.coroutines.delay(1_000)
+                return emptyList()
+            }
+        }
+        val viewModel = MergeAlbumViewModel(repository)
+        viewModel.setSourceAlbum(1L, 100L)
+        viewModel.onQueryChange("Old")
+        advanceTimeBy(300)
+        viewModel.onQueryChange("")
+        advanceUntilIdle()
+        assertEquals(AlbumMergeStatus.Idle, viewModel.uiState.value.mergeStatus)
+        assertEquals(false, viewModel.uiState.value.isSearching)
+        assertTrue(viewModel.uiState.value.searchResults.isEmpty())
+    }
+
 }
