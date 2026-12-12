@@ -56,15 +56,19 @@ class HistoryViewModel @Inject constructor(
     private var searchJob: kotlinx.coroutines.Job? = null
     private var historyLoadJob: kotlinx.coroutines.Job? = null
     private var archiveLoadJob: kotlinx.coroutines.Job? = null
+    private var groupedArchiveJob: kotlinx.coroutines.Job? = null
+    private var groupedArchiveStart: Long? = null
+    private var groupedArchiveMaxId: Long? = null
     private var loadGeneration = 0L
 
     private fun invalidateHistoryLoads() {
         loadGeneration++
         historyLoadJob?.cancel()
         archiveLoadJob?.cancel()
+        groupedArchiveJob?.cancel()
         // Canceled jobs no longer get to clear their transient loading flags.
         _uiState.update {
-            it.copy(isLoadingMore = false, isLoadingMoreLastFm = false, isRefreshing = false)
+            it.copy(isLoadingMore = false, isLoadingMoreLastFm = false, isRefreshing = false, isLoadingArchive = false)
         }
     }
 
@@ -152,16 +156,18 @@ class HistoryViewModel @Inject constructor(
                 searchJob?.join()
                 historyLoadJob?.join()
                 archiveLoadJob?.join()
+                groupedArchiveJob?.join()
                 if (generation != loadGeneration) return@collect
                 val state = _uiState.value
                 if (loadedRead == readStamp() && !state.loadFailed && state.lastFmFailedPage == null) return@collect
-                if (viewModeInitialized && state.page == 0 && state.lastFmPage == 0 &&
+                if (viewModeInitialized && state.page == 0 && state.lastFmPage == 0 && state.archiveItems.size <= 50 &&
                     !state.searchPending && !state.isRefreshing && !state.isMarking &&
                     !suppressObserverRefresh
                 ) {
                     loadHistory()
                     historyLoadJob?.join()
                     archiveLoadJob?.join()
+                    groupedArchiveJob?.join()
                 }
             }
     }
@@ -244,6 +250,7 @@ class HistoryViewModel @Inject constructor(
             }
 
             loadedRead = read
+            loadGroupedArchive(isLoadMore = false)
             if (separated) {
                 loadingLastFm = true
                 val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
@@ -257,19 +264,12 @@ class HistoryViewModel @Inject constructor(
                         page = page,
                     )
                 }
-                val archiveItems = loadArchiveItems(
-                    query = searchQuery,
-                    startTime = currentState.rangeStart(),
-                    endTime = null,
-                    page = 0,
-                )
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 if (generation != loadGeneration) return
                 _uiState.update { state ->
                     state.copy(
                         lastFmItems = lastFm.items,
                         lastFmGroupedItems = groupHistoryItems(lastFm.items),
-                        archiveItems = archiveItems,
                         isLoadingMoreLastFm = false,
                         lastFmFailedPage = null,
                         lastFmPage = lastFm.lastPage,
@@ -277,6 +277,7 @@ class HistoryViewModel @Inject constructor(
                     )
                 }
             }
+            groupedArchiveJob?.join()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e(TAG, "Error during pull-to-refresh", e)
@@ -310,6 +311,8 @@ class HistoryViewModel @Inject constructor(
                 lastFmPage = 0,
                 hasMoreLastFm = true,
                 archiveItems = emptyList(),
+                hasMoreArchive = false,
+                archiveLoadFailed = false,
                 isLoading = true
             ) }
             loadHistory()
@@ -336,6 +339,8 @@ class HistoryViewModel @Inject constructor(
             lastFmPage = 0,
             hasMoreLastFm = true,
             archiveItems = emptyList(),
+                hasMoreArchive = false,
+                archiveLoadFailed = false,
             isLoading = true
         ) }
         loadHistory()
@@ -364,6 +369,8 @@ class HistoryViewModel @Inject constructor(
             lastFmPage = 0,
             hasMoreLastFm = true,
             archiveItems = emptyList(),
+                hasMoreArchive = false,
+                archiveLoadFailed = false,
             isLoading = true
         ) }
         loadHistory()
@@ -495,7 +502,10 @@ class HistoryViewModel @Inject constructor(
                         )
                     }
                 }
-                if (!isLoadMore && generation == loadGeneration) loadedRead = read
+                if (!isLoadMore && generation == loadGeneration) {
+                    loadedRead = read
+                    loadGroupedArchive(isLoadMore = false)
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.e(TAG, "Error loading history", e)
@@ -544,17 +554,6 @@ class HistoryViewModel @Inject constructor(
                 val newLastFmItems = if (currentState.lastFmItems.isEmpty() || !isLoadMore)
                     result.items else (currentState.lastFmItems + result.items).distinctBy { it.id }
                 
-                // Also load archive items (first page only, grouped by track)
-                var archiveItems = currentState.archiveItems
-                if (!isLoadMore) {
-                    archiveItems = loadArchiveItems(
-                        query = searchQuery,
-                        startTime = currentState.rangeStart(),
-                        endTime = null,
-                        page = 0
-                    )
-                }
-                
                 if (generation != loadGeneration) return@launch
                 _uiState.update { state ->
                     if (generation != loadGeneration) return@update state
@@ -562,7 +561,6 @@ class HistoryViewModel @Inject constructor(
                     state.copy(
                         lastFmItems = newLastFmItems,
                         lastFmGroupedItems = groupedLastFm,
-                        archiveItems = archiveItems,
                         isLoadingMoreLastFm = false,
                         lastFmFailedPage = null,
                         lastFmPage = page,
@@ -582,37 +580,60 @@ class HistoryViewModel @Inject constructor(
         }
     }
     
-    /**
-     * Load archive items with pagination support.
-     */
-    private suspend fun loadArchiveItems(
-        query: String?,
-        startTime: Long?,
-        endTime: Long?,
-        page: Int,
-        pageSize: Int = 50
-    ): List<ArchiveHistoryItem> {
-        if (!hasLastFmImport) return emptyList()
-        
-        val archives = scrobbleArchiveDao.getArchivePaginated(
-            searchQuery = query,
-            startTime = startTime,
-            endTime = endTime,
-            limit = pageSize,
-            offset = page * pageSize
-        )
-        
-        return archives.map { archive ->
-            ArchiveHistoryItem(
-                archiveId = archive.id,
-                timestamp = archive.lastScrobble,
-                trackTitle = archive.trackTitle,
-                artistName = archive.artistName,
-                albumName = archive.albumName,
-                albumArtUrl = archive.albumArtUrl,
-                playCount = archive.playCount,
-                isFromArchive = true
-            )
+    /** Independent archive pagination, usable in either history mode. */
+    fun loadMoreArchiveHistory() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing || state.searchPending || state.isLoadingArchive) return
+        if (!state.hasMoreArchive && !state.archiveLoadFailed) return
+        loadGroupedArchive(isLoadMore = state.archiveItems.isNotEmpty())
+    }
+
+    private fun loadGroupedArchive(isLoadMore: Boolean) {
+        if (!hasLastFmImport) return
+        groupedArchiveJob?.cancel()
+        val generation = loadGeneration
+        val state = _uiState.value
+        if (!isLoadMore) {
+            groupedArchiveStart = state.rangeStart()
+            groupedArchiveMaxId = null
+        }
+        val start = groupedArchiveStart
+        val maxId = groupedArchiveMaxId
+        val cursor = if (isLoadMore) state.archiveItems.lastOrNull()?.let {
+            GroupedArchiveCursor(it.timestamp, it.archiveId)
+        } else null
+        _uiState.update { it.copy(
+            isLoadingArchive = true,
+            archiveLoadFailed = false,
+            archiveItems = if (isLoadMore) it.archiveItems else emptyList(),
+            hasMoreArchive = if (isLoadMore) it.hasMoreArchive else false,
+        ) }
+        groupedArchiveJob = viewModelScope.launch {
+            try {
+                val page = scrobbleArchiveDao.loadGroupedArchivePage(
+                    query = state.searchQuery,
+                    startTime = start,
+                    endTime = null,
+                    after = cursor,
+                    maxId = maxId,
+                )
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (generation != loadGeneration) return@launch
+                groupedArchiveMaxId = page.maxId
+                _uiState.update { current -> current.copy(
+                    archiveItems = if (isLoadMore) (current.archiveItems + page.items)
+                        .distinctBy { it.archiveId } else page.items,
+                    hasMoreArchive = page.hasMore,
+                    isLoadingArchive = false,
+                ) }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.e(TAG, "Error loading grouped archive history", failure)
+                if (generation == loadGeneration) {
+                    _uiState.update { it.copy(isLoadingArchive = false, archiveLoadFailed = true) }
+                }
+            }
         }
     }
 

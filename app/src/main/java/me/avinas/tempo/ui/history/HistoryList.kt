@@ -169,6 +169,9 @@ fun HistoryListContent(
     viewMode: HistoryViewMode = HistoryViewMode.UNIFIED,
     hasArchiveData: Boolean = false,
     archiveItems: List<ArchiveHistoryItem> = emptyList(),
+    isLoadingArchive: Boolean = false,
+    hasMoreArchive: Boolean = false,
+    archiveLoadFailed: Boolean = false,
     archiveTrackCount: Int = 0,
     archiveTotalPlays: Long = 0,
     // Last.fm History section (source == fm.last.import)
@@ -222,7 +225,7 @@ fun HistoryListContent(
                     )
                 }
             }
-            if (!isLoading && allEmpty && !loadFailed && !lastFmFailed && !isLoadingMoreLastFm) {
+            if (!isLoading && allEmpty && !loadFailed && !lastFmFailed && !isLoadingMoreLastFm && !isLoadingArchive && !archiveLoadFailed) {
                 item(key = "empty_state") {
                     if (searchQuery.isNotBlank()) {
                         SearchEmptyState(
@@ -399,6 +402,24 @@ fun HistoryListContent(
                     }
                 }
             }
+
+            if (isLoadingArchive) {
+                item(key = "archive_loading") {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        TempoCircularLoadingIndicator(modifier = Modifier.size(24.dp))
+                    }
+                }
+            } else if (archiveLoadFailed) {
+                item(key = "archive_error") {
+                    LoadErrorNotice(stringResource(R.string.history_archive_load_failed), viewModel::loadMoreArchiveHistory)
+                }
+            } else if (hasMoreArchive) {
+                item(key = "archive_load_more") {
+                    TextButton(onClick = viewModel::loadMoreArchiveHistory, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.history_load_more_archive))
+                    }
+                }
+            }
         }
     }
 }
@@ -539,7 +560,7 @@ fun ArchiveSectionHeader(
                 color = scheme.onSurface,
             )
             Text(
-                text = "Showing $itemCount of $totalTracks archived tracks",
+                text = stringResource(R.string.history_archive_showing, itemCount, totalTracks),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )

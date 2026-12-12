@@ -23,8 +23,7 @@ enum class HistoryViewMode {
 }
 
 /**
- * Represents an archived scrobble expanded for display in history.
- * Archive stores compressed timestamps, so we expand them for timeline display.
+ * One archived track grouped over the selected history date range.
  */
 data class ArchiveHistoryItem(
     val archiveId: Long,
@@ -33,7 +32,7 @@ data class ArchiveHistoryItem(
     val artistName: String,
     val albumName: String?,
     val albumArtUrl: String?,
-    val playCount: Int, // Total plays of this track in archive
+    val playCount: Int, // Readable plays within the selected date range
     val isFromArchive: Boolean = true
 )
 
@@ -107,6 +106,9 @@ data class HistoryUiState(
      * Archived items (long-tail tracks from Last.fm import).
      * Shown at the bottom of Last.fm History section.
      */
-    val archiveItems: List<ArchiveHistoryItem> = emptyList()
+    val archiveItems: List<ArchiveHistoryItem> = emptyList(),
+    val hasMoreArchive: Boolean = false,
+    val isLoadingArchive: Boolean = false,
+    val archiveLoadFailed: Boolean = false
 )
 

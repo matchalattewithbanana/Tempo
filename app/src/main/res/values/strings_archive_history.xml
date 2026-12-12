@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_archive_load_failed">Could not load archived history.</string>
+    <string name="history_load_more_archive">Load more archived tracks</string>
+    <string name="history_archive_showing">Showing %1$d matching tracks • %2$d archived in total</string>
+</resources>
