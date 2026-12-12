@@ -159,10 +159,10 @@ class MusicTrackingService : NotificationListenerService() {
         private const val REPLAY_THRESHOLD_MS = 5 * 60 * 1000L
 
         // Polling intervals adjusted by song duration and playback progress
-        private const val POLL_INTERVAL_SONG_START_MS = 1_500L // First 30s: poll every 3s (skip detection)
-        private const val POLL_INTERVAL_SONG_MIDDLE_MS = 2_500L // Middle: poll every 8s (battery efficient)
-        private const val POLL_INTERVAL_SONG_END_MS = 1_500L // Last 30s: poll every 4s (completion detection)
-        private const val POLL_INTERVAL_SHORT_TRACK_MS = 2_000L // Tracks <90s: always poll every 5s
+        private const val POLL_INTERVAL_SONG_START_MS = 1_500L // First 30s: poll every 1.5s (skip detection)
+        private const val POLL_INTERVAL_SONG_MIDDLE_MS = 2_500L // Middle: poll every 2.5s
+        private const val POLL_INTERVAL_SONG_END_MS = 1_500L // Last 30s: poll every 1.5s (completion detection)
+        private const val POLL_INTERVAL_SHORT_TRACK_MS = 2_000L // Tracks <90s: poll every 2s
         private const val POLL_INTERVAL_UNKNOWN_DURATION_MS = 2_000L // Unknown duration: balanced polling
 
         // Song phase thresholds
@@ -332,6 +332,7 @@ class MusicTrackingService : NotificationListenerService() {
 
     /** Additional Spotify-only event source; shares the regular listening-session pipeline. */
     private var spotifyBroadcastBridge: SpotifyBroadcastBridge? = null
+    @Volatile
     private var lastSpotifyBroadcastAtMs = 0L
 
     /**
@@ -1201,20 +1202,15 @@ class MusicTrackingService : NotificationListenerService() {
             try {
                 // Avoid a MediaController Binder read for packages with no tracked session.
                 val session = playbackStates[packageName] ?: return@forEach
+                // A fresh Spotify broadcast already supplies position and pause state.
+                // Skip the redundant Binder read and position calculation in that case.
+                if (hasFreshSpotifyBroadcast(packageName)) return@forEach
                 val playbackState = controller.playbackState ?: return@forEach
 
                 val currentPosition = extrapolatedPlaybackPosition(
                     playbackState, session.estimatedDurationMs
                 )
                 val isPlaying = playbackState.state == PlaybackState.STATE_PLAYING
-
-                // Only poll a live controller as a fallback. A newer Spotify
-                // broadcast may have the correct pause/position while this
-                // controller still exposes an older snapshot.
-                if (packageName == "com.spotify.music" &&
-                    SpotifyBroadcastPresence.enabled(this@MusicTrackingService) &&
-                    android.os.SystemClock.elapsedRealtime() - lastSpotifyBroadcastAtMs < 2_500L
-                ) return@forEach
 
                 session.updatePosition(currentPosition, isPlaying, playbackState.playbackSpeed)
                 if (isPlaying && !session.isPlaying) session.resume()
@@ -2467,14 +2463,17 @@ class MusicTrackingService : NotificationListenerService() {
         updateServiceLifecycle()
     }
 
+    private fun hasFreshSpotifyBroadcast(packageName: String): Boolean {
+        if (packageName != "com.spotify.music" || !SpotifyBroadcastPresence.enabled(this)) return false
+        val last = lastSpotifyBroadcastAtMs
+        return last > 0L && android.os.SystemClock.elapsedRealtime() - last in 0L until 2_500L
+    }
+
     private fun processMediaControllerState(controller: MediaController) {
         // Android may dispatch an older MediaSession snapshot immediately after
         // a fresher Spotify device broadcast. Favor the latter briefly, but fall
         // back to MediaSession if Spotify stops broadcasting.
-        if (controller.packageName == "com.spotify.music" &&
-            SpotifyBroadcastPresence.enabled(this) &&
-            android.os.SystemClock.elapsedRealtime() - lastSpotifyBroadcastAtMs < 2_500L
-        ) return
+        if (hasFreshSpotifyBroadcast(controller.packageName)) return
         processPlaybackMetadata(controller.packageName, controller.metadata, controller.playbackState)
     }
 
@@ -3106,7 +3105,8 @@ class MusicTrackingService : NotificationListenerService() {
         currentTrack: String?,
         currentArtist: String?,
     ) {
-        val now = System.currentTimeMillis()
+        // Debounce against elapsed time, not a wall clock that can jump on sync.
+        val now = android.os.SystemClock.elapsedRealtime()
         val currentVolume = getCurrentMusicStreamVolume()
         val isPausedForBattery = shouldPauseForBattery()
 
@@ -3141,7 +3141,7 @@ class MusicTrackingService : NotificationListenerService() {
 
         // Debounce: skip update if content hasn't changed and updated within last 2 seconds
         // Increased from 1s to 2s to reduce notification spam during rapid MediaSession callbacks
-        if (contentId == lastNotificationContent && (now - lastNotificationUpdate) < 2000) {
+        if (contentId == lastNotificationContent && now - lastNotificationUpdate in 0L until 2_000L) {
             // Silent skip - no logging needed for normal debounce behavior
             return
         }
