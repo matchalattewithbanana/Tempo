@@ -257,6 +257,12 @@ class TrackResolverArtworkTest {
             return storedTrack
         }
 
+        override suspend fun resetManualAlbumMembership(trackId: Long): Int {
+            if (storedTrack.id != trackId || !storedTrack.albumManuallySet) return 0
+            storedTrack = storedTrack.copy(albumManuallySet = false)
+            return 1
+        }
+
         override suspend fun updateTitle(trackId: Long, title: String): Int {
             if (storedTrack.id != trackId) return 0
             storedTrack = storedTrack.copy(title = title)

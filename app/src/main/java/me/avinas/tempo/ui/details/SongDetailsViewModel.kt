@@ -251,6 +251,25 @@ class SongDetailsViewModel @Inject constructor(
         loadTrackDetails()
     }
 
+    fun resetManualAlbumMembership() {
+        if (_uiState.value.isResettingAlbumMembership) return
+        _uiState.update { it.copy(isResettingAlbumMembership = true, albumMembershipResetFailed = false) }
+        viewModelScope.launch {
+            try {
+                check(trackRepository.resetManualAlbumMembership(trackId) == 1)
+                statsRepository.invalidateCache()
+                statsRepository.notifyMetadataUpdate()
+                loadTrackDetails(quiet = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(albumMembershipResetFailed = true) }
+            } finally {
+                _uiState.update { it.copy(isResettingAlbumMembership = false) }
+            }
+        }
+    }
+
     fun setSelectedCoverProvider(provider: CoverArtProvider?) {
         _uiState.update { it.copy(selectedCoverProvider = provider) }
     }
@@ -946,4 +965,6 @@ data class SongDetailsUiState(
     val coverCandidates: List<CoverArtCandidate> = emptyList(),
     val coverProviderStatuses: Map<CoverArtProvider, CoverArtLookupStatus> = emptyMap(),
     val isManualCover: Boolean = false,
+    val isResettingAlbumMembership: Boolean = false,
+    val albumMembershipResetFailed: Boolean = false,
 )

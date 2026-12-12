@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_album_membership_status">Album membership set manually</string>
+    <string name="manual_album_membership_reset">Allow automatic album metadata</string>
+    <string name="manual_album_membership_reset_confirm">Remove manual protection for this song? Its current album will stay unchanged, but future automatic metadata updates may fill missing album information.</string>
+    <string name="manual_album_membership_reset_failed">Could not change automatic album metadata settings.</string>
+</resources>

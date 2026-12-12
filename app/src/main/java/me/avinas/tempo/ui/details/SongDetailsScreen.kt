@@ -281,6 +281,7 @@ fun SongDetailsContent(
     var showMenu by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
     var showMergeDialog by remember { mutableStateOf(false) }
+    var confirmAlbumReset by rememberSaveable { mutableStateOf(false) }
 
     val dominantColor = rememberDominantColor(trackDetails)
     val listState = rememberLazyListState()
@@ -370,6 +371,31 @@ fun SongDetailsContent(
                         releaseYear = uiState.releaseYear,
                         recordLabel = uiState.recordLabel,
                     )
+                }
+
+                if (trackDetails.track.albumManuallySet || uiState.albumMembershipResetFailed) {
+                    item(key = "manual_album_membership") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.Start,
+                        ) {
+                            if (trackDetails.track.albumManuallySet) {
+                                Text(
+                                    stringResource(R.string.manual_album_membership_status),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(
+                                    onClick = { confirmAlbumReset = true },
+                                    enabled = !uiState.isResettingAlbumMembership,
+                                ) { Text(stringResource(R.string.manual_album_membership_reset)) }
+                            }
+                            if (uiState.albumMembershipResetFailed) {
+                                Text(stringResource(R.string.manual_album_membership_reset_failed),
+                                    color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                 }
 
                 // Summary statistics
@@ -528,6 +554,25 @@ fun SongDetailsContent(
             }
         }
     }
+    }
+
+    if (confirmAlbumReset) {
+        AlertDialog(
+            onDismissRequest = { confirmAlbumReset = false },
+            title = { Text(stringResource(R.string.manual_album_membership_reset)) },
+            text = { Text(stringResource(R.string.manual_album_membership_reset_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmAlbumReset = false
+                    viewModel.resetManualAlbumMembership()
+                }) { Text(stringResource(R.string.manual_album_membership_reset)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAlbumReset = false }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            },
+        )
     }
 
     if (showShareDialog) {

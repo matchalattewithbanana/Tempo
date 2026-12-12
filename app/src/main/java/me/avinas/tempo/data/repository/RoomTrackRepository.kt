@@ -74,6 +74,8 @@ class RoomTrackRepository @Inject constructor(
         dao.backfillMissingMetadata(trackId, patch)
     override suspend fun updateTitle(trackId: Long, title: String): Int =
         dao.updateTitle(trackId, title)
+    override suspend fun resetManualAlbumMembership(trackId: Long): Int =
+        dao.resetManualAlbumMembership(trackId)
     override suspend fun updateAutomaticAlbumArtUrl(
         trackId: Long,
         albumArtUrl: String?,

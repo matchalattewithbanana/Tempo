@@ -20,6 +20,7 @@ interface TrackRepository {
     /** Fill only missing fields atomically and return the actual persisted row. */
     suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track
     suspend fun updateTitle(trackId: Long, title: String): Int
+    suspend fun resetManualAlbumMembership(trackId: Long): Int
     suspend fun updateAutomaticAlbumArtUrl(trackId: Long, albumArtUrl: String?): String?
     suspend fun consumeLocalAlbumArtBackup(
         trackId: Long,
