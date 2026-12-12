@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -63,11 +64,12 @@ internal fun TempoMainNavigationRail(
         state = railState,
         modifier = modifier.fillMaxHeight(),
     ) {
-        destinations.forEach { destination ->
+        destinations.forEachIndexed { index, destination ->
             val selected = currentDestination?.hierarchy?.any {
                 it.route == destination.route
             } == true
             WideNavigationRailItem(
+                modifier = Modifier.testTag("tempo_nav_$index"),
                 railExpanded = railState.targetValue == WideNavigationRailValue.Expanded,
                 selected = selected,
                 onClick = {
