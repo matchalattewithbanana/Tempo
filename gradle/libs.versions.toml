@@ -1,4 +1,5 @@
 [versions]
+roborazzi = "1.81.0"
 kotlin = "2.2.10"
 agp = "9.5.1"
 compose = "2026.11.01" # Compose 1.13 + stable Material 3 Expressive 1.5.0
@@ -39,6 +40,8 @@ benchmark = "1.5.0"
 uiautomator = "2.3.0"
 
 [libraries]
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
@@ -105,6 +108,7 @@ espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref =
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 
 [plugins]
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -92,6 +92,16 @@ jobs:
         run: python3 .github/scripts/check_room_schema.py
       - name: Run Unit Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Record Settings screenshot references for review
+        run: ./gradlew :app:recordRoborazziDebug --stacktrace
+
+      - name: Retain Settings screenshot references
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-screenshot-references
+          path: app/src/test/screenshots/*.png
+          if-no-files-found: error
       - name: Retain unit test reports
         if: always()
         uses: actions/upload-artifact@v4
