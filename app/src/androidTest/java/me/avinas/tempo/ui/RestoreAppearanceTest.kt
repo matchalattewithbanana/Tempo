@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -101,7 +102,11 @@ class RestoreAppearanceTest {
             }
         }
 
-        assertRenderedText("Restore Options", compose.runOnIdle { titleColor }, "OLED, font scale 2")
+        compose.onNodeWithText("Restore Options").assertIsDisplayed()
+        // Compose can capture dialog windows starting at API 28.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            assertRenderedText("Restore Options", compose.runOnIdle { titleColor }, "OLED, font scale 2")
+        }
         compose.onNodeWithText("Skip Duplicates").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Replace Everything").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed().performClick()
