@@ -53,4 +53,4 @@ The Chrome output is `dist/chrome/`; Firefox output is `dist/firefox/`. See the 
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before moving runtime packages. Preserve resource paths, Hilt bindings, Room schema/migrations, worker names and serialized identifiers. Organize source incrementally with focused validation rather than a broad rename during documentation maintenance.
 
-GitHub workflows remain manual; commits do not dispatch validation or publish releases. [Release procedure](RELEASING.md).
+GitHub CI validates pull requests to `main`; ordinary pushes do not publish or trigger APK/release workflows. Schema 59 is regenerated, when absent, from historical commit `7371c7b86d07b9cf9a3a1e727c263251ed4f91ec` before current-schema compilation. Review and commit the genuine compiler artifacts for 59 and 60 before merging. [Release procedure](RELEASING.md).

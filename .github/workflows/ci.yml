@@ -1,9 +1,13 @@
-name: CI (manual)
+name: CI
 
-# Do not trigger test, lint, emulator, or APK compilation jobs from pushes
-# or pull requests. Only run after an explicit user request.
+# Validation only: pull requests and manual runs, never publication or push builds.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -34,8 +38,28 @@ jobs:
 
       - name: Test schema publication guard
         run: python3 .github/scripts/test_check_room_schema.py
-      - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Generate missing historical Room schema 59
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema_dir=app/schemas/me.avinas.tempo.data.local.AppDatabase
+          if [ ! -f "$schema_dir/59.json" ]; then
+            historical="$RUNNER_TEMP/tempo-schema59"
+            git worktree add --detach "$historical" 7371c7b86d07b9cf9a3a1e727c263251ed4f91ec
+            trap 'git worktree remove --force "$historical"' EXIT
+            (
+              cd "$historical"
+              chmod +x gradlew
+              ./gradlew :app:kspDebugKotlin --stacktrace
+            )
+            cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
+          fi
+      - name: Generate current Room schema
+        run: ./gradlew :app:kspDebugKotlin --stacktrace
+      - name: Check generated schema presence
+        run: |
+          test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
+          test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/60.json
       - name: Retain Room compiler schema exports
         if: always()
         uses: actions/upload-artifact@v4
@@ -45,6 +69,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Run Unit Tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
@@ -61,6 +87,7 @@ jobs:
 
   android-platform-tests:
     name: Android Platform Tests (API ${{ matrix.api }})
+    needs: build-and-test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -84,6 +111,11 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Retrieve compiler-generated Room schemas
+        uses: actions/download-artifact@v4
+        with:
+          name: room-schema-exports
+          path: app/schemas/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
