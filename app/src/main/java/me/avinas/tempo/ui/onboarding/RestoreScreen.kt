@@ -69,8 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
-import me.avinas.tempo.data.drive.DriveBackupInfo
-import me.avinas.tempo.data.drive.DriveRestoreResult
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.lastfm.LastFmImportService
@@ -79,8 +77,12 @@ import me.avinas.tempo.data.youtube.YouTubeMusicImportService
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoSnackbar
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.lastfm.LastFmUiState
 import me.avinas.tempo.ui.lastfm.LastFmViewModel
+import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
+import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
+import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
@@ -90,7 +92,6 @@ import me.avinas.tempo.ui.settings.DriveOperationState
 import me.avinas.tempo.ui.spotify.SpotifyJsonImportUiState
 import me.avinas.tempo.ui.spotify.SpotifyJsonImportViewModel
 import me.avinas.tempo.ui.theme.*
-import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
 import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
@@ -414,7 +415,7 @@ fun RestoreScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                TempoCircularLoadingIndicator(modifier = Modifier.size(24.dp))
                             }
                         } else if (driveBackups.isNotEmpty()) {
                             Column {
@@ -448,7 +449,7 @@ fun RestoreScreen(
                                         Icon(
                                             Icons.Default.CloudDownload,
                                             contentDescription = "Restore",
-                                            tint = TempoPrimary,
+                                            tint = MaterialTheme.colorScheme.primary,
                                         )
                                     }
                                     if (index < driveBackups.lastIndex) {
@@ -568,129 +569,41 @@ fun RestoreScreen(
         )
     }
 
-    // Dialogs
-
-    // Progress Dialog
-    importExportProgress?.let { progress ->
-        AlertDialog(
-            onDismissRequest = { },
-            containerColor = TempoSurfaceDialog,
-            shape = RoundedCornerShape(24.dp),
-            title = {
-                Text(
-                    if (progress.phase.contains("Import")) "Restoring..." else "Processing...",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(progress.phase, color = TextSecondary)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (progress.isIndeterminate || progress.total <= 0) {
-                        CircularProgressIndicator(color = TempoPrimary, strokeWidth = 2.dp)
-                    } else {
-                        LinearProgressIndicator(
-                            progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                            color = TempoPrimary,
-                            trackColor = GlassFrostSoft,
-                        )
-                    }
-                }
-            },
-            confirmButton = {},
+    val progress = importExportProgress
+    if (progress != null) {
+        RestoreProgressDialog(
+            title = stringResource(
+                if (progress.phase.contains("Import")) R.string.restore_restoring
+                else R.string.restore_processing
+            ),
+            status = progress.phase,
+            progress = progress.percentage.takeIf { !progress.isIndeterminate && progress.total > 0 },
         )
+    } else {
+        val cloudTitle = stringResource(R.string.restore_from_cloud)
+        when (val operation = driveOperation) {
+            is DriveOperationState.Downloading -> RestoreProgressDialog(
+                title = cloudTitle,
+                progress = operation.progress,
+            )
+            DriveOperationState.Restoring -> RestoreProgressDialog(title = cloudTitle)
+            else -> Unit
+        }
     }
 
-    // Drive Downloading Dialog
-    if (driveOperation is DriveOperationState.Downloading ||
-        (driveOperation is DriveOperationState.Restoring && importExportProgress == null)
-    ) {
-        AlertDialog(
-            onDismissRequest = { },
-            containerColor = TempoSurfaceDialog,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text("Restoring from Cloud...", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val downloadingState = driveOperation as? DriveOperationState.Downloading
-                    if (downloadingState != null) {
-                        val currentProgress = downloadingState.progress
-                        LinearProgressIndicator(
-                            progress = { currentProgress },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                            color = TempoPrimary,
-                            trackColor = GlassFrostSoft,
-                        )
-                    } else {
-                        CircularProgressIndicator(color = TempoPrimary, strokeWidth = 2.dp)
-                    }
-                }
-            },
-            confirmButton = {},
-        )
-    }
-
-    // Local Conflict Resolution
     conflictDialogUri?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelImport() },
-            containerColor = TempoSurfaceDialog,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text("Restore Options", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
-            text = { Text("How should we handle data conflicts?", color = TextSecondary) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }) {
-                    Text("Replace Everything", color = TempoPrimary, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { viewModel.cancelImport() }) {
-                        Text("Cancel", color = TextTertiary)
-                    }
-                    TextButton(onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }) {
-                        Text("Skip Duplicates", color = TextSecondary)
-                    }
-                }
-            },
+        RestoreConflictDialog(
+            onCancel = viewModel::cancelImport,
+            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) },
         )
     }
 
-    // Drive Restore Confirmation
     driveRestoreDialog?.let { backup ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelDriveRestore() },
-            containerColor = TempoSurfaceDialog,
-            shape = RoundedCornerShape(24.dp),
-            icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = TempoPrimary) },
-            title = { Text("Restore this backup?", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column {
-                    Text(
-                        "Date: ${SimpleDateFormat("MMM dd, yyyy", observableLocale()).format(Date(backup.createdAt))}",
-                        color = TextSecondary,
-                    )
-                    Text("Size: ${formatBytes(backup.sizeBytes)}", color = TextTertiary)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }) {
-                    Text("Restore", color = TempoPrimary, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.cancelDriveRestore() }) {
-                    Text("Cancel", color = TextTertiary)
-                }
-            },
+        DriveRestoreConfirmationDialog(
+            backup = backup,
+            onCancel = viewModel::cancelDriveRestore,
+            onRestore = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) },
         )
     }
 }

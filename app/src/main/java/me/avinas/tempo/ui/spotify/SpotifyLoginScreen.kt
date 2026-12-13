@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
 /**
  * Spotify connection screen that explains benefits and allows users to connect.
@@ -79,7 +80,7 @@ fun SpotifyLoginScreen(
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = spotifyBlack,
                     modifier = Modifier.size(40.dp)
                 )
             }
@@ -104,7 +105,7 @@ fun SpotifyLoginScreen(
                 text = "Unlock detailed audio analysis for your music",
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
             Spacer(modifier = Modifier.height(32.dp))
@@ -176,7 +177,7 @@ fun SpotifyLoginScreen(
                     Text(
                         text = "Your data stays on your device. We only fetch audio features for tracks you've already listened to.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -191,15 +192,17 @@ fun SpotifyLoginScreen(
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = spotifyGreen,
-                    contentColor = Color.White
+                    contentColor = spotifyBlack,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 shape = RoundedCornerShape(28.dp),
                 enabled = authState !is SpotifyAuthManager.AuthState.Connecting
             ) {
                 if (authState is SpotifyAuthManager.AuthState.Connecting) {
-                    CircularProgressIndicator(
+                    TempoCircularLoadingIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = Color.White,
+                        color = LocalContentColor.current,
                         strokeWidth = 2.dp
                     )
                 } else {
