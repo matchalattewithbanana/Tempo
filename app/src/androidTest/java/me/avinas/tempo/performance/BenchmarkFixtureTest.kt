@@ -38,7 +38,8 @@ class BenchmarkFixtureTest {
     @Test
     fun fixturePopulatesProductionHistoryAndRankingQueries() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val inMemoryDatabase = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val inMemoryDatabase = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .build()
         withDatabase(inMemoryDatabase) { database ->
             seedBenchmarkLibrary(database, FIXED_ANCHOR)
             assertFixtureQueries(database, FIXED_ANCHOR)
@@ -56,7 +57,8 @@ class BenchmarkFixtureTest {
     @Test
     fun fixturePreservesExistingLibraryWhenPreparationIsRepeated() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val inMemoryDatabase = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val inMemoryDatabase = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .build()
         withDatabase(inMemoryDatabase) { database ->
             seedBenchmarkLibrary(database, FIXED_ANCHOR)
             val refusal = runCatching { seedBenchmarkLibrary(database, FIXED_ANCHOR + DAY_MS) }
@@ -78,7 +80,8 @@ class BenchmarkFixtureTest {
             check(context.dataStore.data.first()[onboardingComplete] != true) {
                 "Use a fresh Tempo installation for performance fixture preparation."
             }
-            val fixtureDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "tempo.db").build()
+            val fixtureDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "tempo.db")
+                .build()
             withDatabase(fixtureDatabase) { database ->
                 seedBenchmarkLibrary(database, anchor)
                 assertFixtureQueries(database, anchor)
