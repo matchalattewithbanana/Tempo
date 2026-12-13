@@ -68,7 +68,14 @@ data class Artist(
      * Type of artist: Person, Group, Orchestra, etc.
      */
     @ColumnInfo(name = "artist_type")
-    val artistType: String? = null
+    val artistType: String? = null,
+    /** Explicit user choices are independent; an empty value can be locked. */
+    @ColumnInfo(name = "genres_manually_set", defaultValue = "0")
+    val genresManuallySet: Boolean = false,
+    @ColumnInfo(name = "country_manually_set", defaultValue = "0")
+    val countryManuallySet: Boolean = false,
+    @ColumnInfo(name = "artist_type_manually_set", defaultValue = "0")
+    val artistTypeManuallySet: Boolean = false,
 ) {
     companion object {
         // Pre-compiled regex patterns to avoid repeated native memory allocation

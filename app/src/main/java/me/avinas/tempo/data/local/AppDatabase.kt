@@ -35,7 +35,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 62, // Migration 61->62: persistent album identities
+    version = 63, // Migration 62->63: independent metadata overrides
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -80,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 62
+        const val VERSION = 63
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -2732,6 +2732,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Existing metadata remains automatic; no manual provenance is invented. */
+        val MIGRATION_62_63 = object : Migration(62, 63) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                if (!db.hasColumn("tracks", "duration_manually_set")) {
+                    db.execSQL("ALTER TABLE tracks ADD COLUMN duration_manually_set INTEGER NOT NULL DEFAULT 0")
+                }
+                for (column in listOf("genres_manually_set", "country_manually_set", "artist_type_manually_set")) {
+                    if (!db.hasColumn("artists", column)) {
+                        db.execSQL("ALTER TABLE artists ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+                    }
+                }
+            }
+        }
+
         /**
          * All migrations in order.
          */
@@ -2794,6 +2809,7 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_59_60, // Independent manual album release metadata
                 MIGRATION_60_61, // Durable source-observation ownership
                 MIGRATION_61_62, // Persistent album identities
+                MIGRATION_62_63, // Independent track and artist metadata overrides
             )
     }
 }
