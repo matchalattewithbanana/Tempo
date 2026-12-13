@@ -215,3 +215,17 @@ Lifecycle audit: raw event inserts now abort on primary-key collisions (SQLite R
 
 
 Final validation: [PR #114](https://github.com/matchalattewithbanana/Tempo/pull/114) merged at `cc670cd` after [CI run 49082168850](https://github.com/matchalattewithbanana/Tempo/actions/runs/49082168850) passed all four jobs on `76fc168`; merged tree matches the tested tree. Independently inspected reports: 1,333 JVM tests passed in 191 suites; 142 instrumented tests passed on each API 26 and 35, zero failures, two separate reset-boundary probes skipped on each. Genuine historical schemas 55, 58, 59 and 60 opened under production Room migrations to 61. Schema publication guard, compiler export parity, lint, debug assembly and instrumentation compilation passed. Issue #95 remains open for physical-device provider replay, mixed real-world exports and review of ambiguous legacy history. No release or publication.
+
+
+### Phase 40 — persistent album title aliases (design; separate branch)
+
+Album merge currently reassigns track membership and compressed archive titles, then deletes the source album. Album metadata rename updates local track/archive references, but no persistent album-title alias survives for future imports. Album lookup currently matches title and artist name. Consequently an import or enrichment using an old title can reintroduce a corrected album identity.
+
+Design alternatives:
+- Track-only manual album locks preserve an existing track's membership but cannot resolve a new track or archive row that arrives under a corrected title.
+- A persistent artist-scoped alias mapping to the surviving album is preferred. Store historical identity separately from display metadata. Resolve through a single album identity boundary rather than replicate alias rules in every importer. Do not introduce a generic entity-alias framework for this one feature.
+- Prefer explicit user-created aliases and exact scoped matching; preserve different artist identities and known conflicting provider release identifiers. Avoid fuzzy title matching or implicit alias chains. A conflicting mapping is reported, not silently overwritten.
+- Renames and merges should record/repoint aliases in the same transaction as track and archive membership changes. Artist merges must preserve scope and reject or retain ambiguous collisions. Explicit deletion must not leave dangling alias targets.
+- Backup format and database migration must remain backward-compatible. Export portable references, remap to local album and artist identities, preserve explicit local corrections, and prevent old backups from inventing aliases. A new schema increment requires genuine compiler export, migration tests and isolated PR validation before merge.
+
+Acceptance: repeat import after rename and merge; alias redirection through successive merges; collisions across distinct artists and releases; artist identity changes; backup round trip with different local IDs; old backup restore; transaction rollback; deletion behavior; no listening-time or count regressions. Verify actual album creation/enrichment, import and archive call sites before choosing the final interface. No implementation or schema increment claimed yet.
