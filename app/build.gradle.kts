@@ -240,6 +240,18 @@ baselineProfile {
     mergeIntoMain = true
 }
 
+composeCompiler {
+    if (providers
+            .gradleProperty("tempo.composeReports")
+            .map(String::toBooleanStrict)
+            .orElse(false)
+            .get()
+    ) {
+        reportsDestination.set(layout.buildDirectory.dir("reports/compose"))
+        metricsDestination.set(layout.buildDirectory.dir("reports/compose"))
+    }
+}
+
 ksp {
     arg("dagger.formatGeneratedSource", "disabled")
     arg("dagger.fastInit", "enabled")
@@ -372,6 +384,9 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.startup)
+    debugImplementation(libs.leakcanary)
+    debugImplementation(libs.androidx.jankstats)
 
     implementation(libs.profileinstaller)
     baselineProfile(project(":baselineprofile"))
