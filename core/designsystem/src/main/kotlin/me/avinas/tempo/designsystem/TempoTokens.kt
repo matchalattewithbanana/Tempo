@@ -36,7 +36,7 @@ object TempoIcons {
 object TempoTypography {
     val labelTiny: TextStyle
         @Composable get() = MaterialTheme.typography.labelSmall.copy(
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             lineHeight = 14.sp
         )
 }

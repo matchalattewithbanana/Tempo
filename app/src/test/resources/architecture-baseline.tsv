@@ -73,7 +73,6 @@
 15	raw-hex-color	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
 53	raw-hex-color	java/me/avinas/tempo/widget/theme/TempoWidgetTheme.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
-24	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearanceMaterialShapes.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearancePreview.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/clay/ClaySurface.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/ArtistShareCard.kt
@@ -142,7 +141,6 @@
 6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SettingsDialogs.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SupportedAppsDialogs.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/TempoAboutCredits.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifySettingsSection.kt
