@@ -30,7 +30,8 @@ fi
 adb shell run-as "$app" test -s databases/tempo.db
 
 # The generator verifies that the fixture is visible after the profiling APK is installed.
-bash ./gradlew :app:generateBaselineProfile --stacktrace --no-configuration-cache
+bash ./gradlew :app:generateBaselineProfile -Ptempo.captureBaselineProfile=true \
+    --stacktrace --no-configuration-cache
 for profile in baseline-prof.txt startup-prof.txt; do
     file="app/src/main/generated/baselineProfiles/$profile"
     test -s "$file"

@@ -16,7 +16,7 @@ The fixture inserts 60 tracks, 12 albums, 6 artists, and 672 plays across 14 day
 
 ## Explicit commands
 
-Inspect tasks first with `./gradlew :baselineprofile:tasks --all`. Generate using `./gradlew :app:generateBaselineProfile` on the prepared device. The capture variant must preserve the fixture when it is installed. The primary navigation selectors work across locales and navigation styles, and a missing destination fails the test. Review and commit the generated text files in `app/src/main/generated/baselineProfiles/` (baseline-prof.txt and startup-prof.txt).
+Inspect tasks first with `./gradlew :baselineprofile:tasks --all`. Generate using `./gradlew :app:generateBaselineProfile -Ptempo.captureBaselineProfile=true` on the prepared emulator. The opt-in property gives `nonMinifiedRelease` the debug fixture's signing configuration so the app can be upgraded in place. The primary navigation selectors work across locales and navigation styles, and a missing destination fails the test. Review and commit the generated text files in `app/src/main/generated/baselineProfiles/` (baseline-prof.txt and startup-prof.txt).
 
 Run the benchmark variant on the same physical device, e.g. `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=me.avinas.tempo.baselineprofile.TempoBenchmarks`. Confirm exact task names from the task listing. Run before/after on the same fixture, OS, thermal conditions and build type. Preserve benchmark JSON and Perfetto traces. Verify the release APK contains assets/dexopt/baseline.prof and baseline.profm. Sideload installation and actual ART compilation still need verification.
 

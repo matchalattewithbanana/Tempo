@@ -69,7 +69,9 @@ android {
         buildConfigField(
             "boolean",
             "PLAY_STORE_REVIEWS",
-            providers.gradleProperty("tempo.playStoreReviews").map { it.toBooleanStrict() }.orElse(false).get().toString(),
+            providers.gradleProperty("tempo.playStoreReviews").map {
+                it.toBooleanStrict()
+            }.orElse(false).get().toString()
         )
         minSdk = 26
         targetSdk = 36
@@ -85,16 +87,30 @@ android {
             unitTests.isReturnDefaultValues = true
         }
 
-        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProperties.getProperty("SPOTIFY_CLIENT_ID", "")}\"")
+        buildConfigField(
+            "String",
+            "SPOTIFY_CLIENT_ID",
+            "\"${localProperties.getProperty("SPOTIFY_CLIENT_ID", "")}\""
+        )
         buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"tempo://spotify-callback\"")
         buildConfigField(
             "String",
             "MUSICBRAINZ_USER_AGENT",
-            "\"Tempo/$versionName (https://github.com/matchalattewithbanana/Tempo)\"",
+            "\"Tempo/$versionName (https://github.com/matchalattewithbanana/Tempo)\""
         )
         buildConfigField("Long", "MUSICBRAINZ_RATE_LIMIT_MS", "1000L")
-        buildConfigField("String", "LASTFM_API_KEY", "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${providers.environmentVariable("GOOGLE_WEB_CLIENT_ID").orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\"")
+        buildConfigField(
+            "String",
+            "LASTFM_API_KEY",
+            "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"${providers.environmentVariable(
+                "GOOGLE_WEB_CLIENT_ID"
+            ).orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\""
+        )
 
         // Anonymous app-health analytics. The endpoint is deliberately NOT committed: a blank
         // endpoint makes AnalyticsGate report the build as unconfigured, so anyone building
@@ -106,9 +122,21 @@ android {
         // `https://eu.i.posthog.com/batch/`. ANALYTICS_TOKEN is that PostHog project's token.
         // Both are read at build time and ship in the APK; a blank endpoint is what keeps a
         // from-source build inert.
-        buildConfigField("String", "ANALYTICS_ENDPOINT", "\"${localProperties.getProperty("ANALYTICS_ENDPOINT", "")}\"")
-        buildConfigField("String", "ANALYTICS_TOKEN", "\"${localProperties.getProperty("ANALYTICS_TOKEN", "")}\"")
-        buildConfigField("boolean", "ANALYTICS_DEBUG_PREVIEW", "${localProperties.getProperty("ANALYTICS_DEBUG_PREVIEW", "false")}")
+        buildConfigField(
+            "String",
+            "ANALYTICS_ENDPOINT",
+            "\"${localProperties.getProperty("ANALYTICS_ENDPOINT", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "ANALYTICS_TOKEN",
+            "\"${localProperties.getProperty("ANALYTICS_TOKEN", "")}\""
+        )
+        buildConfigField(
+            "boolean",
+            "ANALYTICS_DEBUG_PREVIEW",
+            "${localProperties.getProperty("ANALYTICS_DEBUG_PREVIEW", "false")}"
+        )
     }
 
     buildTypes {
@@ -125,11 +153,25 @@ android {
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
             // Explicit local experiment only. Normal releases retain identical keep rules.
-            if (!providers.gradleProperty("tempo.r8NarrowComposeKeep").map { it.toBooleanStrict() }.orElse(false).get()) {
+            if (!providers.gradleProperty("tempo.r8NarrowComposeKeep").map {
+                    it.toBooleanStrict()
+                }.orElse(false).get()
+            ) {
                 proguardFiles("proguard-compose-compat.pro")
+            }
+        }
+
+        if (providers.gradleProperty(
+                "tempo.captureBaselineProfile"
+            ).map(String::toBooleanStrict).orElse(false).get()
+        ) {
+            val fixtureSigningConfig = getByName("debug").signingConfig
+            create("nonMinifiedRelease") {
+                // The profiling APK must be able to replace the app that received the fixture.
+                signingConfig = fixtureSigningConfig
             }
         }
     }
@@ -164,7 +206,7 @@ android {
             // connected buttons, app bars); keep the opt-in in one place.
             optIn.addAll(
                 "androidx.compose.material3.ExperimentalMaterial3Api",
-                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi"
             )
         }
     }
@@ -175,7 +217,8 @@ android {
         }
         jniLibs {
             useLegacyPackaging = false
-            keepDebugSymbols += listOf("libandroidx.graphics.path.so", "libimage_processing_util_jni.so")
+            keepDebugSymbols +=
+                listOf("libandroidx.graphics.path.so", "libimage_processing_util_jni.so")
         }
     }
 
@@ -222,7 +265,8 @@ val releaseMappingArchiveName = "mapping-$appVersionName-$appVersionCode.txt"
 
 tasks.register<Copy>("archiveReleaseMapping") {
     group = "release"
-    description = "Archives the release R8 mapping file as mappings/mapping-<version>.txt for deobfuscating crash reports."
+    description =
+        "Archives the release R8 mapping file as mappings/mapping-<version>.txt for deobfuscating crash reports."
     // Lazy match rather than a hardcoded name: resolves to nothing if the release variant
     // is ever removed, instead of failing configuration.
     dependsOn(tasks.matching { it.name == "minifyReleaseWithR8" })
