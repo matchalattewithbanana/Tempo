@@ -362,6 +362,8 @@ dependencies {
     implementation(libs.camera.view)
 
     testImplementation(libs.junit)
+    testImplementation(libs.konsist)
+    testImplementation(libs.kotlin.architecture.parser)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.sqlite.jdbc)
     androidTestImplementation(libs.androidx.test.ext.junit)

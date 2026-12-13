@@ -1,0 +1,234 @@
+# count	rule	path (or declaration)	optional detail
+1	non-lifecycle-state-collection	java/me/avinas/tempo/MainActivity.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/AlbumArtImage.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/CachedAsyncImage.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/deezer/DeezerImportScreen.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
+4	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
+5	non-lifecycle-state-collection	java/me/avinas/tempo/ui/navigation/AppNavigation.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotify/SpotifyJsonImportScreen.kt
+1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
+2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/youtube/YouTubeMusicImportScreen.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
+300	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearancePalette.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/appearance/CustomPaletteMaker.kt
+8	raw-hex-color	java/me/avinas/tempo/ui/clay/ClayTokens.kt
+20	raw-hex-color	java/me/avinas/tempo/ui/components/ArtistShareCard.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/components/BadgeShareCard.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/components/CelebrationParticles.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/components/DeepOceanBackground.kt
+6	raw-hex-color	java/me/avinas/tempo/ui/components/LevelUpOverlay.kt
+4	raw-hex-color	java/me/avinas/tempo/ui/components/MusicLinksRow.kt
+62	raw-hex-color	java/me/avinas/tempo/ui/components/ShareTheme.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/components/ShareThemeRendering.kt
+5	raw-hex-color	java/me/avinas/tempo/ui/components/SongShareCard.kt
+5	raw-hex-color	java/me/avinas/tempo/ui/components/TempoExpressiveTiles.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/deezer/DeezerImportScreen.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
+11	raw-hex-color	java/me/avinas/tempo/ui/details/ArtistDetailsIdentity.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/history/HistoryRows.kt
+5	raw-hex-color	java/me/avinas/tempo/ui/home/components/HomeComponents.kt
+3	raw-hex-color	java/me/avinas/tempo/ui/home/components/TodaysOverviewSheet.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/musicolet/MusicoletImportScreen.kt
+14	raw-hex-color	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
+10	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
+7	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreProviderImports.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreScreen.kt
+1	raw-hex-color	java/me/avinas/tempo/ui/onboarding/WelcomeScreen.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/permissions/PermissionScreen.kt
+57	raw-hex-color	java/me/avinas/tempo/ui/profile/ProfileBadges.kt
+3	raw-hex-color	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
+7	raw-hex-color	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
+9	raw-hex-color	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/spotify/SpotifySettingsSection.kt
+13	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
+14	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
+16	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightLoyaltyCards.kt
+40	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightMomentumCards.kt
+37	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
+27	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryConclusionPage.kt
+29	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryDiscoveryPages.kt
+13	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryIdentityPages.kt
+57	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
+25	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStorySessionPages.kt
+5	raw-hex-color	java/me/avinas/tempo/ui/spotlight/SpotlightStoryTopPages.kt
+16	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/BackgroundPickerSheet.kt
+3	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/CanvasCard.kt
+39	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/CanvasCardItem.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/CanvasText.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/InlineTextEditor.kt
+27	raw-hex-color	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
+6	raw-hex-color	java/me/avinas/tempo/ui/stats/StatsShareCard.kt
+96	raw-hex-color	java/me/avinas/tempo/ui/theme/Color.kt
+2	raw-hex-color	java/me/avinas/tempo/ui/theme/Theme.kt
+15	raw-hex-color	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
+53	raw-hex-color	java/me/avinas/tempo/widget/theme/TempoWidgetTheme.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
+24	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearanceMaterialShapes.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearancePreview.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/clay/ClaySurface.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/components/ArtistShareCard.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/components/BadgeShareCard.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/components/CoachMark.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/components/GlassCard.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/components/LiveNowPlayingCard.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/components/MilestoneShareCard.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/components/SharePreviewDialog.kt
+15	raw-rounded-shape	java/me/avinas/tempo/ui/components/ShareTheme.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkPaired.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsContent.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsDialogs.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsScreen.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsIdentity.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsListening.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistRenameDialog.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/details/CoverArtPickerSheet.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsAcoustic.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsDialogs.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsHero.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsJourney.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsListeningStats.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/history/HistoryList.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/history/HistoryRows.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightBehaviorVisualizers.kt
+22	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeatureVisualizers.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeed.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/QuickStatsRow.kt
+8	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/RateAppBottomSheet.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysListenWidget.kt
+9	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewMetrics.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewRankings.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewSheet.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportCompletion.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportSelection.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/navigation/TempoBottomNavigation.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
+13	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreProviderImports.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreScreen.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/SpotifyConnectionBottomSheet.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileBadgeDetails.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileBadges.kt
+9	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileChallenges.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackgroundProtectionScreen.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreLocal.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SettingsDialogs.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SupportedAppsDialogs.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/TempoAboutCredits.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
+6	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifySettingsSection.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightLoyaltyCards.kt
+11	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightMomentumCards.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightScreen.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryConclusionPage.kt
+9	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryDiscoveryPages.kt
+10	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryIdentityPages.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryPages.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
+8	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStorySessionPages.kt
+13	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryTopPages.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/BackgroundPickerSheet.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/CanvasCard.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/CanvasText.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/CardPickerSheet.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/InlineTextEditor.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/stats/AlbumPosterEditor.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/stats/AnalyticsSection.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/stats/StatsShareCard.kt
+5	raw-rounded-shape	java/me/avinas/tempo/ui/stats/StatsShareDialog.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/theme/Modifiers.kt
+3	raw-rounded-shape	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
+4	raw-rounded-shape	java/me/avinas/tempo/ui/youtube/TakeoutTutorialExport.kt
+13	raw-rounded-shape	java/me/avinas/tempo/ui/youtube/TakeoutTutorialOptions.kt
+2	raw-tween-motion	java/me/avinas/tempo/ui/components/ArtAtmosphere.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/components/CelebrationParticles.kt
+5	raw-tween-motion	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
+5	raw-tween-motion	java/me/avinas/tempo/ui/components/XiaomiGuidancePopup.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/effects/TempoExpressiveEffects.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/HowItWorksScreen.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
+2	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
+4	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/restore/RestoreComponents.kt
+2	raw-tween-motion	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
+8	raw-tween-motion	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/profile/ProfileHero.kt
+1	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
+2	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
+11	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
+7	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryBackground.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryDiscoveryPages.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryIdentityPages.kt
+2	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryPages.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
+4	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStorySessionPages.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryTopPages.kt
+3	raw-tween-motion	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
+1	ui-dao-import	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt	me.avinas.tempo.data.local.dao.UserPreferencesDao
+1	ui-dao-import	java/me/avinas/tempo/ui/desktop/DesktopLinkViewModel.kt	me.avinas.tempo.data.local.dao.ListeningEventDao
+1	ui-dao-import	java/me/avinas/tempo/ui/details/AlbumDetailsViewModel.kt	me.avinas.tempo.data.local.dao.AlbumDao
+1	ui-dao-import	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt	me.avinas.tempo.data.local.dao.AlbumSearchResult
+1	ui-dao-import	java/me/avinas/tempo/ui/details/MergeAlbumViewModel.kt	me.avinas.tempo.data.local.dao.AlbumSearchResult
+1	ui-dao-import	java/me/avinas/tempo/ui/details/SongDetailsViewModel.kt	me.avinas.tempo.data.local.dao.ListeningEventDao
+1	ui-dao-import	java/me/avinas/tempo/ui/details/SongDetailsViewModel.kt	me.avinas.tempo.data.local.dao.isLocalBackupArtwork
+1	ui-dao-import	java/me/avinas/tempo/ui/history/GroupedArchiveHistory.kt	me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryList.kt	me.avinas.tempo.data.local.dao.HistoryItem
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryModels.kt	me.avinas.tempo.data.local.dao.HistoryItem
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryPageWindow.kt	me.avinas.tempo.data.local.dao.HistoryItem
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryRows.kt	me.avinas.tempo.data.local.dao.HistoryItem
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryViewModel.kt	me.avinas.tempo.data.local.dao.HistoryItem
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryViewModel.kt	me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
+1	ui-dao-import	java/me/avinas/tempo/ui/history/HistoryViewModel.kt	me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
+1	ui-dao-import	java/me/avinas/tempo/ui/home/HomeViewModel.kt	me.avinas.tempo.data.local.dao.ListeningEventDao
+1	ui-dao-import	java/me/avinas/tempo/ui/lastfm/LastFmViewModel.kt	me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
+1	ui-dao-import	java/me/avinas/tempo/ui/lastfm/LastFmViewModel.kt	me.avinas.tempo.data.local.dao.UserPreferencesDao
+1	ui-dao-import	java/me/avinas/tempo/ui/settings/AppPreferenceViewModel.kt	me.avinas.tempo.data.local.dao.ManualContentMarkDao
+1	ui-dao-import	java/me/avinas/tempo/ui/spotify/SpotifyCallbackActivity.kt	me.avinas.tempo.data.local.dao.UserPreferencesDao
+1	ui-dao-import	java/me/avinas/tempo/ui/stats/AlbumPosterViewModel.kt	me.avinas.tempo.data.local.dao.AlbumDao
+1	viewmodel-context-field	java/me/avinas/tempo/ui/deezer/DeezerImportViewModel.kt	DeezerImportViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/desktop/DesktopLinkViewModel.kt	DesktopLinkViewModel.appContext
+1	viewmodel-context-field	java/me/avinas/tempo/ui/details/SongDetailsViewModel.kt	SongDetailsViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/home/HomeViewModel.kt	HomeViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/lastfm/LastFmViewModel.kt	LastFmViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/onboarding/OnboardingViewModel.kt	OnboardingViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/settings/BackupRestoreViewModel.kt	BackupRestoreViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/settings/DiagnosticsViewModel.kt	DiagnosticsViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/settings/EnrichmentReportViewModel.kt	EnrichmentReportViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/settings/SettingsViewModel.kt	SettingsViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/spotlight/SpotlightViewModel.kt	SpotlightViewModel.context
+1	viewmodel-context-field	java/me/avinas/tempo/ui/updates/UpdateCenterViewModel.kt	UpdateCenterViewModel.context
