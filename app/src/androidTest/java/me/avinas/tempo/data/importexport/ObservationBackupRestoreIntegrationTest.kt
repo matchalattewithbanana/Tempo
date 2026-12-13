@@ -34,6 +34,7 @@ class ObservationBackupRestoreIntegrationTest {
             val canonicalTrack = source.trackDao().insert(track("Canonical"))
             val observationTrack = source.trackDao().insert(track("Alias"))
             target.trackDao().insert(track("Unrelated"))
+            target.trackDao().insert(track("Another unrelated"))
             val dao = source.listeningEventDao()
             val event = ListeningEvent(track_id = canonicalTrack, timestamp = 1700000000000,
                 playDuration = 120000, completionPercentage = 66, source = "canonical")

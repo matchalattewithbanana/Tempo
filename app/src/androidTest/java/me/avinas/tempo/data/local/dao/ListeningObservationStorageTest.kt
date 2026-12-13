@@ -43,6 +43,34 @@ class ListeningObservationStorageTest {
         } finally { db.close() }
     }
 
+    @Test fun maintenanceProtectsWholeEvidenceBearingFingerprintGroups() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val track = db.trackDao().insert(Track(title = "Song", artist = "Artist", album = null,
+                duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null))
+            val dao = db.listeningEventDao()
+            val event = ListeningEvent(track_id = track, timestamp = 1700000000000,
+                playDuration = 60000, completionPercentage = 50, source = "test",
+                contentFingerprint = "protected")
+            val protected = dao.insertAll(listOf(event, event))
+            val claim = ListeningEventReconciliation.observationKey(track,
+                ListeningImportPolicy.Play(event.timestamp, null, 0, "fm.last.import", null))
+            val observation = ListeningObservation.from(protected.last(), claim)
+            dao.insertObservations(listOf(observation))
+            val ordinary = dao.insertAll(List(3) { event.copy(timestamp = event.timestamp + 1000,
+                contentFingerprint = "ordinary") })
+            val legacy = dao.insert(event.copy(contentFingerprint = null))
+            assertEquals(2, dao.countExactFingerprintDuplicates())
+            assertEquals(2, dao.deleteExactFingerprintDuplicates())
+            assertEquals(0, dao.countExactFingerprintDuplicates())
+            assertEquals((protected + ordinary.first() + legacy).toSet(),
+                dao.getEventsForTrack(track).map { it.id }.toSet())
+            assertEquals(listOf(observation), dao.getObservationsForEvents(protected))
+        } finally { db.close() }
+    }
+
     @Test fun localObservationKeyDistinguishesNullAndEmptyAndNormalizesPromotion() {
         val a = ListeningEventReconciliation.observationKey(1,
             ListeningImportPolicy.Play(10, null, 0, "fm.last.import", null))

@@ -109,7 +109,8 @@ interface ListeningEventDao {
     @Update
     suspend fun updateExistingForRestore(events: List<ListeningEvent>): Int
 
-    /** On-demand, read-only audit: exact hashes that occur more than once.
+    /** On-demand audit of removable exact duplicates. Entire groups with source
+     * evidence are protected: equal canonical hashes do not prove equal claims.
      * Legacy NULL fingerprints deliberately do not count as proven duplicates.
      */
     @Query(
@@ -119,7 +120,9 @@ interface ListeningEventDao {
             FROM listening_events
             WHERE content_fingerprint IS NOT NULL
             GROUP BY content_fingerprint
-            HAVING COUNT(*) > 1
+            HAVING COUNT(*) > 1 AND SUM(CASE WHEN EXISTS (
+                SELECT 1 FROM listening_observations o WHERE o.event_id = listening_events.id
+            ) THEN 1 ELSE 0 END) = 0
         )
         """,
     )
@@ -127,7 +130,7 @@ interface ListeningEventDao {
 
     /** Only call after explicit backed-up user confirmation. Exact repeated
      * fingerprints represent the same source, track, time and session; retain
-     * the oldest primary key and never touch un-fingerprinted legacy rows.
+     * the oldest primary key and never touch legacy or evidence-bearing groups.
      */
     @Query(
         """
@@ -137,6 +140,11 @@ interface ListeningEventDao {
               SELECT MIN(id) FROM listening_events
               WHERE content_fingerprint IS NOT NULL
               GROUP BY content_fingerprint
+          )
+          AND content_fingerprint NOT IN (
+              SELECT e.content_fingerprint FROM listening_events e
+              INNER JOIN listening_observations o ON o.event_id = e.id
+              WHERE e.content_fingerprint IS NOT NULL
           )
         """,
     )

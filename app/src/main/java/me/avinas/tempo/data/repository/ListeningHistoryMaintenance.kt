@@ -30,7 +30,7 @@ class ListeningHistoryMaintenance @Inject constructor(
     suspend fun removeExactDuplicates(): RepairResult {
         val affected = events.deleteExactFingerprintDuplicates()
         notifyHistoryChanged()
-        return RepairResult(readCounts(exactDuplicates = 0), affected)
+        return RepairResult(readCounts(), affected)
     }
 
     private suspend fun readCounts(
