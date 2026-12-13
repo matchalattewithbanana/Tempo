@@ -18,6 +18,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         ListeningObservation::class, // Corroboration only; never counted as a play
         Artist::class,
         Album::class,
+        AlbumAlias::class,
         EnrichedMetadata::class,
         UserPreferences::class,
         TrackArtist::class, // Track-Artist junction table
@@ -34,7 +35,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 61, // Migration 60->61: durable listening observation ownership
+    version = 62, // Migration 61->62: persistent album identities
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -79,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 61
+        const val VERSION = 62
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -2711,6 +2712,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** No historical aliases can be inferred from existing album metadata. */
+        val MIGRATION_61_62 = object : Migration(61, 62) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS album_aliases (
+                        artist_id INTEGER NOT NULL,
+                        original_title TEXT NOT NULL,
+                        target_album_id INTEGER NOT NULL,
+                        original_release_id TEXT,
+                        PRIMARY KEY(artist_id, original_title),
+                        FOREIGN KEY(artist_id) REFERENCES artists(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(target_album_id) REFERENCES albums(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_album_aliases_target_album_id ON album_aliases(target_album_id)")
+            }
+        }
+
         /**
          * All migrations in order.
          */
@@ -2772,6 +2791,7 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_58_59, // Listening-event index consolidation + manual album membership
                 MIGRATION_59_60, // Independent manual album release metadata
                 MIGRATION_60_61, // Durable source-observation ownership
+                MIGRATION_61_62, // Persistent album identities
             )
     }
 }

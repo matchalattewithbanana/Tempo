@@ -22,7 +22,7 @@ class Schema59To60DeviceTest {
     @Test fun historicalUpgradeValidatesEverySchemaBoundary() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        for (version in listOf(55, 58, 59, 60)) {
+        for (version in listOf(55, 58, 59, 60, 61)) {
             val name = "migration-$version-${AppDatabase.VERSION}"
             context.deleteDatabase(name)
             try {
@@ -76,6 +76,7 @@ class Schema59To60DeviceTest {
                         val db = room.openHelper.readableDatabase
                         assertEquals(AppDatabase.VERSION, db.version)
                         assertTrue(room.listeningEventDao().getObservationsForEvents(listOf(1L)).isEmpty())
+                        assertTrue(room.albumDao().getAlbumAliases().isEmpty())
                         db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
                         db.query("SELECT name FROM sqlite_master WHERE type='index' AND name='index_tracks_title_lower'").use {
                             assertFalse(it.moveToFirst())

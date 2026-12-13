@@ -67,6 +67,9 @@ class AlbumMetadataRepository @Inject constructor(
                 if (albums.hasConflictingTitle(album.id, album.artistId, edited.title) ||
                     albums.hasConflictingTitle(album.id, album.artistId, album.title)
                 ) return@run false
+                val reserved = albums.findAlbumAlias(album.artistId, edited.title)
+                if (reserved != null && reserved.targetAlbumId != album.id) return@run false
+                albums.redirectAlbumAliases(album, album.id)
                 val artist = artists.getArtistById(album.artistId) ?: error("Album artist no longer exists")
                 tracks.reassignAlbumTracks(album.title, edited.title, album.artistId, artist.name)
                 archive.updateAlbumName(album.title, edited.title, artist.name.lowercase().trim())
