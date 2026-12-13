@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.repository
 
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
@@ -60,6 +61,7 @@ class TrackResolverAliasTest {
         aliasTarget: Track? = null,
         fuzzyCandidate: Track? = null,
         exactCandidates: List<Track> = emptyList(),
+        persistedCorrection: (Track) -> Track = { it },
     ): Harness {
         val inserted = mutableListOf<Track>()
 
@@ -68,7 +70,8 @@ class TrackResolverAliasTest {
                 "findByTitleAndArtist" -> exactTitleMatch
                 "findCandidatesByTitle" -> exactCandidates
                 "findByTitleAndArtistFuzzy" -> fuzzyCandidate
-                "getById" -> null
+                "getById" -> flowOf(inserted.lastOrNull()?.takeIf { args?.get(0) == NEW_TRACK_ID }
+                    ?.let { persistedCorrection(it.copy(id = NEW_TRACK_ID)) })
                 "backfillMissingMetadata" -> {
                     val id = args!![0] as Long
                     val current = (listOfNotNull(exactTitleMatch, aliasTarget, fuzzyCandidate) + exactCandidates)
@@ -125,6 +128,16 @@ class TrackResolverAliasTest {
         assertTrue(resolution.isNewTrack)
         assertEquals(1, h.inserted().size)
         assertEquals("Something Never Seen Before", h.inserted().single().title)
+    }
+
+    @Test
+    fun `new resolution returns the corrected album actually stored`() = runTest {
+        val h = harness(persistedCorrection = { it.copy(album = "Corrected") })
+        val resolution = h.resolver.resolve(query("New track").copy(album = "Historical"))
+        assertEquals("Historical", h.inserted().single().album)
+        assertEquals("Corrected", resolution.track.album)
+        assertEquals(NEW_TRACK_ID, resolution.track.id)
+        assertTrue(resolution.isNewTrack)
     }
 
     @Test

@@ -121,6 +121,7 @@ open class AlbumMergeRepository @Inject constructor(
                 val freshTarget = checkNotNull(albumDao.getAlbumById(targetAlbumId))
                 check(freshSource.title == sourceAlbum.title && freshSource.artistId == sourceAlbum.artistId)
                 check(freshTarget.title == targetAlbum.title && freshTarget.artistId == targetAlbum.artistId)
+                albumDao.redirectAlbumAliases(freshSource, freshTarget.id)
                 // 1. Fetch tracks for both albums
                 val sourceTracks = trackDao.getTracksForAlbumByArtist(
                     sourceAlbum.title,

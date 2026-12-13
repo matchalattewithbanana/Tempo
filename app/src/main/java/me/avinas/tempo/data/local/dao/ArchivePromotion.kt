@@ -57,7 +57,7 @@ internal suspend fun AppDatabase.promoteVerifiedArchive(
             )
             val id = tracks.insert(newTrack)
             check(id > 0L) { "Could not create track for archive promotion" }
-            newTrack.copy(id = id)
+            checkNotNull(tracks.getTrackById(id)) { "Promoted track no longer exists" }
         }
         val events = listeningEventDao()
         val remaining = HashMap<Long, Long>()

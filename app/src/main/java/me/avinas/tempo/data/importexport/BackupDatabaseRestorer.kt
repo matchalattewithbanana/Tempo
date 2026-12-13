@@ -60,6 +60,8 @@ internal class BackupDatabaseRestorer(
             conflictStrategy = conflictStrategy,
         )
 
+        restoreAlbumAliases(data, artists.ids, albums.ids)
+
         onProgress(ImportExportProgress("Importing tracks...", 45, 100))
         val tracks = restoreTracks(
             data = data,
@@ -168,7 +170,13 @@ internal class BackupDatabaseRestorer(
             }
 
             val remapped = remapImagePath(album, pathMapping).copy(artistId = newArtistId)
-            val existing = database.albumDao().getAlbumByTitleAndArtist(album.title, artistName)
+            val existing = database.albumDao().resolveAlbumIdentity(newArtistId, album.title, album.musicbrainzId)
+            // An explicit local alias is an identity correction, not a request to
+            // replace the canonical album title or its release metadata.
+            if (existing != null && (existing.title != album.title || existing.artistId != newArtistId)) {
+                ids[album.id] = existing.id
+                continue
+            }
             if (existing != null) {
                 if (conflictStrategy == ImportConflictStrategy.REPLACE) {
                     val safe = remapped.copy(
@@ -196,11 +204,32 @@ internal class BackupDatabaseRestorer(
                 ids[album.id] = newId
                 added++
             } else {
-                database.albumDao().getAlbumByTitleAndArtist(album.title, artistName)
+                database.albumDao().resolveAlbumIdentity(newArtistId, album.title, album.musicbrainzId)
                     ?.let { ids[album.id] = it.id }
             }
         }
         return EntityIds(ids, added)
+    }
+
+    /** Remap both foreign keys and retain an existing local correction. A
+     * conflicting alias aborts instead of silently overwriting either identity. */
+    private suspend fun restoreAlbumAliases(data: TempoExportData, artistIds: Map<Long, Long>, albumIds: Map<Long, Long>) {
+        val dao = database.albumDao()
+        for (alias in data.albumAliases) {
+            val artistId = checkNotNull(artistIds[alias.artistId]) { "Unmapped album alias artist" }
+            val albumId = checkNotNull(albumIds[alias.targetAlbumId]) { "Unmapped album alias target" }
+            require(alias.originalTitle.isNotBlank()) { "Invalid album alias title" }
+            check(dao.getCanonicalAlbumCandidates(artistId, alias.originalTitle).all { it.id == albumId }) {
+                "Album alias conflicts with a local canonical album"
+            }
+            val existing = dao.findAlbumAlias(artistId, alias.originalTitle)
+            check(existing == null || (existing.targetAlbumId == albumId &&
+                (existing.originalReleaseId == null || alias.originalReleaseId == null ||
+                    existing.originalReleaseId == alias.originalReleaseId))) {
+                "Album alias conflicts with an existing local correction"
+            }
+            if (existing == null) dao.insertAlbumAlias(alias.copy(artistId = artistId, targetAlbumId = albumId))
+        }
     }
 
     private suspend fun restoreTracks(

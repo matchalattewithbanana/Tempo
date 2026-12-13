@@ -66,10 +66,58 @@ interface TrackDao {
     suspend fun findMusicBrainzIdentityCandidates(musicBrainzId: String): List<Track>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(track: Track): Long
-    
+    suspend fun insertTrackRow(track: Track): Long
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAll(tracks: List<Track>): List<Long>
+    suspend fun insertTrackRows(tracks: List<Track>): List<Long>
+
+    // Only apply a same-artist correction to denormalized track membership.
+    // A cross-artist alias requires a separate artist identity decision.
+    // An existing canonical title always wins over an old alias.
+    @Query("""
+        SELECT CASE WHEN COUNT(*) = 1 THEN MAX(a.title) END FROM album_aliases aa
+        JOIN albums a ON a.id = aa.target_album_id AND a.artist_id = aa.artist_id
+        WHERE aa.original_title = :title
+          AND aa.artist_id IN (
+            SELECT :artistId WHERE :artistId IS NOT NULL
+            UNION ALL
+            SELECT id FROM artists WHERE :artistId IS NULL AND name = :artistName
+          )
+          AND NOT EXISTS (SELECT 1 FROM albums direct
+            WHERE direct.artist_id = aa.artist_id AND direct.title = :title)
+          AND NOT EXISTS (SELECT 1 FROM albums other
+            WHERE other.artist_id = a.artist_id AND other.title = a.title AND other.id != a.id)
+          AND (:releaseId IS NULL OR aa.original_release_id = :releaseId
+            OR a.musicbrainz_id = :releaseId
+            OR (aa.original_release_id IS NULL AND a.musicbrainz_id IS NULL))
+    """)
+    suspend fun correctedAutomaticAlbumTitle(artistId: Long?, artistName: String, title: String, releaseId: String? = null): String?
+
+    suspend fun resolveAutomaticAlbum(track: Track): Track {
+        val title = track.album ?: return track
+        if (track.albumManuallySet || title.isBlank()) return track
+        val corrected = correctedAutomaticAlbumTitle(track.primaryArtistId, track.artist, title) ?: return track
+        return track.copy(album = corrected)
+    }
+
+    @Transaction
+    suspend fun insert(track: Track): Long = insertTrackRow(resolveAutomaticAlbum(track))
+
+    @Transaction
+    suspend fun insertAll(tracks: List<Track>): List<Long> {
+        // Cache by scope and historical title within this batch; no persistent
+        // cache can go stale after a concurrent user correction.
+        val titles = HashMap<Triple<Long?, String, String>, String?>()
+        return insertTrackRows(tracks.map { track ->
+            val title = track.album
+            if (track.albumManuallySet || title.isNullOrBlank()) track
+            else {
+                val key = Triple(track.primaryArtistId, track.artist, title)
+                if (!titles.containsKey(key)) titles[key] = correctedAutomaticAlbumTitle(key.first, key.second, key.third)
+                track.copy(album = titles[key] ?: title)
+            }
+        })
+    }
 
     @Update
     suspend fun updateRowUnchecked(track: Track)
@@ -78,10 +126,10 @@ interface TrackDao {
     @Transaction
     suspend fun update(track: Track) {
         val current = getTrackById(track.id) ?: return
-        updateRowUnchecked(track.copy(
+        updateRowUnchecked(resolveAutomaticAlbum(track.copy(
             album = if (current.albumManuallySet) current.album else track.album,
             albumManuallySet = current.albumManuallySet,
-        ))
+        )))
     }
 
     /**
@@ -93,7 +141,7 @@ interface TrackDao {
     @Transaction
     suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track {
         val current = checkNotNull(getTrackById(trackId)) { "Resolved track no longer exists" }
-        val updated = patch.applyTo(current)
+        val updated = resolveAutomaticAlbum(patch.applyTo(current))
         if (updated != current) {
             check(updateIdentityAndMissingMetadata(
                 trackId, updated.spotifyId, updated.musicbrainzId, updated.youtubeId,
@@ -294,9 +342,21 @@ interface TrackDao {
             ELSE album END
         WHERE id = :trackId
     """)
-    suspend fun saveMusicBrainzRecording(
+    suspend fun saveMusicBrainzRecordingRow(
         trackId: Long, recordingId: String, albumTitle: String?, expectedAlbum: String?,
     )
+
+    @Transaction
+    suspend fun saveMusicBrainzRecording(
+        trackId: Long, recordingId: String, albumTitle: String?, expectedAlbum: String?,
+        releaseId: String? = null,
+    ) {
+        val track = getTrackById(trackId) ?: return
+        val corrected = albumTitle?.let {
+            correctedAutomaticAlbumTitle(track.primaryArtistId, track.artist, it, releaseId)
+        } ?: albumTitle
+        saveMusicBrainzRecordingRow(trackId, recordingId, corrected, expectedAlbum)
+    }
 
     // ponytail: album membership is denormalized via the `album` string column, matched
     // against (album title, artist name) in StatsDao. Null = not on any album.
@@ -374,6 +434,24 @@ interface TrackDao {
         )
     """)
     suspend fun mirrorManualAlbumToArchive(trackId: Long, trackHash: String, now: Long): Int
+
+    /** Read only archive identities that are not governed by an explicit track choice. */
+    @Query("""
+        SELECT sa.track_hash AS trackHash, sa.artist_name AS artistName, sa.album_name AS albumTitle
+        FROM scrobbles_archive sa
+        WHERE sa.track_hash IN (:hashes) AND sa.album_name IS NOT NULL AND sa.album_name != ''
+          AND NOT EXISTS (
+              SELECT 1 FROM tracks t WHERE t.album_manually_set = 1
+                AND t.title = sa.track_title COLLATE NOCASE AND t.artist = sa.artist_name COLLATE NOCASE
+          )
+    """)
+    suspend fun getAutomaticArchiveAlbumIdentities(hashes: List<String>): List<AutomaticArchiveAlbumIdentity>
+
+    @Query("""
+        UPDATE scrobbles_archive SET album_name = :correctedTitle, updated_at = :now
+        WHERE track_hash = :hash AND album_name = :originalTitle
+    """)
+    suspend fun applyArchiveAlbumCorrection(hash: String, originalTitle: String, correctedTitle: String, now: Long): Int
 
     /** Fetch only manual identities relevant to a bounded import page. */
     @Query("""
@@ -837,3 +915,4 @@ data class TrackArtworkRow(val trackId: Long, val artworkUrl: String?)
 data class RankedAlbumArtworkRow(val album: String, val artist: String, val artworkUrl: String?)
 
 data class ManualAlbumArchiveIdentity(val id: Long, val title: String, val artist: String)
+data class AutomaticArchiveAlbumIdentity(val trackHash: String, val artistName: String, val albumTitle: String)

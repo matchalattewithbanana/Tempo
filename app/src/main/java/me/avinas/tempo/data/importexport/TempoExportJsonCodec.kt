@@ -7,6 +7,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.entities.Album
+import me.avinas.tempo.data.local.entities.AlbumAlias
 import me.avinas.tempo.data.local.entities.AppPreference
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.ArtistAlias
@@ -44,6 +45,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
     private val trackAdapter: JsonAdapter<Track> = moshi.adapter(Track::class.java)
     private val artistAdapter: JsonAdapter<Artist> = moshi.adapter(Artist::class.java)
     private val albumAdapter: JsonAdapter<Album> = moshi.adapter(Album::class.java)
+    private val albumAliasAdapter: JsonAdapter<AlbumAlias> = moshi.adapter(AlbumAlias::class.java)
     private val trackArtistAdapter: JsonAdapter<TrackArtist> = moshi.adapter(TrackArtist::class.java)
     private val listeningEventAdapter: JsonAdapter<ListeningEvent> = moshi.adapter(ListeningEvent::class.java)
     private val observationAdapter: JsonAdapter<BackupListeningObservation> = moshi.adapter(BackupListeningObservation::class.java)
@@ -93,6 +95,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         check(shell.version >= 11 || shell.albums.none {
             it.releaseYearManuallySet || it.releaseTypeManuallySet
         }) { "Manual album release choices require the full backup format." }
+        check(shell.version >= 13 || shell.albumAliases.isEmpty()) { "Album aliases require the full backup format." }
         writer.beginObject()
 
         writer.name("version").value(shell.version)
@@ -154,6 +157,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         writeArray(writer, "userKnownArtists", userKnownArtistAdapter, shell.userKnownArtists)
         writeArray(writer, "dailyChallenges", dailyChallengeAdapter, shell.dailyChallenges)
         writeArray(writer, "artistAliases", artistAliasAdapter, shell.artistAliases)
+        if (shell.version >= 13) writeArray(writer, "albumAliases", albumAliasAdapter, shell.albumAliases)
         writeArray(writer, "trackAliases", trackAliasAdapter, shell.trackAliases)
         writeArray(writer, "manualContentMarks", manualContentMarkAdapter, shell.manualContentMarks)
         writeArray(writer, "appPreferences", appPreferenceAdapter, shell.appPreferences)
@@ -209,6 +213,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         var userKnownArtists = emptyList<UserKnownArtist>()
         var dailyChallenges = emptyList<DailyChallenge>()
         var artistAliases = emptyList<ArtistAlias>()
+        var albumAliases = emptyList<AlbumAlias>()
         var trackAliases = emptyList<TrackAlias>()
         var manualContentMarks = emptyList<ManualContentMark>()
         var appPreferences = emptyList<AppPreference>()
@@ -263,6 +268,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
                 "userKnownArtists" -> userKnownArtists = readArray(reader, userKnownArtistAdapter)
                 "dailyChallenges" -> dailyChallenges = readArray(reader, dailyChallengeAdapter)
                 "artistAliases" -> artistAliases = readArray(reader, artistAliasAdapter)
+                "albumAliases" -> albumAliases = readArray(reader, albumAliasAdapter)
                 "trackAliases" -> trackAliases = readArray(reader, trackAliasAdapter)
                 "manualContentMarks" -> manualContentMarks = readArray(reader, manualContentMarkAdapter)
                 "appPreferences" -> appPreferences = readArray(reader, appPreferenceAdapter)
@@ -280,6 +286,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         }
         reader.endObject()
         check(evidenceCount == 0 || version >= 12) { "Observation evidence requires backup format 12" }
+        check(albumAliases.isEmpty() || version >= 13) { "Album aliases require backup format 13" }
 
         return TempoExportData(
             version = version,
@@ -301,6 +308,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             userKnownArtists = userKnownArtists,
             dailyChallenges = dailyChallenges,
             artistAliases = artistAliases,
+            albumAliases = albumAliases,
             trackAliases = trackAliases,
             manualContentMarks = manualContentMarks,
             appPreferences = appPreferences,

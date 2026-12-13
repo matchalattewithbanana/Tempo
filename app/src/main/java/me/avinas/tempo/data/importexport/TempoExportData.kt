@@ -21,6 +21,7 @@ import me.avinas.tempo.data.local.entities.*
  * - v10: Added Appearance Studio settings and saved looks
  * - v11: Supports lossless versioned archive timestamps
  * - v12: Preserves source observations attached to listening events
+ * - v13: Preserves explicit album title aliases
  */
 @JsonClass(generateAdapter = true)
 data class TempoExportData(
@@ -57,6 +58,7 @@ data class TempoExportData(
     
     // Artist merge aliases (v5)
     val artistAliases: List<ArtistAlias> = emptyList(),
+    val albumAliases: List<AlbumAlias> = emptyList(),
     
     // v5: Track merge aliases
     val trackAliases: List<TrackAlias> = emptyList(),
@@ -84,7 +86,7 @@ data class TempoExportData(
     val imageManifest: Map<String, String> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 12
+        const val CURRENT_VERSION = 13
         const val DATA_FILENAME = "data.json"
     }
 }
