@@ -119,9 +119,9 @@ open class TrackAliasRepository @Inject constructor(
             transactionRunner {
                 rows = trackDao.renameUnambiguousTrack(trackId, previousTitle, artist, title)
                 if (rows > 0 && previousTitle != title) {
-                    if (!previousTitle.equals(title, ignoreCase = true)) {
-                        createAliasInternal(trackId, previousTitle, artist)
-                    }
+                    // Keep aliases even for case-only edits: SQLite NOCASE does not
+                    // perform general Unicode case folding.
+                    createAliasInternal(trackId, previousTitle, artist)
                     // The compressed long tail is keyed by (artist, title), so it does not
                     // follow a rename on its own. Left alone it keeps serving the old name
                     // to the All-History view and can never be recognised as already
