@@ -14,14 +14,14 @@ class StrictModeInitializer : Initializer<Unit> {
                 .Builder()
                 .detectAll()
                 .penaltyLog()
-                .build(),
+                .build()
         )
         StrictMode.setVmPolicy(
             StrictMode.VmPolicy
                 .Builder()
                 .detectAll()
                 .penaltyLog()
-                .build(),
+                .build()
         )
     }
 
