@@ -181,3 +181,9 @@ completion, listening minutes or true replay counts without estimates.
 New archive writes retain exact millisecond timestamps. Whole-second deltas that fit the old format retain the original compact encoding; other sorted timestamps use a versioned representation. Old archive blobs remain readable without a database migration, but milliseconds lost in older versions cannot be reconstructed.
 
 Use **Full backup (v11)** for this version of Tempo. Original Tempo v9 export is available only when all archived timestamp blobs use the legacy encoding; if any require the lossless format, export fails explicitly rather than creating an incompatible backup. Do not downgrade to an older APK using the same database after lossless archive rows have been created.
+
+### Backup artwork and caching
+
+With local images enabled, backup export includes local covers referenced only by the compressed listening archive as well as active library artwork. A restored archived cover uses the bundled copy, not the source device's private file path. An unbundled local path cannot be restored on another device.
+
+All backup formats use the same artwork budgets as restore: 10 MiB per file, 50 MiB total and at most 20,000 image entries. If the artwork exceeds those limits, turn off Include local images or reduce artwork sizes before exporting. Remote artwork is still retained as a URL. The post-restore cache is optional, bounded to 200 distinct eligible URLs and runs when network and battery conditions permit; remaining artwork loads on demand.
