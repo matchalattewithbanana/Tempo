@@ -132,7 +132,7 @@ class TempoExportJsonCodecRoundTripTest {
                 releaseYearManuallySet = true, releaseTypeManuallySet = true) })
         }
         assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
-        val decoded = codec.read(JsonReader.of(writeDocument(full)))
+        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
         assertEquals(full.albums, decoded.albums)
     }
 

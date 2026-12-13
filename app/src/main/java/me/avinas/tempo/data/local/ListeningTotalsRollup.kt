@@ -170,7 +170,7 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                         SELECT track_id, SUM(plays) AS plays, SUM(millis) AS millis
                         FROM pieces GROUP BY track_id
                     ), eligible AS (
-                        SELECT p.track_id, p.plays, p.millis, t.artist, t.album
+                        SELECT p.track_id, p.plays, p.millis, t.artist, t.album, t.album_manually_set
                         FROM played p JOIN tracks t ON p.track_id = t.id CROSS JOIN bounds b
                         WHERE (b.pod = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
                           AND (b.audio = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')

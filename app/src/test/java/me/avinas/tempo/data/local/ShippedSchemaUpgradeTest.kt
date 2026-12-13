@@ -452,6 +452,10 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "user_preferences.hideStreaks" to 0L,
             "user_level.banked_challenge_xp" to 0L,
             "desktop_pairing_sessions.token_version" to 0L,
+            // Historical records have no evidence of explicit manual edits.
+            "tracks.album_manually_set" to 0L,
+            "albums.release_year_manually_set" to 0L,
+            "albums.release_type_manually_set" to 0L,
         )
 
     /** Columns whose post-upgrade value is asserted somewhere else, or by a different rule. */

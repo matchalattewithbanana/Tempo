@@ -50,7 +50,8 @@ object AppearanceCodec {
     fun decode(raw: String): AppearanceSettings {
         require(raw.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Appearance file too large" }
         val json = JSONObject(raw)
-        require(json.getInt("version") in 1..VERSION) { "Unsupported appearance version" }
+        val version = json.getInt("version")
+        require(version in 1..VERSION) { "Unsupported appearance version" }
         fun sections(key: String): List<AppearanceHomeSection> {
             val array = json.optJSONArray(key) ?: return emptyList()
             return (0 until array.length()).mapNotNull { i ->
@@ -93,7 +94,9 @@ object AppearanceCodec {
             statsDuration = enumOrDefault(json.optString("statsDuration"), AppearanceStatsDuration.AUTO),
             statsDurationPrecision = enumOrDefault(json.optString("statsDurationPrecision"), AppearanceDurationPrecision.TWO),
             statsSummary = enumOrDefault(json.optString("statsSummary"), AppearanceStatsSummary.TRACKS),
-            navigationStyle = enumOrDefault(json.optString("navigationStyle"), AppearanceSettings().navigationStyle),
+            // Legacy looks predate the new floating default. Preserve their familiar bar.
+            navigationStyle = enumOrDefault(json.optString("navigationStyle"),
+                if (version == 1) AppearanceNavigationStyle.BAR else AppearanceSettings().navigationStyle),
             ambientAnimation = json.optBoolean("ambientAnimation", false),
             sensorTilt = json.optBoolean("sensorTilt", false),
             listEntranceMotion = json.optBoolean("listEntranceMotion", false),

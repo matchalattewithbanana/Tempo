@@ -23,6 +23,8 @@ class HistoryContentCorrectionTest {
     private var failPage: Int? = null
     private var historyRows = emptyList<HistoryItem>()
     private var failDelete = false
+    private var failArchiveSummary = false
+    private var archiveSummaryReads = 0
     private val requestedPages = mutableListOf<Int>()
     private val tracks = mutableMapOf<Long, Track>()
     private val marks = mutableListOf<ManualContentMark>()
@@ -71,7 +73,14 @@ class HistoryContentCorrectionTest {
             else -> error(name)
         } },
         fake<LastFmImportMetadataDao> { name, _ -> if (name == "getLatestCompleted") null else error(name) },
-        fake<ScrobbleArchiveDao> { name, _ -> error(name) },
+        fake<ScrobbleArchiveDao> { name, _ -> when (name) {
+            "getArchiveSummary" -> {
+                archiveSummaryReads++
+                check(!failArchiveSummary) { "Archive summary unavailable" }
+                ArchiveSummary(tracks = 0, plays = 0L)
+            }
+            else -> error(name)
+        } },
         NoOpAnalyticsTracker(),
         object : DatabaseTransactionRunner {
             override suspend fun <T> run(block: suspend () -> T): T = block()
@@ -81,12 +90,15 @@ class HistoryContentCorrectionTest {
     @Test fun unchangedHistoryIsReusedAndHiddenWritesRefreshOnReturn() = checkCorrection { model ->
         val initiallyRequested = requestedPages.toList()
         assertEquals(listOf(0), initiallyRequested)
+        assertFalse(model.uiState.value.archiveLoadFailed)
+        assertEquals(1, archiveSummaryReads)
 
         val firstVisit = backgroundScope.launch { model.observeWhileVisible() }
         runCurrent()
         advanceTimeBy(301)
         runCurrent()
         assertEquals(initiallyRequested, requestedPages)
+        assertEquals(1, archiveSummaryReads)
         firstVisit.cancel()
         runCurrent()
 
@@ -99,7 +111,24 @@ class HistoryContentCorrectionTest {
         advanceTimeBy(301)
         runCurrent()
         assertEquals(listOf(0, 0), requestedPages)
+        assertEquals(2, archiveSummaryReads)
         returnVisit.cancel()
+    }
+
+    @Test fun archiveSummaryFailureRetriesWhenHistoryBecomesVisible() = checkCorrection { model ->
+        failArchiveSummary = true
+        model.refresh()
+        assertTrue(model.uiState.value.archiveLoadFailed)
+        val reads = archiveSummaryReads
+        failArchiveSummary = false
+        val visit = backgroundScope.launch { model.observeWhileVisible() }
+        try {
+            runCurrent()
+            advanceTimeBy(301)
+            runCurrent()
+            assertEquals(reads + 1, archiveSummaryReads)
+            assertFalse(model.uiState.value.archiveLoadFailed)
+        } finally { visit.cancel() }
     }
 
     private fun checkCorrection(block: suspend TestScope.(HistoryViewModel) -> Unit) = runTest {

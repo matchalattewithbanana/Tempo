@@ -28,6 +28,7 @@ val appVersionName = "5.3.0-beta"
 
 android {
     namespace = "me.avinas.tempo"
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     // Compose 1.13 requires SDK 37.1; targetSdk remains 36 until tested.
     compileSdk {
         version = release(37) {

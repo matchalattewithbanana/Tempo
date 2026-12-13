@@ -221,12 +221,12 @@ interface TrackDao {
           AND NOT EXISTS (
               SELECT 1 FROM tracks other WHERE other.id != :trackId
               AND other.artist = :expectedArtist COLLATE NOCASE
-              AND (other.title = :newTitle COLLATE NOCASE OR other.title = :expectedTitle COLLATE NOCASE)
+              AND other.title COLLATE NOCASE IN (:newTitle, :expectedTitle)
           )
           AND NOT EXISTS (
               SELECT 1 FROM track_aliases a WHERE a.target_track_id != :trackId
               AND a.original_artist = :expectedArtist COLLATE NOCASE
-              AND (a.original_title = :newTitle COLLATE NOCASE OR a.original_title = :expectedTitle COLLATE NOCASE)
+              AND a.original_title COLLATE NOCASE IN (:newTitle, :expectedTitle)
           )
     """)
     suspend fun renameUnambiguousTrack(
