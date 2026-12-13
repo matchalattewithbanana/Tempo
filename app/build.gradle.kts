@@ -75,7 +75,7 @@ android {
                 .map { it.toBooleanStrict() }
                 .orElse(false)
                 .get()
-                .toString(),
+                .toString()
         )
         minSdk = 26
         targetSdk = 36
@@ -103,14 +103,18 @@ android {
             "\"Tempo/$versionName (https://github.com/matchalattewithbanana/Tempo)\""
         )
         buildConfigField("Long", "MUSICBRAINZ_RATE_LIMIT_MS", "1000L")
-        buildConfigField("String", "LASTFM_API_KEY", "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\"")
+        buildConfigField(
+            "String",
+            "LASTFM_API_KEY",
+            "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\""
+        )
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
             "\"${providers
                 .environmentVariable(
-                    "GOOGLE_WEB_CLIENT_ID",
-                ).orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\"",
+                    "GOOGLE_WEB_CLIENT_ID"
+                ).orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\""
         )
 
         // Anonymous app-health analytics. The endpoint is deliberately NOT committed: a blank
