@@ -57,10 +57,36 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Check Kotlin formatting and static analysis
+      - name: Test CI retry classification
+        run: python3 .github/scripts/test_gradle_ci.py
+
+      - name: Check Kotlin formatting
+        id: formatting
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: ./gradlew qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
+        run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
+
+      - name: Generate reviewable formatting patch on failure
+        if: failure() && steps.formatting.outcome == 'failure'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
+          git diff --binary -- '*.kt' '*.kts' > "$RUNNER_TEMP/tempo-formatting.patch"
+
+      - name: Retain formatting patch
+        if: failure() && steps.formatting.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-formatting-patch
+          path: ${{ runner.temp }}/tempo-formatting.patch
+          if-no-files-found: warn
+
+      - name: Check static analysis and quality tests
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/gradle_ci.py qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Reject additions to established quality baselines
         env:
@@ -98,8 +124,7 @@ jobs:
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
       - name: Generate current Room schema
-        if: ${{ !cancelled() }}
-        run: ./gradlew :app:kspDebugKotlin :app:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
+        run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
           test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
@@ -123,7 +148,7 @@ jobs:
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
       - name: Retain Compose compiler reports
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: compose-compiler-reports
@@ -131,7 +156,7 @@ jobs:
           if-no-files-found: error
 
       - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
+        run: python3 .github/scripts/gradle_ci.py :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
 
       - name: Retain unit test reports
         if: always()
