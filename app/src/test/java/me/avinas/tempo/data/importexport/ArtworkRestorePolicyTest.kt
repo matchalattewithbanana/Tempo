@@ -1,11 +1,52 @@
 package me.avinas.tempo.data.importexport
 
 import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ArtworkRestorePolicyTest {
+    private fun art(source: AlbumArtSource, url: String?, year: Int = 2000) =
+        EnrichedMetadata(trackId = 1, albumArtSource = source, albumArtUrl = url, releaseYear = year)
+
+    @Test fun localSelectedAndResetWinInBothRestoreModes() {
+        for (mode in ImportConflictStrategy.entries) {
+            val incoming = art(AlbumArtSource.USER_SELECTED, "incoming", 2020)
+            val selected = mergeRestoredArtwork(art(AlbumArtSource.USER_SELECTED, "local"), incoming, null, null, mode)
+            assertEquals("local", selected.albumArtUrl)
+            assertEquals(AlbumArtSource.USER_SELECTED, selected.albumArtSource)
+            assertEquals(if (mode == ImportConflictStrategy.REPLACE) 2020 else 2000, selected.releaseYear)
+            val reset = mergeRestoredArtwork(art(AlbumArtSource.USER_RESET, "stale"), incoming, "stale", null, mode)
+            assertNull(reset.albumArtUrl)
+            assertNull(reset.albumArtUrlSmall)
+            assertNull(reset.albumArtUrlLarge)
+            assertEquals(AlbumArtSource.USER_RESET, reset.albumArtSource)
+        }
+    }
+
+    @Test fun backupChoiceAndMissingBundledImageAreDistinguished() {
+        val automatic = art(AlbumArtSource.SPOTIFY, "automatic")
+        val incoming = art(AlbumArtSource.USER_SELECTED, null)
+        for (mode in ImportConflictStrategy.entries) {
+            val missing = mergeRestoredArtwork(automatic, incoming, "automatic", null, mode)
+            assertEquals(AlbumArtSource.SPOTIFY, missing.albumArtSource)
+            assertEquals("automatic", missing.albumArtUrl)
+            val available = mergeRestoredArtwork(automatic, incoming, null, "bundled", mode)
+            assertEquals(AlbumArtSource.USER_SELECTED, available.albumArtSource)
+            assertEquals("bundled", available.albumArtUrl)
+            val fresh = mergeRestoredArtwork(null, incoming, null, null, mode)
+            assertEquals(AlbumArtSource.NONE, fresh.albumArtSource)
+            assertNull(fresh.albumArtUrl)
+        }
+    }
+
+    @Test fun initialTrackWritePreservesManualMirrorAndReset() {
+        assertEquals("local", chooseRestoredTrackMirror("local", "incoming", AlbumArtSource.USER_SELECTED))
+        assertNull(chooseRestoredTrackMirror("local", "incoming", AlbumArtSource.USER_RESET))
+        assertEquals("local", chooseRestoredTrackMirror("local", null, AlbumArtSource.SPOTIFY))
+    }
+
 
     @Test
     fun userResetAlwaysClearsRestoredTrackMirror() {

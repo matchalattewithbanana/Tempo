@@ -8,6 +8,7 @@ import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.mirrorManualAlbumsForArchives
 import me.avinas.tempo.data.local.entities.Album
+import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
@@ -216,8 +217,11 @@ internal class BackupDatabaseRestorer(
                 ?: database.trackDao().findByTitleAndArtist(track.title, track.artist)
 
             if (existing != null) {
+                val localArtSource = database.enrichedMetadataDao().forTrackSync(existing.id)?.albumArtSource
+                val restoredMirror = chooseRestoredTrackMirror(existing.albumArtUrl, remapped.albumArtUrl, localArtSource)
                 if (conflictStrategy == ImportConflictStrategy.REPLACE) {
                     val safe = remapped.copy(
+                        albumArtUrl = restoredMirror,
                         spotifyId = remapped.spotifyId?.let { sid ->
                             val holder = database.trackDao().findBySpotifyId(sid)
                             if (holder == null || holder.id == existing.id) sid else null
@@ -238,7 +242,8 @@ internal class BackupDatabaseRestorer(
                             if (database.trackDao().findByYoutubeId(yid) == null) yid else null
                         },
                         album = existing.album ?: remapped.album,
-                        albumArtUrl = existing.albumArtUrl ?: remapped.albumArtUrl,
+                        albumArtUrl = if (localArtSource == AlbumArtSource.USER_RESET) null
+                            else existing.albumArtUrl?.takeIf { it.isNotBlank() } ?: restoredMirror,
                         duration = existing.duration ?: remapped.duration,
                     )
                     if (backfilled != existing) database.trackDao().update(backfilled)
@@ -287,14 +292,21 @@ internal class BackupDatabaseRestorer(
         trackIds: Map<Long, Long>,
         conflictStrategy: ImportConflictStrategy,
     ) {
+        val incomingTracks = data.tracks.associateBy { it.id }
         for (meta in data.enrichedMetadata) {
             val trackId = trackIds[meta.trackId] ?: continue
             val remapped = remapImagePath(meta, pathMapping).copy(trackId = trackId)
             val existing = database.enrichedMetadataDao().forTrackSync(trackId)
+            // A selected cover may be carried by the Track mirror in older backups.
+            // Never use a different device's current automatic cover as that fallback.
+            val incomingMirror = remapRestoredImageUrl(incomingTracks[meta.trackId]?.albumArtUrl, pathMapping)
+            val localMirror = if (existing?.albumArtSource == AlbumArtSource.USER_SELECTED)
+                database.trackDao().getTrackById(trackId)?.albumArtUrl else null
+            val resolved = mergeRestoredArtwork(existing, remapped, localMirror, incomingMirror, conflictStrategy)
             if (existing == null) {
-                database.enrichedMetadataDao().upsert(remapped.copy(id = 0))
-            } else if (conflictStrategy == ImportConflictStrategy.REPLACE) {
-                database.enrichedMetadataDao().update(remapped.copy(id = existing.id))
+                database.enrichedMetadataDao().upsert(resolved.copy(id = 0))
+            } else if (resolved != existing) {
+                database.enrichedMetadataDao().update(resolved.copy(id = existing.id))
             }
         }
 
