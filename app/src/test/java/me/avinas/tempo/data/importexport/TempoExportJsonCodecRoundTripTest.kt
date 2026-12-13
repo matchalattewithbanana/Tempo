@@ -126,6 +126,30 @@ class TempoExportJsonCodecRoundTripTest {
     }
 
     @Test
+    fun `lossless archive backup requires version eleven`() = runBlocking {
+        val timestamps = listOf(1000L, 1500L)
+        val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(timestamps)
+        val row = archiveRow(0, 1).copy(timestampsBlob = blob, playCount = 2,
+            firstScrobble = 1000L, lastScrobble = 1500L)
+        suspend fun encode(version: Int): Buffer {
+            val buffer = Buffer()
+            var sent = false
+            JsonWriter.of(buffer).use { writer ->
+                codec.write(writer, sampleShell().copy(version = version), eventPages = { null },
+                    archivePages = { if (sent) null else listOf(row).also { sent = true } })
+            }
+            return buffer
+        }
+        assertTrue(runCatching { encode(9) }.isFailure)
+        assertTrue(runCatching { encode(10) }.isFailure)
+        val restored = mutableListOf<ScrobbleArchive>()
+        val shell = codec.read(JsonReader.of(encode(11)),
+            TempoExportJsonCodec.StreamHandlers(onScrobbleArchiveRow = { restored.add(it) }))
+        assertEquals(11, shell.version)
+        assertEquals(row, restored.single())
+    }
+
+    @Test
     fun `upstream export writes v9 without appearance and preserves streamed rows`() = runBlocking {
         val full = sampleShell()
         assertEquals(11, BackupExportFormat.FULL.prepare(full).version)

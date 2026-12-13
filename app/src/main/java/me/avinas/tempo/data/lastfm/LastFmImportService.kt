@@ -19,6 +19,7 @@ import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.dao.countDecodedPlaysInRange
 import me.avinas.tempo.data.local.dao.pruneCoveredArchive
+import me.avinas.tempo.data.local.dao.mirrorManualAlbumsForArchives
 import me.avinas.tempo.data.local.dao.promoteVerifiedArchive
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.AlbumArtSource
@@ -1658,11 +1659,14 @@ class LastFmImportService
 
             // One transaction for the whole batch. Merging per row means one implicit transaction
             // (and one WAL fsync) per archive - ~105 of them on a 300K-scrobble history.
-            scrobbleArchiveDao.upsertAllWithMerge(
-                archives = archives,
-                decompressTimestamps = ArchiveTimestampCodec::decompress,
-                compressTimestamps = ArchiveTimestampCodec::compress,
-            )
+            appDatabase.withTransaction {
+                scrobbleArchiveDao.upsertAllWithMerge(
+                    archives = archives,
+                    decompressTimestamps = ArchiveTimestampCodec::decompress,
+                    compressTimestamps = ArchiveTimestampCodec::compress,
+                )
+                appDatabase.trackDao().mirrorManualAlbumsForArchives(archives)
+            }
         }
 
         private data class ArchivePendingTrack(

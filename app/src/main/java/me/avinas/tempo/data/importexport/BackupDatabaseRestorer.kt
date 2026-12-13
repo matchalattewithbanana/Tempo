@@ -6,6 +6,7 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.dao.ListeningEventDao
+import me.avinas.tempo.data.local.dao.mirrorManualAlbumsForArchives
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -516,6 +517,9 @@ internal class BackupDatabaseRestorer(
                     }
                 }
             }
+            // Restore's enclosing Room transaction already includes tracks and aliases.
+            // Incoming archive metadata must respect the final local manual choice.
+            database.trackDao().mirrorManualAlbumsForArchives(chunk)
             chunk = ArrayList(ARCHIVE_IMPORT_CHUNK)
         }
 

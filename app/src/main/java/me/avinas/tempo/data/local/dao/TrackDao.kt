@@ -375,6 +375,13 @@ interface TrackDao {
     """)
     suspend fun mirrorManualAlbumToArchive(trackId: Long, trackHash: String, now: Long): Int
 
+    /** Fetch only manual identities relevant to a bounded import page. */
+    @Query("""
+        SELECT id, title, artist FROM tracks
+        WHERE album_manually_set = 1 AND title COLLATE NOCASE IN (:titles)
+    """)
+    suspend fun getManualAlbumArchiveIdentities(titles: List<String>): List<ManualAlbumArchiveIdentity>
+
     /** Resume automatic gap-fill without deleting the currently assigned album. */
     @Query("UPDATE tracks SET album_manually_set = 0 WHERE id = :trackId AND album_manually_set = 1")
     suspend fun resetManualAlbumMembership(trackId: Long): Int
@@ -813,3 +820,5 @@ internal fun shouldPreserveLocalTrackBackup(
 data class TrackArtworkRow(val trackId: Long, val artworkUrl: String?)
 
 data class RankedAlbumArtworkRow(val album: String, val artist: String, val artworkUrl: String?)
+
+data class ManualAlbumArchiveIdentity(val id: Long, val title: String, val artist: String)

@@ -60,6 +60,44 @@ class ManualAlbumMembershipIntegrationTest {
         } finally { db.close() }
     }
 
+    @Test fun futureArchivePagesRespectManualAssignmentsAndExplicitRemoval() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val tracks = db.trackDao()
+            val archives = db.scrobbleArchiveDao()
+            fun track(title: String, album: String?, manual: Boolean) = Track(
+                title = title, artist = "Artist", album = album, duration = null,
+                albumArtUrl = null, spotifyId = null, musicbrainzId = null,
+                albumManuallySet = manual,
+            )
+            tracks.insert(track("Assigned", "Local", true))
+            tracks.insert(track("Removed", null, true))
+            tracks.insert(track("Automatic", "Other", false))
+            tracks.insert(track("Ambiguous", "Local", true))
+            tracks.insert(track("ambiguous", "Other", false))
+            val blob = ArchiveTimestampCodec.compress(listOf(1000L, 1500L))
+            fun row(title: String) = ScrobbleArchive(
+                trackHash = ScrobbleArchive.generateTrackHash("artist", title), trackTitle = title,
+                artistName = "artist", artistNameNormalized = "artist", albumName = "Remote",
+                timestampsBlob = blob, playCount = 2, firstScrobble = 1000L,
+                lastScrobble = 1500L, importId = 1L,
+            )
+            val incoming = listOf(row("assigned"), row("Removed"), row("Automatic"), row("Ambiguous"))
+            archives.insertAll(incoming)
+            assertEquals(2, tracks.mirrorManualAlbumsForArchives(incoming))
+            assertEquals(0, tracks.mirrorManualAlbumsForArchives(incoming))
+            val saved = incoming.map { checkNotNull(archives.getByTrackHash(it.trackHash)) }
+            assertEquals(listOf("Local", null, "Remote", "Remote"), saved.map { it.albumName })
+            saved.forEach {
+                assertArrayEquals(blob, it.timestampsBlob)
+                assertEquals(2, it.playCount)
+                assertEquals(1500L, it.lastScrobble)
+            }
+        } finally { db.close() }
+    }
+
     @Test fun duplicateAlbumIdentityCannotBeUsedForMembershipWrites() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
