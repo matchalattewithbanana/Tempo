@@ -89,7 +89,7 @@ class RestoreAppearanceTest {
 
     @Test fun restoreConflictActionsRenderAndStayReachableAtDoubleFontScale() {
         val selected = mutableListOf<String>()
-        lateinit var titleColor: Color
+        var titleColor = Color.Unspecified
         compose.setContent {
             OledLargeText {
                 titleColor = MaterialTheme.colorScheme.onSurface
