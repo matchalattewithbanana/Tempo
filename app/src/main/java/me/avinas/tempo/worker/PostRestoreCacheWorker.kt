@@ -10,26 +10,24 @@ import androidx.work.*
 import coil3.ImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Size
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
 import me.avinas.tempo.utils.ForegroundNotificationGuard
-import me.avinas.tempo.utils.ImageUrlHostAllowlist
 
 /**
  * Worker to pre-cache hotlinked images after backup restore.
  *
- * Strategy: Cache top 200 most relevant images immediately.
- * - Top songs, artists, albums from stats
- * - Recent listening history
- *
- * Additional images are cached on-demand when user navigates deeper.
+ * Cache up to 200 distinct, eligible backup URLs in bounded sequential work items.
+ * Additional images are cached on demand when the user navigates deeper.
  */
 @HiltWorker
 class PostRestoreCacheWorker
@@ -44,93 +42,41 @@ class PostRestoreCacheWorker
             private const val KEY_URLS = "urls" // Kept for backward compatibility
             private const val KEY_FILE_PATH = "urls_file_path"
             private const val PARALLELISM = 4
-            private const val MAX_INITIAL_CACHE = 200
             private const val NOTIFICATION_CHANNEL_ID = "restore_cache_worker"
             private const val NOTIFICATION_ID = 3003
 
-            /**
-             * Schedule caching for top 200 most relevant images.
-             * Additional images can be cached on-demand.
-             *
-             * Defense in depth: [urls] may originate from a restored backup file and
-             * is therefore untrusted. Only allowlisted music-art CDN hosts are ever
-             * fetched, so a crafted backup cannot turn this worker into a covert
-             * "phone-home" beacon. ImportExportManager applies the same filter.
-             */
-            fun schedule(
-                context: Context,
-                urls: List<String>,
-            ) {
-                val prioritizedUrls =
-                    ImageUrlHostAllowlist
-                        .filterAllowed(urls)
-                        .take(MAX_INITIAL_CACHE)
-
-                if (prioritizedUrls.isEmpty()) {
-                    Log.i(TAG, "No URLs to cache")
-                    return
-                }
-
-                // Write URLs to a file to avoid WorkManager Data size limit (10KB)
-                val cacheFile = java.io.File(context.cacheDir, "restore_image_cache_urls.txt")
-                try {
-                    cacheFile.writeText(prioritizedUrls.joinToString("\n"))
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to write cache urls file", e)
-                    return
-                }
-
-                val data =
-                    Data
-                        .Builder()
-                        .putString(KEY_FILE_PATH, cacheFile.absolutePath)
-                        .build()
-
-                val request =
+            /** New restores use immutable, size-bounded WorkManager Data, not a shared file. */
+            suspend fun schedule(context: Context, urls: List<String>) {
+                val batches = RestoreCachePlan.batches(urls)
+                if (batches.isEmpty()) return
+                val constraints = Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiresBatteryNotLow(true)
+                    .build()
+                val requests = batches.map { batch ->
                     OneTimeWorkRequestBuilder<PostRestoreCacheWorker>()
-                        .setInputData(data)
-                        .setConstraints(
-                            Constraints
-                                .Builder()
-                                .setRequiredNetworkType(NetworkType.CONNECTED)
-                                .build(),
-                        ).setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                        .setInputData(Data.Builder().putStringArray(KEY_URLS, batch.toTypedArray()).build())
+                        .setConstraints(constraints)
                         .addTag("post_restore_cache")
                         .build()
-
-                WorkManager
-                    .getInstance(context)
-                    .enqueueUniqueWork(
-                        "post_restore_cache",
-                        ExistingWorkPolicy.REPLACE,
-                        request,
-                    )
-
-                Log.i(TAG, "Scheduled caching of ${prioritizedUrls.size} images")
+                }
+                // A newer restore replaces the entire earlier chain. Sequential work
+                // items keep global network parallelism at four without shared files.
+                var chain = WorkManager.getInstance(context).beginUniqueWork(
+                    "post_restore_cache", ExistingWorkPolicy.REPLACE, requests.first()
+                )
+                for (request in requests.drop(1)) chain = chain.then(request)
+                chain.enqueue().await()
+                Log.i(TAG, "Scheduled caching of ${batches.sumOf { it.size }} images")
             }
         }
 
         override suspend fun doWork(): Result =
             withContext(Dispatchers.IO) {
-                // Try to read from file first (new method)
-                val filePath = inputData.getString(KEY_FILE_PATH)
-                var urls =
-                    if (filePath != null) {
-                        val file = java.io.File(filePath)
-                        if (file.exists()) {
-                            try {
-                                file.readLines().filter { it.isNotBlank() }
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Failed to read cache urls file", e)
-                                emptyList()
-                            }
-                        } else {
-                            emptyList()
-                        }
-                    } else {
-                        // Fallback to Data array (old method)
-                        inputData.getStringArray(KEY_URLS)?.toList() ?: emptyList()
-                    }
+                val supplied = inputData.getStringArray(KEY_URLS)?.toList()
+                    ?: readLegacyRestoreCacheUrls(applicationContext.cacheDir, inputData.getString(KEY_FILE_PATH))
+                // Validate at execution too, including work persisted by older APKs.
+                val urls = RestoreCachePlan.eligible(supplied)
 
                 if (urls.isEmpty()) {
                     Log.i(TAG, "No URLs to cache")
@@ -161,12 +107,15 @@ class PostRestoreCacheWorker
                                             .diskCachePolicy(CachePolicy.ENABLED)
                                             .build()
 
-                                    // Execute the request - if it succeeds, increment success count
-                                    // In Coil 3, successful execution doesn't throw an exception
-                                    imageLoader.execute(request)
-                                    successCount.incrementAndGet()
+                                    if (imageLoader.execute(request) is SuccessResult) {
+                                        successCount.incrementAndGet()
+                                    } else {
+                                        failCount.incrementAndGet()
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (e: Exception) {
-                                    Log.w(TAG, "Failed to cache: $url", e)
+                                    Log.w(TAG, "Image pre-cache request failed", e)
                                     failCount.incrementAndGet()
                                 }
                             }
@@ -183,9 +132,6 @@ class PostRestoreCacheWorker
                 }
 
                 Log.i(TAG, "Pre-cache complete: ${successCount.get()} success, ${failCount.get()} failed")
-
-                // We don't delete the file to allow for retries if needed,
-                // and it gets overwritten on next schedule anyway.
 
                 Result.success(
                     Data

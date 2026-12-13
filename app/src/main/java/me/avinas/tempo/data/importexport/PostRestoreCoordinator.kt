@@ -9,8 +9,8 @@ import kotlinx.coroutines.CancellationException
 import me.avinas.tempo.data.profile.ProfileIdentityManager
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.ui.appearance.AppearancePreferencesRepository
-import me.avinas.tempo.utils.ImageUrlHostAllowlist
 import me.avinas.tempo.worker.PostRestoreCacheWorker
+import me.avinas.tempo.worker.RestoreCachePlan
 
 /**
  * Owns the non-Room phase after a backup transaction commits.
@@ -76,12 +76,12 @@ class PostRestoreCoordinator @Inject constructor(
                 false
             }
 
-        val cacheableHotlinks = ImageUrlHostAllowlist.filterAllowed(data.hotlinkedUrls)
+        val cacheableHotlinks = RestoreCachePlan.eligible(data.hotlinkedUrls)
         val droppedHotlinks = data.hotlinkedUrls.size - cacheableHotlinks.size
         if (droppedHotlinks > 0) {
             Log.w(
                 TAG,
-                "Dropped $droppedHotlinks non-allowlisted hotlinked URLs from restored backup",
+                "Dropped $droppedHotlinks ineligible, duplicate or excess hotlinked URLs from restored backup",
             )
         }
         if (cacheableHotlinks.isNotEmpty()) {
