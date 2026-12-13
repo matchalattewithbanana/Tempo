@@ -15,3 +15,12 @@ unmodified artifact bytes; the profile compiler and shrinker handle release
 mapping. Profile capture proves generation, not speedup or successful packaging
 in a signed release. Physical-device macrobenchmark results and release APK
 profile verification remain separate acceptance steps.
+
+Artifact import succeeded in [run 49137238613](https://github.com/matchalattewithbanana/Tempo/actions/runs/49137238613).
+Commit `1c397ee69463e50090df66e0dae2a3694d2b7971` retains the exact Git blobs:
+
+- Baseline: `708d30c6cc7468cd2ffed19f7c13479de2817277`
+- Startup: `9c41537211cd7218e15d07cefb115ccf1f4ae45a`
+
+The temporary artifact-import workflow removed itself in that commit. Run normal
+PR CI on the retained profiles before merging.
