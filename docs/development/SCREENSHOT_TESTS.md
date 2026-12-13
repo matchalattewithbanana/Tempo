@@ -11,3 +11,5 @@ visual change, record using `./gradlew :app:recordRoborazziDebug`, review the im
 diff, and commit the new references explicitly. Do not auto-approve visual
 changes. The initial two screenshots cover a single Settings group; full-screen,
 preset, font-scale and locale matrices remain to be added.
+
+The verified import in run [49140038392](https://github.com/matchalattewithbanana/Tempo/actions/runs/49140038392) retained the exact reviewed blobs in commit `20e94c4e39333e923380f9213fea756203d46f3d`. The temporary import workflow was removed.
