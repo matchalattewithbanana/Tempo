@@ -1207,3 +1207,12 @@ had to avoid.
 - Restore staging corrects readable archive counts and date bounds from decoded timestamps, without changing the blob, deduplicating plays, or touching unreadable records. Existing inconsistent database rows and SKIP conflicts are not retroactively repaired.
 - Standalone randomized SQLite and heap simulation: 3,686 page/full-result comparisons across 200 datasets, including lossy timestamps and filtered windows. Added Room and restore staging integration regressions; Android compilation and instrumentation are pending.
 - Limitations: pruning reduces candidate materialization and decoding, not necessarily SQLite index visits. Long overlapping histories and selective search can still require rescans. Lifetime totals still reflect stored summaries for pre-existing/unreadable rows. No schema change, CI run, or APK build was requested.
+
+### Phase 28 — Explicit archive integrity maintenance
+
+- Data & diagnostics includes a collapsed, user-initiated Archive integrity action. No startup repair scan is performed.
+- Scan archive primary keys in 64-row pages up to the starting maximum ID, independently of stored date bounds. Decode readable timestamps and repair only inconsistent counts and first/last bounds, without replacing blobs or track metadata.
+- Writes are grouped in short transactions. Compare-and-set predicates match the original blob and summary before updating, so intervening imports cannot be overwritten. Unreadable rows are retained and reported; duplicate timestamps are not removed. Interrupted maintenance can be rerun; already committed pages remain repaired.
+- Archive writes now join listening-event writes in the shared statistics invalidation flow. History uses the shared observer instead of maintaining its own archive observer. Maintenance explicitly invalidates the cache even if a later page fails.
+- Standalone Python/SQLite verification of the repair queries and legacy codec model: 100 randomized fixtures, 54,924 assertions covering repair, stale-write protection, unchanged blobs and idempotence. Added two Android Room integration cases (not executed).
+- Limitations: a scan is not a transactionally isolated snapshot; concurrent changes may require another run. Existing unreadable timestamps cannot be recovered. Memory is bounded by the page plus the largest decoded blob, not by row count alone. Full Android build, UI validation and device benchmarks remain pending (local clone blocked by DNS). No schema change.
