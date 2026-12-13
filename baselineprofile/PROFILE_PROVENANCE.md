@@ -24,3 +24,5 @@ Commit `1c397ee69463e50090df66e0dae2a3694d2b7971` retains the exact Git blobs:
 
 The temporary artifact-import workflow removed itself in that commit. Run normal
 PR CI on the retained profiles before merging.
+
+A subsequent real fixture/profile capture passed in [run 49141532518](https://github.com/matchalattewithbanana/Tempo/actions/runs/49141532518). The normal build job in that run failed independently during dependency resolution. Actual Spotless formatting was applied and checked in [run 49166613794](https://github.com/matchalattewithbanana/Tempo/actions/runs/49166613794), producing commit `f3601c6685a5db8e50e958e42d39f308711bf5b8`. The retained profile blobs have not been regenerated or replaced by this formatting change. Combined CI remains required.
