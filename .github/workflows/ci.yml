@@ -46,6 +46,8 @@ jobs:
           if [ ! -f "$schema_dir/59.json" ]; then
             historical="$RUNNER_TEMP/tempo-schema59"
             git worktree add --detach "$historical" 7371c7b86d07b9cf9a3a1e727c263251ed4f91ec
+            # Apply only the shared plugin-classpath repair, never current entities or migrations.
+            cp build.gradle.kts "$historical/build.gradle.kts"
             trap 'git worktree remove --force "$historical"' EXIT
             (
               cd "$historical"
