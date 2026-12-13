@@ -2143,4 +2143,14 @@
     <string name="tempo_featured_next_tier">Featured · Next tier</string>
     <string name="tempo_badge_remaining">%1$s to go</string>
     <string name="tempo_tier_achieved">Tier achieved</string>
+    <string name="manual_metadata_edit_duration">Edit track duration</string>
+    <string name="manual_metadata_duration_seconds">Duration (seconds)</string>
+    <string name="manual_metadata_duration_invalid">Enter a positive duration with up to three decimal places, or leave blank.</string>
+    <string name="manual_metadata_edit_artist">Edit artist metadata</string>
+    <string name="manual_metadata_genres">Genres (one per line)</string>
+    <string name="manual_metadata_country">Country / region</string>
+    <string name="manual_metadata_artist_type">Artist type</string>
+    <string name="manual_metadata_keep_value">Keep my value</string>
+    <string name="manual_metadata_help">Locked values, including empty ones, are preserved during automatic updates. Uncheck a field to allow automatic updates again.</string>
+    <string name="manual_metadata_save_error">Could not save metadata. Try again.</string>
 </resources>

@@ -454,6 +454,10 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "desktop_pairing_sessions.token_version" to 0L,
             // Historical records have no evidence of explicit manual edits.
             "tracks.album_manually_set" to 0L,
+            "tracks.duration_manually_set" to 0L,
+            "artists.genres_manually_set" to 0L,
+            "artists.country_manually_set" to 0L,
+            "artists.artist_type_manually_set" to 0L,
             "albums.release_year_manually_set" to 0L,
             "albums.release_type_manually_set" to 0L,
         )

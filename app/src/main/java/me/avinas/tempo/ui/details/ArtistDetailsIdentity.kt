@@ -261,6 +261,7 @@ fun ArtistHeroSection(
         val genresList = artistDetails.topGenres.ifEmpty { artistDetails.artist.genres }
         val metaParts = listOfNotNull(
             country?.takeIf { it.isNotBlank() },
+            artistDetails.artist.artistType?.takeIf { it.isNotBlank() },
             genresList.take(2)
                 .takeIf { it.isNotEmpty() }
                 ?.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } },

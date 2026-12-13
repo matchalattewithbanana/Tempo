@@ -73,4 +73,7 @@ data class Track(
     /** A user decision, including an explicitly absent album. */
     @ColumnInfo(name = "album_manually_set", defaultValue = "0")
     val albumManuallySet: Boolean = false,
+    /** Manual duration choice, including an explicitly unknown duration. */
+    @ColumnInfo(name = "duration_manually_set", defaultValue = "0")
+    val durationManuallySet: Boolean = false,
 )

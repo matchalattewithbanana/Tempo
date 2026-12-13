@@ -22,6 +22,7 @@ import me.avinas.tempo.data.local.entities.*
  * - v11: Supports lossless versioned archive timestamps
  * - v12: Preserves source observations attached to listening events
  * - v13: Preserves explicit album title aliases
+ * - v14: Preserves independent track duration and artist metadata choices
  */
 @JsonClass(generateAdapter = true)
 data class TempoExportData(
@@ -86,7 +87,7 @@ data class TempoExportData(
     val imageManifest: Map<String, String> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 13
+        const val CURRENT_VERSION = 14
         const val DATA_FILENAME = "data.json"
     }
 }
