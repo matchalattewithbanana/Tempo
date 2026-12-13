@@ -1,0 +1,21 @@
+# Custom UI lint rules
+
+`:lint-rules` contains a small Android Lint IssueRegistry aligned with the
+app's Android Gradle Plugin Lint version. The app loads it through lintChecks;
+the ordinary qualityCheck also runs its JVM detector tests.
+
+- **TempoBlankDescription:** reject a statically known empty or whitespace
+  Compose Material Icon / Foundation Image description. Decorative imagery can
+  explicitly use null; meaningful imagery should use a localized description.
+- **TempoHardcodedDesignLabel:** reject statically known letter-containing
+  strings directly passed to Material Text or Icon / Foundation Image in the
+  new design-system package. Use localized caller parameters or resources.
+
+Both are error-severity rules. The second is deliberately scoped to new shared
+components, not retroactively applied to all legacy UI copy. Neither detector
+proves that an icon-only control with a null description has a labelled parent,
+or that a control meets touch-size or contrast requirements. Instrumented
+semantics tests and further lint rules are needed for those requirements.
+
+Run `./gradlew :lint-rules:test :app:lintDebug`. Lint API design reference:
+https://googlesamples.github.io/android-custom-lint-rules/api-guide.html
