@@ -14,8 +14,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.appearance.AppearanceRuntimePolicy
 import me.avinas.tempo.ui.appearance.AppearanceSettings
-import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicyOverride
 import me.avinas.tempo.ui.appearance.AppearanceTone
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicyOverride
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.TempoSettingsGroup
@@ -45,7 +45,7 @@ class SettingsGroupScreenshotTest {
                 powerSave = false,
                 lowRam = false,
                 thermalLimited = false,
-                foreground = true,
+                foreground = true
             )
             CompositionLocalProvider(LocalAppearanceRuntimePolicyOverride provides policy) {
                 TempoTheme(
