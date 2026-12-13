@@ -126,6 +126,17 @@ class TempoExportJsonCodecRoundTripTest {
     }
 
     @Test
+    fun `full backup retains explicit null release overrides and v9 refuses them`() = runBlocking {
+        val full = sampleShell().let { shell ->
+            shell.copy(albums = shell.albums.map { it.copy(releaseYear = null,
+                releaseYearManuallySet = true, releaseTypeManuallySet = true) })
+        }
+        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
+        val decoded = codec.read(JsonReader.of(writeDocument(full)))
+        assertEquals(full.albums, decoded.albums)
+    }
+
+    @Test
     fun `lossless archive backup requires version eleven`() = runBlocking {
         val timestamps = listOf(1000L, 1500L)
         val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(timestamps)

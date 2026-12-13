@@ -78,6 +78,21 @@ class Migration58To59Test {
                         }
                     }
 
+                    sql.execute("INSERT INTO artists(id,name) VALUES (1,'Fixture')")
+                    sql.execute("INSERT INTO albums(id,title,artist_id,release_year,release_type) VALUES (1,'Record',1,1999,'EP')")
+                    repeat(2) {
+                        AppDatabase.MIGRATION_59_60.migrate(proxy)
+                        sql.executeQuery("SELECT release_year,release_type,release_year_manually_set,release_type_manually_set FROM albums WHERE id=1").use { rs ->
+                            assertTrue(rs.next())
+                            assertEquals(1999, rs.getInt(1))
+                            assertEquals("EP", rs.getString(2))
+                            assertEquals(0, rs.getInt(3))
+                            assertEquals(0, rs.getInt(4))
+                        }
+                        assertEquals(before, eventRows())
+                        sql.executeQuery("PRAGMA foreign_key_check").use { rs -> assertTrue(!rs.next()) }
+                    }
+
                     // Mirrors the optional onOpen repair; the index is not part of Room's
                     // declared schema and must be absent during migration validation.
                     sql.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)")

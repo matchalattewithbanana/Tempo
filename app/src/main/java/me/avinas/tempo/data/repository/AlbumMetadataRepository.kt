@@ -27,8 +27,8 @@ internal fun mergeEditedAlbumMetadata(
     val edited = draft.normalized()
     return AlbumMetadataFields(
         title = if (edited.title != baseline.title) edited.title else current.title,
-        year = if (edited.year != baseline.year) edited.year else current.year,
-        type = if (edited.type != baseline.type) edited.type else current.type,
+        year = if (edited.year != baseline.year || (edited.yearLocked && !baseline.yearLocked)) edited.year else current.year,
+        type = if (edited.type != baseline.type || (edited.typeLocked && !baseline.typeLocked)) edited.type else current.type,
         yearLocked = if (edited.yearLocked != baseline.yearLocked || edited.year != baseline.year) edited.yearLocked else current.yearLocked,
         typeLocked = if (edited.typeLocked != baseline.typeLocked || edited.type != baseline.type) edited.typeLocked else current.typeLocked,
     )

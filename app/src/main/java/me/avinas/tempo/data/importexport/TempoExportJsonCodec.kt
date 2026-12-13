@@ -87,6 +87,9 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         eventPages: suspend () -> List<ListeningEvent>?,
         archivePages: suspend () -> List<ScrobbleArchive>?
     ) {
+        check(shell.version >= 11 || shell.albums.none {
+            it.releaseYearManuallySet || it.releaseTypeManuallySet
+        }) { "Manual album release choices require the full backup format." }
         writer.beginObject()
 
         writer.name("version").value(shell.version)

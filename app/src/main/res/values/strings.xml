@@ -2113,7 +2113,7 @@
     <string name="settings_spotify_client_id_required">Enter a valid Spotify Client ID first.</string>
     <string name="settings_spotify_no_browser">No browser is available for Spotify login.</string>
     <string name="backup_export_format_title">Export backup</string>
-    <string name="backup_export_format_description">A full backup includes Appearance Studio settings, saved looks and lossless archive timestamps. The original Tempo format omits appearance settings and cannot export archives that require millisecond precision.</string>
+    <string name="backup_export_format_description">A full backup includes Appearance Studio settings, saved looks and lossless archive timestamps. The original Tempo format omits appearance settings and cannot preserve lossless archive timestamps or manual album release choices.</string>
     <string name="backup_export_format_full">Full backup (v11)</string>
     <string name="backup_export_format_v9">Original Tempo backup (v9)</string>
     <string name="backup_export_v9_image_limit">This backup exceeds the original Tempo image limit. Turn off Include local images and try again.</string>

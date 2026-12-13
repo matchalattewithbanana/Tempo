@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.repository
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.room.withTransaction
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.AlbumDao
@@ -207,9 +208,12 @@ open class AlbumMergeRepository @Inject constructor(
 
             // 7. Invalidate stats cache so UI refreshes immediately
             statsRepository.invalidateCache()
+            statsRepository.notifyMetadataUpdate()
             Log.d(TAG, "Invalidated stats cache after album merge")
 
             true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Error merging albums: ${e.message}", e)
             false

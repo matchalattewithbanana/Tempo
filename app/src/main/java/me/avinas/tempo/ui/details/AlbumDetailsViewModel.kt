@@ -143,8 +143,8 @@ class AlbumDetailsViewModel @Inject constructor(
                     if (match == null) it.copy(metadataMessage = R.string.album_metadata_no_match)
                     else it.copy(
                         metadataDraft = draft.copy(
-                            year = match.releaseYear?.toString() ?: draft.year,
-                            type = match.releaseType ?: draft.type,
+                            year = if (draft.yearLocked) draft.year else match.releaseYear?.toString() ?: draft.year,
+                            type = if (draft.typeLocked) draft.type else match.releaseType ?: draft.type,
                         ),
                         metadataMessage = R.string.album_metadata_review_match,
                     )

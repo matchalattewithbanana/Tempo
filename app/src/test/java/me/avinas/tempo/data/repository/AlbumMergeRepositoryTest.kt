@@ -186,7 +186,7 @@ class AlbumMergeRepositoryTest {
                         else -> null
                     }
                 }
-                "update" -> {
+                "update", "updateWithExplicitMetadata" -> {
                     updatedAlbum = args?.get(0) as? Album
                     Unit
                 }
