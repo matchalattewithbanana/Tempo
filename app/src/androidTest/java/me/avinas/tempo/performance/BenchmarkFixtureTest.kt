@@ -2,13 +2,6 @@ package me.avinas.tempo.performance
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.room.Room
@@ -17,10 +10,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.MainActivity
 import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
@@ -28,14 +25,11 @@ import me.avinas.tempo.ui.onboarding.dataStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BenchmarkFixtureTest {
-    @get:Rule val compose = createEmptyComposeRule()
-
     @Test fun fixturePopulatesProductionHistoryAndRankingQueries() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         withDatabase(Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()) { database ->
@@ -48,7 +42,7 @@ class BenchmarkFixtureTest {
             assertEquals(50, secondPage.size)
             assertTrue(history.last().timestamp > secondPage.first().timestamp)
             assertTrue(history.map { it.id }.intersect(secondPage.map { it.id }.toSet()).isEmpty())
-            assertEquals(12, database.albumDao().getAllSync().size)
+            assertEquals(ALBUM_COUNT, database.albumDao().getAllSync().size)
         }
     }
 
@@ -85,16 +79,14 @@ class BenchmarkFixtureTest {
             }
         }
 
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         ActivityScenario.launch(MainActivity::class.java).use {
-            awaitSelected(0)
-            compose.onNodeWithTag("tempo_nav_2").performClick()
-            awaitSelected(2)
-            awaitFixtureTrack()
-            compose.onNodeWithTag("tempo_nav_1").performClick()
-            awaitSelected(1)
-            awaitFixtureTrack()
-            compose.onNodeWithTag("tempo_nav_0").performClick()
-            awaitSelected(0)
+            device.awaitSelected(0)
+            device.openDestination(2)
+            device.awaitFixtureTrack()
+            device.openDestination(1)
+            device.awaitFixtureTrack()
+            device.openDestination(0)
         }
     }
 
@@ -106,17 +98,23 @@ class BenchmarkFixtureTest {
         }
     }
 
-    private fun awaitSelected(index: Int) {
-        val selectedDestination = hasTestTag("tempo_nav_$index") and isSelected()
-        compose.waitUntil(15_000L) {
-            compose.onAllNodes(selectedDestination).fetchSemanticsNodes().isNotEmpty()
+    private fun UiDevice.awaitSelected(index: Int) {
+        check(wait(Until.hasObject(By.res("tempo_nav_$index").selected(true)), 15_000L)) {
+            "Tempo destination $index did not open after fixture preparation."
         }
-        compose.onNode(selectedDestination).assertIsDisplayed()
     }
 
-    private fun awaitFixtureTrack() {
-        compose.waitUntil(15_000L) {
-            compose.onAllNodesWithText(TRACK_PREFIX, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun UiDevice.openDestination(index: Int) {
+        val destination = checkNotNull(wait(Until.findObject(By.res("tempo_nav_$index")), 15_000L)) {
+            "Tempo destination $index is missing after fixture preparation."
+        }
+        destination.click()
+        awaitSelected(index)
+    }
+
+    private fun UiDevice.awaitFixtureTrack() {
+        check(wait(Until.hasObject(By.textStartsWith(TRACK_PREFIX)), 15_000L)) {
+            "The current destination did not display a synthetic track."
         }
     }
 
@@ -134,6 +132,8 @@ class BenchmarkFixtureTest {
         const val TRACK_PREFIX = "Tempo fixture track "
         const val ARTIST_COUNT = 6
         const val TRACK_COUNT = 60
+        const val TRACKS_PER_ALBUM = 5
+        const val ALBUM_COUNT = TRACK_COUNT / TRACKS_PER_ALBUM
         const val DAY_COUNT = 14
         const val PLAYS_PER_DAY = 48
         const val DAY_MS = 86_400_000L
@@ -149,17 +149,27 @@ class BenchmarkFixtureTest {
 
         val artists = List(ARTIST_COUNT) { Artist(name = "Tempo fixture artist ${it + 1}", imageUrl = null) }
         val artistIds = database.artistDao().insertAll(artists)
+        val albums = List(ALBUM_COUNT) { index ->
+            Album(
+                title = "Tempo fixture album ${index + 1}",
+                artistId = artistIds[index / (ALBUM_COUNT / ARTIST_COUNT)],
+                releaseYear = null,
+                artworkUrl = null,
+            )
+        }
+        albums.forEach { database.albumDao().insert(it) }
         val trackIds = tracks.insertAll(List(TRACK_COUNT) { index ->
+            val album = albums[index / TRACKS_PER_ALBUM]
             val artistIndex = index / (TRACK_COUNT / ARTIST_COUNT)
             Track(
                 title = "$TRACK_PREFIX${index + 1}",
                 artist = artists[artistIndex].name,
-                album = "Tempo fixture album ${index / 5 + 1}",
+                album = album.title,
                 duration = 180_000L,
                 albumArtUrl = null,
                 spotifyId = null,
                 musicbrainzId = null,
-                primaryArtistId = artistIds[artistIndex],
+                primaryArtistId = album.artistId,
             )
         })
         events.insertAllBatched(List(DAY_COUNT * PLAYS_PER_DAY) { index ->
