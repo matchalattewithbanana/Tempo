@@ -5,6 +5,8 @@ import me.avinas.tempo.data.local.entities.ListeningEvent
 enum class ReconciliationTrackScope {
     SOURCE_DEFAULT,
     COMPATIBLE_ALIASES,
+    /** Explicit user-resolved track merge; never match the source track being removed. */
+    EXACT_TRACK,
 }
 
 object ListeningImportPolicy {

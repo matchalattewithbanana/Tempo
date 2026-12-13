@@ -23,6 +23,12 @@ interface ListeningEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertObservations(observations: List<ListeningObservation>)
 
+    @Query("SELECT * FROM listening_observations WHERE track_id = :trackId ORDER BY event_id, observation_key LIMIT :limit")
+    suspend fun getObservationTrackPage(trackId: Long, limit: Int): List<ListeningObservation>
+
+    @Delete
+    suspend fun deleteObservations(rows: List<ListeningObservation>)
+
     @Query("SELECT * FROM listening_observations WHERE event_id IN (:eventIds)")
     suspend fun getObservationsForEvents(eventIds: List<Long>): List<ListeningObservation>
 
@@ -319,7 +325,8 @@ interface ListeningEventDao {
         // Live-only single-event saves skip the alias queries for low latency.
         val importedBatch =
             trackScope == ReconciliationTrackScope.COMPATIBLE_ALIASES ||
-                layer1Survivors.any { SourceAuthority.rank(it.source) < 90 }
+                (trackScope != ReconciliationTrackScope.EXACT_TRACK &&
+                    layer1Survivors.any { SourceAuthority.rank(it.source) < 90 })
         val equivalentByTrackId = HashMap<Long, List<Long>>()
         if (importedBatch) {
             // One indexed metadata lookup per 800 tracks, NOT one DB query
@@ -513,11 +520,80 @@ interface ListeningEventDao {
     @Query("DELETE FROM listening_events WHERE track_id = :trackId")
     suspend fun deleteByTrackId(trackId: Long)
 
+    @Query("SELECT * FROM listening_events WHERE track_id = :trackId ORDER BY id LIMIT :limit")
+    suspend fun getTrackMovePage(trackId: Long, limit: Int): List<ListeningEvent>
+
+    data class TrackHistoryMoveResult(val moved: Int, val deduplicated: Int)
+
     /**
-     * Delete all listening events for one track.
-     * Used by track merge after the events have been re-inserted against
-     * the target track through the dedup pipeline.
+     * Explicit track identity merge. Re-key evidence even when its canonical owner
+     * belongs to another track. Never discard ambiguous evidence-bearing history.
+     * Ordinary rows still use the existing reconciliation policy against the
+     * resolved target only; rows carrying evidence require a proven exact match.
+     * All changes participate in the enclosing track-merge transaction.
      */
+    @Transaction
+    suspend fun mergeTrackHistory(sourceTrackId: Long, targetTrackId: Long): TrackHistoryMoveResult {
+        require(sourceTrackId != targetTrackId)
+        // Source aliases can have observations owned by surviving events elsewhere.
+        // Recompute keys before either track or any of its events can be deleted.
+        while (true) {
+            val page = getObservationTrackPage(sourceTrackId, BATCH_SIZE)
+            if (page.isEmpty()) break
+            val remapped = page.map { row ->
+                ListeningObservation.from(row.eventId, row.toObservation().copy(trackId = targetTrackId))
+            }
+            deleteObservations(page)
+            insertObservations(remapped)
+        }
+        var moved = 0
+        var deduplicated = 0
+        while (true) {
+            val page = getTrackMovePage(sourceTrackId, BATCH_SIZE)
+            if (page.isEmpty()) break
+            val byOwner = getObservationsForEvents(page.map { it.id }).groupBy { it.eventId }
+            for (old in page) {
+                val target = old.copy(track_id = targetTrackId, contentFingerprint = null)
+                val normalized = target.copy(contentFingerprint = EventFingerprint.compute(target))
+                val evidence = byOwner[old.id].orEmpty()
+                if (evidence.isEmpty()) {
+                    // Remove the original first, avoiding alias self-matches. Rollback
+                    // restores it if any subsequent write fails.
+                    check(deleteById(old.id) == 1)
+                    val result = insertAllBatchedWithDedup(listOf(normalized),
+                        trackScope = ReconciliationTrackScope.EXACT_TRACK)
+                    moved += result.newlyAdded
+                    deduplicated += 1 - result.newlyAdded
+                    continue
+                }
+                val exact = getEventsByFingerprints(listOf(requireNotNull(normalized.contentFingerprint)))
+                    .filter { it.track_id == targetTrackId &&
+                        ListeningImportPolicy.Play(it) == ListeningImportPolicy.Play(normalized) }
+                    .singleOrNull()
+                val targetEvidence = exact?.let { getObservationsForEvents(listOf(it.id)) }.orEmpty()
+                // Distinct claims from the same provider cannot safely be attributed
+                // to one play. Even exact canonical equality is insufficient then.
+                val left = evidence.map { it.toObservation() }.toSet()
+                val right = targetEvidence.map { it.toObservation() }.toSet()
+                val conflict = left.any { x -> right.any { y ->
+                    x.play.source == y.play.source && x != y
+                } }
+                if (exact != null && !conflict) {
+                    insertObservations(left.map { ListeningObservation.from(exact.id, it) })
+                    check(deleteById(old.id) == 1)
+                    deduplicated++
+                } else {
+                    // Preserve the original ID and every claim, including evidence
+                    // that refers to another compatible track.
+                    check(updateExistingForRestore(listOf(normalized)) == 1)
+                    moved++
+                }
+            }
+        }
+        return TrackHistoryMoveResult(moved, deduplicated)
+    }
+
+    /** Delete all listening events for one track. */
     @Query("DELETE FROM listening_events WHERE track_id = :trackId")
     suspend fun deleteEventsForTrack(trackId: Long): Int
 
