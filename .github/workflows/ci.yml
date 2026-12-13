@@ -14,12 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build, Test & Lint
+  performance-paths:
+    name: Detect performance harness changes
     runs-on: ubuntu-latest
     outputs:
-      performance_fixture_changed: ${{ steps.performance-paths.outputs.changed }}
-
+      changed: ${{ steps.performance-paths.outputs.changed }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -37,6 +36,16 @@ jobs:
             changed=true
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+  build-and-test:
+    name: Build, Test & Lint
+    runs-on: ubuntu-latest
+    needs: performance-paths
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -165,7 +174,7 @@ jobs:
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
 
       - name: Compile the Baseline Profile and Macrobenchmark harness
-        if: steps.performance-paths.outputs.changed == 'true'
+        if: needs.performance-paths.outputs.changed == 'true'
         run: ./gradlew :baselineprofile:assemble --stacktrace
 
       - name: Run Android Lint
@@ -245,11 +254,11 @@ jobs:
           if-no-files-found: warn
 
   performance-fixture:
-    name: Benchmark Fixture Smoke (API 35)
-    needs: build-and-test
-    if: needs.build-and-test.outputs.performance_fixture_changed == 'true'
+    name: Capture Baseline and Startup Profiles (API 35)
+    needs: performance-paths
+    if: needs.performance-paths.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout code
@@ -268,27 +277,34 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Verify the synthetic fixture on a fresh installation
+      - name: Prepare fixture and capture profiles on the same emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: >-
-            bash ./gradlew :app:connectedDebugAndroidTest --stacktrace
-            '-Pandroid.testInstrumentationRunnerArguments.class=me.avinas.tempo.performance.BenchmarkFixtureTest#prepareFreshEmulatorAndVerifyPrimaryDestinations'
-            -Pandroid.testInstrumentationRunnerArguments.prepareTempoBenchmarkFixture=yes
+          script: bash baselineprofile/capture.sh
 
-      - name: Retain benchmark fixture reports
+      - name: Retain profile generator results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark-fixture-reports
+          name: baseline-profile-test-results
           path: |
-            app/build/reports/androidTests/
-            app/build/outputs/androidTest-results/
+            baselineprofile/build/reports/androidTests/
+            baselineprofile/build/outputs/androidTest-results/
+            baselineprofile/build/capture-diagnostics/
           if-no-files-found: warn
+
+      - name: Retain generated profiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-art-baseline-profiles
+          path: |
+            app/src/main/generated/baselineProfiles/baseline-prof.txt
+            app/src/main/generated/baselineProfiles/startup-prof.txt
+          if-no-files-found: error
 
   browser-extension-validation:
     name: Browser extension typecheck and smoke checks

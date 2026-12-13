@@ -23,6 +23,16 @@ internal fun MacrobenchmarkScope.openDestination(index: Int) {
     awaitDestination(index)
 }
 
+internal fun MacrobenchmarkScope.awaitFixtureTrack() {
+    val track = By.textContains("Tempo fixture track ")
+    if (device.wait(Until.hasObject(track), 5_000)) return
+    val x = device.displayWidth / 2
+    device.swipe(x, device.displayHeight * 7 / 10, x, device.displayHeight * 3 / 10, 20)
+    check(device.wait(Until.hasObject(track), 10_000)) {
+        "The installed profiling build could not display the synthetic listening fixture."
+    }
+}
+
 internal fun MacrobenchmarkScope.scrollViewport() {
     // Keep gestures inside the content area, away from the dock and system gestures.
     val x = device.displayWidth * 3 / 5

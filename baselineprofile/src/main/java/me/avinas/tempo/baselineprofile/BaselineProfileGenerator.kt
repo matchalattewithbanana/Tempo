@@ -13,7 +13,7 @@ class BaselineProfileGenerator {
     @Test
     fun startup() = rule.collect(
         packageName = TEMPO_PACKAGE,
-        includeInStartupProfile = true,
+        includeInStartupProfile = true
     ) {
         pressHome()
         startActivityAndWait()
@@ -27,8 +27,10 @@ class BaselineProfileGenerator {
         awaitDestination(HOME)
         scrollViewport()
         openDestination(HISTORY)
+        awaitFixtureTrack()
         scrollViewport()
         openDestination(STATS)
+        awaitFixtureTrack()
         scrollViewport()
         openDestination(HOME)
     }

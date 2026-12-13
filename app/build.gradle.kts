@@ -170,6 +170,17 @@ android {
                 proguardFiles("proguard-compose-compat.pro")
             }
         }
+
+        if (providers.gradleProperty(
+                "tempo.captureBaselineProfile"
+            ).map(String::toBooleanStrict).orElse(false).get()
+        ) {
+            val fixtureSigningConfig = getByName("debug").signingConfig
+            create("nonMinifiedRelease") {
+                // The profiling APK must be able to replace the app that received the fixture.
+                signingConfig = fixtureSigningConfig
+            }
+        }
     }
 
     bundle {
