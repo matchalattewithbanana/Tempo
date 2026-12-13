@@ -28,6 +28,7 @@ val appVersionName = "5.3.0-beta"
 
 android {
     namespace = "me.avinas.tempo"
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     // Compose 1.13 requires SDK 37.1; targetSdk remains 36 until tested.
     compileSdk {
         version = release(37) {
@@ -323,6 +324,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.sqlite.jdbc)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation("androidx.room:room-testing:${libs.versions.room.get()}")
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
