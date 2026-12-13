@@ -1330,3 +1330,9 @@ Host SQLite in-memory benchmark using the genuine schema 62 compiler export, 1,0
 
 
 Phase 40 final acceptance: PR #115 merged at `5c83911c8e9b9785fa5c40183ded0aedfd30453a`, identical tree `964c00d479d8721fcb5034e1fd7f50aebba0c95c` to tested head `8ecb89d`. CI 49087847729 SUCCESS: 1,349 JVM tests (191 suites), API 26 and 35 each 148 passed / 150 discovered (two separate AppResetBoundaryProbe cases skipped per API), zero failures or errors. All five AlbumAliasIntegrationTest cases, both AlbumOverrideBackupIntegrationTest cases, production historical migration 55/58/59/60/61 to 62 and observation backup tests passed on each emulator; schema parity, lint, debug assembly and browser checks passed. Main now has schema 62 and full backup format 13, not released. Physical-device timings, real provider replay and separate reset probes remain open; do not imply release acceptance.
+
+### Phase 47 — Album Poster search and artwork freshness
+
+History rows already use stable keys, Profile badge summaries are cached, and Spotlight's floating artwork offsets already read animation state in layout. The Album Poster catalog picker still held an obsolete request until it finished, even after its query changed. The catalog scope now belongs to the active query and region, and result rows use the same album identity as the existing deduplication. Preview artwork state belongs to the current ordered album selection, so changing it cancels the old load and shows loading until the current covers are ready. The existing provider throttle and placeholder behavior still apply.
+
+The regression fixtures use a suspended catalog request and synthetic bitmaps. They exercise query replacement, catalog cancellation, and keeping the preview in its loading state until the current artwork arrives.
