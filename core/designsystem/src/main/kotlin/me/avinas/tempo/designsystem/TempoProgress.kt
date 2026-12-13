@@ -47,7 +47,11 @@ fun TempoLinearProgress(
         if (reduceMotion) {
             LinearProgressIndicator(progress = clampedProgress, modifier = modifier, color = color)
         } else {
-            LinearWavyProgressIndicator(progress = clampedProgress, modifier = modifier, color = color)
+            LinearWavyProgressIndicator(
+                progress = clampedProgress,
+                modifier = modifier,
+                color = color
+            )
         }
     }
 }
