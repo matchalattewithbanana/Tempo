@@ -465,11 +465,14 @@ class MusicTrackingService : NotificationListenerService() {
         // Register dynamically so the receiver only fires while this service runs, and arm it
         // after registering: ACTION_BATTERY_CHANGED is sticky, so Android delivers it immediately
         // with the current level, which must not read as a recovery.
-        val receiver = BatteryStateReceiver()
+        val receiver = BatteryStateReceiver { applyBatteryPolicy() }
         val filter =
             IntentFilter().apply {
                 addAction(Intent.ACTION_BATTERY_OKAY)
                 addAction(Intent.ACTION_BATTERY_CHANGED)
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+                addAction(Intent.ACTION_BATTERY_LOW)
             }
         // RECEIVER_NOT_EXPORTED is required on Android 14+ (API 34+) for dynamic receivers
         // that aren't exported; without it registerReceiver throws SecurityException, which
@@ -481,7 +484,7 @@ class MusicTrackingService : NotificationListenerService() {
         }
         batteryStateReceiver = receiver
         // Signal receiver that the startup-sticky delivery has passed
-        receiver.markReady()
+        receiver.markReady(this)
         Log.d(TAG, "BatteryStateReceiver registered")
 
         // Initial check for service lifecycle
@@ -686,7 +689,11 @@ class MusicTrackingService : NotificationListenerService() {
     private fun watchUserPreferences() {
         serviceScope.launch {
             userPreferencesDao.preferences().collect { preferences ->
+                val previousPause = cachedPauseOnLowBattery
                 cachedPauseOnLowBattery = preferences?.pauseTrackingOnLowBattery ?: true
+                if (previousPause != cachedPauseOnLowBattery && BatteryUtils.isCriticalBattery(this@MusicTrackingService)) {
+                    applyBatteryPolicy()
+                }
                 if (trackingPolicy.updateUserPreferences(preferences)) {
                     reevaluateActiveContent()
                 }
@@ -1268,25 +1275,8 @@ class MusicTrackingService : NotificationListenerService() {
 
         when (intent?.action) {
             ACTION_BATTERY_RECOVERED -> {
-                Log.i(TAG, "Battery recovered — rescanning active notifications and media sessions")
-                // Invalidate battery cache so shouldPauseForBattery() reads fresh level
                 BatteryUtils.invalidateCache()
-                // Re-scan any notifications and media sessions that were missed while paused
-                serviceScope.launch {
-                    withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        try {
-                            activeNotifications?.forEach { sbn ->
-                                if (isMusicNotification(sbn)) {
-                                    processNotificationPosted(sbn)
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error rescanning notifications after battery recovery", e)
-                        }
-                        mediaSessions.rescan()
-                        updateServiceLifecycle()
-                    }
-                }
+                applyBatteryPolicy()
             }
         }
         return START_STICKY // Restart if killed
@@ -3035,8 +3025,8 @@ class MusicTrackingService : NotificationListenerService() {
             val batteryLevel = BatteryUtils.getBatteryLevel(this)
             return NotificationCompat
                 .Builder(this, CHANNEL_ID + "_silent")
-                .setContentTitle("Tempo — Tracking paused")
-                .setContentText("🪫 Battery at $batteryLevel%. Tracking resumes above ${BatteryUtils.CRITICAL_BATTERY_LEVEL}%.")
+                .setContentTitle(getString(R.string.tracking_battery_paused_title))
+                .setContentText(getString(R.string.tracking_battery_paused_message, batteryLevel, BatteryUtils.CRITICAL_BATTERY_LEVEL))
                 .setSmallIcon(R.drawable.ic_notification)
                 .setOngoing(true)
                 .setShowWhen(false)
@@ -3306,11 +3296,32 @@ class MusicTrackingService : NotificationListenerService() {
     /**
      * Returns true if tracking should be paused because:
      *   1. The user has "Pause tracking on low battery" enabled (default: true).
-     *   2. The device battery is at or below [BatteryUtils.CRITICAL_BATTERY_LEVEL] (20%).
+     *   2. The device is unplugged and at or below [BatteryUtils.CRITICAL_BATTERY_LEVEL] (20%).
      *
      * Uses [BatteryUtils]' shared cached implementation (refreshed every 2 minutes) so
      * there is no duplicate BatteryManager polling across the app.
      */
+    /** Battery broadcasts already arrive in this running service; no foreground-service restart. */
+    private fun applyBatteryPolicy() {
+        serviceScope.launch {
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (shouldPauseForBattery()) {
+                    for (session in playbackStates.values.toList()) {
+                        if (playbackStates.remove(session.packageName, session)) {
+                            SpotifyBroadcastPresence.clearForPackage(session.packageName)
+                            session.pause()
+                            saveListeningEvent(session)
+                        }
+                    }
+                    updateServiceLifecycle()
+                } else {
+                    // Existing controllers may not emit a new callback on power connection.
+                    reevaluateActiveContent()
+                }
+            }
+        }
+    }
+
     private fun shouldPauseForBattery(): Boolean {
         if (!cachedPauseOnLowBattery) return false
         return BatteryUtils.isCriticalBattery(this)

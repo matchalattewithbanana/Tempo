@@ -122,7 +122,7 @@ internal fun TrackingSettingsSection(
                     SettingsSwitch(
                         title = stringResource(R.string.settings_pause_tracking_low_battery),
                         subtitle = if (uiState.pauseTrackingOnLowBattery) {
-                            stringResource(R.string.settings_pause_tracking_on_desc, batteryLevel)
+                            stringResource(R.string.settings_pause_tracking_power_aware_desc, batteryLevel)
                         } else {
                             stringResource(R.string.settings_pause_tracking_off_desc)
                         },
