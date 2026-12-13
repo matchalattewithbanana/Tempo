@@ -76,6 +76,7 @@ internal class BackupDatabaseRestorer(
             stagingStore = stagingStore,
             trackIdMap = tracks.ids,
             conflictStrategy = conflictStrategy,
+            preserveSnapshotRows = data.version >= 12,
         )
         Log.i(
             TAG,
@@ -476,6 +477,7 @@ internal class BackupDatabaseRestorer(
         stagingStore: RestoreStagingStore,
         trackIdMap: Map<Long, Long>,
         conflictStrategy: ImportConflictStrategy,
+        preserveSnapshotRows: Boolean,
     ): ListeningEventDao.InsertResult {
         var inserted = 0
         var skipped = 0
@@ -502,11 +504,11 @@ internal class BackupDatabaseRestorer(
         stagingStore.forEachEventWithEvidence { event, evidence ->
             val trackId = trackIdMap[event.track_id]
             if (trackId == null) {
-                check(evidence.isEmpty()) { "Unmapped evidence owner track" }
+                check(!preserveSnapshotRows && evidence.isEmpty()) { "Unmapped backup owner track" }
                 return@forEachEventWithEvidence
             }
             val remapped = event.copy(id = 0, track_id = trackId, contentFingerprint = null)
-            if (evidence.isEmpty()) {
+            if (!preserveSnapshotRows && evidence.isEmpty()) {
                 chunk.add(remapped)
                 if (chunk.size >= EVENT_IMPORT_CHUNK) flush()
             } else {
@@ -520,8 +522,10 @@ internal class BackupDatabaseRestorer(
                             row.duration, row.source, row.sessionId))
                 }.toSet()
                 val canonical = remapped.copy(contentFingerprint = EventFingerprint.compute(remapped))
-                // Never fuzzy-merge evidence-bearing backup rows. One local owner per
-                // incoming row; new rows cannot consume another row in the same backup.
+                // A full snapshot represents counted rows, not raw observations.
+                // Never fuzzy-merge them, including rows without source claims.
+                // One local owner per incoming row; newly inserted rows cannot
+                // consume another row from the same snapshot.
                 val candidates = dao.getExactRestoreCandidates(trackId, canonical.timestamp,
                     canonical.source, preexistingMaxId).filter {
                     !stagingStore.isOwnerClaimed(it.id) &&

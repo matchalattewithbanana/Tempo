@@ -279,6 +279,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             }
         }
         reader.endObject()
+        check(evidenceCount == 0 || version >= 12) { "Observation evidence requires backup format 12" }
 
         return TempoExportData(
             version = version,

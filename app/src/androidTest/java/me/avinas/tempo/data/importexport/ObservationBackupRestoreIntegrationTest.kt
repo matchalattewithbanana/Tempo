@@ -40,6 +40,8 @@ class ObservationBackupRestoreIntegrationTest {
                 playDuration = 120000, completionPercentage = 66, source = "canonical")
             val first = dao.insert(event)
             val second = dao.insert(event)
+            // An independent canonical row with no recorded claims must also survive.
+            dao.insert(event)
             val observations = listOf("session-a", "session-b").map { session ->
                 ListeningEventReconciliation.observationKey(observationTrack,
                     ListeningImportPolicy.Play(event.timestamp - 1000, null, 120000, "provider", session))
@@ -72,7 +74,7 @@ class ObservationBackupRestoreIntegrationTest {
             assertNotEquals(observationTrack, localAlias)
             suspend fun assertPreserved() {
                 val rows = target.listeningEventDao().getEventsForTrack(localCanonical)
-                assertEquals(2, rows.size)
+                assertEquals(3, rows.size)
                 val evidence = target.listeningEventDao().getObservationsForEvents(rows.map { it.id })
                 assertEquals(2, evidence.size)
                 assertEquals(2, evidence.map { it.eventId }.distinct().size)
