@@ -99,7 +99,7 @@ jobs:
           fi
       - name: Generate current Room schema
         if: ${{ !cancelled() }}
-        run: ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
+        run: ./gradlew :app:kspDebugKotlin :app:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
           test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
@@ -119,8 +119,20 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
+      - name: Check Compose stability budget
+        run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
+
+      - name: Retain Compose compiler reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-compiler-reports
+          path: app/build/reports/compose/
+          if-no-files-found: error
+
       - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
+
       - name: Retain unit test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -194,6 +206,18 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Summarize Android test failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          for report in Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"):
+              for case in ElementTree.parse(report).iter("testcase"):
+                  for failure in (*case.findall("failure"), *case.findall("error")):
+                      print(f"{case.get('classname')}#{case.get('name')} ({failure.get('type', 'test failure')})")
+          PY
+
       - name: Retain platform test reports
         if: always()
         uses: actions/upload-artifact@v4
