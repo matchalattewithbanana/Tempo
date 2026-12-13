@@ -19,3 +19,7 @@ Release metadata and documentation can be maintained independently of a binary r
 ## Re-enabling automation
 
 PR validation is explicitly authorized by the December 13 continuation plan. Push-triggered builds and release workflows remain disabled unless separately authorized.
+
+## Remote validation environment
+
+The December 13 instruction authorizes GitHub Actions for development checks and artifact generation when local tooling is unavailable, including compilation, tests, Room exports, lint and supported benchmarks. Use the focused validation branch/PR and review outputs. This is not permission to publish releases, push release tags, change signing or distribute APK/AAB assets.
