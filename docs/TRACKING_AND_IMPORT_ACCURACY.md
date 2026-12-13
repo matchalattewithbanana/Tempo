@@ -187,3 +187,7 @@ Use **Full backup (v11)** for this version of Tempo. Original Tempo v9 export is
 With local images enabled, backup export includes local covers referenced only by the compressed listening archive as well as active library artwork. A restored archived cover uses the bundled copy, not the source device's private file path. An unbundled local path cannot be restored on another device.
 
 All backup formats use the same artwork budgets as restore: 10 MiB per file, 50 MiB total and at most 20,000 image entries. If the artwork exceeds those limits, turn off Include local images or reduce artwork sizes before exporting. Remote artwork is still retained as a URL. The post-restore cache is optional, bounded to 200 distinct eligible URLs and runs when network and battery conditions permit; remaining artwork loads on demand.
+
+### Explicit artwork choices during restore
+
+Both restore modes retain a local manual cover or explicit artwork reset. When local artwork is automatic, a usable manual choice in the backup can be restored. A missing bundled cover does not create a new manual lock on an unrelated image. A missing incoming avatar preserves the existing profile image and produces a restore warning. Changing an avatar never deletes files in the shared restored artwork directory.
