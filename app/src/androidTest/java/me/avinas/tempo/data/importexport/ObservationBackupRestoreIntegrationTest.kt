@@ -62,7 +62,7 @@ class ObservationBackupRestoreIntegrationTest {
                                 onListeningEventWithEvidence = { row, evidence -> staging.stage(row, evidence) }))
                         }
                     }
-                    assertEquals(12, data.version)
+                    assertEquals(TempoExportData.CURRENT_VERSION, data.version)
                     BackupDatabaseRestorer(target) {}.restore(data, emptyMap(), staging, strategy, artwork)
                 } finally { staging.closeAndDelete(); artwork.close() }
             }

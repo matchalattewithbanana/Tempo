@@ -41,6 +41,16 @@ class AlbumAliasIntegrationTest {
             assertEquals(final.id, dao.resolveAlbumIdentity(artist, "Old", "old-release")?.id)
             assertEquals(final.id, dao.resolveAlbumIdentity(artist, "Next", "next-release")?.id)
             assertEquals(2, dao.getAlbumAliases().size)
+            val track = me.avinas.tempo.data.local.entities.Track(title = "Song", artist = "Artist A",
+                album = "Old", duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null,
+                primaryArtistId = artist)
+            val tracks = db.trackDao()
+            val id = tracks.insert(track)
+            assertEquals("Final", tracks.getTrackById(id)?.album)
+            val locked = tracks.insert(track.copy(title = "Locked", albumManuallySet = true))
+            assertEquals("Old", tracks.getTrackById(locked)?.album)
+            val otherTrack = tracks.insert(track.copy(title = "Other", artist = "Artist B", primaryArtistId = other))
+            assertEquals("Old", tracks.getTrackById(otherTrack)?.album)
             dao.deleteById(final.id)
             assertTrue(dao.getAlbumAliases().isEmpty())
         } finally { db.close() }

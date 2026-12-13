@@ -36,6 +36,7 @@ internal class BackupSnapshotWriter(
             enrichedMetadata = database.enrichedMetadataDao().getAllSync(),
             userPreferences = database.userPreferencesDao().getSync(),
             artistAliases = database.artistAliasDao().getAllSync(),
+            albumAliases = database.albumDao().getAlbumAliases(),
             trackAliases = database.trackAliasDao().getAllSync(),
             manualContentMarks = database.manualContentMarkDao().getAllSync(),
             appPreferences = database.appPreferenceDao().getAllSync(),
