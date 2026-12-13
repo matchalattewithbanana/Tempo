@@ -74,8 +74,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Verify committed Room export matches compilation
+        run: python3 .github/scripts/check_room_schema.py
       - name: Run Unit Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Retain unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-test-reports
+          path: |
+            app/build/test-results/
+            app/build/reports/tests/
+          if-no-files-found: warn
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 

@@ -59,6 +59,12 @@ class TopArtistStatsAggregationTest {
             userPreferencesDao = userPrefsDao,
             artistAliasDao = aliasDao,
             applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            scrobbleArchiveDao = createDaoProxy<ScrobbleArchiveDao> { method, _ ->
+                when (method) {
+                    "observeArchiveWrites" -> kotlinx.coroutines.flow.emptyFlow<Boolean>()
+                    else -> error("Unexpected archive DAO call: $method")
+                }
+            },
         )
     }
 
