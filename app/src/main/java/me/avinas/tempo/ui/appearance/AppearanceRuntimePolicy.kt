@@ -57,8 +57,13 @@ data class AppearanceRuntimePolicy(
 }
 val LocalAppearanceRuntimePolicy = staticCompositionLocalOf { AppearanceRuntimePolicy() }
 
+// Deterministic renderer policy for previews/tests that cannot access Android system services.
+// Normal app composition never supplies this override.
+internal val LocalAppearanceRuntimePolicyOverride = staticCompositionLocalOf<AppearanceRuntimePolicy?> { null }
+
 @Composable
 fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRuntimePolicy {
+    LocalAppearanceRuntimePolicyOverride.current?.let { return it }
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
