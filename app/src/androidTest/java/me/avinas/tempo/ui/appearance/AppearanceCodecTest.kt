@@ -63,6 +63,13 @@ class AppearanceCodecTest {
         assertEquals(setOf(AppearanceHomeSection.TODAY), decoded.hiddenHomeSections)
     }
 
+    @Test fun currentMissingNavigationUsesCurrentDefaultAndExplicitLegacyChoiceSurvives() {
+        assertEquals(AppearanceSettings().navigationStyle,
+            AppearanceCodec.decode("""{"version":${AppearanceCodec.VERSION}}""").navigationStyle)
+        assertEquals(AppearanceNavigationStyle.FLOATING,
+            AppearanceCodec.decode("""{"version":1,"navigationStyle":"FLOATING"}""").navigationStyle)
+    }
+
     @Test fun futureOversizedAndMalformedFilesAreRejected() {
         listOf("""{"version":999}""", "x".repeat(AppearanceCodec.MAX_BYTES + 1), "[]", "{}").forEach {
             assertTrue(runCatching { AppearanceCodec.decode(it) }.isFailure)
