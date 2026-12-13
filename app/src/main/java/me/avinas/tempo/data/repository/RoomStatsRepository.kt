@@ -63,6 +63,7 @@ class RoomStatsRepository @Inject constructor(
     private val userPreferencesDao: UserPreferencesDao,
     private val artistAliasDao: ArtistAliasDao,
     private val applicationScope: CoroutineScope,
+    private val scrobbleArchiveDao: ScrobbleArchiveDao,
 ) : StatsRepository {
 
     companion object {
@@ -281,8 +282,10 @@ class RoomStatsRepository @Inject constructor(
     
     @OptIn(FlowPreview::class)
     private val listeningStatsChanges by lazy {
-        val historyChanges = listeningEventDao.observeListeningEventWrites()
-            .map { Unit }
+        val historyChanges = merge(
+            listeningEventDao.observeListeningEventWrites().map { Unit },
+            scrobbleArchiveDao.observeArchiveWrites().map { Unit },
+        )
             .debounce(120)
             // Room exposes table invalidation, not the timestamps of old/new rows.
             .onEach { cache.invalidateAll() }

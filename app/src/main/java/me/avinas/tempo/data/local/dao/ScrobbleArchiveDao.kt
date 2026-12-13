@@ -72,6 +72,26 @@ interface ScrobbleArchiveDao {
         limit: Int,
     ): List<ScrobbleArchive>
 
+    /** Repair scans must not depend on the possibly incorrect date bounds. */
+    @Query("""
+        SELECT id, timestamps_blob, play_count, first_scrobble, last_scrobble
+        FROM scrobbles_archive WHERE id > :afterId AND id <= :maxId
+        ORDER BY id ASC LIMIT :limit
+    """)
+    suspend fun getArchiveRepairPage(afterId: Long, maxId: Long, limit: Int): List<ArchiveRepairRow>
+
+    /** Compare-and-set only the summary; never overwrite metadata or a concurrent import. */
+    @Query("""
+        UPDATE scrobbles_archive SET play_count = :count, first_scrobble = :first,
+            last_scrobble = :last, updated_at = :now
+        WHERE id = :id AND timestamps_blob = :blob AND play_count = :oldCount
+            AND first_scrobble = :oldFirst AND last_scrobble = :oldLast
+    """)
+    suspend fun repairArchiveSummary(
+        id: Long, blob: ByteArray, oldCount: Int, oldFirst: Long, oldLast: Long,
+        count: Int, first: Long, last: Long, now: Long,
+    ): Int
+
     /** Highest archive row id at the moment of the call — export snapshot boundary. */
     @Query("SELECT COALESCE(MAX(id), 0) FROM scrobbles_archive")
     suspend fun getMaxArchiveId(): Long
@@ -469,3 +489,12 @@ data class ArchiveTimestampPageRow(
 
 /** Lifetime archive totals, independent of import-session metadata. */
 data class ArchiveSummary(val tracks: Int, val plays: Long)
+
+/** Only the fields needed to verify and conditionally repair a summary. */
+data class ArchiveRepairRow(
+    val id: Long,
+    @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray,
+    @ColumnInfo(name = "play_count") val playCount: Int,
+    @ColumnInfo(name = "first_scrobble") val firstScrobble: Long,
+    @ColumnInfo(name = "last_scrobble") val lastScrobble: Long,
+)

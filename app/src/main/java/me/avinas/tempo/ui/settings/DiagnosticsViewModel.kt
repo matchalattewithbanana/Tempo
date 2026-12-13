@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.BuildConfig
@@ -29,6 +30,7 @@ import me.avinas.tempo.data.diagnostics.DiagnosticsInput
 import me.avinas.tempo.data.diagnostics.DiagnosticsReport
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.repository.AppPreferenceRepository
+import me.avinas.tempo.data.repository.ArchiveSummaryMaintenance
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.service.OfflineEventStore
@@ -50,7 +52,8 @@ class DiagnosticsViewModel @Inject constructor(
     private val database: AppDatabase,
     private val enrichedMetadataRepository: EnrichedMetadataRepository,
     private val appPreferenceRepository: AppPreferenceRepository,
-    private val analyticsConsent: AnalyticsConsent
+    private val analyticsConsent: AnalyticsConsent,
+    private val archiveMaintenance: ArchiveSummaryMaintenance,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiagnosticsUiState())
@@ -99,6 +102,23 @@ class DiagnosticsViewModel @Inject constructor(
                 recoveryRequired = recoveryRequired ?: _uiState.value.recoveryRequired,
                 quarantinedSessionCount = sessionCount,
             )
+        }
+    }
+
+    fun repairArchiveSummaries() {
+        if (_uiState.value.archiveRepairBusy) return
+        _uiState.update { it.copy(archiveRepairBusy = true, archiveRepairFailed = false, archiveRepairResult = null) }
+        viewModelScope.launch {
+            try {
+                val result = archiveMaintenance.repair()
+                _uiState.update { it.copy(archiveRepairResult = result) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(archiveRepairFailed = true) }
+            } finally {
+                _uiState.update { it.copy(archiveRepairBusy = false) }
+            }
         }
     }
 
@@ -235,4 +255,7 @@ data class DiagnosticsUiState(
     val quarantinedSessionCount: Int? = null,
     val sessionRecoveryBusy: Boolean = false,
     val sessionRecoveryResult: Boolean? = null,
+    val archiveRepairBusy: Boolean = false,
+    val archiveRepairFailed: Boolean = false,
+    val archiveRepairResult: ArchiveSummaryMaintenance.Result? = null,
 )

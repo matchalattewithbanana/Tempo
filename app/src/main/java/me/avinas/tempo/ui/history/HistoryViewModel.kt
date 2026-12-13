@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
@@ -90,18 +89,6 @@ class HistoryViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             statsRepository.observeListeningStatsChanges().collect { dataRevision.update { it + 1 } }
-        }
-        viewModelScope.launch {
-            scrobbleArchiveDao.observeArchiveWrites()
-                .retryWhen { failure, attempt ->
-                    if (failure !is Exception || failure is kotlinx.coroutines.CancellationException) {
-                        return@retryWhen false
-                    }
-                    Log.w(TAG, "Could not observe archive changes", failure)
-                    kotlinx.coroutines.delay(1_000L shl attempt.coerceAtMost(5).toInt())
-                    true
-                }
-                .collect { dataRevision.update { it + 1 } }
         }
         initializeViewMode()
     }

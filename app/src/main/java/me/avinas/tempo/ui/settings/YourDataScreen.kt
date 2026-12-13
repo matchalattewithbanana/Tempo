@@ -241,6 +241,42 @@ fun YourDataScreen(
                 }
 
                 CollapsibleCard(
+                    title = stringResource(R.string.archive_maintenance_title),
+                    description = stringResource(R.string.archive_maintenance_description),
+                ) {
+                    OutlinedButton(
+                        onClick = viewModel::repairArchiveSummaries,
+                        enabled = !uiState.archiveRepairBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.archive_maintenance_repair))
+                    }
+                    if (uiState.archiveRepairBusy) {
+                        Text(
+                            stringResource(R.string.archive_maintenance_running),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    if (uiState.archiveRepairFailed) {
+                        Text(
+                            stringResource(R.string.archive_maintenance_failed),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    uiState.archiveRepairResult?.let { result ->
+                        Text(
+                            stringResource(
+                                R.string.archive_maintenance_result,
+                                result.checked, result.repaired, result.unreadable, result.concurrentChanges,
+                            ),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+
+                CollapsibleCard(
                     title = stringResource(R.string.what_we_collect_title),
                     description = stringResource(R.string.what_we_collect_intro),
                 ) {

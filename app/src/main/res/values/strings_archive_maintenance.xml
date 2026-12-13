@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_maintenance_title">Archive integrity</string>
+    <string name="archive_maintenance_description">Check archived listening counts and date bounds. Repair readable summaries without changing plays or track metadata. Unreadable records are kept.</string>
+    <string name="archive_maintenance_repair">Check and repair archive summaries</string>
+    <string name="archive_maintenance_running">Checking archived history…</string>
+    <string name="archive_maintenance_failed">The check could not finish. Completed repairs were kept; run it again to continue.</string>
+    <string name="archive_maintenance_result">Checked: %1$d • Repaired: %2$d • Unreadable: %3$d • Changed concurrently: %4$d</string>
+</resources>
