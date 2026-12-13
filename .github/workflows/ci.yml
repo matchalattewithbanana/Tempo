@@ -17,6 +17,8 @@ jobs:
   build-and-test:
     name: Build, Test & Lint
     runs-on: ubuntu-latest
+    outputs:
+      performance_fixture_changed: ${{ steps.performance-paths.outputs.changed }}
     env:
       GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
 
@@ -25,6 +27,18 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Detect performance harness changes
+        id: performance-paths
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=false
+          if [[ -n "$PR_BASE" ]] && ! git diff --quiet "$PR_BASE" HEAD -- \
+            baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+            changed=true
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -93,6 +107,10 @@ jobs:
       - name: Compile instrumentation tests before emulator provisioning
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
 
+      - name: Compile the Baseline Profile and Macrobenchmark harness
+        if: steps.performance-paths.outputs.changed == 'true'
+        run: ./gradlew :baselineprofile:assemble --stacktrace
+
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --stacktrace
 
@@ -154,6 +172,52 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-platform-reports-api-${{ matrix.api }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
+  performance-fixture:
+    name: Benchmark Fixture Smoke (API 35)
+    needs: build-and-test
+    if: needs.build-and-test.outputs.performance_fixture_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Verify the synthetic fixture on a fresh installation
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: >-
+            bash ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            '-Pandroid.testInstrumentationRunnerArguments.class=me.avinas.tempo.performance.BenchmarkFixtureTest#prepareFreshEmulatorAndVerifyPrimaryDestinations'
+            -Pandroid.testInstrumentationRunnerArguments.prepareTempoBenchmarkFixture=yes
+
+      - name: Retain benchmark fixture reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-fixture-reports
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
