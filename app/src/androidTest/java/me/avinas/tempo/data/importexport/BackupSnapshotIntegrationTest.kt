@@ -67,10 +67,14 @@ class BackupSnapshotIntegrationTest {
                 title = "Original", artist = "Artist", album = null, duration = 180_000,
                 albumArtUrl = null, spotifyId = null, musicbrainzId = null
             ))
-            database.listeningEventDao().insertAllBatchedWithDedup(listOf(ListeningEvent(
+            val owner = database.listeningEventDao().insertAllBatchedWithDedup(listOf(ListeningEvent(
                 track_id = originalId, timestamp = 1_700_000_000_000,
                 playDuration = 120_000, completionPercentage = 66, source = "test", wasSkipped = false
-            )))
+            ))).insertedIds.single()
+            val claim = me.avinas.tempo.data.local.ListeningEventReconciliation.observationKey(originalId,
+                me.avinas.tempo.data.local.ListeningImportPolicy.Play(1_700_000_000_000, null, 0, "fm.last.import", null))
+            database.listeningEventDao().insertObservations(listOf(
+                me.avinas.tempo.data.local.entities.ListeningObservation.from(owner, claim)))
             val tablesRead = CompletableDeferred<Unit>()
             val mergeStarted = CompletableDeferred<Unit>()
             val allowPaging = CountDownLatch(1)
@@ -107,13 +111,15 @@ class BackupSnapshotIntegrationTest {
                 merge.await()
 
                 val events = mutableListOf<ListeningEvent>()
+                val observations = mutableListOf<BackupListeningObservation>()
                 val shell = file.source().buffer().use { source ->
                     codec.read(JsonReader.of(source), TempoExportJsonCodec.StreamHandlers(
-                        onListeningEvent = { events += it }
+                        onListeningEventWithEvidence = { event, evidence -> events += event; observations += evidence }
                     ))
                 }
                 assertEquals(listOf(originalId), shell.tracks.map { it.id })
                 assertEquals(listOf(originalId), events.map { it.track_id })
+                assertEquals(listOf(originalId), observations.map { it.trackId })
                 assertTrue(events.all { event -> shell.tracks.any { it.id == event.track_id } })
                 assertEquals("Merged", database.trackDao().getAllSync().single().title)
             } finally {

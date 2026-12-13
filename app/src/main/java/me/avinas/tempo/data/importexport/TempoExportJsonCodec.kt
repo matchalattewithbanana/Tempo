@@ -46,6 +46,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
     private val albumAdapter: JsonAdapter<Album> = moshi.adapter(Album::class.java)
     private val trackArtistAdapter: JsonAdapter<TrackArtist> = moshi.adapter(TrackArtist::class.java)
     private val listeningEventAdapter: JsonAdapter<ListeningEvent> = moshi.adapter(ListeningEvent::class.java)
+    private val observationAdapter: JsonAdapter<BackupListeningObservation> = moshi.adapter(BackupListeningObservation::class.java)
     private val enrichedMetadataAdapter: JsonAdapter<EnrichedMetadata> = moshi.adapter(EnrichedMetadata::class.java)
     private val userPreferencesAdapter: JsonAdapter<UserPreferences> = moshi.adapter(UserPreferences::class.java)
     private val userLevelAdapter: JsonAdapter<UserLevel> = moshi.adapter(UserLevel::class.java)
@@ -71,7 +72,8 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
     */
     data class StreamHandlers(
         val onListeningEvent: ((ListeningEvent) -> Unit)? = null,
-        val onScrobbleArchiveRow: ((ScrobbleArchive) -> Unit)? = null
+        val onScrobbleArchiveRow: ((ScrobbleArchive) -> Unit)? = null,
+        val onListeningEventWithEvidence: ((ListeningEvent, List<BackupListeningObservation>) -> Unit)? = null,
     )
 
     /**
@@ -85,7 +87,8 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         writer: JsonWriter,
         shell: TempoExportData,
         eventPages: suspend () -> List<ListeningEvent>?,
-        archivePages: suspend () -> List<ScrobbleArchive>?
+        archivePages: suspend () -> List<ScrobbleArchive>?,
+        observationPage: suspend (List<Long>) -> Map<Long, List<BackupListeningObservation>> = { emptyMap() },
     ) {
         check(shell.version >= 11 || shell.albums.none {
             it.releaseYearManuallySet || it.releaseTypeManuallySet
@@ -107,10 +110,40 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
 
         writer.name("listeningEvents")
         writer.beginArray()
+        var evidenceCount = 0
         while (true) {
             val page = eventPages()
             if (page.isNullOrEmpty()) break
-            page.forEach { listeningEventAdapter.toJson(writer, it) }
+            val evidence = observationPage(page.map { it.id })
+            check(evidence.keys.all { id -> page.any { it.id == id } }) { "Unmapped observation owner" }
+            for (event in page) {
+                val observations = evidence[event.id].orEmpty()
+                check(observations.isEmpty() || shell.version >= 12) {
+                    "Listening observation evidence requires full backup format 12"
+                }
+                check(observations.size <= BackupArchivePolicy.MAX_OBSERVATIONS_PER_EVENT &&
+                    observations.size <= BackupArchivePolicy.MAX_IMPORTED_OBSERVATIONS - evidenceCount) {
+                    "Backup observation limit exceeded"
+                }
+                evidenceCount += observations.size
+                if (observations.isEmpty()) {
+                    listeningEventAdapter.toJson(writer, event)
+                } else {
+                    // Keep the original event fields readable by earlier codecs.
+                    // Evidence is a bounded optional property of the owning row.
+                    val fields = listeningEventAdapter.toJsonValue(event) as Map<*, *>
+                    writer.beginObject()
+                    for ((name, value) in fields) {
+                        writer.name(name as String)
+                        writer.jsonValue(value)
+                    }
+                    writer.name("observations")
+                    writer.beginArray()
+                    observations.forEach { observationAdapter.toJson(writer, it) }
+                    writer.endArray()
+                    writer.endObject()
+                }
+            }
         }
         writer.endArray()
 
@@ -158,6 +191,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
      */
     fun read(reader: JsonReader, handlers: StreamHandlers): TempoExportData {
         var version = TempoExportData.CURRENT_VERSION
+        var evidenceCount = 0
         var exportedAt = 0L
         var appVersion = ""
         var schemaVersion = 0
@@ -203,8 +237,24 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
                 "trackArtists" -> trackArtists = readArray(reader, trackArtistAdapter)
                 "listeningEvents" -> {
                     val handler = handlers.onListeningEvent
-                    if (handler != null) streamArray(reader, listeningEventAdapter, handler)
-                    else reader.skipValue()
+                    val withEvidence = handlers.onListeningEventWithEvidence
+                    if (handler == null && withEvidence == null) {
+                        reader.skipValue()
+                    } else {
+                        reader.beginArray()
+                        while (reader.hasNext()) {
+                            val observations = readEventEvidence(reader,
+                                BackupArchivePolicy.MAX_IMPORTED_OBSERVATIONS - evidenceCount)
+                            evidenceCount += observations.size
+                            check(observations.isEmpty() || withEvidence != null) {
+                                "Restore handler cannot preserve listening observations"
+                            }
+                            val event = requireNotNull(listeningEventAdapter.fromJson(reader))
+                            if (withEvidence != null) withEvidence(event, observations)
+                            else handler?.invoke(event)
+                        }
+                        reader.endArray()
+                    }
                 }
                 "enrichedMetadata" -> enrichedMetadata = readArray(reader, enrichedMetadataAdapter)
                 "userPreferences" -> userPreferences = nextNullableObject(reader, userPreferencesAdapter)
@@ -229,6 +279,7 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             }
         }
         reader.endObject()
+        check(evidenceCount == 0 || version >= 12) { "Observation evidence requires backup format 12" }
 
         return TempoExportData(
             version = version,
@@ -259,6 +310,38 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             hotlinkedUrls = hotlinkedUrls,
             imageManifest = imageManifest
         )
+    }
+
+    /**
+     * Inspect only the current event object; the real reader then decodes its
+     * original fields with the existing adapter. No whole-history buffering.
+     */
+    private fun readEventEvidence(reader: JsonReader, remaining: Int): List<BackupListeningObservation> {
+        val observations = ArrayList<BackupListeningObservation>()
+        reader.peekJson().use { peek ->
+            peek.beginObject()
+            var found = false
+            while (peek.hasNext()) {
+                if (peek.nextName() != "observations") {
+                    peek.skipValue()
+                    continue
+                }
+                check(!found) { "Duplicate observation array" }
+                found = true
+                peek.beginArray()
+                while (peek.hasNext()) {
+                    check(observations.size < BackupArchivePolicy.MAX_OBSERVATIONS_PER_EVENT &&
+                        observations.size < remaining) { "Backup observation limit exceeded" }
+                    val observation = requireNotNull(observationAdapter.fromJson(peek))
+                    check(observation.trackId > 0 && observation.source.isNotBlank() &&
+                        observation.duration >= 0) { "Invalid listening observation" }
+                    observations.add(observation)
+                }
+                peek.endArray()
+            }
+            peek.endObject()
+        }
+        return observations
     }
 
     private fun <T> writeArray(writer: JsonWriter, name: String, adapter: JsonAdapter<T>, items: List<T>) {

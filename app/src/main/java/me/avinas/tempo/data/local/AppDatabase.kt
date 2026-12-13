@@ -15,6 +15,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
     entities = [
         Track::class,
         ListeningEvent::class,
+        ListeningObservation::class, // Corroboration only; never counted as a play
         Artist::class,
         Album::class,
         EnrichedMetadata::class,
@@ -33,7 +34,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 60, // Migration 59->60: independent album release metadata overrides
+    version = 61, // Migration 60->61: durable listening observation ownership
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -78,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 60
+        const val VERSION = 61
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -2686,6 +2687,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Add evidence storage without changing or inferring any existing listening rows. */
+        val MIGRATION_60_61 = object : Migration(60, 61) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS listening_observations (
+                        event_id INTEGER NOT NULL,
+                        observation_key TEXT NOT NULL,
+                        track_id INTEGER NOT NULL,
+                        source TEXT NOT NULL,
+                        timestamp INTEGER NOT NULL,
+                        duration INTEGER NOT NULL,
+                        end_timestamp INTEGER,
+                        session_id TEXT,
+                        PRIMARY KEY(event_id, observation_key),
+                        FOREIGN KEY(event_id) REFERENCES listening_events(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(track_id) REFERENCES tracks(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_observations_observation_key ON listening_observations(observation_key)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_observations_track_id ON listening_observations(track_id)")
+            }
+        }
+
         /**
          * All migrations in order.
          */
@@ -2746,6 +2771,7 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_55_58, // detected_apps inbox + per-play tz offset + hide-streaks pref
                 MIGRATION_58_59, // Listening-event index consolidation + manual album membership
                 MIGRATION_59_60, // Independent manual album release metadata
+                MIGRATION_60_61, // Durable source-observation ownership
             )
     }
 }

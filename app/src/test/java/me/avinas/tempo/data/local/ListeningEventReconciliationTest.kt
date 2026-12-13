@@ -233,4 +233,74 @@ class ListeningEventReconciliationTest {
         assertEquals(1, plan.skipped)
     }
 
+    @Test fun recordedClaimsSurviveSeparatePlanningCalls() {
+        val start = 1_700_000_000_000L
+        val live = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 1L, 10L)
+        val first = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val second = first.copy(timestamp = start + 2_000L)
+        val initial = ListeningEventReconciliation.plan(listOf(first), listOf(live), emptyMap(), false)
+        assertEquals(1, initial.skipped)
+        val repeat = ListeningEventReconciliation.plan(listOf(first), listOf(live), emptyMap(), false,
+            initial.retainedObservations)
+        assertEquals(1, repeat.skipped)
+        val next = ListeningEventReconciliation.plan(listOf(second), listOf(live), emptyMap(), false,
+            repeat.retainedObservations)
+        assertEquals(listOf(second), next.toInsert)
+        assertEquals(0, next.skipped)
+        assertEquals(initial.retainedObservations, next.retainedObservations)
+    }
+
+    @Test fun replacementCarriesOriginalAndPreviouslyCorroboratingEvidence() {
+        val start = 1_700_000_000_000L
+        val old = ListeningEventReconciliation.Slot(play("com.spotify.music.import.json", start), 1L, 10L)
+        val first = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val initial = ListeningEventReconciliation.plan(listOf(first), listOf(old), emptyMap(), false)
+        val live = first.copy(source = "com.spotify.music", playDuration = 120_000L,
+            endTimestamp = start + 120_000L, sessionId = "live")
+        val replacement = ListeningEventReconciliation.plan(listOf(live), listOf(old), emptyMap(), false,
+            initial.retainedObservations)
+        assertEquals(setOf(1L), replacement.toDelete)
+        assertEquals(listOf(live), replacement.toInsert)
+        assertTrue(replacement.retainedObservations.isEmpty())
+        val evidence = replacement.insertedObservations.single()
+        assertTrue(ListeningEventReconciliation.observationKey(10L, old.play) in evidence)
+        assertTrue(ListeningEventReconciliation.observationKey(10L, ListeningImportPolicy.Play(first)) in evidence)
+        val survivor = ListeningEventReconciliation.Slot(ListeningImportPolicy.Play(live), 2L, 10L)
+        val next = first.copy(timestamp = start + 2_000L)
+        val replay = ListeningEventReconciliation.plan(listOf(first, next), listOf(survivor), emptyMap(),
+            false, mapOf(2L to evidence))
+        assertEquals(listOf(next), replay.toInsert)
+        assertEquals(1, replay.skipped)
+    }
+
+    @Test fun exactRecordedObservationOutranksCloserTemporalCandidate() {
+        val start = 1_700_000_000_000L
+        val first = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val owner = ListeningEventReconciliation.Slot(play("com.spotify.music", start + 20_000L), 1L, 10L)
+        val nearer = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 2L, 10L)
+        val evidence = ListeningEventReconciliation.observationKey(10L, ListeningImportPolicy.Play(first))
+        val plan = ListeningEventReconciliation.plan(listOf(first), listOf(owner, nearer), emptyMap(),
+            false, mapOf(1L to setOf(evidence)))
+        assertEquals(1, plan.skipped)
+        assertTrue(plan.toInsert.isEmpty())
+        assertEquals(mapOf(1L to setOf(evidence)), plan.retainedObservations)
+    }
+
+    @Test fun conflictingRecordedOwnersRetainIncomingObservation() {
+        val start = 1_700_000_000_000L
+        val event = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val a = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 1L, 10L)
+        val b = a.copy(existingId = 2L)
+        val evidence = ListeningEventReconciliation.observationKey(10L, ListeningImportPolicy.Play(event))
+        val plan = ListeningEventReconciliation.plan(listOf(event), listOf(a,b), emptyMap(), false,
+            mapOf(1L to setOf(evidence), 2L to setOf(evidence)))
+        assertEquals(listOf(event), plan.toInsert)
+        assertEquals(0, plan.skipped)
+        assertTrue(plan.toDelete.isEmpty())
+    }
+
 }

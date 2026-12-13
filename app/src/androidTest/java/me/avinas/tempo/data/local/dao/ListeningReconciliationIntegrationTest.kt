@@ -544,6 +544,47 @@ class ListeningReconciliationIntegrationTest {
         assertEquals(setOf(live.timestamp, next.timestamp), dao.getEventsForTrack(id).map { it.timestamp }.toSet())
     }
 
+    @Test fun distinctScrobblesRemainSeparateAcrossTransactionsAndReimports() = runBlocking {
+        val id = trackId()
+        val dao = database.listeningEventDao()
+        val live = localPlay(id)
+        val first = live.copy(source = "fm.last.import", playDuration = 0L,
+            completionPercentage = 0, endTimestamp = null, sessionId = null)
+        val next = first.copy(timestamp = first.timestamp + 2_000L)
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(live)).newlyAdded)
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).skipped)
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).skipped)
+        // A distinct anchor must not claim the same measured play in a later transaction.
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(next)).newlyAdded)
+        for (replace in listOf(false, true)) {
+            assertEquals(0, dao.insertAllBatchedWithDedup(
+                listOf(next, first), replaceExistingOnMatch = replace,
+            ).newlyAdded)
+            val rows = dao.getEventsForTrack(id)
+            assertEquals(2, rows.size)
+            assertEquals(60_000L, rows.sumOf { it.playDuration })
+            assertEquals(setOf(live.timestamp, next.timestamp), rows.map { it.timestamp }.toSet())
+        }
+    }
+
+    @Test fun replacedObservationRetainsItsClaimAcrossTransactions() = runBlocking {
+        val id = trackId()
+        val dao = database.listeningEventDao()
+        val live = localPlay(id)
+        val first = live.copy(source = "fm.last.import", playDuration = 0L,
+            completionPercentage = 0, endTimestamp = null, sessionId = null)
+        val next = first.copy(timestamp = first.timestamp + 2_000L)
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).newlyAdded)
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(live)).replaced)
+        // Replacement must retain the first observation's provenance, not merely the live row.
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(next)).newlyAdded)
+        assertEquals(0, dao.insertAllBatchedWithDedup(listOf(first, next)).newlyAdded)
+        val rows = dao.getEventsForTrack(id)
+        assertEquals(2, rows.size)
+        assertEquals(60_000L, rows.sumOf { it.playDuration })
+        assertEquals(setOf(live.timestamp, next.timestamp), rows.map { it.timestamp }.toSet())
+    }
+
     @Test fun foreignPrimaryKeyCannotOverwriteUnrelatedLocalPlay() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()

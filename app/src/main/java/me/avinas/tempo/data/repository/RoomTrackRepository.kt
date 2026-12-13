@@ -12,6 +12,7 @@ import me.avinas.tempo.data.local.dao.isManagedLocalArtworkFile
 import me.avinas.tempo.data.local.dao.managedArtworkFileOrNull
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -192,18 +193,7 @@ class RoomTrackRepository @Inject constructor(
         try {
             Log.d(TAG, "Deleting track $trackId and all associated data")
             
-            // 1. Delete track_artists junction entries
-            trackArtistDao.deleteAllForTrack(trackId)
-            
-            // 2. Delete manual content marks
-            manualContentMarkDao.deleteMarksByTrackId(trackId)
-            
-            // 3. Delete enriched metadata
-            enrichedMetadataDao.deleteByTrackId(trackId)
-            
-            // 4. Delete the track itself
-            // (listening_events will be cascade-deleted by FK constraint)
-            val deleted = dao.deleteById(trackId)
+            val deleted = dao.deleteTrackWithAllData(trackId)
             
             if (deleted > 0) {
                 Log.d(TAG, "Successfully deleted track $trackId and all associated data")
@@ -212,6 +202,8 @@ class RoomTrackRepository @Inject constructor(
                 Log.w(TAG, "Track $trackId not found for deletion")
                 DeleteResult(success = false, error = "Track not found")
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to delete track $trackId", e)
             DeleteResult(success = false, error = e.message ?: "Failed to delete track")

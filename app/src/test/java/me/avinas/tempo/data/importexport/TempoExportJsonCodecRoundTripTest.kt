@@ -163,7 +163,7 @@ class TempoExportJsonCodecRoundTripTest {
     @Test
     fun `upstream export writes v9 without appearance and preserves streamed rows`() = runBlocking {
         val full = sampleShell()
-        assertEquals(11, BackupExportFormat.FULL.prepare(full).version)
+        assertEquals(12, BackupExportFormat.FULL.prepare(full).version)
         assertEquals(full, BackupExportFormat.FULL.prepare(full))
 
         val document = writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))
@@ -338,4 +338,46 @@ class TempoExportJsonCodecRoundTripTest {
         )
         assertTrue(nullData.hotlinkedUrls.isEmpty())
     }
+    @Test fun `version twelve streams evidence with its owning event and rejects lossy export`() = runBlocking {
+        val original = event(1, 2)
+        val observation = BackupListeningObservation(2, "fm.last.import",
+            original.timestamp, 0, null, null)
+        suspend fun encode(version: Int): Buffer {
+            val buffer = Buffer()
+            var emitted = false
+            JsonWriter.of(buffer).use { writer ->
+                codec.write(writer, sampleShell().copy(version = version),
+                    eventPages = { if (emitted) null else listOf(original).also { emitted = true } },
+                    archivePages = { null },
+                    observationPage = { ids ->
+                        assertEquals(listOf(original.id), ids)
+                        mapOf(original.id to listOf(observation))
+                    })
+            }
+            return buffer
+        }
+        assertTrue(runCatching { encode(9) }.isFailure)
+        assertTrue(runCatching { encode(11) }.isFailure)
+        val decoded = mutableListOf<Pair<ListeningEvent, List<BackupListeningObservation>>>()
+        val shell = codec.read(JsonReader.of(encode(12)),
+            TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = { event, evidence ->
+                decoded.add(event to evidence)
+            }))
+        assertEquals(12, shell.version)
+        assertEquals(listOf(original to listOf(observation)), decoded)
+        assertTrue(runCatching {
+            codec.read(JsonReader.of(encode(12)), TempoExportJsonCodec.StreamHandlers(onListeningEvent = {}))
+        }.isFailure)
+    }
+
+    @Test fun `legacy rows are delivered with empty evidence to the new handler`() = runBlocking {
+        val events = mutableListOf<ListeningEvent>()
+        codec.read(JsonReader.of(writeDocument(sampleShell().copy(version = 11))),
+            TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = { event, observations ->
+                assertTrue(observations.isEmpty())
+                events.add(event)
+            }))
+        assertEquals(17, events.size)
+    }
+
 }

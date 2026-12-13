@@ -88,6 +88,10 @@ internal object ListeningEventReconciliation {
         val toInsert: List<ListeningEvent>,
         val toDelete: Set<Long>,
         val skipped: Int,
+        // Additional source evidence owned by surviving existing rows.
+        val retainedObservations: Map<Long, Set<Observation>> = emptyMap(),
+        // Positionally aligned with toInsert; Room assigns local IDs at commit.
+        val insertedObservations: List<Set<Observation>> = emptyList(),
     )
 
     /**
@@ -100,14 +104,37 @@ internal object ListeningEventReconciliation {
         existingSlots: List<Slot>,
         equivalentByTrackId: Map<Long, List<Long>>,
         replaceExistingOnMatch: Boolean,
+        persistedObservations: Map<Long, Set<Observation>> = emptyMap(),
     ): Plan {
         val candidates = Candidates(equivalentByTrackId)
         existingSlots.forEach(candidates::add)
 
-        // Per surviving representation, each source stream may account for one distinct
-        // incoming observation in this batch. Exact repeated observations are harmless.
-        val claims = HashMap<Slot, MutableMap<String, Observation>>()
+        // Corroborating evidence, not extra counted plays. The canonical observation is
+        // implicit until replacement; keep all actual claims instead of only the first.
+        val claims = HashMap<Slot, MutableSet<Observation>>()
+        val owners = HashMap<Observation, MutableSet<Slot>>()
+        fun claim(slot: Slot, observation: Observation) {
+            if (claims.getOrPut(slot) { linkedSetOf() }.add(observation)) {
+                owners.getOrPut(observation) { linkedSetOf() }.add(slot)
+            }
+        }
+        fun removeClaims(slot: Slot): Set<Observation> {
+            val removed = claims.remove(slot).orEmpty()
+            for (observation in removed) {
+                owners[observation]?.let {
+                    it.remove(slot)
+                    if (it.isEmpty()) owners.remove(observation)
+                }
+            }
+            return removed
+        }
+        for (slot in existingSlots) {
+            slot.existingId?.let { id ->
+                persistedObservations[id].orEmpty().forEach { claim(slot, it) }
+            }
+        }
         val toInsert = ArrayList<ListeningEvent>(incomingEvents.size)
+        val insertedSlots = ArrayList<Slot>(incomingEvents.size)
         val toDelete = linkedSetOf<Long>()
         var skipped = 0
         val incoming =
@@ -120,33 +147,45 @@ internal object ListeningEventReconciliation {
                 )
 
         for ((event, play) in incoming) {
-            val closest = candidates.closest(event.track_id, play)
             val stream = sourceStream(play.source)
             val observation = observationKey(event.track_id, play)
-            val prior = closest?.let { claims[it]?.get(stream) }
+            // Exact recorded evidence outranks a nearby temporal candidate, even if the
+            // canonical row now has different timing. The caller must load exact owners.
+            val exact = owners[observation].orEmpty()
+            val compatible = equivalentByTrackId[event.track_id].orEmpty()
+            val closest = when {
+                exact.size > 1 -> null // Conflicting ownership: retain, do not guess.
+                exact.size == 1 -> exact.single().takeIf {
+                    it.trackId == event.track_id || it.trackId in compatible
+                }
+                else -> candidates.closest(event.track_id, play)
+            }
+            val prior = closest?.let { claims[it] }.orEmpty().filter { sourceStream(it.play.source) == stream }
             // Do not fall back to a weaker match if the closest candidate already
             // represents a different observation from this source stream.
-            val conflict = closest?.takeIf { prior == null || prior == observation || it.play == play && it.trackId == event.track_id }
-            val carried = if (conflict != null) claims[conflict] else null
+            val conflict = closest?.takeIf {
+                prior.isEmpty() || observation in prior || it.play == play && it.trackId == event.track_id
+            }
+            var carried: Set<Observation> = emptySet()
             if (conflict != null) {
                 if (!shouldReplace(conflict, play, replaceExistingOnMatch)) {
-                    claims.getOrPut(conflict) { HashMap() }.putIfAbsent(stream, observation)
+                    claim(conflict, observation)
                     skipped++
                     continue
                 }
                 toDelete += requireNotNull(conflict.existingId)
                 candidates.remove(conflict)
-                claims.remove(conflict)
+                carried = removeClaims(conflict)
             }
 
             toInsert += event
             val inserted = Slot(play = play, trackId = event.track_id)
             candidates.add(inserted)
+            insertedSlots.add(inserted)
             if (conflict != null) {
-                val previousClaims = carried ?: HashMap()
-                previousClaims.putIfAbsent(sourceStream(conflict.play.source), observationKey(conflict.trackId, conflict.play))
-                previousClaims[stream] = observation
-                claims[inserted] = previousClaims
+                carried.forEach { claim(inserted, it) }
+                claim(inserted, observationKey(conflict.trackId, conflict.play))
+                claim(inserted, observation)
             }
         }
 
@@ -154,12 +193,16 @@ internal object ListeningEventReconciliation {
             toInsert = toInsert,
             toDelete = toDelete,
             skipped = skipped,
+            retainedObservations = claims.entries.mapNotNull { (slot, evidence) ->
+                slot.existingId?.let { it to evidence.toSet() }
+            }.toMap(),
+            insertedObservations = insertedSlots.map { claims[it].orEmpty().toSet() },
         )
     }
 
-    private data class Observation(val trackId: Long, val play: ListeningImportPolicy.Play)
+    data class Observation(val trackId: Long, val play: ListeningImportPolicy.Play)
 
-    private fun observationKey(trackId: Long, play: ListeningImportPolicy.Play): Observation {
+    fun observationKey(trackId: Long, play: ListeningImportPolicy.Play): Observation {
         // Promotion and normal import are representations of the same Last.fm anchor.
         val identity = if (sourceStream(play.source) == "fm.last.import")
             play.copy(source = "fm.last.import", duration = 0L, endTimestamp = null) else play

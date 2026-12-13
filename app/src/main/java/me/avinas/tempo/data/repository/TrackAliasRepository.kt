@@ -340,22 +340,10 @@ open class TrackAliasRepository @Inject constructor(
                     }
                 }
                 
-                // 4. Move listening history through the dedup pipeline.
-                // A blind UPDATE (old reattributeEvents) kept stale content
-                // fingerprints computed for the source track and double-counted
-                // plays that already existed on the target. Re-inserting with
-                // contentFingerprint=null forces recomputation for the target
-                // track and reconciles same-play conflicts.
-                val sourceEvents = listeningEventDao.getEventsForTrack(sourceTrackId)
-                if (sourceEvents.isNotEmpty()) {
-                    val moved = sourceEvents.map {
-                        it.copy(id = 0, track_id = targetTrackId, contentFingerprint = null)
-                    }
-                    val moveResult = listeningEventDao.insertAllBatchedWithDedup(moved)
-                    listeningEventDao.deleteEventsForTrack(sourceTrackId)
-                    Log.d(TAG, "Moved listening history: ${moveResult.inserted} inserted, " +
-                            "${moveResult.skipped} deduplicated against target")
-                }
+                // 4. Move canonical history and its durable source evidence together.
+                val moveResult = listeningEventDao.mergeTrackHistory(sourceTrackId, targetTrackId)
+                Log.d(TAG, "Moved listening history: ${moveResult.moved} retained, " +
+                        "${moveResult.deduplicated} reconciled against target")
 
                 // 5. Re-key the compressed scrobble archive row (Last.fm long-tail
                 // history) so it follows the merged identity.

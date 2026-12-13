@@ -3,6 +3,10 @@ package me.avinas.tempo.data.importexport
 import android.util.Log
 import androidx.room.withTransaction
 import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.EventFingerprint
+import me.avinas.tempo.data.local.ListeningImportPolicy
+import me.avinas.tempo.data.local.ListeningEventReconciliation
+import me.avinas.tempo.data.local.entities.ListeningObservation
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.dao.ListeningEventDao
@@ -72,6 +76,7 @@ internal class BackupDatabaseRestorer(
             stagingStore = stagingStore,
             trackIdMap = tracks.ids,
             conflictStrategy = conflictStrategy,
+            preserveSnapshotRows = data.version >= 12,
         )
         Log.i(
             TAG,
@@ -472,12 +477,15 @@ internal class BackupDatabaseRestorer(
         stagingStore: RestoreStagingStore,
         trackIdMap: Map<Long, Long>,
         conflictStrategy: ImportConflictStrategy,
+        preserveSnapshotRows: Boolean,
     ): ListeningEventDao.InsertResult {
         var inserted = 0
         var skipped = 0
         var replaced = 0
         var updated = 0
         var chunk = ArrayList<ListeningEvent>(EVENT_IMPORT_CHUNK)
+        val dao = database.listeningEventDao()
+        val preexistingMaxId = dao.getMaxEventId()
 
         suspend fun flush() {
             if (chunk.isEmpty()) return
@@ -493,16 +501,60 @@ internal class BackupDatabaseRestorer(
             chunk = ArrayList(EVENT_IMPORT_CHUNK)
         }
 
-        stagingStore.forEachEvent { event ->
-            val trackId = trackIdMap[event.track_id] ?: return@forEachEvent
-            chunk.add(
-                event.copy(
-                    id = 0,
-                    track_id = trackId,
-                    contentFingerprint = null,
-                ),
-            )
-            if (chunk.size >= EVENT_IMPORT_CHUNK) flush()
+        stagingStore.forEachEventWithEvidence { event, evidence ->
+            val trackId = trackIdMap[event.track_id]
+            if (trackId == null) {
+                check(!preserveSnapshotRows && evidence.isEmpty()) { "Unmapped backup owner track" }
+                return@forEachEventWithEvidence
+            }
+            val remapped = event.copy(id = 0, track_id = trackId, contentFingerprint = null)
+            if (!preserveSnapshotRows && evidence.isEmpty()) {
+                chunk.add(remapped)
+                if (chunk.size >= EVENT_IMPORT_CHUNK) flush()
+            } else {
+                flush()
+                val claims = evidence.map { row ->
+                    val observationTrack = checkNotNull(trackIdMap[row.trackId]) {
+                        "Unmapped observation track"
+                    }
+                    ListeningEventReconciliation.observationKey(observationTrack,
+                        ListeningImportPolicy.Play(row.timestamp, row.endTimestamp,
+                            row.duration, row.source, row.sessionId))
+                }.toSet()
+                val canonical = remapped.copy(contentFingerprint = EventFingerprint.compute(remapped))
+                // A full snapshot represents counted rows, not raw observations.
+                // Never fuzzy-merge them, including rows without source claims.
+                // One local owner per incoming row; newly inserted rows cannot
+                // consume another row from the same snapshot.
+                val candidates = dao.getExactRestoreCandidates(trackId, canonical.timestamp,
+                    canonical.source, preexistingMaxId).filter {
+                    !stagingStore.isOwnerClaimed(it.id) &&
+                        ListeningImportPolicy.Play(it) == ListeningImportPolicy.Play(canonical)
+                }
+                val localEvidence = candidates.map { candidate ->
+                    candidate to dao.getObservationsForEvents(listOf(candidate.id))
+                        .map { it.toObservation() }.toSet()
+                }
+                val identical = localEvidence.filter { (_, local) -> local == claims }
+                val match = identical.firstOrNull()?.first ?: localEvidence
+                    .singleOrNull()?.takeIf { (_, local) -> local.isEmpty() }?.first
+                val owner = if (match == null) {
+                    val id = dao.insert(canonical)
+                    check(id > 0) { "Unable to restore evidence owner" }
+                    inserted++
+                    id
+                } else {
+                    check(stagingStore.claimOwner(match.id))
+                    if (conflictStrategy == ImportConflictStrategy.REPLACE &&
+                        match != canonical.copy(id = match.id)) {
+                        check(dao.updateExistingForRestore(listOf(canonical.copy(id = match.id))) == 1)
+                        replaced++
+                        updated++
+                    } else skipped++
+                    match.id
+                }
+                dao.insertObservations(claims.map { ListeningObservation.from(owner, it) })
+            }
         }
         flush()
         return ListeningEventDao.InsertResult(inserted, skipped, replaced, updated)
