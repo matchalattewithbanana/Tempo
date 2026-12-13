@@ -119,7 +119,8 @@ fun ArtistDetailsScreen(
                 onNavigateToSong = onNavigateToSong,
                 onRefreshImage = { viewModel.refreshArtistImage() },
                 onShowRenameDialog = { viewModel.showRenameDialog() },
-                onShowSplitDialog = { viewModel.showSplitDialog() }
+                onShowSplitDialog = { viewModel.showSplitDialog() },
+                onShowMetadataEditor = { viewModel.showMetadataEditor() },
             )
         } else {
             // Error state with retry
@@ -154,6 +155,13 @@ fun ArtistDetailsScreen(
                 }
             }
         }
+    }
+
+    uiState.metadataEditor?.let { original ->
+        ArtistMetadataEditorDialog(
+            original, uiState.isSavingManualMetadata, uiState.manualMetadataError,
+            viewModel::saveMetadataEditor, viewModel::dismissMetadataEditor,
+        )
     }
 
     // Rename dialog lives outside the loading/error branches
@@ -229,7 +237,8 @@ fun ArtistDetailsContent(
     onNavigateToSong: (Long) -> Unit,
     onRefreshImage: () -> Unit,
     onShowRenameDialog: () -> Unit = {},
-    onShowSplitDialog: () -> Unit = {}
+    onShowSplitDialog: () -> Unit = {},
+    onShowMetadataEditor: () -> Unit = {},
 ) {
     val appearancePalette = LocalTempoPalette.current
     var showMenu by remember { mutableStateOf(false) }
@@ -425,6 +434,16 @@ fun ArtistDetailsContent(
                         onShowRenameDialog()
                     }
                 )
+                if (artistDetails.artist.id > 0L) {
+                    TempoDropdownMenuItem(
+                        title = stringResource(R.string.manual_metadata_edit_artist),
+                        leadingIcon = TempoIcons.Edit,
+                        onClick = {
+                            showMenu = false
+                            onShowMetadataEditor()
+                        }
+                    )
+                }
                 TempoDropdownMenuItem(
                     title = stringResource(R.string.details_split_artist),
                     leadingIcon = TempoIcons.SplitStreams,

@@ -470,7 +470,7 @@ class SettingsViewModel
                                 .contains(context.packageName)
                         }
                         val heartbeat = async { TrackingServiceHeartbeat.snapshot(context) }
-                        val battery = async { BatteryUtils.getBatteryLevel(context) }
+                        val battery = async { BatteryUtils.snapshot(context) }
                         val autostart =
                             if (_runtimeStatus.value.isXiaomiDevice) {
                                 async { OemBackgroundHelper.getAutostartState(context) }
@@ -481,7 +481,7 @@ class SettingsViewModel
                         TrackingRuntimeSnapshot(
                             notificationListenerGranted = listener.await(),
                             trackingHeartbeat = heartbeat.await(),
-                            batteryLevel = battery.await(),
+                            battery = battery.await(),
                             autostartState =
                                 autostart?.await()
                                     ?: OemBackgroundHelper.AutostartState.UNKNOWN,
@@ -494,7 +494,8 @@ class SettingsViewModel
                     notificationListenerGranted = snapshot.notificationListenerGranted,
                     trackingHeartbeat = snapshot.trackingHeartbeat,
                     trackingStatusCheckedAt = System.currentTimeMillis(),
-                    batteryLevel = snapshot.batteryLevel,
+                    batteryLevel = snapshot.battery.level,
+                    externallyPowered = snapshot.battery.externallyPowered,
                     autostartState = snapshot.autostartState,
                 )
             }
@@ -509,13 +510,13 @@ class SettingsViewModel
                             val auth = spotifyAuthManager.get()
                             auth.isConnected() to spotifyTokenStorage.get().getCustomClientId().orEmpty()
                         }
-                        val battery = async { BatteryUtils.getBatteryLevel(context) }
+                        val battery = async { BatteryUtils.snapshot(context) }
                         val (connected, clientId) = account.await()
                         ConnectionsRuntimeSnapshot(
                             spotifyConnected = connected,
                             spotifyClientId = clientId,
                             spotifyBroadcastEnabled = SpotifyBroadcastPresence.enabled(context),
-                            batteryLevel = battery.await(),
+                            battery = battery.await(),
                         )
                     }
                 }
@@ -532,7 +533,8 @@ class SettingsViewModel
                         if (!spotifyClientIdDraftDirty) snapshot.spotifyClientId
                         else current.spotifyClientId,
                     spotifyBroadcastEnabled = snapshot.spotifyBroadcastEnabled,
-                    batteryLevel = snapshot.batteryLevel,
+                    batteryLevel = snapshot.battery.level,
+                    externallyPowered = snapshot.battery.externallyPowered,
                 )
             }
             if (newlyConnected && _uiState.value.spotifyApiOnlyMode) {
@@ -594,7 +596,7 @@ class SettingsViewModel
         private data class TrackingRuntimeSnapshot(
             val notificationListenerGranted: Boolean,
             val trackingHeartbeat: TrackingServiceHeartbeat.Snapshot?,
-            val batteryLevel: Int,
+            val battery: me.avinas.tempo.utils.BatteryPowerState,
             val autostartState: OemBackgroundHelper.AutostartState,
         )
 
@@ -602,7 +604,7 @@ class SettingsViewModel
             val spotifyConnected: Boolean,
             val spotifyClientId: String,
             val spotifyBroadcastEnabled: Boolean,
-            val batteryLevel: Int,
+            val battery: me.avinas.tempo.utils.BatteryPowerState,
         )
 
         private companion object {
@@ -750,9 +752,10 @@ data class SettingsRuntimeStatus(
     val spotifyAccountLoaded: Boolean = false,
     val spotifyClientId: String = "",
     val spotifyBroadcastEnabled: Boolean = false,
+    val externallyPowered: Boolean = false,
 ) {
-    val isBatteryCritical: Boolean get() = batteryLevel <= BatteryUtils.CRITICAL_BATTERY_LEVEL
-    val isLowBattery: Boolean get() = batteryLevel <= BatteryUtils.LOW_BATTERY_LEVEL
+    val isBatteryCritical: Boolean get() = !externallyPowered && batteryLevel <= BatteryUtils.CRITICAL_BATTERY_LEVEL
+    val isLowBattery: Boolean get() = !externallyPowered && batteryLevel <= BatteryUtils.LOW_BATTERY_LEVEL
 }
 
 data class SettingsUiState(

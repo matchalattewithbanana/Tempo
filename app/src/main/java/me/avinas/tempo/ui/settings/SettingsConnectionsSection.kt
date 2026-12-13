@@ -239,7 +239,7 @@ internal fun ConnectionsSettingsSection(
                     val statusText = when {
                         isBatteryCritical -> R.string.settings_desktop_battery_critical
                         isLowBattery -> R.string.settings_desktop_battery_low
-                        else -> R.string.settings_desktop_battery_healthy
+                        else -> R.string.settings_desktop_sync_available
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),

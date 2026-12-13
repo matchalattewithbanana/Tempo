@@ -96,6 +96,10 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             it.releaseYearManuallySet || it.releaseTypeManuallySet
         }) { "Manual album release choices require the full backup format." }
         check(shell.version >= 13 || shell.albumAliases.isEmpty()) { "Album aliases require the full backup format." }
+        check(shell.version >= 14 || (shell.tracks.none { it.durationManuallySet } &&
+            shell.artists.none { it.genresManuallySet || it.countryManuallySet || it.artistTypeManuallySet })) {
+            "Manual track and artist choices require the full backup format."
+        }
         writer.beginObject()
 
         writer.name("version").value(shell.version)
@@ -287,6 +291,10 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         reader.endObject()
         check(evidenceCount == 0 || version >= 12) { "Observation evidence requires backup format 12" }
         check(albumAliases.isEmpty() || version >= 13) { "Album aliases require backup format 13" }
+        check(version >= 14 || (tracks.none { it.durationManuallySet } &&
+            artists.none { it.genresManuallySet || it.countryManuallySet || it.artistTypeManuallySet })) {
+            "Manual track and artist choices require backup format 14"
+        }
 
         return TempoExportData(
             version = version,

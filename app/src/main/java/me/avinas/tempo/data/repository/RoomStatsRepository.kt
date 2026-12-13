@@ -459,8 +459,6 @@ class RoomStatsRepository @Inject constructor(
                 try {
                     val imageUrl = artist.artistId?.let { currentArtists[it]?.imageUrl }?.takeIf { it.isNotBlank() }
                         ?: getArtistImageUrlWithFallback(artist.artist, dbOnly = true)
-                    val country = artist.country?.takeIf { it.isNotBlank() }
-                        ?: statsDao.getArtistCountry(artist.artist)
                     val artistId = artist.artistId ?: run {
                         val normalizedName = me.avinas.tempo.data.local.entities.Artist.normalizeName(artist.artist)
                         val alias = artistAliasDao.findAlias(normalizedName)
@@ -470,6 +468,10 @@ class RoomStatsRepository @Inject constructor(
                             artistDao.getArtistByNormalizedName(normalizedName)?.id
                                 ?: artistDao.getArtistByName(artist.artist)?.id
                         }
+                    }
+                    val currentArtist = artistId?.let { currentArtists[it] ?: artistDao.getArtistById(it) }
+                    val country = resolveArtistCountry(currentArtist, artist.country) {
+                        statsDao.getArtistCountry(artist.artist)
                     }
                     artist.copy(
                         artistId = artistId,
@@ -1511,7 +1513,9 @@ class RoomStatsRepository @Inject constructor(
         val listeningDates = statsDao.getArtistListeningDatesById(artist.id)
         val peakHour = statsDao.getArtistPeakListeningHourById(artist.id)
         val topAlbums = statsDao.getTopAlbumsForArtistById(artist.id, 5)
-        val country = artistWithImage.country ?: statsDao.getArtistCountry(artistWithImage.name)
+        val country = resolveArtistCountry(artistWithImage, null) {
+            statsDao.getArtistCountry(artistWithImage.name)
+        }
         val topGenres = artistWithImage.genres.take(5)
         val moodSummary =
             TagBasedMoodAnalyzer.getMoodSummary(

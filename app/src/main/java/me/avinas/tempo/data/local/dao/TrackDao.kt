@@ -122,13 +122,15 @@ interface TrackDao {
     @Update
     suspend fun updateRowUnchecked(track: Track)
 
-    /** Full-row metadata writes cannot change a manual album decision or its flag. */
+    /** Automatic full-row writes cannot change a manual album or duration decision. */
     @Transaction
     suspend fun update(track: Track) {
         val current = getTrackById(track.id) ?: return
         updateRowUnchecked(resolveAutomaticAlbum(track.copy(
             album = if (current.albumManuallySet) current.album else track.album,
             albumManuallySet = current.albumManuallySet,
+            duration = if (current.durationManuallySet) current.duration else track.duration,
+            durationManuallySet = current.durationManuallySet,
         )))
     }
 
@@ -153,7 +155,9 @@ interface TrackDao {
 
     @Query("""
         UPDATE tracks SET spotify_id = :spotifyId, musicbrainz_id = :musicbrainzId,
-            youtube_id = :youtubeId, album = :album, duration = :duration
+            youtube_id = :youtubeId,
+            album = CASE WHEN album_manually_set = 1 THEN album ELSE :album END,
+            duration = CASE WHEN duration_manually_set = 1 THEN duration ELSE :duration END
         WHERE id = :trackId
     """)
     suspend fun updateIdentityAndMissingMetadata(
@@ -357,6 +361,10 @@ interface TrackDao {
         } ?: albumTitle
         saveMusicBrainzRecordingRow(trackId, recordingId, corrected, expectedAlbum)
     }
+
+    /** Explicit edit: value and provenance change atomically, without editing listening events. */
+    @Query("UPDATE tracks SET duration = :duration, duration_manually_set = :locked WHERE id = :trackId")
+    suspend fun setDurationOverride(trackId: Long, duration: Long?, locked: Boolean): Int
 
     // ponytail: album membership is denormalized via the `album` string column, matched
     // against (album title, artist name) in StatsDao. Null = not on any album.
@@ -672,7 +680,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -698,7 +706,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -736,7 +744,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
