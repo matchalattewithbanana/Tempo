@@ -1,0 +1,36 @@
+config:
+  validation: true
+  warningsAsErrors: true
+
+complexity:
+  LargeClass:
+    active: true
+    allowedLines: 1500
+
+potential-bugs:
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+  UnreachableCode:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/androidTest/**']
+
+Compose:
+  ComposableNaming:
+    active: true
+  CompositionLocalNaming:
+    active: true
+  ModifierMissing:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierClickableOrder:
+    active: true
+  MutableParams:
+    active: true
