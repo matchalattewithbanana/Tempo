@@ -1,0 +1,64 @@
+name: Supply chain checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan for committed credentials
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+          GITLEAKS_ENABLE_SUMMARY: 'false'
+
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+      - name: Test license inventory reporting
+        run: python3 .github/scripts/test_report_sbom_licenses.py
+      - name: Resolve Android release dependencies for CycloneDX
+        run: bash ./gradlew :app:cyclonedxDirectBom --init-script config/quality/sbom.init.gradle --no-configuration-cache --stacktrace
+      - name: Inventory the browser extension lockfile
+        working-directory: browser-extension
+        run: npm sbom --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/browser-extension.cdx.json"
+      - name: Verify inventories and report declared licenses
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tempo-sbom"
+          cp app/build/reports/cyclonedx-direct/bom.json "$RUNNER_TEMP/tempo-sbom/android.cdx.json"
+          cp "$RUNNER_TEMP/browser-extension.cdx.json" "$RUNNER_TEMP/tempo-sbom/"
+          for kind in android browser-extension; do
+            python3 .github/scripts/report_sbom_licenses.py \
+              "$RUNNER_TEMP/tempo-sbom/$kind.cdx.json" \
+              "$RUNNER_TEMP/tempo-sbom/$kind.licenses.tsv"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tempo-sbom-and-license-inventory
+          path: ${{ runner.temp }}/tempo-sbom/
+          if-no-files-found: error
+          retention-days: 14
