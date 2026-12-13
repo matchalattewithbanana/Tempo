@@ -92,8 +92,8 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
-      - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
+      - name: Check Compose stability budget
+        run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
       - name: Retain Compose compiler reports
         if: always()
@@ -102,6 +102,9 @@ jobs:
           name: compose-compiler-reports
           path: app/build/reports/compose/
           if-no-files-found: error
+
+      - name: Run Unit Tests
+        run: ./gradlew :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
 
       - name: Retain unit test reports
         if: always()
