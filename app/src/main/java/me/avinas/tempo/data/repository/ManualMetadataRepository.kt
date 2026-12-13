@@ -76,3 +76,12 @@ class ManualMetadataRepository @Inject constructor(
         return saved
     }
 }
+
+/** A locked null is an explicit choice; neither a stale ranking nor enrichment may fill it. */
+internal suspend fun resolveArtistCountry(
+    current: Artist?, cachedCountry: String?, fallback: suspend () -> String?,
+): String? {
+    if (current?.countryManuallySet == true) return current.country
+    return (if (current != null) current.country else cachedCountry)
+        ?.takeIf(String::isNotBlank) ?: fallback()
+}

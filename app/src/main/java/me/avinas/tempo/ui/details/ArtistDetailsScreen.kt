@@ -434,14 +434,16 @@ fun ArtistDetailsContent(
                         onShowRenameDialog()
                     }
                 )
-                TempoDropdownMenuItem(
-                    title = stringResource(R.string.manual_metadata_edit_artist),
-                    leadingIcon = TempoIcons.Edit,
-                    onClick = {
-                        showMenu = false
-                        onShowMetadataEditor()
-                    }
-                )
+                if (artistDetails.artist.id > 0L) {
+                    TempoDropdownMenuItem(
+                        title = stringResource(R.string.manual_metadata_edit_artist),
+                        leadingIcon = TempoIcons.Edit,
+                        onClick = {
+                            showMenu = false
+                            onShowMetadataEditor()
+                        }
+                    )
+                }
                 TempoDropdownMenuItem(
                     title = stringResource(R.string.details_split_artist),
                     leadingIcon = TempoIcons.SplitStreams,

@@ -250,7 +250,8 @@ class ArtistDetailsViewModel @Inject constructor(
     }
 
     fun showMetadataEditor() {
-        _uiState.update { it.copy(metadataEditor = it.artistDetails?.artist, manualMetadataError = false) }
+        _uiState.update { it.copy(metadataEditor = it.artistDetails?.artist?.takeIf { artist -> artist.id > 0L },
+            manualMetadataError = false) }
     }
 
     fun dismissMetadataEditor() {
@@ -270,7 +271,13 @@ class ArtistDetailsViewModel @Inject constructor(
                     metadataEditor = null,
                     isSavingManualMetadata = false,
                     artistDetails = state.artistDetails?.takeIf { it.artist.id == saved.id }
-                        ?.copy(artist = saved) ?: state.artistDetails,
+                        ?.let { details ->
+                            details.copy(
+                                artist = saved,
+                                topGenres = saved.genres.take(5),
+                                country = if (saved.countryManuallySet) saved.country else saved.country ?: details.country,
+                            )
+                        } ?: state.artistDetails,
                 ) }
                 if (currentArtistId == saved.id) reloadArtistQuietly(saved.id)
             } catch (cancelled: CancellationException) {
