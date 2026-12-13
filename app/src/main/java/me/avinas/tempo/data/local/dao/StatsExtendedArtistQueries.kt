@@ -290,6 +290,7 @@ interface StatsExtendedArtistQueries {
             t.youtube_id,
             t.musicbrainz_id,
             t.content_type,
+            t.album_manually_set,
             COUNT(le.id) as play_count,
             COALESCE(SUM(le.playDuration), 0) as total_time_ms
         FROM tracks t

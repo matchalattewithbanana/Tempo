@@ -48,6 +48,8 @@ jobs:
             git worktree add --detach "$historical" 7371c7b86d07b9cf9a3a1e727c263251ed4f91ec
             # Apply only the shared plugin-classpath repair, never current entities or migrations.
             cp build.gradle.kts "$historical/build.gradle.kts"
+            # The schema-59 DAO has the same missing required projection as current source.
+            cp app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt "$historical/app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt"
             trap 'git worktree remove --force "$historical"' EXIT
             (
               cd "$historical"
