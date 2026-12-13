@@ -310,8 +310,8 @@ interface ListeningEventDao {
         if (toUpdate.isNotEmpty()) updateExistingForRestore(toUpdate)
 
         // ── Layer 2: cross-source temporal reconciliation ──────────────────
-        val toInsert = ArrayList<ListeningEvent>(layer1Survivors.size)
-        val toDelete = mutableSetOf<Long>()
+        val insertedIds = ArrayList<Long>(layer1Survivors.size)
+        var replacedCount = 0
 
         // Pre-group aliases BEFORE reconciling: two separate track IDs in this
         // very same batch must share the same candidate slots. Otherwise each
@@ -337,54 +337,76 @@ interface ListeningEventDao {
             val equivalentTrackIds = trackEvents.flatMap { event ->
                 equivalentByTrackId[event.track_id].orEmpty() + event.track_id
             }.distinct()
-            val existingSlots = mutableListOf<ListeningEventReconciliation.Slot>()
+            val existing = linkedMapOf<Long, ExistingEventRef>()
             for (window in ListeningEventReconciliation.windows(trackEvents)) {
                 // SQLite's bind-variable limit applies even when many old
                 // track rows normalize to the same artist/title identity.
                 for (ids in equivalentTrackIds.chunked(800)) {
                     getEventsForReconciliation(ids, window.first, window.last)
-                        .mapTo(existingSlots) { existing ->
-                            ListeningEventReconciliation.Slot(
-                                play =
-                                    ListeningImportPolicy.Play(
-                                        existing.timestamp,
-                                        existing.end_timestamp,
-                                        existing.playDuration,
-                                        existing.source,
-                                        existing.session_id,
-                                    ),
-                                existingId = existing.id,
-                                trackId = existing.track_id,
-                            )
-                        }
+                        .forEach { existing[it.id] = it }
                 }
             }
 
-            val plan =
-                ListeningEventReconciliation.plan(
-                    incomingEvents = trackEvents,
-                    existingSlots = existingSlots,
-                    equivalentByTrackId = equivalentByTrackId,
-                    replaceExistingOnMatch = replaceExistingOnMatch,
+            // A previously observed source anchor can be outside the canonical
+            // event's current temporal window after an authority replacement.
+            val exactKeys = trackEvents.map { event ->
+                ListeningObservation.key(ListeningEventReconciliation.observationKey(
+                    event.track_id, ListeningImportPolicy.Play(event)))
+            }.distinct()
+            val exactOwners = exactKeys.chunked(800)
+                .flatMap { getObservationOwnerIds(it) }.distinct()
+            exactOwners.filterNot { it in existing }.chunked(800).forEach { ids ->
+                getReconciliationEventsByIds(ids).forEach { existing[it.id] = it }
+            }
+            val persisted = existing.keys.toList().chunked(800)
+                .flatMap { getObservationsForEvents(it) }
+                .groupBy({ it.eventId }, { it.toObservation() })
+                .mapValues { (_, observations) -> observations.toSet() }
+            val slots = existing.values.map { row ->
+                ListeningEventReconciliation.Slot(
+                    play = ListeningImportPolicy.Play(row.timestamp, row.end_timestamp,
+                        row.playDuration, row.source, row.session_id),
+                    existingId = row.id, trackId = row.track_id,
                 )
+            }
+
+            val plan = ListeningEventReconciliation.plan(
+                incomingEvents = trackEvents,
+                existingSlots = slots,
+                equivalentByTrackId = equivalentByTrackId,
+                replaceExistingOnMatch = replaceExistingOnMatch,
+                persistedObservations = persisted,
+            )
             skipped += plan.skipped
-            toDelete += plan.toDelete
-            toInsert += plan.toInsert
-        }
-
-        // Delete the lower-authority events that were replaced.
-        if (toDelete.isNotEmpty()) {
-            toDelete.chunked(900).forEach { ids -> deleteByIds(ids) }
-        }
-
-        // Insert the survivors (fingerprint already set on each).
-        val insertedIds = ArrayList<Long>(toInsert.size)
-        for (batch in toInsert.chunked(BATCH_SIZE)) {
-            insertedIds.addAll(insertAll(batch))
+            // Commit each candidate group before the next loads its snapshot.
+            // The enclosing Room transaction still makes the entire import atomic.
+            // The planner has captured the old evidence before cascading deletion.
+            plan.toDelete.toList().chunked(900).forEach { ids ->
+                check(deleteByIds(ids) == ids.size) { "Reconciliation owner changed during transaction" }
+            }
+            replacedCount += plan.toDelete.size
+            val ids = plan.toInsert.chunked(BATCH_SIZE).flatMap { insertAll(it) }
+            check(ids.size == plan.toInsert.size && ids.all { it > 0 }) {
+                "Reconciliation insert did not return a local owner"
+            }
+            check(plan.insertedObservations.size == ids.size)
+            insertedIds.addAll(ids)
+            val evidence = ArrayList<ListeningObservation>()
+            for ((owner, observations) in plan.retainedObservations) {
+                for (observation in observations - persisted[owner].orEmpty()) {
+                    evidence.add(ListeningObservation.from(owner, observation))
+                }
+            }
+            for ((owner, observations) in ids.zip(plan.insertedObservations)) {
+                for (observation in observations) {
+                    evidence.add(ListeningObservation.from(owner, observation))
+                }
+            }
+            evidence.chunked(BATCH_SIZE).forEach { insertObservations(it) }
         }
 
         return InsertResult(inserted = insertedIds.size, skipped = skipped,
-            replaced = toDelete.size + toUpdate.size, updated = toUpdate.size,
+            replaced = replacedCount + toUpdate.size, updated = toUpdate.size,
             insertedIds = insertedIds)
     }
 
