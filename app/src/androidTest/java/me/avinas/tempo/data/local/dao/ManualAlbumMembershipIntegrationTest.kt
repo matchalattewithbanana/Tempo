@@ -6,6 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.ArchiveTimestampCodec
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import me.avinas.tempo.data.local.entities.TrackAlias
+import org.junit.Assert.assertArrayEquals
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.Track
@@ -19,6 +23,43 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ManualAlbumMembershipIntegrationTest {
+    @Test fun mirrorsUnambiguousArchiveWithoutChangingListeningData() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val artist = db.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val album = db.albumDao().insert(Album(title = "New", artistId = artist, releaseYear = null, artworkUrl = null))
+            val dao = db.trackDao()
+            val track = Track(title = "Song", artist = "Artist", album = "Old",
+                duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = artist)
+            val id = dao.insert(track)
+            val blob = ArchiveTimestampCodec.compress(listOf(1000L, 2000L))
+            val archiveDao = db.scrobbleArchiveDao()
+            val archiveId = archiveDao.insert(ScrobbleArchive(
+                trackHash = ScrobbleArchive.generateTrackHash("Artist", "Song"), trackTitle = "Song",
+                artistName = "Artist", artistNameNormalized = "artist", albumName = "Old",
+                timestampsBlob = blob, playCount = 2, firstScrobble = 1000L, lastScrobble = 2000L, importId = 1L,
+            ))
+            assertEquals(1, dao.changeAlbumMembership(id, album, remove = false))
+            assertEquals("New", archiveDao.getById(archiveId)?.albumName)
+            assertEquals(1, dao.changeAlbumMembership(id, album, remove = true))
+            val removed = checkNotNull(archiveDao.getById(archiveId))
+            assertNull(removed.albumName)
+            assertArrayEquals(blob, removed.timestampsBlob)
+            assertEquals(2, removed.playCount)
+            assertEquals(1000L, removed.firstScrobble)
+            assertEquals(2000L, removed.lastScrobble)
+            // Another owner of the identity makes archive mirroring unsafe.
+            val other = dao.insert(track.copy(title = "Different"))
+            db.trackAliasDao().insertAlias(TrackAlias(targetTrackId = other,
+                originalTitle = "song", originalArtist = "artist"))
+            assertEquals(1, dao.changeAlbumMembership(id, album, remove = false))
+            assertNull(archiveDao.getById(archiveId)?.albumName)
+            assertEquals("New", dao.getTrackById(id)?.album)
+        } finally { db.close() }
+    }
+
     @Test fun duplicateAlbumIdentityCannotBeUsedForMembershipWrites() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,

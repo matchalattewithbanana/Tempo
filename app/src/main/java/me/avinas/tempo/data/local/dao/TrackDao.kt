@@ -4,6 +4,7 @@ import androidx.room.*
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import kotlinx.coroutines.flow.Flow
 import java.io.File
@@ -328,6 +329,48 @@ interface TrackDao {
         )
     """)
     suspend fun removeTrackFromAlbum(trackId: Long, albumId: Long): Int
+
+    /**
+     * Commit the manual decision and mirror an unambiguous compressed identity
+     * together. Ambiguous or legacy unmatched archive rows are left untouched.
+     */
+    @Transaction
+    suspend fun changeAlbumMembership(trackId: Long, albumId: Long, remove: Boolean): Int {
+        val changed = if (remove) removeTrackFromAlbum(trackId, albumId)
+            else assignTrackToAlbum(trackId, albumId)
+        if (changed == 1) {
+            val track = checkNotNull(getTrackById(trackId))
+            mirrorManualAlbumToArchive(
+                track.id, ScrobbleArchive.generateTrackHash(track.artist, track.title),
+                System.currentTimeMillis(),
+            )
+        }
+        return changed
+    }
+
+    /** Only display metadata changes; the archive's timestamps and counts are never rewritten. */
+    @Query("""
+        UPDATE scrobbles_archive
+        SET album_name = (SELECT album FROM tracks WHERE id = :trackId), updated_at = :now
+        WHERE track_hash = :trackHash AND EXISTS (
+            SELECT 1 FROM tracks t WHERE t.id = :trackId AND t.album_manually_set = 1
+              AND t.title = scrobbles_archive.track_title COLLATE NOCASE
+              AND t.artist = scrobbles_archive.artist_name COLLATE NOCASE
+              AND (t.musicbrainz_id IS NULL OR t.musicbrainz_id = ''
+                OR scrobbles_archive.musicbrainz_id IS NULL OR scrobbles_archive.musicbrainz_id = ''
+                OR t.musicbrainz_id = scrobbles_archive.musicbrainz_id)
+              AND scrobbles_archive.album_name IS NOT t.album
+              AND NOT EXISTS (
+                  SELECT 1 FROM tracks other WHERE other.id != t.id
+                    AND other.title = t.title COLLATE NOCASE AND other.artist = t.artist COLLATE NOCASE
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM track_aliases a WHERE a.target_track_id != t.id
+                    AND a.original_title = t.title COLLATE NOCASE AND a.original_artist = t.artist COLLATE NOCASE
+              )
+        )
+    """)
+    suspend fun mirrorManualAlbumToArchive(trackId: Long, trackHash: String, now: Long): Int
 
     /** Resume automatic gap-fill without deleting the currently assigned album. */
     @Query("UPDATE tracks SET album_manually_set = 0 WHERE id = :trackId AND album_manually_set = 1")

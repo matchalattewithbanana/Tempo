@@ -23,8 +23,12 @@ internal suspend fun AppDatabase.pruneCoveredArchive(snapshot: ScrobbleArchive):
         if (archives.getById(snapshot.id) != snapshot) return@withTransaction false
         val track = trackDao().findExactIdentityCandidates(snapshot.trackTitle, snapshot.artistName)
             .singleOrNull() ?: return@withTransaction false
-        val alias = trackAliasDao().findAlias(snapshot.trackTitle, snapshot.artistName)
-        if (alias != null && alias.targetTrackId != track.id) return@withTransaction false
+        if (trackAliasDao().hasForeignAlias(snapshot.trackTitle, snapshot.artistName, track.id)) {
+            return@withTransaction false
+        }
+        if (!snapshot.musicbrainzId.isNullOrBlank() && !track.musicbrainzId.isNullOrBlank() &&
+            snapshot.musicbrainzId != track.musicbrainzId
+        ) return@withTransaction false
         for (chunk in required.keys.chunked(256)) {
             currentCoroutineContext().ensureActive()
             val actual = listeningEventDao().getArchiveCoverage(track.id, chunk)

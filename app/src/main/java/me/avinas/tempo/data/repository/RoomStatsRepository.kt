@@ -1646,13 +1646,13 @@ class RoomStatsRepository @Inject constructor(
     }
 
     override suspend fun addTrackToAlbum(albumId: Long, trackId: Long) {
-        check(trackDao.assignTrackToAlbum(trackId, albumId) == 1)
+        check(trackDao.changeAlbumMembership(trackId, albumId, remove = false) == 1)
         invalidateCache()
         notifyMetadataUpdate()
     }
 
     override suspend fun removeTrackFromAlbum(albumId: Long, trackId: Long) {
-        check(trackDao.removeTrackFromAlbum(trackId, albumId) == 1)
+        check(trackDao.changeAlbumMembership(trackId, albumId, remove = true) == 1)
         invalidateCache()
         notifyMetadataUpdate()
     }

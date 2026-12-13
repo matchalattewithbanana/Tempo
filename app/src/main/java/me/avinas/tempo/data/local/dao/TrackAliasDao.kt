@@ -34,6 +34,13 @@ interface TrackAliasDao {
     )
     suspend fun findAlias(title: String, artist: String): TrackAlias?
 
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM track_aliases
+          WHERE original_title = :title COLLATE NOCASE AND original_artist = :artist COLLATE NOCASE
+            AND target_track_id != :trackId)
+    """)
+    suspend fun hasForeignAlias(title: String, artist: String, trackId: Long): Boolean
+
     /**
      * Resolve [title]/[artist] to the track that absorbed it, or null when no alias was
      * ever recorded for that name.
