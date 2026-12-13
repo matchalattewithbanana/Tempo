@@ -1,8 +1,11 @@
 package me.avinas.tempo.ui
 
+import android.view.View
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -18,10 +21,14 @@ class ProfileModalTest {
     @Test fun backDismissesOnlyTheTopModal() {
         val detailOpen = mutableStateOf(true)
         val shareOpen = mutableStateOf(false)
+        var detailView: View? = null
+        var shareView: View? = null
         compose.setContent {
             Text("Profile content")
             if (detailOpen.value) {
                 ProfileModal("Badge details", onDismiss = { detailOpen.value = false }) {
+                    val view = LocalView.current
+                    SideEffect { detailView = view }
                     Button(onClick = { shareOpen.value = true }) {
                         Text("Details content")
                     }
@@ -29,6 +36,8 @@ class ProfileModalTest {
             }
             if (shareOpen.value) {
                 ProfileModal("Share preview", onDismiss = { shareOpen.value = false }) {
+                    val view = LocalView.current
+                    SideEffect { shareView = view }
                     Text("Share content")
                 }
             }
@@ -39,20 +48,21 @@ class ProfileModalTest {
         compose.onNodeWithText("Details content").assertExists()
         compose.onNodeWithText("Details content").performClick()
         compose.onNodeWithText("Share content").assertExists()
-        // Send Back through the system input path, not an Espresso root or a
-        // retained LocalView that can become stale when a dialog window changes.
-        pressSystemBack()
+        // Compose can expose a dialog's semantics before Android focuses its window.
+        pressSystemBackWhenFocused { shareView }
         awaitDismissed("Share content")
         compose.onNodeWithText("Details content").assertExists()
 
-        pressSystemBack()
+        pressSystemBackWhenFocused { detailView }
         awaitDismissed("Details content")
         compose.onNodeWithText("Profile content").assertExists()
     }
 
-    private fun pressSystemBack() {
+    private fun pressSystemBackWhenFocused(view: () -> View?) {
+        compose.waitUntil(timeoutMillis = 10_000L) {
+            compose.runOnIdle { view()?.hasWindowFocus() == true }
+        }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        compose.waitForIdle()
         val output = instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK")
         android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
         compose.waitForIdle()
