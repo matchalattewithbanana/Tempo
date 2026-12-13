@@ -110,6 +110,24 @@ class RestoreStagingStoreInstrumentedTest {
     }
 
     @Test
+    fun repairsReadableArchiveSummariesWithoutChangingBlob() = runBlocking {
+        val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(listOf(1000L, 2500L, 4100L))
+        val archive = ScrobbleArchive(
+            trackHash = "repair", trackTitle = "Track", artistName = "Artist",
+            artistNameNormalized = "artist", timestampsBlob = blob, playCount = 99,
+            firstScrobble = 9000L, lastScrobble = 10000L, importId = 8L,
+        )
+        store.writeBatch { store.stage(archive) }
+        val rows = mutableListOf<ScrobbleArchive>()
+        store.forEachArchiveRow { rows.add(it) }
+        val restored = rows.single()
+        assertEquals(3, restored.playCount)
+        assertEquals(1000L, restored.firstScrobble)
+        assertEquals(3000L, restored.lastScrobble)
+        assertArrayEquals(blob, restored.timestampsBlob)
+    }
+
+    @Test
     fun bulkWriteRemainsReadableAcrossInternalCommitRotation() = runBlocking {
         store.writeBatch {
             repeat(5_001) { index ->

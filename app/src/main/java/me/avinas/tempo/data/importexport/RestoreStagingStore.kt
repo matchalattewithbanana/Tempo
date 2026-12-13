@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.io.Closeable
 import java.io.File
+import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 
@@ -112,6 +113,10 @@ internal class RestoreStagingStore(
     }
 
     fun stage(row: ScrobbleArchive) {
+        // Date filtering relies on these summaries. Repair readable rows before
+        // the Room transaction, preserving the original blob and all metadata.
+        // Unreadable legacy rows remain intact rather than losing history.
+        val decoded = ArchiveTimestampCodec.decompress(row.timestampsBlob)
         val values =
             ContentValues(15).apply {
                 put("track_hash", row.trackHash)
@@ -121,9 +126,9 @@ internal class RestoreStagingStore(
                 put("album_name", row.albumName)
                 put("musicbrainz_id", row.musicbrainzId)
                 put("timestamps_blob", row.timestampsBlob)
-                put("play_count", row.playCount)
-                put("first_scrobble", row.firstScrobble)
-                put("last_scrobble", row.lastScrobble)
+                put("play_count", if (decoded.isNotEmpty()) decoded.size else row.playCount)
+                put("first_scrobble", decoded.firstOrNull() ?: row.firstScrobble)
+                put("last_scrobble", decoded.lastOrNull() ?: row.lastScrobble)
                 put("album_art_url", row.albumArtUrl)
                 put("was_loved", row.wasLoved.asSqlInt())
                 put("import_id", row.importId)

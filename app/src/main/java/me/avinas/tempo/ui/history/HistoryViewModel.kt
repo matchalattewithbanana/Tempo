@@ -90,6 +90,9 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch {
             statsRepository.observeListeningStatsChanges().collect { dataRevision.update { it + 1 } }
         }
+        viewModelScope.launch {
+            scrobbleArchiveDao.observeArchiveWrites().collect { dataRevision.update { it + 1 } }
+        }
         initializeViewMode()
     }
     
@@ -110,27 +113,18 @@ class HistoryViewModel @Inject constructor(
                     hasLastFmImport = true
                     importBoundaryTimestamp = lastImport.importStartedAt
 
-                    // Check archive size for UI hints
-                    val archiveCount = scrobbleArchiveDao.getTotalCount()
-                    val archivePlays = scrobbleArchiveDao.getTotalPlayCount()
-
                     _uiState.update { it.copy(
                         viewMode = HistoryViewMode.SEPARATED,
-                        hasArchiveData = archiveCount > 0,
-                        archiveTrackCount = archiveCount,
-                        archiveTotalPlays = archivePlays,
                         recentBoundaryDate = importBoundaryTimestamp
                     ) }
 
-                    Log.d(TAG, "Last.fm import found. Using SEPARATED mode. " +
-                            "Archive: $archiveCount tracks, $archivePlays plays")
+                    Log.d(TAG, "Last.fm import found. Using SEPARATED mode.")
                 } else {
                     // No import - use unified mode
                     hasLastFmImport = false
                     importBoundaryTimestamp = null
                     _uiState.update { it.copy(
-                        viewMode = HistoryViewMode.UNIFIED,
-                        hasArchiveData = false
+                        viewMode = HistoryViewMode.UNIFIED
                     ) }
                 }
 
@@ -204,6 +198,7 @@ class HistoryViewModel @Inject constructor(
     private suspend fun fetchHistoryForRefresh(generation: Long) {
         val read = readStamp()
         var loadingLastFm = false
+        loadGroupedArchive(isLoadMore = false)
         try {
             val currentState = _uiState.value
             val prefs = userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities.UserPreferences()
@@ -250,7 +245,6 @@ class HistoryViewModel @Inject constructor(
             }
 
             loadedRead = read
-            loadGroupedArchive(isLoadMore = false)
             if (separated) {
                 loadingLastFm = true
                 val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
@@ -413,6 +407,7 @@ class HistoryViewModel @Inject constructor(
         if (!isLoadMore) invalidateHistoryLoads()
         val generation = loadGeneration
         val read = readStamp()
+        if (!isLoadMore) loadGroupedArchive(isLoadMore = false)
         historyLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value
@@ -504,7 +499,6 @@ class HistoryViewModel @Inject constructor(
                 }
                 if (!isLoadMore && generation == loadGeneration) {
                     loadedRead = read
-                    loadGroupedArchive(isLoadMore = false)
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -589,7 +583,6 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun loadGroupedArchive(isLoadMore: Boolean) {
-        if (!hasLastFmImport) return
         groupedArchiveJob?.cancel()
         val generation = loadGeneration
         val state = _uiState.value
@@ -610,6 +603,20 @@ class HistoryViewModel @Inject constructor(
         ) }
         groupedArchiveJob = viewModelScope.launch {
             try {
+                if (!isLoadMore) {
+                    val summary = scrobbleArchiveDao.getArchiveSummary()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    if (generation != loadGeneration) return@launch
+                    _uiState.update { it.copy(
+                        hasArchiveData = summary.tracks > 0,
+                        archiveTrackCount = summary.tracks,
+                        archiveTotalPlays = summary.plays,
+                    ) }
+                    if (summary.tracks == 0) {
+                        _uiState.update { it.copy(isLoadingArchive = false) }
+                        return@launch
+                    }
+                }
                 val page = scrobbleArchiveDao.loadGroupedArchivePage(
                     query = state.searchQuery,
                     startTime = start,

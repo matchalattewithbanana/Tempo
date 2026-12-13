@@ -54,10 +54,14 @@ internal class GroupedArchiveSelection(
     }
 
     // The persisted last_scrobble is an upper bound for readable decoded plays
-    // in canonical archive rows. Equality cannot stop the scan: another row
-    // may win the ID tie.
-    fun canStop(nextUpperBound: Long): Boolean =
-        retained.size > limit && nextUpperBound < checkNotNull(retained.peek()).timestamp
+    // in canonical archive rows. Candidates are ordered by bound and ID, so
+    // an equal bound can stop only when the candidate also loses the ID tie.
+    fun canStop(nextUpperBound: Long, nextId: Long = Long.MAX_VALUE): Boolean {
+        if (retained.size <= limit) return false
+        val worst = checkNotNull(retained.peek())
+        return nextUpperBound < worst.timestamp ||
+            (nextUpperBound == worst.timestamp && nextId <= worst.archiveId)
+    }
 
     fun result(maxId: Long): GroupedArchivePage =
         GroupedArchivePage(retained.sortedWith(groupedArchiveOrder.reversed()).take(limit),
@@ -83,11 +87,15 @@ internal suspend fun ScrobbleArchiveDao.loadGroupedArchivePage(
         currentCoroutineContext().ensureActive()
         val rows = getGroupedHistoryCandidates(
             start, end, upperId, beforeTimestamp, beforeId, query?.takeUnless { it.isBlank() }, 128,
+            // First decoded play is a lower bound on every matching group's latest play.
+            // Reject groups already above the cursor before materializing their blobs.
+            afterTimestamp = after?.timestamp,
+            afterId = after?.id ?: Long.MAX_VALUE,
         )
         if (rows.isEmpty()) break
         for (row in rows) {
             currentCoroutineContext().ensureActive()
-            if (selection.canStop(row.lastScrobble)) return@withContext selection.result(upperId)
+            if (selection.canStop(row.lastScrobble, row.id)) return@withContext selection.result(upperId)
             row.toHistoryGroup(start, end)?.let(selection::add)
         }
         beforeTimestamp = rows.last().lastScrobble

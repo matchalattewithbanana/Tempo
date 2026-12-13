@@ -14,6 +14,34 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GroupedArchiveHistoryIntegrationTest {
+    @Test fun cursorPrunesNewerSingletonsButKeepsLossyLegacyBounds() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val dao = db.scrobbleArchiveDao()
+            fun row(i: Int, times: List<Long>) = ScrobbleArchive(
+                trackHash = "cursor-$i", trackTitle = "Song $i", artistName = "Artist",
+                artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L,
+            )
+            val ids = dao.insertAllBatched(listOf(row(0, listOf(1000L, 2900L)), row(1, listOf(2000L))) +
+                List(300) { row(it + 2, listOf(4000L + it)) })
+            val cursor = GroupedArchiveCursor(2000L, ids[1])
+            val candidates = dao.getGroupedHistoryCandidates(Long.MIN_VALUE, Long.MAX_VALUE,
+                dao.getMaxArchiveId(), null, Long.MAX_VALUE, null, 128, cursor.timestamp, cursor.id)
+            assertEquals(listOf(ids[0]), candidates.map { it.id })
+            val page = dao.loadGroupedArchivePage(null, null, null, cursor, limit = 50)
+            assertEquals(listOf(ids[0]), page.items.map { it.archiveId })
+            assertEquals(2000L, page.items.single().timestamp)
+            assertFalse(page.hasMore)
+            assertEquals(302, dao.getArchiveSummary().tracks)
+            assertEquals(303L, dao.getArchiveSummary().plays)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun paginatesMatchingGroupsAndExcludesDateGaps() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,

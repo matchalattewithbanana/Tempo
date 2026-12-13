@@ -76,6 +76,13 @@ interface ScrobbleArchiveDao {
     @Query("SELECT COALESCE(MAX(id), 0) FROM scrobbles_archive")
     suspend fun getMaxArchiveId(): Long
 
+    /** Room invalidates this lightweight query on archive writes, including restore. */
+    @Query("SELECT EXISTS(SELECT 1 FROM scrobbles_archive)")
+    fun observeArchiveWrites(): Flow<Boolean>
+
+    @Query("SELECT COUNT(*) AS tracks, COALESCE(SUM(play_count), 0) AS plays FROM scrobbles_archive")
+    suspend fun getArchiveSummary(): ArchiveSummary
+
     @Query("SELECT COUNT(*) FROM scrobbles_archive")
     suspend fun getTotalCount(): Int
 
@@ -217,6 +224,8 @@ interface ScrobbleArchiveDao {
           AND (:query IS NULL OR track_title LIKE '%' || :query || '%'
               OR artist_name LIKE '%' || :query || '%'
               OR album_name LIKE '%' || :query || '%')
+          AND (:afterTimestamp IS NULL OR first_scrobble < :afterTimestamp
+              OR (first_scrobble = :afterTimestamp AND id < :afterId))
         ORDER BY last_scrobble DESC, id DESC LIMIT :limit
     """)
     suspend fun getGroupedHistoryCandidates(
@@ -227,6 +236,8 @@ interface ScrobbleArchiveDao {
         beforeId: Long,
         query: String?,
         limit: Int,
+        afterTimestamp: Long? = null,
+        afterId: Long = Long.MAX_VALUE,
     ): List<ScrobbleArchive>
 
     @Query(
@@ -455,3 +466,6 @@ data class ArchiveTimestampPageRow(
     val id: Long,
     @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray,
 )
+
+/** Lifetime archive totals, independent of import-session metadata. */
+data class ArchiveSummary(val tracks: Int, val plays: Long)
