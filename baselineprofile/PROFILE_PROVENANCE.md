@@ -1,0 +1,17 @@
+# Verified ART profile provenance
+
+The first generated profiles were captured using the disposable API 35 fixture in
+[CI run 49134939442](https://github.com/matchalattewithbanana/Tempo/actions/runs/49134939442),
+head `8508d9ec5a0ca49bdcf011882d999c1317474f30`. The entire capture CI passed.
+Artifact ID: `16685527129`.
+
+| File | Rules | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| baseline-prof.txt | 33146 | 3536194 | `0d774d893e44efba298b8b0b07a17aa9acb36e703a446a526d6c8639367cfccb` |
+| startup-prof.txt | 27166 | 2771829 | `c5f5eb9d9d32df54580c8633e5d7462d46706b5a4efe910924a3b747ef49acf9` |
+
+Both files contain Tempo-specific entries and no duplicate lines. Retain the
+unmodified artifact bytes; the profile compiler and shrinker handle release
+mapping. Profile capture proves generation, not speedup or successful packaging
+in a signed release. Physical-device macrobenchmark results and release APK
+profile verification remain separate acceptance steps.
