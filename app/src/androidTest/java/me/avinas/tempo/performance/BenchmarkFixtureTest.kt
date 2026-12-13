@@ -38,7 +38,7 @@ class BenchmarkFixtureTest {
 
     @Test fun fixturePopulatesProductionHistoryAndRankingQueries() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build().use { database ->
+        withDatabase(Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()) { database ->
             seedBenchmarkLibrary(database, FIXED_ANCHOR)
             assertFixtureQueries(database, FIXED_ANCHOR)
 
@@ -54,7 +54,7 @@ class BenchmarkFixtureTest {
 
     @Test fun fixturePreservesExistingLibraryWhenPreparationIsRepeated() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build().use { database ->
+        withDatabase(Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()) { database ->
             seedBenchmarkLibrary(database, FIXED_ANCHOR)
             val refusal = runCatching { seedBenchmarkLibrary(database, FIXED_ANCHOR + DAY_MS) }
             assertTrue(refusal.exceptionOrNull() is IllegalStateException)
@@ -74,7 +74,7 @@ class BenchmarkFixtureTest {
             check(context.dataStore.data.first()[onboardingComplete] != true) {
                 "Use a fresh Tempo installation for performance fixture preparation."
             }
-            Room.databaseBuilder(context, AppDatabase::class.java, "tempo.db").build().use { database ->
+            withDatabase(Room.databaseBuilder(context, AppDatabase::class.java, "tempo.db").build()) { database ->
                 seedBenchmarkLibrary(database, anchor)
                 assertFixtureQueries(database, anchor)
             }
@@ -95,6 +95,14 @@ class BenchmarkFixtureTest {
             awaitFixtureTrack()
             compose.onNodeWithTag("tempo_nav_0").performClick()
             awaitSelected(0)
+        }
+    }
+
+    private suspend fun withDatabase(database: AppDatabase, action: suspend (AppDatabase) -> Unit) {
+        try {
+            action(database)
+        } finally {
+            database.close()
         }
     }
 
