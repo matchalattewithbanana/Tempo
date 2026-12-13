@@ -20,7 +20,7 @@ fun TempoCircularProgress(
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    strokeWidth: Dp = TempoProgressDefaults.circularStrokeWidth,
+    strokeWidth: Dp = TempoProgressDefaults.circularStrokeWidth
 ) {
     if (reduceMotion) {
         CircularProgressIndicator(modifier = modifier, color = color, strokeWidth = strokeWidth)
@@ -34,7 +34,7 @@ fun TempoLinearProgress(
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    progress: (() -> Float)? = null,
+    progress: (() -> Float)? = null
 ) {
     if (progress == null) {
         if (reduceMotion) {

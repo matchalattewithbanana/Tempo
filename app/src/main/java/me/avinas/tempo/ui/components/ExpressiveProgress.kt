@@ -14,13 +14,13 @@ import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 fun TempoCircularLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    strokeWidth: Dp = TempoProgressDefaults.circularStrokeWidth,
+    strokeWidth: Dp = TempoProgressDefaults.circularStrokeWidth
 ) {
     TempoCircularProgress(
         reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion,
         modifier = modifier,
         color = color,
-        strokeWidth = strokeWidth,
+        strokeWidth = strokeWidth
     )
 }
 
@@ -28,12 +28,12 @@ fun TempoCircularLoadingIndicator(
 fun TempoLinearLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    progress: (() -> Float)? = null,
+    progress: (() -> Float)? = null
 ) {
     TempoLinearProgress(
         reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion,
         modifier = modifier,
         color = color,
-        progress = progress,
+        progress = progress
     )
 }
