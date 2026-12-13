@@ -37,7 +37,8 @@ class Schema59To60DeviceTest {
                             val entity = entities.getJSONObject(i)
                             val table = entity.getString("tableName")
                             db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
-                            val indices = entity.getJSONArray("indices")
+                            // Room omits the indices property for tables without secondary indices.
+                            val indices = if (entity.has("indices")) entity.getJSONArray("indices") else org.json.JSONArray()
                             for (j in 0 until indices.length()) {
                                 db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
                             }
