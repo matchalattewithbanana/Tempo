@@ -22,8 +22,8 @@ class Schema59To60DeviceTest {
     @Test fun historicalUpgradeValidatesEverySchemaBoundary() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        for (version in listOf(55, 58, 59)) {
-            val name = "migration-$version-60"
+        for (version in listOf(55, 58, 59, 60)) {
+            val name = "migration-$version-${AppDatabase.VERSION}"
             context.deleteDatabase(name)
             try {
                 val schema = instrumentation.context.assets
@@ -50,7 +50,8 @@ class Schema59To60DeviceTest {
                         db.execSQL("INSERT INTO tracks(id,title,artist) VALUES (1,'Song','Artist')")
                         db.execSQL("INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source) VALUES (1,1,1700000000000,60001,80,'com.spotify.music')")
                         if (version >= 58) db.execSQL("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)")
-                        if (version == 59) db.execSQL("UPDATE tracks SET album_manually_set=1 WHERE id=1")
+                        if (version >= 59) db.execSQL("UPDATE tracks SET album_manually_set=1 WHERE id=1")
+                        if (version >= 60) db.execSQL("UPDATE albums SET release_year_manually_set=1 WHERE id=1")
                     }
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
                         error("Fixture must be created at the requested historical version")
@@ -68,12 +69,13 @@ class Schema59To60DeviceTest {
                         val album = requireNotNull(room.albumDao().getAlbumById(1L))
                         assertEquals(1999, album.releaseYear)
                         assertEquals("EP", album.releaseType)
-                        assertFalse(album.releaseYearManuallySet)
+                        assertEquals(version >= 60, album.releaseYearManuallySet)
                         assertFalse(album.releaseTypeManuallySet)
                         assertEquals(60001L, room.listeningEventDao().getEventsForTrack(1L).single().playDuration)
-                        assertEquals(version == 59, room.trackDao().getTrackById(1L)?.albumManuallySet)
+                        assertEquals(version >= 59, room.trackDao().getTrackById(1L)?.albumManuallySet)
                         val db = room.openHelper.readableDatabase
-                        assertEquals(60, db.version)
+                        assertEquals(AppDatabase.VERSION, db.version)
+                        assertTrue(room.listeningEventDao().getObservationsForEvents(listOf(1L)).isEmpty())
                         db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
                         db.query("SELECT name FROM sqlite_master WHERE type='index' AND name='index_tracks_title_lower'").use {
                             assertFalse(it.moveToFirst())

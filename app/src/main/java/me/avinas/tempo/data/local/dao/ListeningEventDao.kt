@@ -8,6 +8,7 @@ import me.avinas.tempo.data.local.ListeningEventReconciliation
 import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.SourceAuthority
 import me.avinas.tempo.data.local.entities.ListeningEvent
+import me.avinas.tempo.data.local.entities.ListeningObservation
 
 @Dao
 interface ListeningEventDao {
@@ -17,6 +18,19 @@ interface ListeningEventDao {
 
         const val DUPLICATE_TOLERANCE_MS = ListeningImportPolicy.SAME_SOURCE_TOLERANCE_MS
     }
+
+    // Evidence belongs to counted rows; cascading deletes remove it automatically.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertObservations(observations: List<ListeningObservation>)
+
+    @Query("SELECT * FROM listening_observations WHERE event_id IN (:eventIds)")
+    suspend fun getObservationsForEvents(eventIds: List<Long>): List<ListeningObservation>
+
+    @Query("SELECT DISTINCT event_id FROM listening_observations WHERE observation_key IN (:keys)")
+    suspend fun getObservationOwnerIds(keys: List<String>): List<Long>
+
+    @Query("SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id FROM listening_events WHERE id IN (:ids)")
+    suspend fun getReconciliationEventsByIds(ids: List<Long>): List<ExistingEventRef>
 
     @Query("SELECT * FROM listening_events WHERE id = :id")
     fun getById(id: Long): Flow<ListeningEvent?>
