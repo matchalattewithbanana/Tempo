@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    lintChecks(project(":lint-rules"))
     api(platform(libs.compose.bom))
     api(libs.compose.material3)
     implementation(libs.compose.material.icons)
