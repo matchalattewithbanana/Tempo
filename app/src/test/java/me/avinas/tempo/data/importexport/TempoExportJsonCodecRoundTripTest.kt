@@ -137,6 +137,21 @@ class TempoExportJsonCodecRoundTripTest {
     }
 
     @Test
+    fun `manual track and artist choices round trip including empty values`() = runBlocking {
+        val base = sampleShell()
+        val full = base.copy(
+            tracks = base.tracks.map { it.copy(duration = null, durationManuallySet = true) },
+            artists = base.artists.map { it.copy(genres = emptyList(), country = null,
+                genresManuallySet = true, countryManuallySet = true, artistTypeManuallySet = true) },
+        )
+        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
+        assertEquals(full.tracks, decoded.tracks)
+        assertEquals(full.artists, decoded.artists)
+        assertTrue(runCatching { writeDocument(full.copy(version = 13)) }.isFailure)
+        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
+    }
+
+    @Test
     fun `album aliases round trip and reject compatibility exports`() = runBlocking {
         val alias = me.avinas.tempo.data.local.entities.AlbumAlias(1, "Old Title", 5, "old-release")
         val full = sampleShell().copy(albumAliases = listOf(alias))
@@ -176,7 +191,7 @@ class TempoExportJsonCodecRoundTripTest {
     @Test
     fun `upstream export writes v9 without appearance and preserves streamed rows`() = runBlocking {
         val full = sampleShell()
-        assertEquals(13, BackupExportFormat.FULL.prepare(full).version)
+        assertEquals(14, BackupExportFormat.FULL.prepare(full).version)
         assertEquals(full, BackupExportFormat.FULL.prepare(full))
 
         val document = writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))

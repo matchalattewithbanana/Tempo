@@ -37,6 +37,8 @@ import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.repository.ManualMetadataRepository
+import me.avinas.tempo.data.repository.ManualField
 import me.avinas.tempo.data.repository.TrackAliasRepository
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.data.stats.DailyListening
@@ -75,6 +77,7 @@ class SongDetailsViewModel @Inject constructor(
     private val coverArtPickerService: CoverArtPickerService,
     private val userCoverArtStore: UserCoverArtStore,
     private val tracker: AnalyticsTracker,
+    private val manualMetadataRepository: ManualMetadataRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -243,6 +246,40 @@ class SongDetailsViewModel @Inject constructor(
                         error = e.message ?: "Failed to load track details"
                     ) 
                 }
+            }
+        }
+    }
+
+    fun showDurationEditor() {
+        _uiState.update { it.copy(durationEditor = it.trackDetails?.track, manualMetadataError = false) }
+    }
+
+    fun dismissDurationEditor() {
+        if (!_uiState.value.isSavingManualMetadata) {
+            _uiState.update { it.copy(durationEditor = null, manualMetadataError = false) }
+        }
+    }
+
+    fun saveDurationEditor(draft: ManualField<Long?>) {
+        val original = _uiState.value.durationEditor ?: return
+        if (_uiState.value.isSavingManualMetadata) return
+        _uiState.update { it.copy(isSavingManualMetadata = true, manualMetadataError = false) }
+        viewModelScope.launch {
+            try {
+                val saved = manualMetadataRepository.saveDuration(original, draft)
+                _uiState.update { state -> state.copy(
+                    durationEditor = null,
+                    isSavingManualMetadata = false,
+                    trackDetails = state.trackDetails?.let { details ->
+                        details.copy(track = details.track.copy(
+                            duration = saved.duration, durationManuallySet = saved.durationManuallySet))
+                    },
+                ) }
+                loadTrackDetails(quiet = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(isSavingManualMetadata = false, manualMetadataError = true) }
             }
         }
     }
@@ -967,4 +1004,7 @@ data class SongDetailsUiState(
     val isManualCover: Boolean = false,
     val isResettingAlbumMembership: Boolean = false,
     val albumMembershipResetFailed: Boolean = false,
+    val durationEditor: Track? = null,
+    val isSavingManualMetadata: Boolean = false,
+    val manualMetadataError: Boolean = false,
 )

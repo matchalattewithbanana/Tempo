@@ -184,12 +184,12 @@ interface StatsRankingQueries {
                  AND ta2.role = 'PRIMARY'
                  AND em2.spotify_artist_image_url IS NOT NULL LIMIT 1)
             ) as image_url,
-            COALESCE(a.country,
+            CASE WHEN a.country_manually_set = 1 THEN a.country ELSE COALESCE(a.country,
                 (SELECT em.artist_country FROM enriched_metadata em 
                  INNER JOIN track_artists ta3 ON ta3.track_id = em.track_id
                  WHERE ta3.artist_id = a.id
                  AND em.artist_country IS NOT NULL LIMIT 1)
-            ) as country
+            ) END as country
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id
@@ -231,12 +231,12 @@ interface StatsRankingQueries {
                  AND ta2.role = 'PRIMARY'
                  AND em2.spotify_artist_image_url IS NOT NULL LIMIT 1)
             ) as image_url,
-            COALESCE(a.country,
+            CASE WHEN a.country_manually_set = 1 THEN a.country ELSE COALESCE(a.country,
                 (SELECT em.artist_country FROM enriched_metadata em 
                  INNER JOIN track_artists ta3 ON ta3.track_id = em.track_id
                  WHERE ta3.artist_id = a.id
                  AND em.artist_country IS NOT NULL LIMIT 1)
-            ) as country
+            ) END as country
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id

@@ -212,6 +212,13 @@ fun SongDetailsScreen(
         }
     }
 
+    uiState.durationEditor?.let { original ->
+        TrackDurationEditorDialog(
+            original, uiState.isSavingManualMetadata, uiState.manualMetadataError,
+            viewModel::saveDurationEditor, viewModel::dismissDurationEditor,
+        )
+    }
+
     // Auto-return only after successful delete/merge; a load error stays put so
     // the retry button above remains reachable.
     LaunchedEffect(uiState.showDeleteDialog, uiState.trackDetails, uiState.isLoading, uiState.error) {
@@ -534,6 +541,14 @@ fun SongDetailsContent(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false }
             ) {
+                TempoDropdownMenuItem(
+                    title = stringResource(R.string.manual_metadata_edit_duration),
+                    leadingIcon = TempoIcons.Edit,
+                    onClick = {
+                        showMenu = false
+                        viewModel.showDurationEditor()
+                    }
+                )
                 TempoDropdownMenuItem(
                     title = stringResource(R.string.details_merge_duplicate),
                     leadingIcon = TempoIcons.MergeStreams,

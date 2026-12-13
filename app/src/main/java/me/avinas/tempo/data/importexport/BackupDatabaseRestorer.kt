@@ -132,7 +132,17 @@ internal class BackupDatabaseRestorer(
                             if (holder == null || holder.id == existing.id) mbid else null
                         },
                     )
-                    database.artistDao().update(safe.copy(id = existing.id))
+                    database.artistDao().updateWithExplicitMetadata(mergeRestoredArtistMetadata(existing, safe.copy(id = existing.id)))
+                } else {
+                    val merged = mergeRestoredArtistMetadata(existing, existing.copy(
+                        genres = if (remapped.genresManuallySet) remapped.genres else existing.genres,
+                        country = if (remapped.countryManuallySet) remapped.country else existing.country,
+                        artistType = if (remapped.artistTypeManuallySet) remapped.artistType else existing.artistType,
+                        genresManuallySet = existing.genresManuallySet || remapped.genresManuallySet,
+                        countryManuallySet = existing.countryManuallySet || remapped.countryManuallySet,
+                        artistTypeManuallySet = existing.artistTypeManuallySet || remapped.artistTypeManuallySet,
+                    ))
+                    if (merged != existing) database.artistDao().updateWithExplicitMetadata(merged)
                 }
                 ids[artist.id] = existing.id
                 continue
@@ -286,6 +296,9 @@ internal class BackupDatabaseRestorer(
                 // a target that has no local override (regardless of conflict strategy).
                 if (!existing.albumManuallySet && remapped.albumManuallySet) {
                     database.trackDao().setTrackAlbum(existing.id, remapped.album)
+                }
+                if (!existing.durationManuallySet && remapped.durationManuallySet) {
+                    check(database.trackDao().setDurationOverride(existing.id, remapped.duration, true) == 1)
                 }
                 ids[track.id] = existing.id
                 continue
@@ -672,4 +685,14 @@ internal fun mergeRestoredAlbumMetadata(local: Album, incoming: Album): Album = 
     releaseType = if (local.releaseTypeManuallySet) local.releaseType else incoming.releaseType,
     releaseYearManuallySet = local.releaseYearManuallySet || incoming.releaseYearManuallySet,
     releaseTypeManuallySet = local.releaseTypeManuallySet || incoming.releaseTypeManuallySet,
+)
+
+/** Local explicit artist choices win; an incoming lock transfers only to an automatic field. */
+internal fun mergeRestoredArtistMetadata(local: Artist, incoming: Artist): Artist = incoming.copy(
+    genres = if (local.genresManuallySet) local.genres else incoming.genres,
+    country = if (local.countryManuallySet) local.country else incoming.country,
+    artistType = if (local.artistTypeManuallySet) local.artistType else incoming.artistType,
+    genresManuallySet = local.genresManuallySet || incoming.genresManuallySet,
+    countryManuallySet = local.countryManuallySet || incoming.countryManuallySet,
+    artistTypeManuallySet = local.artistTypeManuallySet || incoming.artistTypeManuallySet,
 )

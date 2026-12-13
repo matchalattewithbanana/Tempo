@@ -33,7 +33,21 @@ interface ArtistDao {
     suspend fun insertAll(artists: List<Artist>): List<Long>
 
     @Update
-    suspend fun update(artist: Artist)
+    suspend fun updateWithExplicitMetadata(artist: Artist)
+
+    /** Ordinary enrichment and identity maintenance retain each current user choice. */
+    @Transaction
+    suspend fun update(artist: Artist) {
+        val current = getArtistById(artist.id) ?: return
+        updateWithExplicitMetadata(artist.copy(
+            genres = if (current.genresManuallySet) current.genres else artist.genres,
+            country = if (current.countryManuallySet) current.country else artist.country,
+            artistType = if (current.artistTypeManuallySet) current.artistType else artist.artistType,
+            genresManuallySet = current.genresManuallySet,
+            countryManuallySet = current.countryManuallySet,
+            artistTypeManuallySet = current.artistTypeManuallySet,
+        ))
+    }
     
     @Query("DELETE FROM artists WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -83,7 +97,8 @@ interface ArtistDao {
                       AND (t.album_art_url IS NOT NULL OR em2.album_art_url IS NOT NULL)
                     LIMIT 1)
                ) as image_url,
-               a.genres, a.musicbrainz_id, a.spotify_id, a.country, a.artist_type
+               a.genres, a.musicbrainz_id, a.spotify_id, a.country, a.artist_type,
+               a.genres_manually_set, a.country_manually_set, a.artist_type_manually_set
         FROM matches m
         INNER JOIN artists a ON a.id = m.id
         ORDER BY a.name ASC, a.id ASC
@@ -157,13 +172,13 @@ interface ArtistDao {
     /**
      * Update artist country.
      */
-    @Query("UPDATE artists SET country = :country WHERE id = :artistId")
+    @Query("UPDATE artists SET country = :country WHERE id = :artistId AND country_manually_set = 0")
     suspend fun updateCountry(artistId: Long, country: String?)
     
     /**
      * Update artist genres.
      */
-    @Query("UPDATE artists SET genres = :genres WHERE id = :artistId")
+    @Query("UPDATE artists SET genres = :genres WHERE id = :artistId AND genres_manually_set = 0")
     suspend fun updateGenres(artistId: Long, genres: List<String>)
 
     /**
