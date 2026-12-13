@@ -175,3 +175,9 @@ On-device playback accuracy still requires testing with actual Spotify releases,
 Android versions, and OEM battery behavior. There is no Discord Rich Presence
 publisher in this fork. Not all import sources contain enough fields to calculate
 completion, listening minutes or true replay counts without estimates.
+
+### Archived timestamp and backup compatibility (format v11)
+
+New archive writes retain exact millisecond timestamps. Whole-second deltas that fit the old format retain the original compact encoding; other sorted timestamps use a versioned representation. Old archive blobs remain readable without a database migration, but milliseconds lost in older versions cannot be reconstructed.
+
+Use **Full backup (v11)** for this version of Tempo. Original Tempo v9 export is available only when all archived timestamp blobs use the legacy encoding; if any require the lossless format, export fails explicitly rather than creating an incompatible backup. Do not downgrade to an older APK using the same database after lossless archive rows have been created.
