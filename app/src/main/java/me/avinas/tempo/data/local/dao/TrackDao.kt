@@ -423,6 +423,12 @@ interface TrackDao {
         LIMIT 1
     """)
     suspend fun findByTitleAndArtist(title: String, artist: String): Track?
+
+    @Query("""
+        SELECT * FROM tracks WHERE title = :title COLLATE NOCASE
+          AND artist = :artist COLLATE NOCASE ORDER BY id ASC LIMIT 2
+    """)
+    suspend fun findExactIdentityCandidates(title: String, artist: String): List<Track>
     
     /**
      * Find track by title with fuzzy artist match.

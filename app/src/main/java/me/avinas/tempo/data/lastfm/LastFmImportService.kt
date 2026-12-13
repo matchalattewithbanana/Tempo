@@ -18,6 +18,7 @@ import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.dao.countDecodedPlaysInRange
+import me.avinas.tempo.data.local.dao.pruneCoveredArchive
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -2131,34 +2132,21 @@ class LastFmImportService
                 var pruned = 0
 
                 try {
-                    // Process archives in batches to avoid OOM for large archives
-                    // Get candidates that might have been promoted (high play count suggests activity)
-                    val candidates = scrobbleArchiveDao.getCandidatesForPromotion(minPlayCount = 1, limit = 500)
-
-                    for (archive in candidates) {
-                        // Check if this track now exists in active set
-                        val existingTrack =
-                            trackRepository.findByTitleAndArtist(
-                                title = archive.trackTitle,
-                                artist = archive.artistName,
-                            )
-
-                        if (existingTrack != null) {
-                            // Check if it has significant play history in active set
-                            val activePlayCount = listeningEventDao.countByTrackId(existingTrack.id)
-
-                            // Archive is redundant once active plays cover at least 50% of the
-                            // archived plays; (archiveCount + 1) / 2 rounds that up, so 3 archived
-                            // plays need 2 active ones.
-                            val threshold = (archive.playCount + 1) / 2
-                            if (activePlayCount >= threshold) {
-                                scrobbleArchiveDao.delete(archive)
-                                pruned++
-                            }
+                    val maxId = scrobbleArchiveDao.getMaxArchiveId()
+                    var afterId = 0L
+                    while (afterId < maxId) {
+                        currentCoroutineContext().ensureActive()
+                        val candidates = scrobbleArchiveDao.getArchivePage(afterId, maxId, 64)
+                        if (candidates.isEmpty()) break
+                        for (archive in candidates) {
+                            currentCoroutineContext().ensureActive()
+                            if (appDatabase.pruneCoveredArchive(archive)) pruned++
                         }
+                        afterId = candidates.last().id
                     }
 
                     if (pruned > 0) {
+                        statsRepository.invalidateCache()
                         Log.i(TAG, "Pruned $pruned redundant archives")
 
                         // Run ANALYZE after pruning

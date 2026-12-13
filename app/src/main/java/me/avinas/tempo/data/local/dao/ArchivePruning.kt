@@ -1,0 +1,38 @@
+package me.avinas.tempo.data.local.dao
+
+import androidx.room.withTransaction
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.ArchiveTimestampCodec
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+
+/**
+ * Retire an archive only if every decoded play is already represented by an
+ * exact Last.fm timestamp on one unambiguous active track. In particular,
+ * a count, fuzzy identity, or nearby cross-provider event is not evidence.
+ */
+internal suspend fun AppDatabase.pruneCoveredArchive(snapshot: ScrobbleArchive): Boolean {
+    val timestamps = ArchiveTimestampCodec.decompress(snapshot.timestampsBlob)
+    if (timestamps.isEmpty()) return false
+    // The legacy format can encode multiple plays at one timestamp. Preserve
+    // their multiplicity, rather than treating a single active event as coverage.
+    val required = timestamps.groupingBy { it }.eachCount()
+    return withTransaction {
+        val archives = scrobbleArchiveDao()
+        if (archives.getById(snapshot.id) != snapshot) return@withTransaction false
+        val track = trackDao().findExactIdentityCandidates(snapshot.trackTitle, snapshot.artistName)
+            .singleOrNull() ?: return@withTransaction false
+        val alias = trackAliasDao().findAlias(snapshot.trackTitle, snapshot.artistName)
+        if (alias != null && alias.targetTrackId != track.id) return@withTransaction false
+        for (chunk in required.keys.chunked(256)) {
+            currentCoroutineContext().ensureActive()
+            val actual = listeningEventDao().getArchiveCoverage(track.id, chunk)
+                .associate { it.timestamp to it.occurrences }
+            if (chunk.any { (actual[it] ?: 0L) < required.getValue(it).toLong() }) {
+                return@withTransaction false
+            }
+        }
+        archives.deleteById(snapshot.id) == 1
+    }
+}

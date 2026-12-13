@@ -152,6 +152,16 @@ interface ListeningEventDao {
     )
     suspend fun getTimestampsForTracks(trackIds: List<Long>): List<TrackTimestamp>
 
+    /** Exact same-source evidence only; proximity or an unrelated play count cannot prove redundancy. */
+    @Query("""
+        SELECT timestamp, COUNT(*) AS occurrences FROM listening_events
+        WHERE track_id = :trackId AND timestamp IN (:timestamps)
+          AND source IN ('fm.last.import', 'fm.last.import.promoted')
+          AND was_skipped = 0
+        GROUP BY timestamp
+    """)
+    suspend fun getArchiveCoverage(trackId: Long, timestamps: List<Long>): List<ArchiveCoverageRow>
+
     /**
      * Layer 1: return the set of content fingerprints already present for the
      * given fingerprints. Used to drop exact re-import duplicates in O(1) per hit.
@@ -797,3 +807,6 @@ interface ListeningEventDao {
         endTime: Long,
     ): Long
 }
+
+/** Multiplicity matters when more than one archived play shares a timestamp. */
+data class ArchiveCoverageRow(val timestamp: Long, val occurrences: Long)
