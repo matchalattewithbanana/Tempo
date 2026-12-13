@@ -1199,5 +1199,11 @@ All 17 IDs in the project are now unique. A central registry would prevent recur
 touches ~15 files for no behavioural gain, so each site instead carries a comment naming the id it
 had to avoid.
 
+### Phase 27 — Restored archive availability and grouped pagination
 
-
+- Main History loads archived groups independently of Last.fm import metadata and live-history query success. Archive table invalidation participates in the existing visible-screen refresh policy; manual refresh remains available after deeper pagination.
+- First-page lifetime totals use one aggregate query, and empty archives skip candidate loading. A failed archive query exposes its existing independent retry state.
+- Subsequent grouped pages discard rows whose first timestamp and ID prove they cannot fall below the decoded-result cursor. Equal upper-bound timestamps also permit early termination when the candidate loses the ID tie. The stored last timestamp is only an upper bound, not necessarily the exact decoded timestamp (legacy encoding truncates sub-second deltas).
+- Restore staging corrects readable archive counts and date bounds from decoded timestamps, without changing the blob, deduplicating plays, or touching unreadable records. Existing inconsistent database rows and SKIP conflicts are not retroactively repaired.
+- Standalone randomized SQLite and heap simulation: 3,686 page/full-result comparisons across 200 datasets, including lossy timestamps and filtered windows. Added Room and restore staging integration regressions; Android compilation and instrumentation are pending.
+- Limitations: pruning reduces candidate materialization and decoding, not necessarily SQLite index visits. Long overlapping histories and selective search can still require rescans. Lifetime totals still reflect stored summaries for pre-existing/unreadable rows. No schema change, CI run, or APK build was requested.
