@@ -41,7 +41,7 @@ jobs:
       - name: Test license inventory reporting
         run: python3 .github/scripts/test_report_sbom_licenses.py
       - name: Resolve Android release dependencies for CycloneDX
-        run: bash ./gradlew :app:cyclonedxDirectBom --init-script config/quality/sbom.init.gradle --no-configuration-cache --stacktrace
+        run: python3 .github/scripts/gradle_ci.py :app:cyclonedxDirectBom --init-script config/quality/sbom.init.gradle --no-configuration-cache --stacktrace
       - name: Inventory the browser extension lockfile
         working-directory: browser-extension
         run: npm sbom --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/browser-extension.cdx.json"
