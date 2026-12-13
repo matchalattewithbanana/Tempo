@@ -39,6 +39,8 @@ benchmark = "1.5.0"
 uiautomator = "2.3.0"
 
 [libraries]
+androidx-startup = { module = "androidx.startup:startup-runtime", version = "1.2.0" }
+leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.14" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }

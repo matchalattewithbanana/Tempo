@@ -31,9 +31,10 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     // Compose 1.13 requires SDK 37.1; targetSdk remains 36 until tested.
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     signingConfigs {
@@ -69,7 +70,12 @@ android {
         buildConfigField(
             "boolean",
             "PLAY_STORE_REVIEWS",
-            providers.gradleProperty("tempo.playStoreReviews").map { it.toBooleanStrict() }.orElse(false).get().toString(),
+            providers
+                .gradleProperty("tempo.playStoreReviews")
+                .map { it.toBooleanStrict() }
+                .orElse(false)
+                .get()
+                .toString(),
         )
         minSdk = 26
         targetSdk = 36
@@ -94,7 +100,14 @@ android {
         )
         buildConfigField("Long", "MUSICBRAINZ_RATE_LIMIT_MS", "1000L")
         buildConfigField("String", "LASTFM_API_KEY", "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${providers.environmentVariable("GOOGLE_WEB_CLIENT_ID").orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\"")
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"${providers
+                .environmentVariable(
+                    "GOOGLE_WEB_CLIENT_ID",
+                ).orNull ?: localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\"",
+        )
 
         // Anonymous app-health analytics. The endpoint is deliberately NOT committed: a blank
         // endpoint makes AnalyticsGate report the build as unconfigured, so anyone building
@@ -128,7 +141,12 @@ android {
                 "proguard-rules.pro",
             )
             // Explicit local experiment only. Normal releases retain identical keep rules.
-            if (!providers.gradleProperty("tempo.r8NarrowComposeKeep").map { it.toBooleanStrict() }.orElse(false).get()) {
+            if (!providers
+                    .gradleProperty("tempo.r8NarrowComposeKeep")
+                    .map { it.toBooleanStrict() }
+                    .orElse(false)
+                    .get()
+            ) {
                 proguardFiles("proguard-compose-compat.pro")
             }
         }
@@ -199,6 +217,18 @@ baselineProfile {
     automaticGenerationDuringBuild = false
     saveInSrc = true
     mergeIntoMain = true
+}
+
+composeCompiler {
+    if (providers
+            .gradleProperty("tempo.composeReports")
+            .map(String::toBooleanStrict)
+            .orElse(false)
+            .get()
+    ) {
+        reportsDestination.set(layout.buildDirectory.dir("reports/compose"))
+        metricsDestination.set(layout.buildDirectory.dir("reports/compose"))
+    }
 }
 
 ksp {
@@ -329,6 +359,8 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.startup)
+    debugImplementation(libs.leakcanary)
 
     implementation(libs.profileinstaller)
     baselineProfile(project(":baselineprofile"))
