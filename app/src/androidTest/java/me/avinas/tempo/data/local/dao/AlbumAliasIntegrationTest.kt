@@ -56,6 +56,56 @@ class AlbumAliasIntegrationTest {
         } finally { db.close() }
     }
 
+    @Test fun archiveOnlyAndDirectRecordingUpdatesResolveAliasesWithoutChangingHistory() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val artist = db.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val other = db.artistDao().insert(Artist(name = "Other", imageUrl = null))
+            val albums = db.albumDao()
+            val canonical = albums.insert(Album(title = "Corrected", artistId = artist,
+                releaseYear = null, artworkUrl = null, musicbrainzId = "canonical-release"))
+            albums.insertAlbumAlias(me.avinas.tempo.data.local.entities.AlbumAlias(
+                artist, "Old", canonical, "old-release"))
+            val tracks = db.trackDao()
+            val track = me.avinas.tempo.data.local.entities.Track(title = "Recording", artist = "Artist",
+                album = null, duration = null, albumArtUrl = null, spotifyId = null,
+                musicbrainzId = null, primaryArtistId = artist)
+            val id = tracks.insert(track)
+            tracks.saveMusicBrainzRecording(id, "recording", "Old", null, "old-release")
+            assertEquals("Corrected", tracks.getTrackById(id)?.album)
+            val distinct = tracks.insert(track.copy(title = "Different"))
+            tracks.saveMusicBrainzRecording(distinct, "recording-2", "Old", null, "different-release")
+            assertEquals("Old", tracks.getTrackById(distinct)?.album)
+            val locked = tracks.insert(track.copy(title = "Locked", albumManuallySet = true))
+            tracks.saveMusicBrainzRecording(locked, "recording-3", "Old", null, "old-release")
+            assertNull(tracks.getTrackById(locked)?.album)
+
+            val timestamps = listOf(1700000000000L, 1700000001500L)
+            fun archive(title: String, name: String) = me.avinas.tempo.data.local.entities.ScrobbleArchive(
+                trackHash = me.avinas.tempo.data.local.entities.ScrobbleArchive.generateTrackHash(name, title),
+                trackTitle = title, artistName = name, artistNameNormalized = name.lowercase(),
+                albumName = "Old", timestampsBlob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(timestamps),
+                playCount = 2, firstScrobble = timestamps.first(), lastScrobble = timestamps.last(), importId = 1)
+            val rows = listOf(archive("Archived only", "Artist"), archive("Other recording", "Other"),
+                archive("Locked", "Artist"))
+            val archives = db.scrobbleArchiveDao()
+            archives.insertAll(rows)
+            tracks.mirrorManualAlbumsForArchives(rows)
+            val corrected = requireNotNull(archives.getByTrackHash(rows[0].trackHash))
+            assertEquals("Corrected", corrected.albumName)
+            assertEquals(2, corrected.playCount)
+            assertArrayEquals(rows[0].timestampsBlob, corrected.timestampsBlob)
+            assertEquals(timestamps.first(), corrected.firstScrobble)
+            assertEquals(timestamps.last(), corrected.lastScrobble)
+            assertEquals("Old", archives.getByTrackHash(rows[1].trackHash)?.albumName)
+            assertNull(archives.getByTrackHash(rows[2].trackHash)?.albumName)
+            assertEquals(0, tracks.mirrorManualAlbumsForArchives(rows))
+            assertNotEquals(artist, other)
+        } finally { db.close() }
+    }
+
     @Test fun artistMergeRetainsScopedAliasesAndRejectsConflictingOwnership() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,

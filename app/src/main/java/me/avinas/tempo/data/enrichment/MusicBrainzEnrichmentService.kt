@@ -774,7 +774,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 track.albumArtUrl ?: (albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge)
             }
             
-            trackDao.saveMusicBrainzRecording(track.id, recording.id, primaryRelease?.title, track.album)
+            trackDao.saveMusicBrainzRecording(track.id, recording.id, primaryRelease?.title, track.album, primaryRelease?.id)
             if (!finalAlbumArtUrl.isNullOrBlank()) {
                 trackDao.updateAutomaticAlbumArtUrl(track.id, finalAlbumArtUrl)
             }

@@ -2715,6 +2715,8 @@ abstract class AppDatabase : RoomDatabase() {
         /** No historical aliases can be inferred from existing album metadata. */
         val MIGRATION_61_62 = object : Migration(61, 62) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Some older installs retain the optional runtime title index.
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS album_aliases (
                         artist_id INTEGER NOT NULL,
