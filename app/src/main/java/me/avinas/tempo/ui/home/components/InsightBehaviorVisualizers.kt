@@ -64,6 +64,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import me.avinas.tempo.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.ContentScale
@@ -335,6 +337,10 @@ internal fun EngagementVisualizer(value: Float, color: Color) {
     val absValue = kotlin.math.abs(value).coerceIn(0f, 1f)
     val percentage = (absValue * 100).toInt()
     val displayedValue = absValue
+    val gaugeDescription = stringResource(
+        if (isSkipRate) R.string.a11y_skip_rate_value else R.string.a11y_completion_rate_value,
+        percentage,
+    )
 
     val archetypeTitle = if (isSkipRate) "CURATOR MODE" else "COMPLETIONIST"
     val archetypeSub = if (isSkipRate) "Skip Rate Focus" else "Track Completion"
@@ -353,7 +359,9 @@ internal fun EngagementVisualizer(value: Float, color: Color) {
     ) {
         // Circular ring progress gauge
         Box(
-            modifier = Modifier.size(86.dp),
+            modifier = Modifier.size(86.dp).clearAndSetSemantics {
+                contentDescription = gaugeDescription
+            },
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {

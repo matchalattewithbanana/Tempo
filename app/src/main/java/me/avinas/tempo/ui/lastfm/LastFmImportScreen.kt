@@ -226,7 +226,7 @@ private fun UsernameInputContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Connect Last.fm",
+            text = stringResource(R.string.lastfm_connect),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
@@ -235,7 +235,7 @@ private fun UsernameInputContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Import your scrobble history to unlock powerful listening insights",
+            text = stringResource(R.string.lastfm_import_desc),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -250,8 +250,8 @@ private fun UsernameInputContent(
                 username = it
                 if (error != null) onClearError()
             },
-            label = { Text("Last.fm Username") },
-            placeholder = { Text("Enter your username") },
+            label = { Text(stringResource(R.string.lastfm_username_label)) },
+            placeholder = { Text(stringResource(R.string.lastfm_username_hint)) },
             singleLine = true,
             isError = error != null,
             supportingText =
@@ -312,7 +312,7 @@ private fun UsernameInputContent(
             shape = RoundedCornerShape(12.dp),
         ) {
             Text(
-                text = "Connect",
+                text = stringResource(R.string.lastfm_connect_action),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -322,7 +322,7 @@ private fun UsernameInputContent(
 
         // Info text
         Text(
-            text = "We'll analyze your listening history and import recent scrobbles. Your data stays on your device.",
+            text = stringResource(R.string.lastfm_we_analyze),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -345,7 +345,7 @@ private fun LoadingContent() {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Discovering your Last.fm account...",
+                text = stringResource(R.string.lastfm_discovering),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

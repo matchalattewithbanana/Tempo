@@ -191,7 +191,7 @@ android {
     }
 
     androidResources {
-        localeFilters += setOf("en", "fr", "de", "hu", "pt")
+        localeFilters += setOf("en", "fr", "de", "hu", "pt", "ru")
     }
 }
 

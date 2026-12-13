@@ -172,13 +172,12 @@ internal fun TrackingRulesCard(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Track unrecognized apps",
+                        text = stringResource(R.string.supported_apps_track_unrecognized),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Off by default. Tempo tracks only apps it knows are music " +
-                            "players, and lists anything else for review.",
+                        text = stringResource(R.string.supported_apps_track_unrecognized_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -289,7 +288,7 @@ internal fun AppPreferenceItem(
                 if (isInstalled && app.isEnabled) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Installed • Start listening to track",
+                        text = stringResource(R.string.supported_apps_installed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -312,7 +311,7 @@ internal fun AppPreferenceItem(
                 IconButton(onClick = onRemove) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Remove",
+                        contentDescription = stringResource(R.string.supported_apps_remove_action, app.displayName),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -322,7 +321,7 @@ internal fun AppPreferenceItem(
                 IconButton(onClick = onBlock) {
                     Icon(
                         Icons.Default.Block,
-                        contentDescription = "Block",
+                        contentDescription = stringResource(R.string.supported_apps_block_action, app.displayName),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -393,7 +392,7 @@ internal fun BlockedAppItem(
                 onClick = onUnblock,
                 colors = ButtonDefaults.textButtonColors(contentColor = TempoSuccessBright)
             ) {
-                Text("Unblock")
+                Text(stringResource(R.string.supported_apps_unblock))
             }
         }
 
@@ -445,13 +444,15 @@ internal fun DetectedAppItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val detail = buildString {
-                    app.lastTitle?.takeIf { it.isNotBlank() }?.let { append("Heard: $it") }
-                    if (app.detectionCount > 1) {
-                        if (isNotEmpty()) append(" • ")
-                        append("${app.detectionCount}×")
-                    }
-                }
+                val heard = if (app.lastTitle.isNullOrBlank()) null
+                    else stringResource(R.string.supported_apps_heard, app.lastTitle)
+                val detections = if (app.detectionCount > 1) stringResource(
+                    R.string.supported_apps_detection_count,
+                    java.text.NumberFormat.getIntegerInstance(
+                        androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                    ).format(app.detectionCount),
+                ) else null
+                val detail = listOfNotNull(heard, detections).joinToString(" • ")
                 if (detail.isNotEmpty()) {
                     Text(
                         text = detail,
@@ -467,13 +468,13 @@ internal fun DetectedAppItem(
                 onClick = onBlock,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
             ) {
-                Text("Block")
+                Text(stringResource(R.string.supported_apps_block))
             }
             TextButton(
                 onClick = onAllow,
                 colors = ButtonDefaults.textButtonColors(contentColor = TempoSuccessBright)
             ) {
-                Text("Allow")
+                Text(stringResource(R.string.supported_apps_allow))
             }
         }
 
@@ -527,13 +528,13 @@ internal fun AllowableAppItem(
                 onClick = onBlock,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
             ) {
-                Text("Block")
+                Text(stringResource(R.string.supported_apps_block))
             }
             TextButton(
                 onClick = onAllow,
                 colors = ButtonDefaults.textButtonColors(contentColor = TempoSuccessBright)
             ) {
-                Text("Allow")
+                Text(stringResource(R.string.supported_apps_allow))
             }
         }
 
@@ -585,7 +586,7 @@ internal fun NeverTrackedAppItem(
             }
 
             Text(
-                text = "Never tracked",
+                text = stringResource(R.string.supported_apps_never_tracked),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
