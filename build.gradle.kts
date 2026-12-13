@@ -1,3 +1,5 @@
+import dev.detekt.gradle.extensions.FailOnSeverity
+
 plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
@@ -34,6 +36,7 @@ detekt {
     config.setFrom(files("config/quality/detekt.yml"))
     baseline = file("config/quality/detekt-baseline.xml")
     basePath.set(layout.projectDirectory)
+    failOnSeverity.set(FailOnSeverity.Warning)
     parallel = true
 }
 
