@@ -1,5 +1,6 @@
 package me.avinas.tempo.performance
 
+import android.Manifest
 import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -79,7 +80,14 @@ class BenchmarkFixtureTest {
             }
         }
 
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Keep the fresh emulator on the app's navigation instead of the system permission prompt.
+            instrumentation.uiAutomation.grantRuntimePermission(
+                context.packageName, Manifest.permission.POST_NOTIFICATIONS,
+            )
+        }
+        val device = UiDevice.getInstance(instrumentation)
         ActivityScenario.launch(MainActivity::class.java).use {
             device.awaitSelected(0)
             device.openDestination(2)
@@ -113,7 +121,11 @@ class BenchmarkFixtureTest {
     }
 
     private fun UiDevice.awaitFixtureTrack() {
-        check(wait(Until.hasObject(By.textStartsWith(TRACK_PREFIX)), 15_000L)) {
+        val track = By.textStartsWith(TRACK_PREFIX)
+        if (wait(Until.hasObject(track), 5_000L)) return
+        // On compact windows, the ranking controls can fill the first screen.
+        swipe(displayWidth / 2, displayHeight * 7 / 10, displayWidth / 2, displayHeight * 3 / 10, 20)
+        check(wait(Until.hasObject(track), 10_000L)) {
             "The current destination did not display a synthetic track."
         }
     }
