@@ -71,6 +71,35 @@ class ListeningObservationStorageTest {
         } finally { db.close() }
     }
 
+    @Test fun conflictingRawInsertCannotErasePersistedClaims() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val track = db.trackDao().insert(Track(title = "Song", artist = "Artist", album = null,
+                duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null))
+            val dao = db.listeningEventDao()
+            val event = ListeningEvent(track_id = track, timestamp = 1700000000000,
+                playDuration = 60000, completionPercentage = 50, source = "test")
+            val id = dao.insert(event)
+            val claim = ListeningEventReconciliation.observationKey(track,
+                ListeningImportPolicy.Play(event.timestamp, null, 0, "fm.last.import", null))
+            val row = ListeningObservation.from(id, claim)
+            dao.insertObservations(listOf(row))
+            try {
+                dao.insert(event.copy(id = id, playDuration = 100))
+                fail("Expected a primary-key conflict")
+            } catch (_: android.database.sqlite.SQLiteConstraintException) {
+                // A failed insert must leave the original counted event and its evidence intact.
+            }
+            assertEquals(60000L, dao.getEventsForTrack(track).single().playDuration)
+            assertEquals(listOf(row), dao.getObservationsForEvents(listOf(id)))
+            assertEquals(1, db.trackDao().deleteTrackWithAllData(track))
+            assertTrue(dao.getEventsForTrack(track).isEmpty())
+            assertTrue(dao.getObservationsForEvents(listOf(id)).isEmpty())
+        } finally { db.close() }
+    }
+
     @Test fun localObservationKeyDistinguishesNullAndEmptyAndNormalizesPromotion() {
         val a = ListeningEventReconciliation.observationKey(1,
             ListeningImportPolicy.Play(10, null, 0, "fm.last.import", null))

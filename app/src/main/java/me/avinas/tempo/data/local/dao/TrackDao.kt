@@ -437,6 +437,21 @@ interface TrackDao {
     @Query("DELETE FROM tracks WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
+    @Query("DELETE FROM manual_content_marks WHERE target_track_id = :trackId")
+    suspend fun deleteTrackContentMarks(trackId: Long)
+
+    /** Explicit full deletion only. Other track-removal paths retain durable content rules. */
+    @Transaction
+    suspend fun deleteTrackWithAllData(trackId: Long): Int {
+        if (getTrackById(trackId) == null) return 0
+        // Marks deliberately have no FK. All other children (including listening
+        // observations and track-artist links) cascade with the parent deletion.
+        deleteTrackContentMarks(trackId)
+        val deleted = deleteById(trackId)
+        check(deleted == 1) { "Track disappeared during deletion" }
+        return deleted
+    }
+
     @Query("SELECT * FROM tracks ORDER BY title ASC")
     fun all(): Flow<List<Track>>
     

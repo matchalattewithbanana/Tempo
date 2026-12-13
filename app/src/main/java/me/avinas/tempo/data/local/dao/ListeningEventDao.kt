@@ -98,10 +98,12 @@ interface ListeningEventDao {
     @Query("SELECT id FROM listening_events WHERE content_fingerprint = :fingerprint ORDER BY id DESC LIMIT 1")
     suspend fun findIdByFingerprint(fingerprint: String): Long?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // SQLite REPLACE deletes the original row and cascades away its observations.
+    // Inserts must never overwrite an existing owner; explicit updates use @Update.
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(event: ListeningEvent): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(events: List<ListeningEvent>): List<Long>
 
     // A restore's explicit REPLACE choice updates exact matching events in place.
@@ -303,7 +305,10 @@ interface ListeningEventDao {
         // refresh changed metadata on the existing play without changing its ID.
         val existingRows = if (replaceExistingOnMatch && existingFps.isNotEmpty()) {
             existingFps.chunked(900).flatMap { getEventsByFingerprints(it) }
-                .mapNotNull { old -> old.contentFingerprint?.let { it to old } }.toMap()
+                .groupBy { it.contentFingerprint }
+                .mapNotNull { (fingerprint, matches) ->
+                    matches.singleOrNull()?.let { fingerprint to it }
+                }.toMap()
         } else emptyMap()
         val toUpdate = ArrayList<ListeningEvent>()
         val seenFp = HashSet<String>(incomingFps.size)
