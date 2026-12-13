@@ -91,12 +91,16 @@ android {
             unitTests.isReturnDefaultValues = true
         }
 
-        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProperties.getProperty("SPOTIFY_CLIENT_ID", "")}\"")
+        buildConfigField(
+            "String",
+            "SPOTIFY_CLIENT_ID",
+            "\"${localProperties.getProperty("SPOTIFY_CLIENT_ID", "")}\""
+        )
         buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"tempo://spotify-callback\"")
         buildConfigField(
             "String",
             "MUSICBRAINZ_USER_AGENT",
-            "\"Tempo/$versionName (https://github.com/matchalattewithbanana/Tempo)\"",
+            "\"Tempo/$versionName (https://github.com/matchalattewithbanana/Tempo)\""
         )
         buildConfigField("Long", "MUSICBRAINZ_RATE_LIMIT_MS", "1000L")
         buildConfigField("String", "LASTFM_API_KEY", "\"${localProperties.getProperty("LASTFM_API_KEY", "")}\"")
@@ -119,9 +123,21 @@ android {
         // `https://eu.i.posthog.com/batch/`. ANALYTICS_TOKEN is that PostHog project's token.
         // Both are read at build time and ship in the APK; a blank endpoint is what keeps a
         // from-source build inert.
-        buildConfigField("String", "ANALYTICS_ENDPOINT", "\"${localProperties.getProperty("ANALYTICS_ENDPOINT", "")}\"")
-        buildConfigField("String", "ANALYTICS_TOKEN", "\"${localProperties.getProperty("ANALYTICS_TOKEN", "")}\"")
-        buildConfigField("boolean", "ANALYTICS_DEBUG_PREVIEW", "${localProperties.getProperty("ANALYTICS_DEBUG_PREVIEW", "false")}")
+        buildConfigField(
+            "String",
+            "ANALYTICS_ENDPOINT",
+            "\"${localProperties.getProperty("ANALYTICS_ENDPOINT", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "ANALYTICS_TOKEN",
+            "\"${localProperties.getProperty("ANALYTICS_TOKEN", "")}\""
+        )
+        buildConfigField(
+            "boolean",
+            "ANALYTICS_DEBUG_PREVIEW",
+            "${localProperties.getProperty("ANALYTICS_DEBUG_PREVIEW", "false")}"
+        )
     }
 
     buildTypes {
@@ -138,7 +154,7 @@ android {
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
             // Explicit local experiment only. Normal releases retain identical keep rules.
             if (!providers
@@ -182,7 +198,7 @@ android {
             // connected buttons, app bars); keep the opt-in in one place.
             optIn.addAll(
                 "androidx.compose.material3.ExperimentalMaterial3Api",
-                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+                "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi"
             )
         }
     }
@@ -193,7 +209,8 @@ android {
         }
         jniLibs {
             useLegacyPackaging = false
-            keepDebugSymbols += listOf("libandroidx.graphics.path.so", "libimage_processing_util_jni.so")
+            keepDebugSymbols +=
+                listOf("libandroidx.graphics.path.so", "libimage_processing_util_jni.so")
         }
     }
 
@@ -252,7 +269,8 @@ val releaseMappingArchiveName = "mapping-$appVersionName-$appVersionCode.txt"
 
 tasks.register<Copy>("archiveReleaseMapping") {
     group = "release"
-    description = "Archives the release R8 mapping file as mappings/mapping-<version>.txt for deobfuscating crash reports."
+    description =
+        "Archives the release R8 mapping file as mappings/mapping-<version>.txt for deobfuscating crash reports."
     // Lazy match rather than a hardcoded name: resolves to nothing if the release variant
     // is ever removed, instead of failing configuration.
     dependsOn(tasks.matching { it.name == "minifyReleaseWithR8" })
@@ -351,6 +369,8 @@ dependencies {
     implementation(libs.camera.view)
 
     testImplementation(libs.junit)
+    testImplementation(libs.konsist)
+    testImplementation(libs.kotlin.architecture.parser)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.sqlite.jdbc)
     androidTestImplementation(libs.androidx.test.ext.junit)
