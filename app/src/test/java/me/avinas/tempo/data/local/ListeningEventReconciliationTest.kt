@@ -161,6 +161,19 @@ class ListeningEventReconciliationTest {
         assertEquals(1, plan.skipped)
     }
 
+    @Test fun measuredNonSpotifyLiveSearchFindsEarlierOverlappingExport() {
+        val start = 1_700_000_000_000L
+        val old = ListeningEventReconciliation.Slot(
+            play("com.apple.android.music.import.csv", start, 180000L), 1L, 10L)
+        val live = ListeningEvent(track_id = 10L, timestamp = start + 80000L,
+            endTimestamp = start + 260000L, playDuration = 180000L,
+            completionPercentage = 100, source = "com.apple.android.music")
+        assertTrue(start in ListeningEventReconciliation.windows(listOf(live)).single())
+        val plan = ListeningEventReconciliation.plan(listOf(live), listOf(old), emptyMap(), false)
+        assertEquals(setOf(1L), plan.toDelete)
+        assertEquals(listOf(live), plan.toInsert)
+    }
+
     @Test fun oneMeasuredPlayCannotSuppressTwoDistinctScrobblesInOneBatch() {
         val start = 1_700_000_000_000L
         val existing = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 1L, 10L)

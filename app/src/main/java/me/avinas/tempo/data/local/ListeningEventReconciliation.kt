@@ -32,7 +32,7 @@ internal object ListeningEventReconciliation {
         }
 
         fun closest(trackId: Long, play: ListeningImportPolicy.Play): Slot? {
-            val range = searchRange(play.timestamp, play.source)
+            val range = searchRange(play)
             val compatibleIds = equivalentByTrackId[trackId].orEmpty()
             var closest: Slot? = null
             var shortest = Long.MAX_VALUE
@@ -122,7 +122,7 @@ internal object ListeningEventReconciliation {
         for ((event, play) in incoming) {
             val closest = candidates.closest(event.track_id, play)
             val stream = sourceStream(play.source)
-            val observation = Observation(event.track_id, play)
+            val observation = observationKey(event.track_id, play)
             val prior = closest?.let { claims[it]?.get(stream) }
             // Do not fall back to a weaker match if the closest candidate already
             // represents a different observation from this source stream.
@@ -144,7 +144,7 @@ internal object ListeningEventReconciliation {
             candidates.add(inserted)
             if (conflict != null) {
                 val previousClaims = carried ?: HashMap()
-                previousClaims.putIfAbsent(sourceStream(conflict.play.source), Observation(conflict.trackId, conflict.play))
+                previousClaims.putIfAbsent(sourceStream(conflict.play.source), observationKey(conflict.trackId, conflict.play))
                 previousClaims[stream] = observation
                 claims[inserted] = previousClaims
             }
@@ -158,6 +158,13 @@ internal object ListeningEventReconciliation {
     }
 
     private data class Observation(val trackId: Long, val play: ListeningImportPolicy.Play)
+
+    private fun observationKey(trackId: Long, play: ListeningImportPolicy.Play): Observation {
+        // Promotion and normal import are representations of the same Last.fm anchor.
+        val identity = if (sourceStream(play.source) == "fm.last.import")
+            play.copy(source = "fm.last.import", duration = 0L, endTimestamp = null) else play
+        return Observation(trackId, identity)
+    }
 
     private fun sourceStream(source: String): String =
         if (source == "fm.last.import.promoted") "fm.last.import" else source
@@ -211,7 +218,7 @@ internal object ListeningEventReconciliation {
 
     fun windows(events: List<ListeningEvent>): List<LongRange> {
         val windows = ArrayList<LongRange>()
-        for (range in events.map { searchRange(it.timestamp, it.source) }.sortedBy { it.first }) {
+        for (range in events.map { searchRange(ListeningImportPolicy.Play(it)) }.sortedBy { it.first }) {
             val previous = windows.lastOrNull()
             if (
                 previous != null &&
@@ -226,8 +233,9 @@ internal object ListeningEventReconciliation {
         return windows
     }
 
-    private fun searchRange(timestamp: Long, source: String): LongRange {
-        val padding = ListeningImportPolicy.searchPadding(source)
+    private fun searchRange(play: ListeningImportPolicy.Play): LongRange {
+        val padding = ListeningImportPolicy.searchPadding(play)
+        val timestamp = play.timestamp
         return (timestamp.coerceAtLeast(Long.MIN_VALUE + padding) - padding)..
             (timestamp.coerceAtMost(Long.MAX_VALUE - padding) + padding)
     }

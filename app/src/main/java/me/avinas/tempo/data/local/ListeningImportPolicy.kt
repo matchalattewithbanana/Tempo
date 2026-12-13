@@ -47,6 +47,16 @@ object ListeningImportPolicy {
     }
 
     /**
+     * Measured live intervals can overlap an earlier export whose start is more
+     * than a minute away. Use the same bounded import window in either direction;
+     * point-only observed events retain the smaller low-latency window.
+     */
+    fun searchPadding(play: Play): Long =
+        if (play.authority >= 90 && explicitMeasuredEnd(play) != null)
+            maxOf(searchPadding(play.source), IMPORT_RECONCILIATION_LOOKBACK_MS)
+        else searchPadding(play.source)
+
+    /**
      * Retain the play when an imported duration contradicts its explicit time bounds.
      * A missing duration remains unknown. Observed phone and desktop sessions carry
      * their own timing semantics and do not go through this repair.
