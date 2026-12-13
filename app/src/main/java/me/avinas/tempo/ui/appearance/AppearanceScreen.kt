@@ -115,7 +115,10 @@ fun AppearanceScreen(
             if (draft == saved) onNavigateBack() else showExitDialog = true
         }
     }
-    BackHandler(onBack = requestBack)
+    BackHandler(
+        enabled = !showExitDialog && !busy && exitApplyTarget == null,
+        onBack = requestBack,
+    )
     LaunchedEffect(saved, draft, saving, saveFailed, exitApplyTarget) {
         val target = exitApplyTarget
         if (target == null) {

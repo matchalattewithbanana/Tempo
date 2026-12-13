@@ -77,7 +77,10 @@ fun SettingsScreen(
             else -> onNavigateBack()
         }
     }
-    BackHandler(enabled = settingsSection != null || settingsSearch.isNotEmpty(), onBack = clearOrClose)
+    BackHandler(
+        enabled = activeDialog == null && (settingsSection != null || settingsSearch.isNotEmpty()),
+        onBack = clearOrClose,
+    )
     LaunchedEffect(settingsSection, lifecycleOwner, viewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (!profileOnly) viewModel.observeRuntimeStatus(settingsSection)
