@@ -59,8 +59,6 @@ import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import java.text.SimpleDateFormat
-import java.util.*
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 
@@ -285,23 +283,5 @@ private fun formatCount(count: Int): String {
     return when {
         count >= 1000 -> String.format(java.util.Locale.US, "%.1fK", count / 1000.0)
         else -> count.toString()
-    }
-}
-
-internal fun formatDate(timestamp: Long): String {
-    val sdf = SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault())
-    return sdf.format(Date(timestamp))
-}
-
-internal fun formatRelativeTime(timestamp: Long): String {
-    val now = System.currentTimeMillis()
-    val diff = now - timestamp
-    
-    return when {
-        diff < 60_000 -> "Just now"
-        diff < 3_600_000 -> "${diff / 60_000} min ago"
-        diff < 86_400_000 -> "${diff / 3_600_000} hours ago"
-        diff < 604_800_000 -> "${diff / 86_400_000} days ago"
-        else -> formatDate(timestamp)
     }
 }

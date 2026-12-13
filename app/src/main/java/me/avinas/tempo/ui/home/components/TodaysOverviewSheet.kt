@@ -2,6 +2,8 @@
 
 package me.avinas.tempo.ui.home.components
 
+import androidx.compose.ui.res.pluralStringResource
+import me.avinas.tempo.ui.util.displayClockDuration
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.util.observableLocale
@@ -656,7 +658,12 @@ private fun TodaysAnthemHeroCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "${track.playCount} ${if (track.playCount == 1) "play" else "plays"} today · ${formatTrackDuration(track.totalTimeMs)}",
+                    text = pluralStringResource(
+                        R.plurals.daily_overview_track_plays_and_duration,
+                        track.playCount,
+                        track.playCount,
+                        displayClockDuration(track.totalTimeMs),
+                    ),
                     style = KickerSmall,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Medium,

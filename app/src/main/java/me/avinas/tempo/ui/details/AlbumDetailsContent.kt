@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
+import me.avinas.tempo.ui.util.displayClockDuration
 import me.avinas.tempo.ui.util.capitalizeForObservableLocale
 import me.avinas.tempo.ui.util.observableLocale
 
@@ -475,7 +476,7 @@ internal fun AlbumTrackRow(
                         Spacer(modifier = Modifier.height(3.dp))
                         val duration = track.track.duration
                         val durationLabel = if (duration != null && duration > 0) {
-                            formatDuration(duration)
+                            displayClockDuration(duration)
                         } else {
                             null
                         }

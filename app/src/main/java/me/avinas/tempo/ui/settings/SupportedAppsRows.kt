@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.util.displayDurationUnits
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -132,14 +133,14 @@ internal fun TrackingRulesCard(
             TrackingRuleRow(
                 icon = Icons.Default.HourglassBottom,
                 title = stringResource(R.string.tracking_count_listen_after),
-                subtitle = formatDuration(minimumPlayDurationMs),
+                subtitle = displayDurationUnits(minimumPlayDurationMs),
                 onClick = onMinimumPlayClick
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TrackingRuleRow(
                 icon = Icons.Default.Timer,
                 title = stringResource(R.string.tracking_default_max_duration),
-                subtitle = defaultMaxMusicDurationMs?.let(::formatDuration)
+                subtitle = defaultMaxMusicDurationMs?.let { displayDurationUnits(it) }
                     ?: stringResource(R.string.tracking_no_limit),
                 onClick = onDefaultMaxClick
             )
