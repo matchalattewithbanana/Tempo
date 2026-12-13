@@ -69,6 +69,15 @@ internal class BackupSnapshotWriter(
                             eventsWritten += page.size
                         }
                 },
+                observationPage = { ids ->
+                    currentCoroutineContext().ensureActive()
+                    ids.chunked(80).flatMap { database.listeningEventDao().getObservationsForEvents(it) }
+                        .groupBy({ row ->
+                            check(row.trackId in trackIds) { "Backup contains an unmapped observation track" }
+                            row.eventId
+                        }, { row -> BackupListeningObservation(row.trackId, row.source, row.timestamp,
+                            row.duration, row.endTimestamp, row.sessionId) })
+                },
                 archivePages = {
                     currentCoroutineContext().ensureActive()
                     database.scrobbleArchiveDao().getArchivePage(lastArchiveId, maxArchiveId, PAGE_SIZE)

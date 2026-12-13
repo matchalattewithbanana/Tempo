@@ -107,13 +107,15 @@ class BackupSnapshotIntegrationTest {
                 merge.await()
 
                 val events = mutableListOf<ListeningEvent>()
+                val observations = mutableListOf<BackupListeningObservation>()
                 val shell = file.source().buffer().use { source ->
                     codec.read(JsonReader.of(source), TempoExportJsonCodec.StreamHandlers(
-                        onListeningEvent = { events += it }
+                        onListeningEventWithEvidence = { event, evidence -> events += event; observations += evidence }
                     ))
                 }
                 assertEquals(listOf(originalId), shell.tracks.map { it.id })
                 assertEquals(listOf(originalId), events.map { it.track_id })
+                assertEquals(listOf(originalId), observations.map { it.trackId })
                 assertTrue(events.all { event -> shell.tracks.any { it.id == event.track_id } })
                 assertEquals("Merged", database.trackDao().getAllSync().single().title)
             } finally {

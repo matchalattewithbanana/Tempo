@@ -194,6 +194,9 @@ interface ListeningEventDao {
     )
     suspend fun getExistingFingerprints(fingerprints: List<String>): List<String>
 
+    @Query("SELECT * FROM listening_events WHERE track_id = :trackId AND timestamp = :timestamp AND source = :source AND id <= :maxId ORDER BY id")
+    suspend fun getExactRestoreCandidates(trackId: Long, timestamp: Long, source: String, maxId: Long): List<ListeningEvent>
+
     @Query("SELECT * FROM listening_events WHERE content_fingerprint IN (:fingerprints)")
     suspend fun getEventsByFingerprints(fingerprints: List<String>): List<ListeningEvent>
 

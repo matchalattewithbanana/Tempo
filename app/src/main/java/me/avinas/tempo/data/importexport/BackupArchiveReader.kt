@@ -67,7 +67,7 @@ internal class BackupArchiveReader(
                                     codec.read(
                                         reader,
                                         TempoExportJsonCodec.StreamHandlers(
-                                            onListeningEvent = { event ->
+                                            onListeningEventWithEvidence = { event, evidence ->
                                                 if (
                                                     stagedEventCount >=
                                                     BackupArchivePolicy.MAX_IMPORTED_EVENTS
@@ -76,7 +76,7 @@ internal class BackupArchiveReader(
                                                         "Backup contains too many listening events",
                                                     )
                                                 }
-                                                stagingStore.stage(event)
+                                                stagingStore.stage(event, evidence)
                                                 stagedEventCount++
                                             },
                                             onScrobbleArchiveRow = { row ->

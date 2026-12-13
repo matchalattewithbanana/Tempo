@@ -110,6 +110,24 @@ class RestoreStagingStoreInstrumentedTest {
     }
 
     @Test
+    fun preservesCrossTrackEvidenceAndSeparatesOwners() = runBlocking {
+        val first = ListeningEvent(track_id = 1, timestamp = 1000, playDuration = 500,
+            completionPercentage = 50, source = "test")
+        val second = first.copy(timestamp = 2000)
+        val evidence = BackupListeningObservation(2, "provider", 1200, 500, null, "")
+        store.writeBatch {
+            store.stage(first, listOf(evidence))
+            store.stage(second)
+        }
+        val rows = mutableListOf<Pair<ListeningEvent, List<BackupListeningObservation>>>()
+        store.forEachEventWithEvidence { event, observations -> rows.add(event to observations) }
+        assertEquals(listOf(first to listOf(evidence), second to emptyList()), rows)
+        assertEquals(true, store.claimOwner(42))
+        assertEquals(false, store.claimOwner(42))
+        assertEquals(true, store.isOwnerClaimed(42))
+    }
+
+    @Test
     fun repairsReadableArchiveSummariesWithoutChangingBlob() = runBlocking {
         val blob = java.nio.ByteBuffer.allocate(20).putLong(1000L).putInt(3).putInt(1).putInt(1).array()
         val archive = ScrobbleArchive(
