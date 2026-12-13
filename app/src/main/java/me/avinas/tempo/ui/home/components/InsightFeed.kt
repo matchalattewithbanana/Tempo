@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
+import me.avinas.tempo.ui.util.insightTypeLabel
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.ContentScale
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -292,13 +293,14 @@ fun ConstellationWeb(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = type.name.replace("_", " "),
+                        text = stringResource(insightTypeLabel(type)),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                         ),
                         color = if (isSelected) MaterialTheme.colorScheme.onSurface
                             else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -375,7 +377,7 @@ fun ConstellationWeb(
                         }
                         Icon(
                             imageVector = icon,
-                            contentDescription = type.name,
+                            contentDescription = stringResource(insightTypeLabel(type)),
                             tint = if (isSelected) Color.White else nodeColor,
                             modifier = Modifier.size(18.dp)
                         )
@@ -385,7 +387,7 @@ fun ConstellationWeb(
         }
 
         Text(
-            text = if (selectedType == null) stringResource(R.string.constellation_hint) else stringResource(R.string.constellation_active, selectedType.name.replace("_", " ")),
+            text = if (selectedType == null) stringResource(R.string.constellation_hint) else stringResource(R.string.constellation_active, stringResource(insightTypeLabel(selectedType))),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

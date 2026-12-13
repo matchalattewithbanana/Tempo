@@ -600,7 +600,7 @@
     <string name="settings_background_protection">Background Protection</string>
     <string name="settings_content_filtering">Content Filtering</string>
     <string name="settings_advanced_stats">Advanced Stats</string>
-    <string name="settings_import_history">Import History</string>
+    <string name="settings_import_history">Import history</string>
     <string name="settings_your_data">Your Data</string>
     <string name="settings_community">Community</string>
     <string name="settings_about">About</string>
@@ -770,9 +770,9 @@
     <string name="settings_enable_gamification_desc">Turn off to hide XP, levels, and badges</string>
     <string name="settings_hide_streaks">Hide Streaks</string>
     <string name="settings_hide_streaks_desc">Hide streak counters, streak insights and streak lines on shared cards. Listening is still tracked.</string>
-    <string name="settings_import_spotify_json">Import Spotify Data Export</string>
+    <string name="settings_import_spotify_json">Import from Spotify</string>
     <string name="settings_import_spotify_json_desc">Import listening history from Spotify JSON data export files</string>
-    <string name="settings_import_apple_music">Import Apple Music</string>
+    <string name="settings_import_apple_music">Import from Apple Music</string>
     <string name="settings_import_apple_music_desc">Import listening history from your Apple privacy export</string>
     <string name="apple_music_import_instructions">Request Apple Media Services information from Apple. Select the downloaded ZIP files or the Apple Music Play Activity CSV. Include the accompanying history CSVs when selecting extracted files to recover missing artist names.</string>
     <string name="apple_music_import_open_apple">Open Apple Data and Privacy</string>
@@ -794,7 +794,7 @@
     <string name="apple_music_import_missing_artist">Plays skipped because the artist could not be identified: %1$d</string>
     <string name="apple_music_import_invalid">Invalid playback rows skipped: %1$d</string>
 
-    <string name="settings_import_deezer">Import Deezer Data Export</string>
+    <string name="settings_import_deezer">Import from Deezer</string>
     <string name="settings_import_deezer_desc">Import listening history from your Deezer personal-data XLSX file</string>
     <string name="deezer_import_intro_title">Import from Deezer Data Export</string>
     <string name="deezer_import_intro_desc">Select the Deezer personal-data XLSX file. Tempo reads only the listening-history sheet; account, IP and device data are ignored.</string>
@@ -846,13 +846,13 @@
     <string name="deezer_import_notification_channel_desc">Progress notifications for Deezer data export import</string>
     <string name="deezer_import_notification_title">Importing Deezer Data</string>
     <string name="deezer_import_notification_progress">Importing %1$d/%2$d entries</string>
-    <string name="settings_import_youtube_music">Import YouTube Music Data</string>
+    <string name="settings_import_youtube_music">Import from YouTube Music</string>
     <string name="settings_import_youtube_music_desc">Import listening history from a YouTube Takeout ZIP (JSON or HTML)</string>
-    <string name="settings_import_musicolet">Import Musicolet Data</string>
+    <string name="settings_import_musicolet">Import from Musicolet</string>
     <string name="settings_import_musicolet_desc">Import play counts and last-played times from a Musicolet backup ZIP</string>
 
     <!-- Browser extension plays: the extension's "Export Plays" file, imported in the app -->
-    <string name="settings_import_extension">Import Browser Extension Plays</string>
+    <string name="settings_import_extension">Import from browser extension</string>
     <string name="settings_import_extension_desc">Add plays exported from the Tempo Stats extension to your history</string>
     <string name="extension_import_title">Import Extension Plays</string>
     <string name="extension_import_headline">Bring your browser plays into Tempo</string>
@@ -2169,4 +2169,49 @@
     <string name="daily_comparison_less">%1$s less than yesterday</string>
     <string name="daily_comparison_percent_more">+%1$d%% vs yesterday</string>
     <string name="daily_comparison_percent_less">−%1$d%% vs yesterday</string>
+    <string name="insight_label_mood">Mood</string>
+    <string name="insight_label_discovery">Discovery</string>
+    <string name="insight_label_binge">Binge session</string>
+    <string name="insight_label_genre">Genre</string>
+    <string name="insight_label_peak_time">Peak time</string>
+    <string name="insight_label_loyalty">Loyalty</string>
+    <string name="insight_label_energy">Energy</string>
+    <string name="insight_label_danceability">Danceability</string>
+    <string name="insight_label_tempo">Tempo</string>
+    <string name="insight_label_acousticness">Acousticness</string>
+    <string name="insight_label_streak">Streak</string>
+    <string name="insight_label_engagement">Engagement</string>
+    <string name="insight_label_rate_app">Rate app</string>
+    <string name="lastfm_tier_quick">Quick</string>
+    <string name="lastfm_tier_standard">Standard</string>
+    <string name="lastfm_tier_deep">Deep</string>
+    <string name="lastfm_tier_other">Import tier</string>
+    <string name="lastfm_tier_quick_description">Last %1$d months and loved tracks. Fast and lightweight.</string>
+    <string name="lastfm_tier_standard_description">Last %1$d months, top %2$s tracks and loved tracks. About %3$d%% coverage.</string>
+    <string name="lastfm_tier_deep_description">Last %1$d months, top %2$s tracks and loved tracks. For deeper historical analysis. About %3$d%% coverage.</string>
+    <string name="lastfm_tier_welcome">Welcome, %1$s!</string>
+    <string name="lastfm_tier_choose">Choose import level</string>
+    <string name="lastfm_tier_total_scrobbles">Total scrobbles</string>
+    <string name="lastfm_tier_top_tracks">Top tracks</string>
+    <string name="lastfm_tier_history_note">All your history is saved. This affects how quickly your charts load.</string>
+    <string name="lastfm_tier_different_account">Use a different account</string>
+    <string name="coach_mark_tip">Tip</string>
+    <string name="coach_mark_dismiss">Dismiss tip</string>
+    <string name="hero_subtitle_steady">Listening is steady (%1$s).</string>
+    <string name="hero_subtitle_up">Listening increased (%1$s).</string>
+    <string name="hero_subtitle_down">Listening decreased (%1$s).</string>
+    <string name="hero_subtitle_all_time">Your listening history across all time.</string>
+    <string name="supported_apps_track_unrecognized">Track unrecognized apps</string>
+    <string name="supported_apps_track_unrecognized_desc">Off by default. Tempo tracks only apps it knows are music players, and lists anything else for review.</string>
+    <string name="supported_apps_remove_action">Remove %1$s</string>
+    <string name="supported_apps_block_action">Block %1$s</string>
+    <string name="supported_apps_block">Block</string>
+    <string name="supported_apps_unblock">Unblock</string>
+    <string name="supported_apps_allow">Allow</string>
+    <string name="supported_apps_never_tracked">Never tracked</string>
+    <string name="supported_apps_heard">Heard: %1$s</string>
+    <string name="supported_apps_detection_count">%1$s×</string>
+    <string name="lastfm_username_label">Last.fm username</string>
+    <string name="lastfm_username_hint">Enter your username</string>
+    <string name="lastfm_connect_action">Connect</string>
 </resources>

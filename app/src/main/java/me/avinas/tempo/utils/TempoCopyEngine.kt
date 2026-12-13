@@ -1,5 +1,7 @@
 package me.avinas.tempo.utils
 
+import android.content.Context
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
 import kotlin.random.Random
 
@@ -16,22 +18,21 @@ object TempoCopyEngine {
         return "$greeting, $userName"
     }
 
-    fun getHeroSubtitle(percentChange: Double, range: TimeRange): String {
-        val rangeLabel = range.name.lowercase().replace("_", " ")
-        val isPositive = percentChange >= 0
-        val magnitude = kotlin.math.abs(percentChange)
-
-        return when {
-            magnitude < 5 -> {
-                if (isPositive) "Steady rhythm this $rangeLabel." else "Consistent vibes this $rangeLabel."
-            }
-            magnitude > 50 -> {
-                if (isPositive) "You're on fire! Massive jump from last $rangeLabel." else "Quiet week? That's barely a whisper compared to last $rangeLabel."
-            }
-            else -> {
-                if (isPositive) "Up from last $rangeLabel. You're locked in." else "Down from last $rangeLabel. Taking a breather?"
-            }
+    fun getHeroSubtitle(context: Context, percentChange: Double, range: TimeRange): String {
+        if (range == TimeRange.ALL_TIME) return context.getString(R.string.hero_subtitle_all_time)
+        val period = context.getString(when (range) {
+            TimeRange.TODAY -> R.string.period_today
+            TimeRange.THIS_WEEK -> R.string.period_this_week
+            TimeRange.THIS_MONTH -> R.string.period_this_month
+            TimeRange.THIS_YEAR -> R.string.period_this_year
+            TimeRange.ALL_TIME -> R.string.period_all_time
+        })
+        val message = when {
+            !percentChange.isFinite() || kotlin.math.abs(percentChange) < 5 -> R.string.hero_subtitle_steady
+            percentChange > 0 -> R.string.hero_subtitle_up
+            else -> R.string.hero_subtitle_down
         }
+        return context.getString(message, period)
     }
 
     fun getEmptyStateMessage(): String {
