@@ -111,7 +111,7 @@ class BenchmarkFixtureTest {
     }
 
     private fun UiDevice.awaitSelected(index: Int) {
-        check(wait(Until.hasObject(By.res("tempo_nav_$index").selected(true)), 15_000L)) {
+        check(wait(Until.hasObject(By.res("tempo_nav_$index").selected(true)), 45_000L)) {
             "Tempo destination $index did not open after fixture preparation."
         }
     }

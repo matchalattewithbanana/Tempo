@@ -223,6 +223,7 @@ jobs:
           path: |
             baselineprofile/build/reports/androidTests/
             baselineprofile/build/outputs/androidTest-results/
+            baselineprofile/build/capture-diagnostics/
           if-no-files-found: warn
 
       - name: Retain generated profiles
