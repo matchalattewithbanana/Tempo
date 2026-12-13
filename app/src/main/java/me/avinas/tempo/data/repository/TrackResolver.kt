@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.repository
 
+import kotlinx.coroutines.flow.first
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
@@ -163,7 +164,13 @@ class TrackResolver @Inject constructor(
             }
             error("Track could not be created or resolved: insert returned $newId")
         }
-        return Resolution(newId, isNewTrack = true, track = track.copy(id = newId))
+        // Room may resolve an explicit album correction during insertion.
+        // Returning the input would let downstream import/linking code observe
+        // the abandoned album title rather than the actual persisted identity.
+        val persisted = checkNotNull(trackRepository.getById(newId).first()) {
+            "Newly created track disappeared before resolution"
+        }
+        return Resolution(newId, isNewTrack = true, track = persisted)
     }
 
     /**

@@ -56,6 +56,26 @@ class AlbumAliasIntegrationTest {
         } finally { db.close() }
     }
 
+    @Test fun trackResolverReturnsPersistedAlbumCorrection() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val artist = db.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val canonical = db.albumDao().insert(Album(title = "Corrected", artistId = artist,
+                releaseYear = null, artworkUrl = null))
+            db.albumDao().insertAlbumAlias(me.avinas.tempo.data.local.entities.AlbumAlias(
+                artist, "Historical", canonical))
+            val repository = me.avinas.tempo.data.repository.RoomTrackRepository(context,
+                db.trackDao(), db.trackArtistDao(), db.manualContentMarkDao(), db.enrichedMetadataDao())
+            val resolver = me.avinas.tempo.data.repository.TrackResolver(repository, db.trackAliasDao())
+            val result = resolver.resolve(me.avinas.tempo.data.repository.TrackResolver.Query(
+                title = "New recording", artist = "Artist", album = "Historical"))
+            assertTrue(result.isNewTrack)
+            assertEquals("Corrected", result.track.album)
+            assertEquals(db.trackDao().getTrackById(result.trackId), result.track)
+        } finally { db.close() }
+    }
+
     @Test fun archiveOnlyAndDirectRecordingUpdatesResolveAliasesWithoutChangingHistory() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
