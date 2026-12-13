@@ -195,3 +195,7 @@ Both restore modes retain a local manual cover or explicit artwork reset. When l
 ### Import event identity and short replays
 
 New listening events always receive a local database ID. An exact backup match may refresh an existing event in place, but foreign backup IDs are never used to replace unrelated rows. Candidate groups that share a possible match are reconciled together without treating conflicting track identities as equivalent. Distinct Spotify recently-played and Last.fm timestamps remain separate within their respective provider families; regular and promoted Last.fm copies at the same timestamp can still match. Disjoint measured playback intervals and distinct desktop session IDs are preserved. Ambiguous cross-provider point-only matches remain subject to the documented temporal heuristic.
+
+### Ambiguous playback observations
+
+When two distinct existing records are equally plausible matches, Tempo retains the incoming observation rather than guessing. Within one reconciliation batch, a surviving play cannot account for multiple distinct incoming observations from the same source stream, although separate providers can still corroborate that play. Regular and promoted Last.fm copies share the same timestamp identity. Measured live events search the existing bounded 15-minute import window in both import orders. These are conservative heuristics, not a guarantee of globally unique physical plays across independently imported batches.
