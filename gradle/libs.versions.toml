@@ -45,6 +45,9 @@ uiautomator = "2.3.0"
 [libraries]
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
+androidx-startup = { module = "androidx.startup:startup-runtime", version = "1.2.0" }
+androidx-jankstats = { module = "androidx.metrics:metrics-performance", version = "1.0.0" }
+leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.14" }
 detekt-compose = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektCompose" }
 konsist = { module = "com.lemonappdev:konsist", version = "0.17.3" }
 # Match the parser used by Konsist for source-level architecture rules.
