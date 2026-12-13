@@ -34,7 +34,7 @@ class AlbumOverrideBackupIntegrationTest {
             val snapshot = File(root, "snapshot.json")
             BackupSnapshotWriter(source, codec).write(snapshot, ProfileIdentity()) { it }
             val data = snapshot.source().buffer().use { codec.read(JsonReader.of(it), TempoExportJsonCodec.StreamHandlers()) }
-            assertEquals(60, data.schemaVersion)
+            assertEquals(AppDatabase.VERSION, data.schemaVersion)
             suspend fun restore(data: TempoExportData, strategy: ImportConflictStrategy) {
                 val staging = RestoreStagingStore(File(root, "rows-${UUID.randomUUID()}.db"))
                 val artwork = RestoreArtworkStaging(root, File(root, "artwork"))
