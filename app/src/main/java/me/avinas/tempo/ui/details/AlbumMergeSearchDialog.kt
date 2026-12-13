@@ -98,13 +98,13 @@ fun AlbumMergeSearchDialog(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(GlassFrostSoft)
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.album_close_cd),
                         tint = appearancePalette.mutedText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -140,7 +140,7 @@ fun AlbumMergeSearchDialog(
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.a11y_clear_album_search),
                                 tint = appearancePalette.mutedText,
                                 modifier = Modifier.size(16.dp)
                             )

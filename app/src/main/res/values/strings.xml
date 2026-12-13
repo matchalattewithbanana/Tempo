@@ -2214,4 +2214,9 @@
     <string name="lastfm_username_label">Last.fm username</string>
     <string name="lastfm_username_hint">Enter your username</string>
     <string name="lastfm_connect_action">Connect</string>
+    <string name="a11y_clear_album_search">Clear album search</string>
+    <string name="a11y_dismiss_error">Dismiss error</string>
+    <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
+    <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
+    <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
 </resources>

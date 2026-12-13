@@ -98,3 +98,8 @@ Source baseline: `59e68656d978b7ca2db59a6a1eb602a5519890a8`. Scope: the audit an
 - P2 · Localization. Use Android string and plural resources for counts, outcomes and confirmation. Verify wording in a locale with plural distinctions and longer text.
 
 Material control roles and backup confirmation are the conventions for this change. Verify TalkBack label and state, keyboard focus order, semantic light/dark contrast, loading/error/success actions, and the full confirmation text on a device. Source checks cover the declared semantics and action wiring. They cannot establish actual clipping, focus restoration or frame timing.
+
+
+### Phase 44 — targeted accessibility controls
+
+Verified on main 3a31829 before editing: AlbumMergeSearchDialog clear icon had null description; its close button was 32dp. Last.fm error dismissal and restore reminder dismissal were 24dp; Spotlight and momentum share buttons were 36dp and 32dp. All five explicitly sized targets now occupy 48dp with smaller glyphs retained; clear/dismiss names are resource-backed. Spotify Client ID already has persistent label plus supporting text, so no redundant change. Shared SettingsOption announces button role; SettingsSwitch remains a single row toggle action, with decorative check/close thumb icons and platform semantic toggle haptics. Engagement ring exposes one localized labeled percentage rather than an isolated numeral. Added Compose regression fixtures for role, action count, toggle state and labeled gauges. Source changes only; Android compile, accessibility tree, screen reader, font scaling and visual acceptance are not yet validated. Other generic clickables, chart semantics, contrast and focus order remain open; no conformance claim.
