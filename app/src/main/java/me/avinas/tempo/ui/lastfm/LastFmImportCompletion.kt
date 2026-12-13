@@ -300,8 +300,9 @@ internal fun ConnectedContent(
                             modifier = Modifier.weight(1f)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        IconButton(onClick = onClearError, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(onClick = onClearError, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.a11y_dismiss_error),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

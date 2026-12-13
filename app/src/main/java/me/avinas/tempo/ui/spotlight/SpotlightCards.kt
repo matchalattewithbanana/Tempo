@@ -98,7 +98,7 @@ fun DashboardHeader(
             IconButton(
                 onClick = onShareClick,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(Color.White.copy(alpha = 0.05f), CircleShape)
                     .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
             ) {

@@ -2153,4 +2153,9 @@
     <string name="manual_metadata_keep_value">Keep my value</string>
     <string name="manual_metadata_help">Locked values, including empty ones, are preserved during automatic updates. Uncheck a field to allow automatic updates again.</string>
     <string name="manual_metadata_save_error">Could not save metadata. Try again.</string>
+    <string name="a11y_clear_album_search">Clear album search</string>
+    <string name="a11y_dismiss_error">Dismiss error</string>
+    <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
+    <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
+    <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
 </resources>

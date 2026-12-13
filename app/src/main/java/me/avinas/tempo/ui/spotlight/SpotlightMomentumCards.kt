@@ -103,7 +103,7 @@ fun DashboardNewObsessionCard(
                     IconButton(
                         onClick = onShareClick,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .background(paperColor.copy(alpha = 0.1f), CircleShape)
                     ) {
                         Icon(
