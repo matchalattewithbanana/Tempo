@@ -42,6 +42,9 @@ uiautomator = "2.3.0"
 [libraries]
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
+konsist = { module = "com.lemonappdev:konsist", version = "0.17.3" }
+# Match the parser used by Konsist for source-level architecture rules.
+kotlin-architecture-parser = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version = "2.0.21" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
