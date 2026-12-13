@@ -27,8 +27,10 @@ class BaselineProfileGenerator {
         awaitDestination(HOME)
         scrollViewport()
         openDestination(HISTORY)
+        awaitFixtureTrack()
         scrollViewport()
         openDestination(STATS)
+        awaitFixtureTrack()
         scrollViewport()
         openDestination(HOME)
     }

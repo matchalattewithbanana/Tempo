@@ -6,15 +6,13 @@ This test-only module captures real ART Baseline and Startup Profiles and compar
 
 Use a dedicated Android 13+ test device or emulator for capture, and a physical device for representative timings. Use a synthetic listening database and test signing for instrumentation.
 
-On a fresh emulator, prepare the synthetic fixture with:
+On a fresh API 35 emulator, prepare the fixture and capture both profiles in one session:
 
 ```sh
-./gradlew :app:connectedDebugAndroidTest \
-  '-Pandroid.testInstrumentationRunnerArguments.class=me.avinas.tempo.performance.BenchmarkFixtureTest#prepareFreshEmulatorAndVerifyPrimaryDestinations' \
-  -Pandroid.testInstrumentationRunnerArguments.prepareTempoBenchmarkFixture=yes
+bash baselineprofile/capture.sh
 ```
 
-The fixture inserts 60 tracks, 12 albums, 6 artists, and 672 plays across 14 days, with recent plays in the default Stats window. It prepares onboarding and coach-mark preferences and checks that Home, History and Stats open and that History and Stats render fixture tracks. Preparation requires a fresh emulator installation with an empty library. CI compiles the profile and benchmark harness and runs this smoke test when the harness or fixture changes. The fixture also has database regressions in the ordinary emulator suites.
+The fixture inserts 60 tracks, 12 albums, 6 artists, and 672 plays across 14 days, with recent plays in the default Stats window. It checks that Home, History and Stats open and that History and Stats render fixture tracks. The profiling tests check the fixture again after installing the profiling build. CI runs the capture when the harness or fixture changes and retains the two generated text profiles. The fixture also has database regressions in the ordinary emulator suites.
 
 ## Explicit commands
 
