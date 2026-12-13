@@ -199,3 +199,7 @@ New listening events always receive a local database ID. An exact backup match m
 ### Ambiguous playback observations
 
 When two distinct existing records are equally plausible matches, Tempo retains the incoming observation rather than guessing. Within one reconciliation batch, a surviving play cannot account for multiple distinct incoming observations from the same source stream, although separate providers can still corroborate that play. Regular and promoted Last.fm copies share the same timestamp identity. Measured live events search the existing bounded 15-minute import window in both import orders. These are conservative heuristics, not a guarantee of globally unique physical plays across independently imported batches.
+
+### Schema 59–60 validation gate
+
+Manual album release-year/type flags must survive both current backups and restore of older backups without those flags. The Phase 38 validation PR adds a Room-backed snapshot/restore regression for this contract, including an explicitly blank locked field and a legacy backup with no override flags. The JVM and device migration fixtures check the actual historical and compiler-generated schemas. Host SQL checks have passed; Gradle and instrumented verification remain pending. See the Phase 38 entry in [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md) and PR #113.

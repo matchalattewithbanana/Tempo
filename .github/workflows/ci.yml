@@ -52,12 +52,13 @@ jobs:
             (
               cd "$historical"
               chmod +x gradlew
-              ./gradlew :app:kspDebugKotlin --stacktrace
+              ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
             )
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
       - name: Generate current Room schema
-        run: ./gradlew :app:kspDebugKotlin --stacktrace
+        if: ${{ !cancelled() }}
+        run: ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
           test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
