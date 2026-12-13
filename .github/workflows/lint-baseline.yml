@@ -1,0 +1,23 @@
+name: Lint baseline ratchet
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Test the lint baseline guard
+        run: python3 .github/scripts/test_check_lint_baseline.py
+      - name: Reject new Android lint suppressions
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/check_lint_baseline.py "$PR_BASE"
