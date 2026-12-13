@@ -90,7 +90,7 @@ class TrackRenameCacheTest {
         val archiveDeletes = mutableListOf<ScrobbleArchive>()
 
         val trackDao = createProxy<TrackDao> { method, _ ->
-            if (method == "updateTitle") updatedRows else null
+            if (method == "renameUnambiguousTrack") updatedRows else error("Unexpected track DAO call: $method")
         }
         val trackAliasDao = createProxy<TrackAliasDao> { method, args ->
             if (method == "insertAlias" && args != null) {
@@ -101,11 +101,10 @@ class TrackRenameCacheTest {
             }
         }
         val statsRepository = createProxy<StatsRepository> { method, _ ->
-            if (method == "invalidateCache") {
-                invalidations++
-                Unit
-            } else {
-                null
+            when (method) {
+                "invalidateCache" -> { invalidations++; Unit }
+                "notifyMetadataUpdate" -> Unit
+                else -> error("Unexpected stats call: $method")
             }
         }
         val scrobbleArchiveDao = createProxy<ScrobbleArchiveDao> { method, args ->
