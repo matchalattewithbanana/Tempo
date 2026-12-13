@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ActivityScenario
@@ -28,6 +29,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class BenchmarkFixtureTest {
@@ -77,6 +80,7 @@ class BenchmarkFixtureTest {
                 it[onboardingComplete] = true
                 it[booleanPreferencesKey("analytics_enabled")] = false
                 it[booleanPreferencesKey("analytics_notice_dismissed")] = true
+                it[intPreferencesKey("share_nudge_dismiss_count")] = 3
             }
         }
 
@@ -198,12 +202,17 @@ class BenchmarkFixtureTest {
                 wasSkipped = skipped,
             )
         })
+        val fixtureDate = Instant.ofEpochMilli(anchor).atZone(ZoneId.systemDefault()).toLocalDate().toString()
         database.userPreferencesDao().edit {
             it.copy(
                 hasSeenSpotlightTutorial = true,
                 hasSeenStatsSortTutorial = true,
                 hasSeenStatsItemClickTutorial = true,
                 hasSeenHistoryCoachMark = true,
+                lastWeeklyReminderShown = fixtureDate,
+                lastMonthlyReminderShown = fixtureDate,
+                lastYearlyReminderShown = fixtureDate,
+                isGamificationEnabled = false,
             )
         }
     }
