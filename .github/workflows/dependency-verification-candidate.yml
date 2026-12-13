@@ -17,8 +17,6 @@ jobs:
   candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      GRADLE_USER_HOME: ${{ runner.temp }}/verification-gradle-home
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,6 +25,8 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
+      - name: Isolate Gradle user home
+        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/verification-gradle-home" >> "$GITHUB_ENV"
       - name: Generate candidate checksums without assembling an APK
         run: bash ./gradlew --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
       - name: Check candidate structure and record provenance
