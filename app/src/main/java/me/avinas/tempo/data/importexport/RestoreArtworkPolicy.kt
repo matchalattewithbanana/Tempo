@@ -41,10 +41,10 @@ internal fun mergeRestoredArtwork(
             albumArtUrl = url,
             albumArtUrlSmall = if (normalizedSource == AlbumArtSource.USER_RESET ||
                 (source == AlbumArtSource.USER_SELECTED && url == null)) null
-                else art.albumArtUrlSmall ?: url,
+                else if (source == AlbumArtSource.USER_SELECTED) art.albumArtUrlSmall ?: url else art.albumArtUrlSmall,
             albumArtUrlLarge = if (normalizedSource == AlbumArtSource.USER_RESET ||
                 (source == AlbumArtSource.USER_SELECTED && url == null)) null
-                else art.albumArtUrlLarge ?: url,
+                else if (source == AlbumArtSource.USER_SELECTED) art.albumArtUrlLarge ?: url else art.albumArtUrlLarge,
         )
     }
 

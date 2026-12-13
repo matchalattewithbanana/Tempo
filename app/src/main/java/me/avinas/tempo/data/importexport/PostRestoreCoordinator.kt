@@ -46,12 +46,17 @@ class PostRestoreCoordinator @Inject constructor(
                 if (restoredName != null) {
                     profileIdentityManager.updateUserName(restoredName)
                 }
-                profileIdentityManager.restoreProfileImagePath(
-                    resolveRestoredProfileImagePath(
-                        exportedProfileImagePath = data.userProfileImagePath,
-                        pathMapping = pathMapping,
-                    ),
-                )
+                // Older backups didn't carry an avatar field at all. A nonblank
+                // but unavailable image is not an explicit request to clear it.
+                if (data.version >= 9) {
+                    val incoming = data.userProfileImagePath
+                    val restored = resolveRestoredProfileImagePath(incoming, pathMapping)
+                    if (!incoming.isNullOrBlank() && restored == null) {
+                        warnings += BackupRestoreWarning.PROFILE_IDENTITY
+                    } else {
+                        profileIdentityManager.restoreProfileImagePath(restored)
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

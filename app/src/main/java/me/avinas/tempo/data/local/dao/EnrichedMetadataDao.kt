@@ -16,6 +16,9 @@ interface EnrichedMetadataDao {
     @Query("SELECT * FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
     suspend fun forTrackSync(trackId: Long): EnrichedMetadata?
 
+    @Query("SELECT album_art_source FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
+    suspend fun getArtworkSourceForRestore(trackId: Long): AlbumArtSource?
+
     @Query("SELECT track_duration_ms FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
     suspend fun getTrackDurationForPersistence(trackId: Long): Long?
 

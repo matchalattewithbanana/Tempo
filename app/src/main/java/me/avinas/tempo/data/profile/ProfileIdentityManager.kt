@@ -14,8 +14,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.ui.onboarding.dataStore
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
@@ -36,12 +39,13 @@ class ProfileIdentityManager @Inject constructor(
         private val USER_NAME_KEY = stringPreferencesKey("user_name")
         private val PROFILE_IMAGE_PATH_KEY = stringPreferencesKey("profile_image_path")
         private const val PROFILE_IMAGE_DIR = "profile"
-        private const val PROFILE_IMAGE_FILE_NAME = "profile_avatar.jpg"
         private const val MAX_PROFILE_IMAGE_SIZE = 1024
 
         /** Decode ceiling before scaling; larger picks sample down first (mirrors UserCoverArtStore). */
         private const val DECODE_CEILING_PX = MAX_PROFILE_IMAGE_SIZE * 2
     }
+
+    private val imageWrites = Mutex()
 
     val profileIdentity: Flow<ProfileIdentity> = context.dataStore.data
         .map { preferences ->
@@ -61,50 +65,55 @@ class ProfileIdentityManager @Inject constructor(
     }
 
     suspend fun updateProfileImage(uri: Uri): String = withContext(Dispatchers.IO) {
-        val bitmap = decodeBitmap(uri) ?: error("Could not read selected image")
-        val squareBitmap = cropToSquare(bitmap)
-        val finalBitmap = scaleDown(squareBitmap, MAX_PROFILE_IMAGE_SIZE)
-        val targetFile = File(getProfileImageDir().also { it.mkdirs() }, PROFILE_IMAGE_FILE_NAME)
-        val previousPath = getStoredProfileImagePath()
-
-        if (!previousPath.isNullOrBlank() && previousPath != targetFile.toFileUri()) {
-            runCatching {
-                File(previousPath.removePrefix("file://")).delete()
+        imageWrites.withLock {
+            val bitmap = decodeBitmap(uri) ?: error("Could not read selected image")
+            val squareBitmap = cropToSquare(bitmap)
+            val finalBitmap = scaleDown(squareBitmap, MAX_PROFILE_IMAGE_SIZE)
+            val directory = getProfileImageDir()
+            check(directory.isDirectory || directory.mkdirs()) { "Could not create profile image directory" }
+            // A unique destination keeps the previous visible avatar intact on failed writes.
+            val targetFile = File(directory, "profile_avatar_${UUID.randomUUID()}.jpg")
+            val previousPath = getStoredProfileImagePath()
+            try {
+                targetFile.outputStream().use { outputStream ->
+                    check(finalBitmap.compress(Bitmap.CompressFormat.JPEG, 92, outputStream)) {
+                        "Could not save selected image"
+                    }
+                }
+            } catch (failure: Exception) {
+                targetFile.delete()
+                throw failure
             }
-        }
 
-        targetFile.outputStream().use { outputStream ->
-            check(finalBitmap.compress(Bitmap.CompressFormat.JPEG, 92, outputStream)) {
-                "Could not save selected image"
+            val savedPath = targetFile.toFileUri()
+            // If DataStore's commit outcome is uncertain, retain the new file rather
+            // than risk deleting a path that is already visible to observers.
+            context.dataStore.edit { preferences ->
+                preferences[PROFILE_IMAGE_PATH_KEY] = savedPath
             }
-        }
-
-        val savedPath = targetFile.toFileUri()
-        context.dataStore.edit { preferences ->
-            preferences[PROFILE_IMAGE_PATH_KEY] = savedPath
-        }
-        savedPath
-    }
-
-    suspend fun clearProfileImage() = withContext(Dispatchers.IO) {
-        getStoredProfileImagePath()?.let { storedPath ->
-            runCatching {
-                File(storedPath.removePrefix("file://")).delete()
-            }
-        }
-        context.dataStore.edit { preferences ->
-            preferences.remove(PROFILE_IMAGE_PATH_KEY)
+            deleteOwnedProfileArtwork(previousPath, savedPath)
+            savedPath
         }
     }
 
-    suspend fun restoreProfileImagePath(path: String?) {
-        context.dataStore.edit { preferences ->
-            if (path.isNullOrBlank()) {
-                preferences.remove(PROFILE_IMAGE_PATH_KEY)
-            } else {
-                preferences[PROFILE_IMAGE_PATH_KEY] = path
+    suspend fun clearProfileImage() = restoreProfileImagePath(null)
+
+    suspend fun restoreProfileImagePath(path: String?) = withContext(Dispatchers.IO) {
+        imageWrites.withLock {
+            val previousPath = getStoredProfileImagePath()
+            context.dataStore.edit { preferences ->
+                if (path.isNullOrBlank()) preferences.remove(PROFILE_IMAGE_PATH_KEY)
+                else preferences[PROFILE_IMAGE_PATH_KEY] = path
             }
+            deleteOwnedProfileArtwork(previousPath, path)
         }
+    }
+
+    private fun deleteOwnedProfileArtwork(previous: String?, replacement: String?) {
+        if (previous == replacement) return
+        // A restore may share an image file between profile and library entities.
+        // Never delete anything outside the profile's own generated filenames.
+        ownedProfileArtwork(previous, getProfileImageDir())?.let { runCatching { it.delete() } }
     }
 
     suspend fun getStoredProfileImagePath(): String? =

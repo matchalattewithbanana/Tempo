@@ -217,7 +217,7 @@ internal class BackupDatabaseRestorer(
                 ?: database.trackDao().findByTitleAndArtist(track.title, track.artist)
 
             if (existing != null) {
-                val localArtSource = database.enrichedMetadataDao().forTrackSync(existing.id)?.albumArtSource
+                val localArtSource = database.enrichedMetadataDao().getArtworkSourceForRestore(existing.id)
                 val restoredMirror = chooseRestoredTrackMirror(existing.albumArtUrl, remapped.albumArtUrl, localArtSource)
                 if (conflictStrategy == ImportConflictStrategy.REPLACE) {
                     val safe = remapped.copy(
