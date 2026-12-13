@@ -181,7 +181,8 @@ internal fun AlbumPosterEditor(
 
     selectedSlot?.let { slot ->
         PosterAlbumPicker(
-            viewModel = viewModel,
+            searchLibrary = viewModel::searchLibrary,
+            searchCatalog = viewModel::searchCatalog,
             unavailable = draft.albums.filterIndexed { index, _ -> index != slot }.map { it.identity }.toSet(),
             onPick = {
                 viewModel.select(slot, it)
@@ -194,8 +195,9 @@ internal fun AlbumPosterEditor(
 }
 
 @Composable
-private fun PosterAlbumPicker(
-    viewModel: AlbumPosterViewModel,
+internal fun PosterAlbumPicker(
+    searchLibrary: suspend (String) -> List<PosterAlbum>,
+    searchCatalog: suspend (String, String) -> List<PosterAlbum>,
     unavailable: Set<Pair<String, String>>,
     onPick: (PosterAlbum) -> Unit,
     onDismiss: () -> Unit,
@@ -203,10 +205,7 @@ private fun PosterAlbumPicker(
     var query by rememberSaveable { mutableStateOf("") }
     val term = query.trim()
     var library by remember(term) { mutableStateOf<List<PosterAlbum>?>(null) }
-    var online by remember(term) { mutableStateOf<List<PosterAlbum>?>(null) }
-    var catalogBusy by remember(term) { mutableStateOf(false) }
-    var error by remember(term) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var libraryFailed by remember(term) { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val country = (locale.country.takeIf { it.length == 2 } ?: "US").lowercase(Locale.ROOT)
 
@@ -214,11 +213,11 @@ private fun PosterAlbumPicker(
         if (term.length < 2) return@LaunchedEffect
         delay(250)
         try {
-            library = viewModel.searchLibrary(term)
+            library = searchLibrary(term)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            error = true
+            libraryFailed = true
             library = emptyList()
         }
     }
@@ -233,41 +232,48 @@ private fun PosterAlbumPicker(
                     label = { Text(stringResource(R.string.album_poster_album_artist)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(enabled = term.length >= 2 && !catalogBusy, onClick = {
-                    catalogBusy = true
-                    error = false
-                    scope.launch {
-                        try {
-                            online = viewModel.searchCatalog(term, country)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            error = true
-                        } finally {
-                            catalogBusy = false
+                key(term, country) {
+                    var online by remember { mutableStateOf<List<PosterAlbum>?>(null) }
+                    var catalogBusy by remember { mutableStateOf(false) }
+                    var catalogFailed by remember { mutableStateOf(false) }
+                    val scope = rememberCoroutineScope()
+                    OutlinedButton(enabled = term.length >= 2 && !catalogBusy, onClick = {
+                        catalogBusy = true
+                        catalogFailed = false
+                        scope.launch {
+                            try {
+                                online = searchCatalog(term, country)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                catalogFailed = true
+                            } finally {
+                                catalogBusy = false
+                            }
                         }
+                    }) {
+                        Text(stringResource(if (catalogBusy) R.string.ui_loading else R.string.album_poster_catalog))
                     }
-                }) {
-                    Text(stringResource(if (catalogBusy) R.string.ui_loading else R.string.album_poster_catalog))
-                }
-                if (error) Text(stringResource(R.string.album_poster_search_failed), color = MaterialTheme.colorScheme.error)
-                val results = remember(library, online) {
-                    (library.orEmpty() + online.orEmpty()).distinctBy { it.identity }
-                }
-                if (term.length >= 2 && library != null && results.isEmpty() && !catalogBusy && !error) {
-                    Text(stringResource(R.string.album_poster_no_matches))
-                }
-                LazyColumn(modifier = Modifier.heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(results) { album ->
-                        TextButton(enabled = album.identity !in unavailable, onClick = { onPick(album) }) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                CachedAsyncImage(imageUrl = album.artwork, contentDescription = null,
-                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)), targetSizeDp = 80)
-                                Column(Modifier.weight(1f)) {
-                                    Text(album.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(album.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val error = catalogFailed || (libraryFailed && online == null && !catalogBusy)
+                    if (error) Text(stringResource(R.string.album_poster_search_failed), color = MaterialTheme.colorScheme.error)
+                    val results = remember(library, online) {
+                        (library.orEmpty() + online.orEmpty()).distinctBy { it.identity }
+                    }
+                    if (term.length >= 2 && library != null && results.isEmpty() && !catalogBusy && !error) {
+                        Text(stringResource(R.string.album_poster_no_matches))
+                    }
+                    LazyColumn(modifier = Modifier.heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(results, key = PosterAlbum::identity) { album ->
+                            TextButton(enabled = album.identity !in unavailable, onClick = { onPick(album) }) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CachedAsyncImage(imageUrl = album.artwork, contentDescription = null,
+                                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)), targetSizeDp = 80)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(album.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(album.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                         }
@@ -282,23 +288,16 @@ private fun PosterAlbumPicker(
 @Composable
 private fun AlbumPosterPreview(draft: AlbumPosterDraft, onThemeSelected: (ShareTheme) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val bitmaps by produceState<List<Bitmap?>?>(null, draft.albums) {
-        value = coroutineScope {
-            draft.albums.map { album ->
-                async {
-                    val url = album.artwork ?: return@async null
-                    withTimeoutOrNull(10_000L) {
-                        try {
-                            val request = ImageRequest.Builder(context).data(url).size(384, 384).allowHardware(false).build()
-                            (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                }
-            }.awaitAll()
+    val bitmaps = rememberPosterArtwork(draft.albums) { url ->
+        withTimeoutOrNull(10_000L) {
+            try {
+                val request = ImageRequest.Builder(context).data(url).size(384, 384).allowHardware(false).build()
+                (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
         }
     }
     val title = draft.title?.ifBlank { null } ?: stringResource(R.string.album_poster_default_title)
@@ -325,6 +324,20 @@ private fun AlbumPosterPreview(draft: AlbumPosterDraft, onThemeSelected: (ShareT
             AlbumPosterCard(title, draft, bitmaps.orEmpty(), theme)
         }
     }
+}
+
+@Composable
+internal fun rememberPosterArtwork(
+    albums: List<PosterAlbum>,
+    load: suspend (String) -> Bitmap?,
+): List<Bitmap?>? = key(albums) {
+    // Reset the displayed state immediately as well as cancelling the old load.
+    val bitmaps by produceState<List<Bitmap?>?>(null) {
+        value = coroutineScope {
+            albums.map { album -> async { album.artwork?.let { load(it) } } }.awaitAll()
+        }
+    }
+    bitmaps
 }
 
 @Composable
