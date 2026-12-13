@@ -315,6 +315,7 @@ tasks.register<Copy>("archiveReleaseMapping") {
 
 dependencies {
     lintChecks(project(":lint-rules"))
+    implementation(project(":core:designsystem"))
     implementation(libs.kotlin.stdlib)
     implementation(libs.media3.exoplayer)
     implementation(libs.androidx.core.ktx)

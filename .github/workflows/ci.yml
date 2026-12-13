@@ -189,7 +189,7 @@ jobs:
         run: ./gradlew :baselineprofile:assemble --stacktrace
 
       - name: Run Android Lint
-        run: ./gradlew :app:lintDebug --stacktrace
+        run: python3 .github/scripts/gradle_ci.py :app:lintDebug :core:designsystem:lintDebug --stacktrace
 
       - name: Upload lint reports
         if: always()
