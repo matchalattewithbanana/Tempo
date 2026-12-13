@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.TempoRed
 
 /**
@@ -47,7 +49,7 @@ fun CoachMark(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Tip",
+                    text = stringResource(R.string.coach_mark_tip),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Bold
@@ -55,7 +57,7 @@ fun CoachMark(
                 
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Dismiss",
+                    contentDescription = stringResource(R.string.coach_mark_dismiss),
                     tint = Color.White,
                     modifier = Modifier.size(16.dp)
                 )
