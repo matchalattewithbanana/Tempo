@@ -77,10 +77,12 @@ interface TrackDao {
     @Query("""
         SELECT CASE WHEN COUNT(*) = 1 THEN MAX(a.title) END FROM album_aliases aa
         JOIN albums a ON a.id = aa.target_album_id AND a.artist_id = aa.artist_id
-        JOIN artists ar ON ar.id = aa.artist_id
         WHERE aa.original_title = :title
-          AND ((:artistId IS NOT NULL AND aa.artist_id = :artistId)
-            OR (:artistId IS NULL AND ar.name = :artistName))
+          AND aa.artist_id IN (
+            SELECT :artistId WHERE :artistId IS NOT NULL
+            UNION ALL
+            SELECT id FROM artists WHERE :artistId IS NULL AND name = :artistName
+          )
           AND NOT EXISTS (SELECT 1 FROM albums direct
             WHERE direct.artist_id = aa.artist_id AND direct.title = :title)
           AND NOT EXISTS (SELECT 1 FROM albums other
