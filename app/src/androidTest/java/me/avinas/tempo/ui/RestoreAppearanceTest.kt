@@ -5,22 +5,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.ui.appearance.AppearanceAccentSource
 import me.avinas.tempo.ui.appearance.AppearanceSettings
 import me.avinas.tempo.ui.appearance.AppearanceTone
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
+import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
+import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
 import me.avinas.tempo.ui.theme.TempoTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +47,7 @@ class RestoreAppearanceTest {
     @Test fun restoreTextRendersInTheActivePalette() {
         val dark = AppearanceSettings(reduceMotion = true)
         val light = dark.copy(tone = AppearanceTone.LIGHT)
+        val oled = dark.copy(tone = AppearanceTone.OLED)
         val custom = light.copy(
             accentSource = AppearanceAccentSource.CUSTOM,
             customAccent = "833AB4",
@@ -60,7 +76,7 @@ class RestoreAppearanceTest {
             }
         }
 
-        for ((name, appearance) in listOf("dark" to dark, "light" to light, "custom" to custom)) {
+        for ((name, appearance) in listOf("dark" to dark, "light" to light, "OLED" to oled, "custom" to custom)) {
             compose.runOnIdle { settings.value = appearance }
             val (onSurface, onSurfaceVariant) = compose.runOnIdle { foregrounds }
             assertRenderedText("Restore data", onSurface, name)
@@ -68,6 +84,80 @@ class RestoreAppearanceTest {
             assertRenderedText("Backups", onSurface, name)
             assertRenderedText("Cloud backup", onSurface, name)
             assertRenderedText("Restore a saved copy", onSurfaceVariant, name)
+        }
+    }
+
+    @Test fun restoreConflictActionsRenderAndStayReachableAtDoubleFontScale() {
+        val selected = mutableListOf<String>()
+        lateinit var titleColor: Color
+        compose.setContent {
+            OledLargeText {
+                titleColor = MaterialTheme.colorScheme.onSurface
+                RestoreConflictDialog(
+                    onCancel = { selected += "cancel" },
+                    onSkip = { selected += "skip" },
+                    onReplace = { selected += "replace" },
+                )
+            }
+        }
+
+        assertRenderedText("Restore Options", compose.runOnIdle { titleColor }, "OLED, font scale 2")
+        compose.onNodeWithText("Skip Duplicates").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Replace Everything").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(listOf("skip", "replace", "cancel"), selected) }
+    }
+
+    @Test fun cloudConfirmationActionsStayReachableAtDoubleFontScale() {
+        val selected = mutableListOf<String>()
+        compose.setContent {
+            OledLargeText {
+                DriveRestoreConfirmationDialog(
+                    backup = DriveBackupInfo("backup", "export.tempo", 0L, 1024L, null, null),
+                    onCancel = { selected += "cancel" },
+                    onRestore = { selected += "restore" },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Restore this backup?").assertIsDisplayed()
+        compose.onNodeWithText("Restore").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(listOf("restore", "cancel"), selected) }
+    }
+
+    @Test fun restoreProgressExposesDeterminateAndIndeterminateStatesInOledMode() {
+        val progress = mutableStateOf<Float?>(0.4f)
+        compose.setContent {
+            OledLargeText {
+                RestoreProgressDialog(
+                    title = "Restoring from Cloud…",
+                    status = "Reading listening history",
+                    progress = progress.value,
+                )
+            }
+        }
+
+        compose.onNodeWithText("Reading listening history").assertIsDisplayed()
+        assertProgress(ProgressBarRangeInfo(0.4f, 0f..1f))
+        compose.runOnIdle { progress.value = null }
+        assertProgress(ProgressBarRangeInfo.Indeterminate)
+    }
+
+    private fun assertProgress(expected: ProgressBarRangeInfo) {
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, expected))
+            .assertIsDisplayed()
+    }
+
+    @Composable
+    private fun OledLargeText(content: @Composable () -> Unit) {
+        val density = Density(LocalDensity.current.density, fontScale = 2f)
+        CompositionLocalProvider(LocalDensity provides density) {
+            TempoTheme(
+                appearance = AppearanceSettings(tone = AppearanceTone.OLED, reduceMotion = true),
+                preview = true,
+                content = content,
+            )
         }
     }
 

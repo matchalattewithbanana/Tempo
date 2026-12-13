@@ -188,6 +188,8 @@
     <string name="restore_skip_dupes">Skip Duplicates</string>
     <string name="restore_cancel">Cancel</string>
     <string name="restore_this_backup">Restore this backup?</string>
+    <string name="restore_backup_date">Date: %1$s</string>
+    <string name="restore_backup_size">Size: %1$s</string>
     <string name="restore_restore">Restore</string>
     <string name="restore_importing_spotify">Importing from Spotify…</string>
     <string name="restore_fetching_plays">Fetching your recent plays</string>

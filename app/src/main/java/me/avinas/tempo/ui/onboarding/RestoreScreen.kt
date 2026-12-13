@@ -55,6 +55,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -68,8 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
-import me.avinas.tempo.data.drive.DriveBackupInfo
-import me.avinas.tempo.data.drive.DriveRestoreResult
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.lastfm.LastFmImportService
@@ -79,9 +78,11 @@ import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.lastfm.LastFmUiState
 import me.avinas.tempo.ui.lastfm.LastFmViewModel
+import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
+import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
+import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
@@ -568,127 +569,41 @@ fun RestoreScreen(
         )
     }
 
-    // Dialogs
-
-    // Progress Dialog
-    importExportProgress?.let { progress ->
-        AlertDialog(
-            onDismissRequest = { },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            title = {
-                Text(
-                    if (progress.phase.contains("Import")) "Restoring..." else "Processing...",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(progress.phase, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (progress.isIndeterminate || progress.total <= 0) {
-                        TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
-                    } else {
-                        TempoLinearLoadingIndicator(
-                            progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            },
-            confirmButton = {},
+    val progress = importExportProgress
+    if (progress != null) {
+        RestoreProgressDialog(
+            title = stringResource(
+                if (progress.phase.contains("Import")) R.string.restore_restoring
+                else R.string.restore_processing
+            ),
+            status = progress.phase,
+            progress = progress.percentage.takeIf { !progress.isIndeterminate && progress.total > 0 },
         )
+    } else {
+        val cloudTitle = stringResource(R.string.restore_from_cloud)
+        when (val operation = driveOperation) {
+            is DriveOperationState.Downloading -> RestoreProgressDialog(
+                title = cloudTitle,
+                progress = operation.progress,
+            )
+            DriveOperationState.Restoring -> RestoreProgressDialog(title = cloudTitle)
+            else -> Unit
+        }
     }
 
-    // Drive Downloading Dialog
-    if (driveOperation is DriveOperationState.Downloading ||
-        (driveOperation is DriveOperationState.Restoring && importExportProgress == null)
-    ) {
-        AlertDialog(
-            onDismissRequest = { },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            title = { Text("Restoring from Cloud...", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val downloadingState = driveOperation as? DriveOperationState.Downloading
-                    if (downloadingState != null) {
-                        val currentProgress = downloadingState.progress
-                        TempoLinearLoadingIndicator(
-                            progress = { currentProgress },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
-                    }
-                }
-            },
-            confirmButton = {},
-        )
-    }
-
-    // Local Conflict Resolution
     conflictDialogUri?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelImport() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            title = { Text("Restore Options", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-            text = { Text("How should we handle data conflicts?", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }) {
-                    Text("Replace Everything", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { viewModel.cancelImport() }) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TextButton(onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }) {
-                        Text("Skip Duplicates", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            },
+        RestoreConflictDialog(
+            onCancel = viewModel::cancelImport,
+            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) },
         )
     }
 
-    // Drive Restore Confirmation
     driveRestoreDialog?.let { backup ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelDriveRestore() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Restore this backup?", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column {
-                    Text(
-                        "Date: ${SimpleDateFormat("MMM dd, yyyy", observableLocale()).format(Date(backup.createdAt))}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text("Size: ${formatBytes(backup.sizeBytes)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }) {
-                    Text("Restore", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.cancelDriveRestore() }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
+        DriveRestoreConfirmationDialog(
+            backup = backup,
+            onCancel = viewModel::cancelDriveRestore,
+            onRestore = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) },
         )
     }
 }
