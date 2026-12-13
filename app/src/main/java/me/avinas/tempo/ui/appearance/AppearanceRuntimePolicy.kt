@@ -74,7 +74,8 @@ fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRun
     LocalAppearanceRuntimePolicyOverride.current?.let { return it }
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    val power =
+        remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     val lowRam = remember(context) {
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
     }
@@ -139,7 +140,14 @@ fun rememberAppearanceRuntimePolicy(settings: AppearanceSettings): AppearanceRun
             onDispose { power.removeThermalStatusListener(listener) }
         }
     }
-    return AppearanceRuntimePolicy.resolve(settings, animations, powerSave, lowRam, thermal, foreground)
+    return AppearanceRuntimePolicy.resolve(
+        settings,
+        animations,
+        powerSave,
+        lowRam,
+        thermal,
+        foreground
+    )
 }
 
 /** Power and thermal restrictions are applied separately by the runtime policy. */
