@@ -42,12 +42,12 @@ class ArchiveMergeIntegrationTest {
 
             dao.update(archive.copy(id = id, playCount = 99))
             assertEquals(id to 0, merge(archive))
-            assertEquals(1, encodes)
+            assertEquals(0, encodes)
             assertEquals(3, requireNotNull(dao.getById(id)).playCount)
 
             val incoming = archive.copy(timestampsBlob = ArchiveTimestampCodec.compress(listOf(3_000L, 4_000L)))
             assertEquals(id to 1, merge(incoming))
-            assertEquals(2, encodes)
+            assertEquals(1, encodes)
             val merged = requireNotNull(dao.getById(id))
             assertEquals(times + 4_000L, ArchiveTimestampCodec.decompress(merged.timestampsBlob))
             assertEquals(4, merged.playCount)
@@ -55,6 +55,34 @@ class ArchiveMergeIntegrationTest {
         } finally {
             database.close()
         }
+    }
+
+    @Test fun mergingKeepsMultiplicityAndRejectsLossyLegacyUnion() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val dao = db.scrobbleArchiveDao()
+            fun row(times: List<Long>) = ScrobbleArchive(
+                trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
+                artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L,
+            )
+            suspend fun merge(times: List<Long>) = dao.upsertWithMerge(
+                row(times), ArchiveTimestampCodec::decompress, ArchiveTimestampCodec::compress,
+            )
+            val (id, _) = merge(listOf(1000L, 1000L, 2000L))
+            assertEquals(id to 1, merge(listOf(1000L, 2000L, 2000L)))
+            val merged = requireNotNull(dao.getById(id))
+            assertEquals(listOf(1000L, 1000L, 2000L, 2000L), ArchiveTimestampCodec.decompress(merged.timestampsBlob))
+            assertEquals(4, merged.playCount)
+            assertEquals(id to 0, merge(listOf(1000L, 2000L, 2000L)))
+            assertEquals(merged, dao.getById(id))
+            // Both input blobs are individually valid, but different millisecond
+            // residues cannot be combined in the legacy seconds-delta format.
+            assertTrue(runCatching { merge(listOf(1500L, 2500L)) }.isFailure)
+            assertEquals(merged, dao.getById(id))
+        } finally { db.close() }
     }
 
     @Test fun unreadableArchivesAreNotSilentlyReplacedOrInserted() = runBlocking {

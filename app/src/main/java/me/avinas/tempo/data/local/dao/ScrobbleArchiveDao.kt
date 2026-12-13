@@ -3,6 +3,7 @@ package me.avinas.tempo.data.local.dao
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import me.avinas.tempo.data.local.mergeArchiveTimestamps
 
 /**
  * DAO for scrobble archive operations.
@@ -418,28 +419,21 @@ interface ScrobbleArchiveDao {
             // Never replace an unreadable existing history with a readable subset.
             val decoded = decompressTimestamps(existing.timestampsBlob)
             check(decoded.isNotEmpty()) { "Existing archive timestamps are unreadable" }
-            val existingTimestamps = decoded.toMutableSet()
+            val sortedTimestamps = mergeArchiveTimestamps(decoded, newTimestamps)
+            val newCount = sortedTimestamps.size - decoded.size
+            val summaryCorrect = existing.playCount == decoded.size &&
+                existing.firstScrobble == decoded.first() && existing.lastScrobble == decoded.last()
+            if (newCount == 0 && summaryCorrect) return Pair(existing.id, 0)
 
-            val sizeBefore = existingTimestamps.size
-            existingTimestamps.addAll(newTimestamps)
-            val newCount = existingTimestamps.size - sizeBefore
-
-            // Re-imports frequently contain only already archived timestamps.
-            // Skip encoding and the database write only when the existing row
-            // is already canonical; still repair incorrect summaries or duplicate
-            // timestamps instead of silently preserving corrupted aggregates.
-            if (newCount == 0 && decoded.size == sizeBefore &&
-                decoded.isNotEmpty() && existing.playCount == decoded.size &&
-                existing.firstScrobble == decoded.first() &&
-                existing.lastScrobble == decoded.last() &&
-                (1 until decoded.size).all { decoded[it - 1] < decoded[it] }
-            ) {
-                return Pair(existing.id, 0)
+            // The legacy codec truncates sub-second deltas. Do not re-encode
+            // unchanged timestamps, and reject an unrepresentable union before writing.
+            val mergedBlob = if (newCount == 0) existing.timestampsBlob else {
+                compressTimestamps(sortedTimestamps).also { blob ->
+                    check(decompressTimestamps(blob) == sortedTimestamps) {
+                        "Merged archive timestamps cannot be represented without loss"
+                    }
+                }
             }
-
-            // Recompress merged timestamps
-            val sortedTimestamps = existingTimestamps.sorted()
-            val mergedBlob = compressTimestamps(sortedTimestamps)
 
             // Update with merged data
             val merged =
@@ -454,7 +448,11 @@ interface ScrobbleArchiveDao {
 
             Pair(existing.id, newCount)
         } else {
-            val id = insert(archive)
+            val id = insert(archive.copy(
+                playCount = newTimestamps.size,
+                firstScrobble = newTimestamps.first(),
+                lastScrobble = newTimestamps.last(),
+            ))
             Pair(id, newTimestamps.size)
         }
     }
