@@ -66,6 +66,35 @@ class ListeningImportPolicyTest {
         assertNull(ListeningImportPolicy.matchDistance(first, second))
     }
 
+    @Test fun sameProviderShortMeasuredAdjacentPlaysRemainSeparate() {
+        for (source in listOf("com.spotify.music.import.json", "com.apple.android.music.import.csv",
+            "com.deezer.music.import.xlsx")) {
+            val first = play(source, durationMs = 2000L)
+            val next = play(source, startMs = start + 2000L, durationMs = 2000L)
+            assertNull(ListeningImportPolicy.matchDistance(first, next))
+            assertNotNull(ListeningImportPolicy.matchDistance(first, first))
+        }
+    }
+
+    @Test fun stableProviderAnchorsDoNotCollapseRapidDistinctObservations() {
+        for (source in listOf("com.spotify.music.import", "fm.last.import", "fm.last.import.promoted")) {
+            val first = play(source, durationMs = 0L, endMs = null)
+            val next = first.copy(timestamp = start + 1000L)
+            assertNull(ListeningImportPolicy.matchDistance(first, next))
+            assertNotNull(ListeningImportPolicy.matchDistance(first, first))
+        }
+        val normal = play("fm.last.import", durationMs = 0L, endMs = null)
+        val promoted = normal.copy(source = "fm.last.import.promoted")
+        assertNotNull(ListeningImportPolicy.matchDistance(normal, promoted))
+        assertNull(ListeningImportPolicy.matchDistance(normal, promoted.copy(timestamp = start + 1000L)))
+    }
+
+    @Test fun desktopSessionIdentityTakesPrecedenceOverTimestampJitter() {
+        val first = play("desktop:SpotifyWeb", session = "one")
+        assertNull(ListeningImportPolicy.matchDistance(first, first.copy(sessionId = "two")))
+        assertNotNull(ListeningImportPolicy.matchDistance(first, first.copy(timestamp = start + 500L)))
+    }
+
     @Test fun spotifyApiEndAnchorMatchesAnExportWithoutDurationEstimation() {
         val unknownApi = play("com.spotify.music.import",
             startMs = start + 180_000L, durationMs = 0L, endMs = null)

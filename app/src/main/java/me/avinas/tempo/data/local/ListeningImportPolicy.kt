@@ -18,6 +18,8 @@ object ListeningImportPolicy {
     private const val SPOTIFY_LIVE = "com.spotify.music"
     private const val SPOTIFY_RECENT = "com.spotify.music.import"
     private const val SPOTIFY_EXPORT = "com.spotify.music.import.json"
+    private const val LASTFM_IMPORT = "fm.last.import"
+    private const val LASTFM_PROMOTED = "fm.last.import.promoted"
     const val YOUTUBE_EXPORT = "com.google.android.apps.youtube.music.import.json"
 
     data class Play(
@@ -73,12 +75,17 @@ object ListeningImportPolicy {
         val sameSource = first.source == second.source
         val startDistance = distance(first.timestamp, second.timestamp)
         if (sameSource) {
-            if (first.source.startsWith("desktop:")) {
-                return startDistance.takeIf { DesktopObservedReplayPolicy.isSamePlay(first.timestamp, second.timestamp) }
-            }
             if (!first.sessionId.isNullOrBlank() && !second.sessionId.isNullOrBlank() &&
                 first.sessionId != second.sessionId
             ) return null
+            if (first.source.startsWith("desktop:")) {
+                return startDistance.takeIf { DesktopObservedReplayPolicy.isSamePlay(first.timestamp, second.timestamp) }
+            }
+            // These providers supply stable event anchors, not noisy samples.
+            // A distinct anchor is another observation even if only seconds away.
+            if (first.source == SPOTIFY_RECENT || isLastFm(first.source)) {
+                return 0L.takeIf { first.timestamp == second.timestamp }
+            }
             if (first.source == SPOTIFY_EXPORT && first.endTimestamp != null &&
                 second.endTimestamp != null && first.duration > 0L && second.duration > 0L
             ) {
@@ -107,7 +114,18 @@ object ListeningImportPolicy {
                 val secondAnchor = second.endTimestamp ?: second.timestamp
                 return 0L.takeIf { firstAnchor == secondAnchor }
             }
+            val firstEnd = explicitMeasuredEnd(first)
+            val secondEnd = explicitMeasuredEnd(second)
+            if (firstEnd != null && secondEnd != null &&
+                minOf(firstEnd, secondEnd) <= maxOf(first.timestamp, second.timestamp)
+            ) return null
             return startDistance.takeIf { it <= SAME_SOURCE_TOLERANCE_MS }
+        }
+
+        // Archive promotion and regular Last.fm import describe the same original
+        // scrobble timestamps. Never let a nearby, distinct anchor suppress one.
+        if (isLastFm(first.source) && isLastFm(second.source)) {
+            return 0L.takeIf { first.timestamp == second.timestamp }
         }
 
         // Independent live clients can really play concurrently.
@@ -141,6 +159,8 @@ object ListeningImportPolicy {
         // farther-away timestamp describes the same play or an actual replay.
         return startDistance.takeIf { it <= CROSS_SOURCE_TOLERANCE_MS }
     }
+
+    private fun isLastFm(source: String): Boolean = source == LASTFM_IMPORT || source == LASTFM_PROMOTED
 
     private fun explicitMeasuredEnd(play: Play): Long? = play.endTimestamp?.takeIf {
         play.authority >= 70 && play.duration > 0L && play.timestamp >= 0L && it > play.timestamp
