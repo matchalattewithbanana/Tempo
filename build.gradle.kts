@@ -33,7 +33,7 @@ detekt {
     )
     config.setFrom(files("config/quality/detekt.yml"))
     baseline = file("config/quality/detekt-baseline.xml")
-    basePath = rootDir.absolutePath
+    basePath.set(layout.projectDirectory)
     parallel = true
 }
 
