@@ -60,8 +60,9 @@ class Schema59To60DeviceTest {
                 ).use { helper ->
                     assertEquals(version, helper.writableDatabase.version)
                 }
-                Room.databaseBuilder(context, AppDatabase::class.java, name)
-                    .addMigrations(*AppDatabase.ALL_MIGRATIONS).build().use { room ->
+                val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+                    .addMigrations(*AppDatabase.ALL_MIGRATIONS).build()
+                try {
                         // Reading via actual DAO forces the migration and generated Room schema validation.
                         val album = requireNotNull(room.albumDao().getAlbumById(1L))
                         assertEquals(1999, album.releaseYear)
@@ -76,7 +77,7 @@ class Schema59To60DeviceTest {
                         db.query("SELECT name FROM sqlite_master WHERE type='index' AND name='index_tracks_title_lower'").use {
                             assertFalse(it.moveToFirst())
                         }
-                    }
+                } finally { room.close() }
             } finally { context.deleteDatabase(name) }
         }
     }

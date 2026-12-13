@@ -90,6 +90,9 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Compile instrumentation tests before emulator provisioning
+        run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
+
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --stacktrace
 
