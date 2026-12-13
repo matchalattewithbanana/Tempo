@@ -13,7 +13,7 @@ class BaselineProfileGenerator {
     @Test
     fun startup() = rule.collect(
         packageName = TEMPO_PACKAGE,
-        includeInStartupProfile = true,
+        includeInStartupProfile = true
     ) {
         pressHome()
         startActivityAndWait()

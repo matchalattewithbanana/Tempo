@@ -36,6 +36,17 @@ adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
+# The previous disposable API 35 runner showed a Quickstep ANR over the
+# fixture activity. Restart that launcher before starting instrumentation;
+# retain normal launcher behavior for pressHome() during profile collection.
+# Do not globally suppress ANR dialogs or bypass navigation assertions.
+if adb shell pm list packages --user 0 com.android.launcher3 | tr -d '\r' | grep -qx 'package:com.android.launcher3'; then
+    adb shell am force-stop com.android.launcher3
+    launcher_result=$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r')
+    printf '%s\n' "$launcher_result"
+    grep -qx 'Status: ok' <<< "$launcher_result"
+fi
+
 # Install explicitly so the instrumentation harness leaves the seeded app installed.
 result=$(adb shell am instrument -w -r -e class "$fixture" \
     -e prepareTempoBenchmarkFixture yes \
