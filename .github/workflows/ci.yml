@@ -97,6 +97,10 @@ jobs:
 
       - name: Verify committed Room export matches compilation
         run: python3 .github/scripts/check_room_schema.py
+      - name: Reject increases to the architecture baseline
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
       - name: Run Unit Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Retain unit test reports

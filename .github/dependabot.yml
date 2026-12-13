@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      androidx:
+        patterns: ['androidx.*']
+      gradle-toolchain:
+        patterns: ['com.android.*', 'org.jetbrains.kotlin*', 'com.google.devtools.ksp*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /browser-extension
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      extension-minor-and-patch:
+        update-types: [minor, patch]
