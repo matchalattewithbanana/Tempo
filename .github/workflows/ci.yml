@@ -50,6 +50,24 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Check Kotlin formatting and static analysis
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: ./gradlew qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
+
+      - name: Reject additions to established quality baselines
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/check_quality_baselines.py --base "$PR_BASE"
+
+      - name: Retain Detekt reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-reports
+          path: build/reports/detekt/
+          if-no-files-found: warn
+
       - name: Test schema publication guard
         run: python3 .github/scripts/test_check_room_schema.py
       - name: Generate missing historical Room schema 59
