@@ -29,14 +29,22 @@ internal suspend fun AppDatabase.pruneCoveredArchive(snapshot: ScrobbleArchive):
         if (!snapshot.musicbrainzId.isNullOrBlank() && !track.musicbrainzId.isNullOrBlank() &&
             snapshot.musicbrainzId != track.musicbrainzId
         ) return@withTransaction false
-        for (chunk in required.keys.chunked(256)) {
-            currentCoroutineContext().ensureActive()
-            val actual = listeningEventDao().getArchiveCoverage(track.id, chunk)
-                .associate { it.timestamp to it.occurrences }
-            if (chunk.any { (actual[it] ?: 0L) < required.getValue(it).toLong() }) {
-                return@withTransaction false
-            }
+        if (!listeningEventDao().hasCompleteArchiveCoverage(track.id, required)) {
+            return@withTransaction false
         }
         archives.deleteById(snapshot.id) == 1
     }
+}
+
+/** Shared exact timestamp/multiplicity postcondition for pruning and promotion. */
+internal suspend fun ListeningEventDao.hasCompleteArchiveCoverage(
+    trackId: Long,
+    required: Map<Long, Int>,
+): Boolean {
+    for (chunk in required.keys.chunked(256)) {
+        currentCoroutineContext().ensureActive()
+        val actual = getArchiveCoverage(trackId, chunk).associate { it.timestamp to it.occurrences }
+        if (chunk.any { (actual[it] ?: 0L) < required.getValue(it).toLong() }) return false
+    }
+    return required.isNotEmpty()
 }

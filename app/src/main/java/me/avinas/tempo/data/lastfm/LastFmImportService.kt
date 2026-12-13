@@ -19,6 +19,7 @@ import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.dao.countDecodedPlaysInRange
 import me.avinas.tempo.data.local.dao.pruneCoveredArchive
+import me.avinas.tempo.data.local.dao.promoteVerifiedArchive
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -1825,94 +1826,28 @@ class LastFmImportService
                     val archive =
                         scrobbleArchiveDao.getById(archiveId)
                             ?: return@withContext Result.failure(Exception("Archive entry not found"))
-                    val timestamps = ArchiveTimestampCodec.decompress(archive.timestampsBlob)
-                    check(timestamps.isNotEmpty()) { "Archived timestamps are unreadable; original history was retained" }
-
-                    // Find or create the track
-                    val resolution =
-                        trackResolver.resolve(
-                            TrackResolver.Query(
-                                title = archive.trackTitle,
-                                artist = archive.artistName,
-                                album = archive.albumName,
-                                albumArtUrl = archive.albumArtUrl,
-                                musicbrainzId = archive.musicbrainzId,
-                            ),
-                        )
-                    val track = resolution.track
-                    val isNewTrack = resolution.isNewTrack
-
-                    if (isNewTrack) {
-                        // Link artists
+                    val result = appDatabase.promoteVerifiedArchive(
+                        snapshot = archive,
+                        defaultDurationMs = DEFAULT_DURATION_MS,
+                        completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
+                        replayThresholdMs = REPLAY_THRESHOLD_MS,
+                    )
+                    statsRepository.invalidateCache()
+                    if (result.isNewTrack) {
                         try {
-                            artistLinkingService.linkArtistsForTrack(track)
+                            artistLinkingService.linkArtistsForTrack(result.track)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Log.w(TAG, "Failed to link artists during promotion", e)
                         }
                     }
-
-                    // Create listening events for each timestamp, calculating isReplay
-                    val events = mutableListOf<ListeningEvent>()
-                    var previousTimestamp: Long? = null
-
-                    for (timestampMs in timestamps) {
-                        // Check if this is a replay (same track within REPLAY_THRESHOLD_MS of previous)
-                        val isReplay =
-                            previousTimestamp != null &&
-                                (timestampMs - previousTimestamp) <= REPLAY_THRESHOLD_MS
-
-                        val knownDurationMs = track.duration?.takeIf { it > 0 }
-                        val playDurationMs = knownDurationMs ?: DEFAULT_DURATION_MS
-                        events.add(
-                            ListeningEvent(
-                                track_id = track.id,
-                                timestamp = timestampMs,
-                                playDuration = playDurationMs,
-                                completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
-                                source = "$IMPORT_SOURCE.promoted",
-                                wasSkipped = false,
-                                isReplay = isReplay,
-                                estimatedDurationMs = knownDurationMs,
-                                pauseCount = 0,
-                                sessionId = null,
-                                endTimestamp = knownDurationMs?.let { timestampMs + it },
-                            ),
-                        )
-
-                        previousTimestamp = timestampMs
-                    }
-
-                    // A concurrent import may have appended plays while we resolved
-                    // metadata. Do not delete a newer archive snapshot. Transfer plays
-                    // and retire the exact source row in one Room transaction.
-                    val insertResult = appDatabase.withTransaction {
-                        check(scrobbleArchiveDao.getById(archiveId) == archive) {
-                            "Archive changed during promotion; retry"
-                        }
-                        val inserted = listeningEventDao.insertAllBatchedWithDedup(events)
-                        check(scrobbleArchiveDao.deleteById(archiveId) == 1) {
-                            "Archive disappeared during promotion"
-                        }
-                        inserted
-                    }
-
-                    // Invalidate stats cache since play counts changed
-                    statsRepository.invalidateCache()
-
-                    Log.i(
-                        TAG,
-                        "Promoted ${archive.trackTitle} - ${archive.artistName}: " +
-                            "${insertResult.newlyAdded} new events, ${insertResult.skipped} duplicates skipped, ${insertResult.replaced} replaced",
-                    )
-
                     Result.success(
                         PromotionResult(
-                            trackId = track.id,
-                            eventsCreated = insertResult.newlyAdded,
-                            duplicatesSkipped = insertResult.skipped,
-                            isNewTrack = isNewTrack,
+                            trackId = result.track.id,
+                            eventsCreated = result.eventsCreated,
+                            duplicatesSkipped = result.alreadyCovered,
+                            isNewTrack = result.isNewTrack,
                         ),
                     )
                 } catch (e: CancellationException) {

@@ -62,6 +62,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE musicbrainz_id = :musicbrainzId LIMIT 1")
     suspend fun findByMusicBrainzId(musicbrainzId: String): Track?
 
+    @Query("SELECT * FROM tracks WHERE musicbrainz_id = :musicBrainzId ORDER BY id LIMIT 2")
+    suspend fun findMusicBrainzIdentityCandidates(musicBrainzId: String): List<Track>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(track: Track): Long
     
