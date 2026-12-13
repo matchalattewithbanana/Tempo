@@ -190,7 +190,9 @@ fun SpotifyLoginScreen(
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = spotifyGreen,
-                    contentColor = spotifyBlack
+                    contentColor = spotifyBlack,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 shape = RoundedCornerShape(28.dp),
                 enabled = authState !is SpotifyAuthManager.AuthState.Connecting
@@ -198,7 +200,7 @@ fun SpotifyLoginScreen(
                 if (authState is SpotifyAuthManager.AuthState.Connecting) {
                     TempoCircularLoadingIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = spotifyBlack,
+                        color = LocalContentColor.current,
                         strokeWidth = 2.dp
                     )
                 } else {
