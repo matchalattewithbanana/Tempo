@@ -8,7 +8,10 @@ import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.dao.TrackDao
 import javax.inject.Inject
 
-data class AlbumMetadataFields(val title: String, val year: Int?, val type: String?) {
+data class AlbumMetadataFields(
+    val title: String, val year: Int?, val type: String?,
+    val yearLocked: Boolean = false, val typeLocked: Boolean = false,
+) {
     internal fun normalized() = copy(
         title = title.trim(),
         type = type?.trim()?.takeIf(String::isNotEmpty),
@@ -26,6 +29,8 @@ internal fun mergeEditedAlbumMetadata(
         title = if (edited.title != baseline.title) edited.title else current.title,
         year = if (edited.year != baseline.year) edited.year else current.year,
         type = if (edited.type != baseline.type) edited.type else current.type,
+        yearLocked = if (edited.yearLocked != baseline.yearLocked || edited.year != baseline.year) edited.yearLocked else current.yearLocked,
+        typeLocked = if (edited.typeLocked != baseline.typeLocked || edited.type != baseline.type) edited.typeLocked else current.typeLocked,
     )
 }
 
@@ -51,11 +56,13 @@ class AlbumMetadataRepository @Inject constructor(
         val changed = transactions.run {
             val album = albums.getAlbumById(albumId) ?: error("Album no longer exists")
             val fields = mergeEditedAlbumMetadata(
-                current = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType),
+                current = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType,
+                    album.releaseYearManuallySet, album.releaseTypeManuallySet),
                 original = original,
                 draft = draft,
             )
-            val edited = album.copy(title = fields.title, releaseYear = fields.year, releaseType = fields.type)
+            val edited = album.copy(title = fields.title, releaseYear = fields.year, releaseType = fields.type,
+                releaseYearManuallySet = fields.yearLocked, releaseTypeManuallySet = fields.typeLocked)
             if (edited.title != album.title) {
                 if (albums.hasConflictingTitle(album.id, album.artistId, edited.title) ||
                     albums.hasConflictingTitle(album.id, album.artistId, album.title)
@@ -64,7 +71,7 @@ class AlbumMetadataRepository @Inject constructor(
                 tracks.reassignAlbumTracks(album.title, edited.title, album.artistId, artist.name)
                 archive.updateAlbumName(album.title, edited.title, artist.name.lowercase().trim())
             }
-            albums.update(edited)
+            albums.updateWithExplicitMetadata(edited)
             true
         }
         if (changed) {

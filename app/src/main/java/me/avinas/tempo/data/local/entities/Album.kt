@@ -21,5 +21,7 @@ data class Album(
     @ColumnInfo(name = "release_year") val releaseYear: Int?,
     @ColumnInfo(name = "artwork_url") val artworkUrl: String?,
     @ColumnInfo(name = "musicbrainz_id") val musicbrainzId: String? = null,
-    @ColumnInfo(name = "release_type") val releaseType: String? = null // Album, Single, EP, etc.
+    @ColumnInfo(name = "release_type") val releaseType: String? = null, // Album, Single, EP, etc.
+    @ColumnInfo(name = "release_year_manually_set", defaultValue = "0") val releaseYearManuallySet: Boolean = false,
+    @ColumnInfo(name = "release_type_manually_set", defaultValue = "0") val releaseTypeManuallySet: Boolean = false,
 )

@@ -33,7 +33,7 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 59, // Migration 58->59: consolidate indexes and preserve manual album membership
+    version = 60, // Migration 59->60: independent album release metadata overrides
     exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
 )
 @TypeConverters(Converters::class)
@@ -78,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 59
+        const val VERSION = 60
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -2673,6 +2673,19 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        /** Existing values remain automatic; old rows contain no reliable override provenance. */
+        val MIGRATION_59_60 = object : Migration(59, 60) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                if (!db.hasColumn("albums", "release_year_manually_set")) {
+                    db.execSQL("ALTER TABLE albums ADD COLUMN release_year_manually_set INTEGER NOT NULL DEFAULT 0")
+                }
+                if (!db.hasColumn("albums", "release_type_manually_set")) {
+                    db.execSQL("ALTER TABLE albums ADD COLUMN release_type_manually_set INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+        }
+
         /**
          * All migrations in order.
          */
@@ -2732,6 +2745,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // shipped. See MIGRATION_55_58.
                 MIGRATION_55_58, // detected_apps inbox + per-play tz offset + hide-streaks pref
                 MIGRATION_58_59, // Listening-event index consolidation + manual album membership
+                MIGRATION_59_60, // Independent manual album release metadata
             )
     }
 }

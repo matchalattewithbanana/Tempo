@@ -109,6 +109,8 @@ fun AlbumDetailsScreen(
             val withMetadata = if (metadata == null) album else album.copy(
                 releaseYear = metadata.releaseYear,
                 releaseType = metadata.releaseType,
+                releaseYearManuallySet = metadata.releaseYearManuallySet,
+                releaseTypeManuallySet = metadata.releaseTypeManuallySet,
             )
             val artwork = coverArtwork
             val updated = if (artwork == null) withMetadata else withMetadata.copy(artworkUrl = artwork.artworkUrl)

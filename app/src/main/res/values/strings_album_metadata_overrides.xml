@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_metadata_keep_manual_year">Keep my release year</string>
+    <string name="album_metadata_keep_manual_type">Keep my release type</string>
+    <string name="album_metadata_manual_help">Locked fields stay as entered, including blank values. Uncheck to allow automatic metadata to fill missing values again.</string>
+</resources>

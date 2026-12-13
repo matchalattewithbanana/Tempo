@@ -171,7 +171,15 @@ internal class BackupDatabaseRestorer(
                             if (holder == null || holder.id == existing.id) mbid else null
                         },
                     )
-                    database.albumDao().update(safe.copy(id = existing.id))
+                    database.albumDao().updateWithExplicitMetadata(mergeRestoredAlbumMetadata(existing, safe.copy(id = existing.id)))
+                } else if ((!existing.releaseYearManuallySet && remapped.releaseYearManuallySet) ||
+                    (!existing.releaseTypeManuallySet && remapped.releaseTypeManuallySet)) {
+                    database.albumDao().updateWithExplicitMetadata(mergeRestoredAlbumMetadata(existing, existing.copy(
+                        releaseYear = if (remapped.releaseYearManuallySet) remapped.releaseYear else existing.releaseYear,
+                        releaseType = if (remapped.releaseTypeManuallySet) remapped.releaseType else existing.releaseType,
+                        releaseYearManuallySet = remapped.releaseYearManuallySet,
+                        releaseTypeManuallySet = remapped.releaseTypeManuallySet,
+                    )))
                 }
                 ids[album.id] = existing.id
                 continue
@@ -560,3 +568,11 @@ internal class BackupDatabaseRestorer(
         const val ARCHIVE_IMPORT_CHUNK = 500
     }
 }
+
+/** Local manual choices win even under REPLACE; incoming locks survive when local is automatic. */
+internal fun mergeRestoredAlbumMetadata(local: Album, incoming: Album): Album = incoming.copy(
+    releaseYear = if (local.releaseYearManuallySet) local.releaseYear else incoming.releaseYear,
+    releaseType = if (local.releaseTypeManuallySet) local.releaseType else incoming.releaseType,
+    releaseYearManuallySet = local.releaseYearManuallySet || incoming.releaseYearManuallySet,
+    releaseTypeManuallySet = local.releaseTypeManuallySet || incoming.releaseTypeManuallySet,
+)

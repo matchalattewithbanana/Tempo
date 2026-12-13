@@ -53,6 +53,31 @@ class AlbumMetadataEnrichmentIntegrationTest {
     }
 
     @Test
+    fun manualBlankFieldsSurviveAutomaticFillAndStaleUpdates() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val artist = db.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val dao = db.albumDao()
+            val original = Album(title = "Record", artistId = artist, releaseYear = 2000, artworkUrl = null)
+            val id = dao.insert(original)
+            val stale = requireNotNull(dao.getAlbumById(id))
+            dao.updateWithExplicitMetadata(stale.copy(releaseYear = null, releaseYearManuallySet = true))
+            assertEquals(1, dao.fillMissingReleaseMetadata(id, "Record", artist, 2004, "EP", null, "release"))
+            assertEquals(null, dao.getAlbumById(id)?.releaseYear)
+            assertEquals("EP", dao.getAlbumById(id)?.releaseType)
+            dao.update(stale.copy(releaseYear = 1999))
+            val locked = requireNotNull(dao.getAlbumById(id))
+            assertEquals(null, locked.releaseYear)
+            assertEquals(true, locked.releaseYearManuallySet)
+            dao.updateWithExplicitMetadata(locked.copy(releaseYearManuallySet = false))
+            assertEquals(1, dao.fillMissingReleaseMetadata(id, "Record", artist, 2004, "EP", null, "release"))
+            assertEquals(2004, dao.getAlbumById(id)?.releaseYear)
+        } finally { db.close() }
+    }
+
+    @Test
     fun releaseObserverReflectsAutomaticFillAndManualClear() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()

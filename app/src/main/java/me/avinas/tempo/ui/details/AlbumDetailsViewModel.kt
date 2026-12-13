@@ -100,9 +100,11 @@ class AlbumDetailsViewModel @Inject constructor(
 
     fun openMetadataEditor(album: Album) {
         if (album.id != albumId || _uiState.value.metadataDraft != null || _uiState.value.metadataBusy) return
-        originalMetadata = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType)
+        originalMetadata = AlbumMetadataFields(album.title, album.releaseYear, album.releaseType,
+            album.releaseYearManuallySet, album.releaseTypeManuallySet)
         _uiState.update {
-            it.copy(metadataDraft = AlbumMetadataDraft(album.title, album.releaseYear?.toString().orEmpty(), album.releaseType.orEmpty()))
+            it.copy(metadataDraft = AlbumMetadataDraft(album.title, album.releaseYear?.toString().orEmpty(), album.releaseType.orEmpty(),
+                album.releaseYearManuallySet, album.releaseTypeManuallySet))
         }
     }
 
@@ -168,7 +170,8 @@ class AlbumDetailsViewModel @Inject constructor(
         _uiState.update { it.copy(metadataSaving = true, metadataMessage = null) }
         viewModelScope.launch {
             try {
-                val edited = AlbumMetadataFields(draft.title, draft.year.trim().toIntOrNull(), draft.type)
+                val edited = AlbumMetadataFields(draft.title, draft.year.trim().toIntOrNull(), draft.type,
+                    draft.yearLocked, draft.typeLocked)
                 if (albumMetadata.save(albumId, original, edited)) {
                     _uiState.update { it.copy(metadataDraft = null) }
                     loadAlbumDetails()
@@ -323,7 +326,8 @@ private fun <T> Flow<T>.observeWithRetry(): Flow<T> =
     }
 
 @androidx.compose.runtime.Immutable
-data class AlbumMetadataDraft(val title: String, val year: String, val type: String) {
+data class AlbumMetadataDraft(val title: String, val year: String, val type: String,
+    val yearLocked: Boolean = false, val typeLocked: Boolean = false) {
     val isYearValid: Boolean get() = year.isBlank() || year.trim().toIntOrNull()?.let { it in 1..9999 } == true
     val isValid: Boolean get() = title.isNotBlank() && isYearValid
 }

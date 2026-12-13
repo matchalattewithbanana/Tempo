@@ -310,7 +310,7 @@ internal fun AlbumMetadataDialog(
                 )
                 OutlinedTextField(
                     value = draft.year,
-                    onValueChange = { onDraftChange(draft.copy(year = it)) },
+                    onValueChange = { onDraftChange(draft.copy(year = it, yearLocked = true)) },
                     label = { Text(stringResource(R.string.album_metadata_year)) },
                     enabled = !busy,
                     isError = !draft.isYearValid,
@@ -321,15 +321,24 @@ internal fun AlbumMetadataDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = draft.yearLocked, onCheckedChange = { onDraftChange(draft.copy(yearLocked = it)) }, enabled = !busy)
+                    Text(stringResource(R.string.album_metadata_keep_manual_year))
+                }
                 OutlinedTextField(
                     value = draft.type,
-                    onValueChange = { onDraftChange(draft.copy(type = it)) },
+                    onValueChange = { onDraftChange(draft.copy(type = it, typeLocked = true)) },
                     label = { Text(stringResource(R.string.album_metadata_type)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     enabled = !busy,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = draft.typeLocked, onCheckedChange = { onDraftChange(draft.copy(typeLocked = it)) }, enabled = !busy)
+                    Text(stringResource(R.string.album_metadata_keep_manual_type))
+                }
+                Text(stringResource(R.string.album_metadata_manual_help), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onFetch, enabled = !busy && draft.title.isNotBlank()) {
                     Text(stringResource(R.string.album_metadata_fetch))
                 }

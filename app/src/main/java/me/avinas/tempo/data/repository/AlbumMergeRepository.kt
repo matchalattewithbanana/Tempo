@@ -115,6 +115,11 @@ open class AlbumMergeRepository @Inject constructor(
 
         return try {
             transactionRunner {
+                // Re-read under the write transaction, rejecting a concurrent identity edit.
+                val freshSource = checkNotNull(albumDao.getAlbumById(sourceAlbumId))
+                val freshTarget = checkNotNull(albumDao.getAlbumById(targetAlbumId))
+                check(freshSource.title == sourceAlbum.title && freshSource.artistId == sourceAlbum.artistId)
+                check(freshTarget.title == targetAlbum.title && freshTarget.artistId == targetAlbum.artistId)
                 // 1. Fetch tracks for both albums
                 val sourceTracks = trackDao.getTracksForAlbumByArtist(
                     sourceAlbum.title,
@@ -185,13 +190,13 @@ open class AlbumMergeRepository @Inject constructor(
                 }
 
                 // 5. Merge album metadata
-                val updatedTarget = mergeAlbumMetadata(sourceAlbum, targetAlbum)
-                if (updatedTarget != targetAlbum) {
-                    if (targetAlbum.musicbrainzId.isNullOrBlank() && !sourceAlbum.musicbrainzId.isNullOrBlank()) {
+                val updatedTarget = mergeAlbumMetadata(freshSource, freshTarget)
+                if (updatedTarget != freshTarget) {
+                    if (freshTarget.musicbrainzId.isNullOrBlank() && !freshSource.musicbrainzId.isNullOrBlank()) {
                         // Clear musicbrainzId on source first to avoid UNIQUE constraint violation
-                        albumDao.update(sourceAlbum.copy(musicbrainzId = null))
+                        albumDao.update(freshSource.copy(musicbrainzId = null))
                     }
-                    albumDao.update(updatedTarget)
+                    albumDao.updateWithExplicitMetadata(updatedTarget)
                     Log.d(TAG, "Updated target album metadata")
                 }
 
@@ -222,12 +227,14 @@ open class AlbumMergeRepository @Inject constructor(
             result = result.copy(artworkUrl = source.artworkUrl)
         }
 
-        if (target.releaseYear == null && source.releaseYear != null) {
-            result = result.copy(releaseYear = source.releaseYear)
+        if (!target.releaseYearManuallySet && (source.releaseYearManuallySet ||
+                (target.releaseYear == null && source.releaseYear != null))) {
+            result = result.copy(releaseYear = source.releaseYear, releaseYearManuallySet = source.releaseYearManuallySet)
         }
 
-        if (target.releaseType.isNullOrBlank() && !source.releaseType.isNullOrBlank()) {
-            result = result.copy(releaseType = source.releaseType)
+        if (!target.releaseTypeManuallySet && (source.releaseTypeManuallySet ||
+                (target.releaseType.isNullOrBlank() && !source.releaseType.isNullOrBlank()))) {
+            result = result.copy(releaseType = source.releaseType, releaseTypeManuallySet = source.releaseTypeManuallySet)
         }
 
         if (target.musicbrainzId.isNullOrBlank() && !source.musicbrainzId.isNullOrBlank()) {

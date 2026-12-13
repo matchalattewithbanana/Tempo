@@ -35,7 +35,8 @@ interface AlbumDao {
     fun observeCoverArtwork(albumId: Long): Flow<AlbumCoverArtwork>
 
     @Query("""
-        SELECT title, artist_id AS artistId, release_year AS releaseYear, release_type AS releaseType
+        SELECT title, artist_id AS artistId, release_year AS releaseYear, release_type AS releaseType,
+               release_year_manually_set AS releaseYearManuallySet, release_type_manually_set AS releaseTypeManuallySet
         FROM albums
         WHERE id = :albumId
     """)
@@ -65,22 +66,34 @@ interface AlbumDao {
     suspend fun insert(album: Album): Long
 
     @Update
-    suspend fun update(album: Album)
+    suspend fun updateWithExplicitMetadata(album: Album)
+
+    /** Ordinary full-row writes cannot overwrite a current manual release choice. */
+    @Transaction
+    suspend fun update(album: Album) {
+        val current = getAlbumById(album.id) ?: return
+        updateWithExplicitMetadata(album.copy(
+            releaseYear = if (current.releaseYearManuallySet) current.releaseYear else album.releaseYear,
+            releaseType = if (current.releaseTypeManuallySet) current.releaseType else album.releaseType,
+            releaseYearManuallySet = current.releaseYearManuallySet,
+            releaseTypeManuallySet = current.releaseTypeManuallySet,
+        ))
+    }
 
     @Query("SELECT EXISTS(SELECT 1 FROM albums WHERE artist_id = :artistId AND id != :albumId AND title = :title COLLATE NOCASE)")
     suspend fun hasConflictingTitle(albumId: Long, artistId: Long, title: String): Boolean
 
     @Query("""
         UPDATE albums
-        SET release_year = COALESCE(release_year, :year),
-            release_type = COALESCE(release_type, :type),
+        SET release_year = CASE WHEN release_year_manually_set = 1 THEN release_year ELSE COALESCE(release_year, :year) END,
+            release_type = CASE WHEN release_type_manually_set = 1 THEN release_type ELSE COALESCE(release_type, :type) END,
             artwork_url = COALESCE(NULLIF(artwork_url, ''), NULLIF(:artwork, ''), artwork_url),
             musicbrainz_id = COALESCE(musicbrainz_id, :releaseId)
         WHERE id = :albumId AND title = :expectedTitle AND artist_id = :expectedArtistId
           AND (musicbrainz_id IS NULL OR musicbrainz_id = :releaseId)
           AND (
-              (release_year IS NULL AND :year IS NOT NULL)
-              OR (release_type IS NULL AND :type IS NOT NULL)
+              (release_year_manually_set = 0 AND release_year IS NULL AND :year IS NOT NULL)
+              OR (release_type_manually_set = 0 AND release_type IS NULL AND :type IS NOT NULL)
               OR (NULLIF(artwork_url, '') IS NULL AND NULLIF(:artwork, '') IS NOT NULL)
               OR musicbrainz_id IS NULL
           )
@@ -196,6 +209,8 @@ data class AlbumReleaseMetadata(
     val artistId: Long,
     val releaseYear: Int?,
     val releaseType: String?,
+    val releaseYearManuallySet: Boolean = false,
+    val releaseTypeManuallySet: Boolean = false,
 )
 
 data class AlbumSearchResult(
