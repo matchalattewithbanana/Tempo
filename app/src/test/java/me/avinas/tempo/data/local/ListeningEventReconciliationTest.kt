@@ -161,6 +161,41 @@ class ListeningEventReconciliationTest {
         assertEquals(1, plan.skipped)
     }
 
+    @Test fun oneMeasuredPlayCannotSuppressTwoDistinctScrobblesInOneBatch() {
+        val start = 1_700_000_000_000L
+        val existing = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 1L, 10L)
+        val first = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val second = first.copy(timestamp = start + 2000L)
+        val plan = ListeningEventReconciliation.plan(listOf(first, second), listOf(existing), emptyMap(), false)
+        assertEquals(listOf(second), plan.toInsert)
+        assertEquals(1, plan.skipped)
+        assertTrue(plan.toDelete.isEmpty())
+    }
+
+    @Test fun equallyCloseDistinctCandidatesAreNotArbitrarilyDeleted() {
+        val start = 1_700_000_000_000L
+        val oldA = ListeningEventReconciliation.Slot(play("fm.last.import", start - 2000L), 1L, 10L)
+        val oldB = ListeningEventReconciliation.Slot(play("fm.last.import", start + 2000L), 2L, 10L)
+        val live = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 120000L,
+            completionPercentage = 100, source = "com.spotify.music")
+        val plan = ListeningEventReconciliation.plan(listOf(live), listOf(oldA, oldB), emptyMap(), false)
+        assertEquals(listOf(live), plan.toInsert)
+        assertEquals(0, plan.skipped)
+        assertTrue(plan.toDelete.isEmpty())
+    }
+
+    @Test fun differentSourceStreamsMayMatchOneMeasuredPlay() {
+        val start = 1_700_000_000_000L
+        val existing = ListeningEventReconciliation.Slot(play("com.spotify.music", start), 1L, 10L)
+        val lastFm = ListeningEvent(track_id = 10L, timestamp = start, playDuration = 0L,
+            completionPercentage = 0, source = "fm.last.import")
+        val spotify = lastFm.copy(source = "com.spotify.music.import", timestamp = start + 120000L)
+        val plan = ListeningEventReconciliation.plan(listOf(lastFm, spotify), listOf(existing), emptyMap(), false)
+        assertEquals(2, plan.skipped)
+        assertTrue(plan.toInsert.isEmpty())
+    }
+
     @Test fun planCollapsesEquivalentIncomingDuplicatesWithinBatch() {
         val first =
             ListeningEvent(

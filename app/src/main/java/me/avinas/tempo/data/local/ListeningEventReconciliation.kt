@@ -26,7 +26,9 @@ internal object ListeningEventReconciliation {
         }
 
         fun remove(slot: Slot) {
-            byTimestamp[slot.play.timestamp]?.remove(slot)
+            val slots = byTimestamp[slot.play.timestamp] ?: return
+            slots.remove(slot)
+            if (slots.isEmpty()) byTimestamp.remove(slot.play.timestamp)
         }
 
         fun closest(trackId: Long, play: ListeningImportPolicy.Play): Slot? {
@@ -34,33 +36,37 @@ internal object ListeningEventReconciliation {
             val compatibleIds = equivalentByTrackId[trackId].orEmpty()
             var closest: Slot? = null
             var shortest = Long.MAX_VALUE
+            var bestIdentity = -1
+            var ambiguous = false
             for (slots in byTimestamp.subMap(range.first, true, range.last, true).values) {
                 for (slot in slots) {
-                    // Aliasing is not transitive: an anonymous title match must
-                    // never bridge two conflicting provider IDs.
+                    // A partition is not proof of transitive identity.
                     if (slot.trackId != trackId && slot.trackId !in compatibleIds) continue
                     val distance = ListeningImportPolicy.matchDistance(slot.play, play) ?: continue
+                    // Exact same-source evidence takes precedence over a fuzzy temporal match.
+                    val identity = if (slot.play == play) {
+                        if (slot.trackId == trackId) 2 else 1
+                    } else 0
                     val previous = closest
-                    if (
-                        previous == null ||
-                        distance < shortest ||
-                        (
-                            distance == shortest &&
-                                slot.play.authority > previous.play.authority
-                        ) ||
-                        (
-                            distance == shortest &&
-                                slot.play.authority == previous.play.authority &&
-                                (slot.existingId ?: Long.MAX_VALUE) <
-                                (previous.existingId ?: Long.MAX_VALUE)
-                        )
+                    if (previous == null || identity > bestIdentity ||
+                        (identity == bestIdentity && distance < shortest)
                     ) {
                         closest = slot
                         shortest = distance
+                        bestIdentity = identity
+                        ambiguous = false
+                    } else if (identity == bestIdentity && distance == shortest) {
+                        // Multiple distinct physical candidates: do not guess by authority or row ID.
+                        // Identical same-track rows are interchangeable for this decision.
+                        if (slot.trackId != previous.trackId || slot.play != previous.play) {
+                            ambiguous = true
+                        } else if ((slot.existingId ?: Long.MAX_VALUE) < (previous.existingId ?: Long.MAX_VALUE)) {
+                            closest = slot
+                        }
                     }
                 }
             }
-            return closest
+            return closest.takeUnless { ambiguous }
         }
     }
 
@@ -98,6 +104,9 @@ internal object ListeningEventReconciliation {
         val candidates = Candidates(equivalentByTrackId)
         existingSlots.forEach(candidates::add)
 
+        // Per surviving representation, each source stream may account for one distinct
+        // incoming observation in this batch. Exact repeated observations are harmless.
+        val claims = HashMap<Slot, MutableMap<String, Observation>>()
         val toInsert = ArrayList<ListeningEvent>(incomingEvents.size)
         val toDelete = linkedSetOf<Long>()
         var skipped = 0
@@ -111,29 +120,34 @@ internal object ListeningEventReconciliation {
                 )
 
         for ((event, play) in incoming) {
-            val conflict = candidates.closest(event.track_id, play)
+            val closest = candidates.closest(event.track_id, play)
+            val stream = sourceStream(play.source)
+            val observation = Observation(event.track_id, play)
+            val prior = closest?.let { claims[it]?.get(stream) }
+            // Do not fall back to a weaker match if the closest candidate already
+            // represents a different observation from this source stream.
+            val conflict = closest?.takeIf { prior == null || prior == observation || it.play == play && it.trackId == event.track_id }
+            val carried = if (conflict != null) claims[conflict] else null
             if (conflict != null) {
-                if (
-                    !shouldReplace(
-                        conflict = conflict,
-                        incoming = play,
-                        replaceExistingOnMatch = replaceExistingOnMatch,
-                    )
-                ) {
+                if (!shouldReplace(conflict, play, replaceExistingOnMatch)) {
+                    claims.getOrPut(conflict) { HashMap() }.putIfAbsent(stream, observation)
                     skipped++
                     continue
                 }
                 toDelete += requireNotNull(conflict.existingId)
                 candidates.remove(conflict)
+                claims.remove(conflict)
             }
 
             toInsert += event
-            candidates.add(
-                Slot(
-                    play = play,
-                    trackId = event.track_id,
-                ),
-            )
+            val inserted = Slot(play = play, trackId = event.track_id)
+            candidates.add(inserted)
+            if (conflict != null) {
+                val previousClaims = carried ?: HashMap()
+                previousClaims.putIfAbsent(sourceStream(conflict.play.source), Observation(conflict.trackId, conflict.play))
+                previousClaims[stream] = observation
+                claims[inserted] = previousClaims
+            }
         }
 
         return Plan(
@@ -142,6 +156,11 @@ internal object ListeningEventReconciliation {
             skipped = skipped,
         )
     }
+
+    private data class Observation(val trackId: Long, val play: ListeningImportPolicy.Play)
+
+    private fun sourceStream(source: String): String =
+        if (source == "fm.last.import.promoted") "fm.last.import" else source
 
     /**
      * Partition by overlapping candidate sets, not by minimum equivalent ID.

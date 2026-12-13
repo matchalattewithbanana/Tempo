@@ -524,10 +524,24 @@ class ListeningReconciliationIntegrationTest {
             listOf(event(knownA), event(knownB))
         ).inserted)
         assertEquals(2, dao.getCount())
-        // A title-only row may be compatible with each individually, but
-        // can never make conflicting known IDs equivalent to one another.
-        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(event(anonymous))).skipped)
-        assertEquals(2, dao.getCount())
+        // The anonymous row is equally compatible with two different recordings.
+        // Keep it rather than arbitrarily choosing one of the known identities.
+        assertEquals(1, dao.insertAllBatchedWithDedup(listOf(event(anonymous))).newlyAdded)
+        assertEquals(3, dao.getCount())
+    }
+
+    @Test fun distinctScrobblesDoNotShareOneMeasuredMatchWithinABatch() = runBlocking {
+        val id = trackId()
+        val dao = database.listeningEventDao()
+        val live = localPlay(id)
+        dao.insertAllBatchedWithDedup(listOf(live))
+        val first = live.copy(source = "fm.last.import", playDuration = 0L,
+            endTimestamp = null, sessionId = null)
+        val next = first.copy(timestamp = first.timestamp + 2000L)
+        val result = dao.insertAllBatchedWithDedup(listOf(first, next))
+        assertEquals(1, result.skipped)
+        assertEquals(1, result.newlyAdded)
+        assertEquals(setOf(live.timestamp, next.timestamp), dao.getEventsForTrack(id).map { it.timestamp }.toSet())
     }
 
     @Test fun foreignPrimaryKeyCannotOverwriteUnrelatedLocalPlay() = runBlocking {
