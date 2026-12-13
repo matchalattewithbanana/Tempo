@@ -15,6 +15,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.MainActivity
@@ -29,9 +32,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.time.Instant
-import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class BenchmarkFixtureTest {
@@ -101,7 +101,8 @@ class BenchmarkFixtureTest {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Keep the fresh emulator on app navigation, not the permission prompt.
             instrumentation.uiAutomation.grantRuntimePermission(
-                context.packageName, Manifest.permission.POST_NOTIFICATIONS
+                context.packageName,
+                Manifest.permission.POST_NOTIFICATIONS
             )
         }
         val device = UiDevice.getInstance(instrumentation)
@@ -152,8 +153,11 @@ class BenchmarkFixtureTest {
         if (wait(Until.hasObject(track), 5_000L)) return
         // On compact windows, the ranking controls can fill the first screen.
         swipe(
-            displayWidth / 2, displayHeight * 7 / 10,
-            displayWidth / 2, displayHeight * 3 / 10, 20
+            displayWidth / 2,
+            displayHeight * 7 / 10,
+            displayWidth / 2,
+            displayHeight * 3 / 10,
+            20
         )
         check(wait(Until.hasObject(track), 10_000L)) {
             "The current destination did not display a synthetic track."
@@ -208,34 +212,38 @@ class BenchmarkFixtureTest {
                 )
             }
             albums.forEach { database.albumDao().insert(it) }
-            val trackIds = tracks.insertAll(List(TRACK_COUNT) { index ->
-                val album = albums[index / TRACKS_PER_ALBUM]
-                val artistIndex = index / (TRACK_COUNT / ARTIST_COUNT)
-                Track(
-                    title = "$TRACK_PREFIX${index + 1}",
-                    artist = artists[artistIndex].name,
-                    album = album.title,
-                    duration = 180_000L,
-                    albumArtUrl = null,
-                    spotifyId = null,
-                    musicbrainzId = null,
-                    primaryArtistId = album.artistId
-                )
-            })
-            events.insertAllBatched(List(DAY_COUNT * PLAYS_PER_DAY) { index ->
-                val day = index / PLAYS_PER_DAY
-                val play = index % PLAYS_PER_DAY
-                val timestamp = anchor - day * DAY_MS - play * 1_200_000L
-                val skipped = (index + 1) % 11 == 0
-                ListeningEvent(
-                    track_id = trackIds[(play + day * 17) % trackIds.size],
-                    timestamp = timestamp,
-                    playDuration = if (skipped) 24_000L else 162_000L,
-                    completionPercentage = if (skipped) 13 else 90,
-                    source = "tempo.benchmark.fixture",
-                    wasSkipped = skipped
-                )
-            })
+            val trackIds = tracks.insertAll(
+                List(TRACK_COUNT) { index ->
+                    val album = albums[index / TRACKS_PER_ALBUM]
+                    val artistIndex = index / (TRACK_COUNT / ARTIST_COUNT)
+                    Track(
+                        title = "$TRACK_PREFIX${index + 1}",
+                        artist = artists[artistIndex].name,
+                        album = album.title,
+                        duration = 180_000L,
+                        albumArtUrl = null,
+                        spotifyId = null,
+                        musicbrainzId = null,
+                        primaryArtistId = album.artistId
+                    )
+                }
+            )
+            events.insertAllBatched(
+                List(DAY_COUNT * PLAYS_PER_DAY) { index ->
+                    val day = index / PLAYS_PER_DAY
+                    val play = index % PLAYS_PER_DAY
+                    val timestamp = anchor - day * DAY_MS - play * 1_200_000L
+                    val skipped = (index + 1) % 11 == 0
+                    ListeningEvent(
+                        track_id = trackIds[(play + day * 17) % trackIds.size],
+                        timestamp = timestamp,
+                        playDuration = if (skipped) 24_000L else 162_000L,
+                        completionPercentage = if (skipped) 13 else 90,
+                        source = "tempo.benchmark.fixture",
+                        wasSkipped = skipped
+                    )
+                }
+            )
             val fixtureDate = Instant.ofEpochMilli(anchor)
                 .atZone(ZoneId.systemDefault()).toLocalDate().toString()
             database.userPreferencesDao().edit {
