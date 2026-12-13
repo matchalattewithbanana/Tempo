@@ -52,5 +52,5 @@ bash ./gradlew :app:generateBaselineProfile -Ptempo.captureBaselineProfile=true 
 for profile in baseline-prof.txt startup-prof.txt; do
     file="app/src/main/generated/baselineProfiles/$profile"
     test -s "$file"
-    rg -q 'Lme/avinas/tempo/' "$file"
+    grep -Fq 'Lme/avinas/tempo/' "$file"
 done
