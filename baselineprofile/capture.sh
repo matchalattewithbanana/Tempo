@@ -22,6 +22,8 @@ capture_failure() {
         adb shell dumpsys activity activities > "$diagnostics/activities.txt" || true
         adb exec-out screencap -p > "$diagnostics/screen.png" || true
         adb logcat -d -t 1000 > "$diagnostics/logcat.txt" || true
+        adb exec-out run-as "$app" cat files/benchmark-fixture-diagnostics/fixture-screen.png > "$diagnostics/fixture-screen.png" || rm -f "$diagnostics/fixture-screen.png"
+        adb exec-out run-as "$app" cat files/benchmark-fixture-diagnostics/fixture-window.xml > "$diagnostics/fixture-window.xml" || rm -f "$diagnostics/fixture-window.xml"
     fi
 }
 trap capture_failure EXIT
@@ -45,7 +47,7 @@ if [[ $result != *'OK (1 test)'* || $result == *'INSTRUMENTATION_STATUS_CODE: -3
 fi
 adb shell run-as "$app" test -s databases/tempo.db
 
-# The generator verifies that the fixture is visible after the profiling APK is installed.
+# Remove retained profiles only after successful fixture preparation. The capture\n# must produce new output; stale checked-in files cannot satisfy the final assertions.\nrm -f app/src/main/generated/baselineProfiles/{baseline-prof,startup-prof}.txt\n\n# The generator verifies that the fixture is visible after the profiling APK is installed.
 bash ./gradlew :app:generateBaselineProfile -Ptempo.captureBaselineProfile=true \
     -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=BaselineProfile \
     --stacktrace --no-configuration-cache

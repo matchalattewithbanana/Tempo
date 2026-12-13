@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
@@ -93,12 +94,21 @@ class BenchmarkFixtureTest {
         }
         val device = UiDevice.getInstance(instrumentation)
         ActivityScenario.launch(MainActivity::class.java).use {
-            device.awaitSelected(0)
-            device.openDestination(2)
-            device.awaitFixtureTrack()
-            device.openDestination(1)
-            device.awaitFixtureTrack()
-            device.openDestination(0)
+            try {
+                device.awaitSelected(0)
+                device.openDestination(2)
+                device.awaitFixtureTrack()
+                device.openDestination(1)
+                device.awaitFixtureTrack()
+                device.openDestination(0)
+            } catch (failure: IllegalStateException) {
+                // Capture the actual failing window before ActivityScenario closes it.
+                val diagnostics = File(context.filesDir, "benchmark-fixture-diagnostics")
+                diagnostics.mkdirs()
+                runCatching { device.takeScreenshot(File(diagnostics, "fixture-screen.png")) }
+                runCatching { device.dumpWindowHierarchy(File(diagnostics, "fixture-window.xml")) }
+                throw failure
+            }
         }
     }
 
