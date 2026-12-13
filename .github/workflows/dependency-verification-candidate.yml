@@ -1,0 +1,56 @@
+name: Dependency verification candidate
+
+# Bootstrap/review only: do not publish a generated trust list automatically.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/dependency-verification-candidate.yml'
+      - 'docs/development/DEPENDENCY_VERIFICATION.md'
+      - 'gradle/verification-metadata.xml'
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Isolate Gradle user home
+        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/verification-gradle-home" >> "$GITHUB_ENV"
+      - name: Generate candidate checksums without assembling an APK
+        run: bash ./gradlew --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
+      - name: Check candidate structure and record provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tempo-verification-review"
+          cp gradle/verification-metadata.dryrun.xml "$RUNNER_TEMP/tempo-verification-review/"
+          cd "$RUNNER_TEMP/tempo-verification-review"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("verification-metadata.dryrun.xml").getroot()
+          ns = {"v": "https://schema.gradle.org/dependency-verification"}
+          components = root.findall("./v:components/v:component", ns)
+          hashes = root.findall("./v:components/v:component/v:artifact/v:sha256", ns)
+          if not components or not hashes:
+              raise SystemExit("No candidate dependencies or SHA-256 hashes found")
+          print(f"Candidate: {len(components)} components, {len(hashes)} checksums")
+          PY
+          printf 'commit=%s\nworkflow_run=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > provenance.txt
+          sha256sum verification-metadata.dryrun.xml >> provenance.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tempo-dependency-verification-candidate
+          path: ${{ runner.temp }}/tempo-verification-review/
+          if-no-files-found: error
+          retention-days: 14

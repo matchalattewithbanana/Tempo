@@ -45,6 +45,9 @@ uiautomator = "2.3.0"
 [libraries]
 android-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "androidLint" }
 android-lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "androidLint" }
+androidx-startup = { module = "androidx.startup:startup-runtime", version = "1.2.0" }
+androidx-jankstats = { module = "androidx.metrics:metrics-performance", version = "1.0.0" }
+leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.14" }
 detekt-compose = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektCompose" }
 konsist = { module = "com.lemonappdev:konsist", version = "0.17.3" }
 # Match the parser used by Konsist for source-level architecture rules.
