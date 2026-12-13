@@ -1,4 +1,5 @@
 [versions]
+roborazzi = "1.81.0"
 kotlin = "2.2.10"
 detekt = "2.0.0-alpha.1"
 detektCompose = "0.5.4"
@@ -43,6 +44,8 @@ benchmark = "1.5.0"
 uiautomator = "2.3.0"
 
 [libraries]
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
 android-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "androidLint" }
 android-lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "androidLint" }
 androidx-startup = { module = "androidx.startup:startup-runtime", version = "1.2.0" }
@@ -118,6 +121,7 @@ espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref =
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 
 [plugins]
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

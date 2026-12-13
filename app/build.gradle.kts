@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 // Load local.properties for API keys
@@ -89,6 +90,7 @@ android {
         // throwing "not mocked" for framework calls that don't affect test logic.
         testOptions {
             unitTests.isReturnDefaultValues = true
+            unitTests.isIncludeAndroidResources = true
         }
 
         buildConfigField(
@@ -263,6 +265,21 @@ composeCompiler {
     }
 }
 
+// Surface the underlying Robolectric/Roborazzi failure in CI, not just the test line.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+    compare {
+        outputDir.set(layout.buildDirectory.dir("outputs/screenshot-diffs"))
+    }
+}
+
 ksp {
     arg("dagger.formatGeneratedSource", "disabled")
     arg("dagger.fastInit", "enabled")
@@ -385,6 +402,9 @@ dependencies {
     implementation(libs.camera.view)
 
     testImplementation(libs.junit)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.robolectric)
     testImplementation(libs.konsist)
     testImplementation(libs.kotlin.architecture.parser)
     testImplementation(libs.coroutines.test)
