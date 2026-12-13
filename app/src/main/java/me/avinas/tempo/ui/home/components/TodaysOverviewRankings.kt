@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.home.components
 
+import me.avinas.tempo.ui.util.displayClockDuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -89,7 +90,6 @@ import me.avinas.tempo.ui.theme.*
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
@@ -240,7 +240,7 @@ internal fun TrackRankRow(
                 color = if (rank == 1) accent else LocalTempoPalette.current.onSurface
             )
             Text(
-                text = formatTrackDuration(track.totalTimeMs),
+                text = displayClockDuration(track.totalTimeMs),
                 style = CaptionSmall,
                 fontSize = 10.sp,
                 color = todayMutedText()
@@ -584,16 +584,6 @@ internal fun rememberTodayAccentColor(imageUrl: String?): Color {
 // ──────────────────────────────────────────────────────────────
 // Formatters
 // ──────────────────────────────────────────────────────────────
-
-internal fun formatTrackDuration(ms: Long): String {
-    val totalSeconds = ms / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return when {
-        minutes == 0L -> "${seconds}s"
-        else -> String.format(Locale.US, "%02d:%02d", minutes, seconds)
-    }
-}
 
 internal fun formatHourLabel(hour: Int): String {
     val h = when (val mod = hour % 12) {

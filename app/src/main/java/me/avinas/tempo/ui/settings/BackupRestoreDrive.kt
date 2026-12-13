@@ -2,6 +2,8 @@
 
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
+import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,8 +61,6 @@ import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import java.text.SimpleDateFormat
-import java.util.*
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 
@@ -213,7 +213,7 @@ internal fun GoogleDriveSection(
                         Text(
                             text = stringResource(
                                 R.string.settings_backup_overview_last_success,
-                                formatRelativeTime(backupSettings.lastBackupTime),
+                                displayRelativeTimestamp(backupSettings.lastBackupTime, includeTime = true),
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -383,7 +383,7 @@ private fun DriveBackupItem(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = formatDate(backup.createdAt),
+                text = displayAbsoluteTimestamp(backup.createdAt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )

@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.home.components
 
+import me.avinas.tempo.ui.util.displayClockDuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -478,7 +479,7 @@ private fun CompactTrackRow(
 
                 if (track.totalTimeMs > 0) {
                     Text(
-                        text = "· ${formatTrackDuration(track.totalTimeMs)}",
+                        text = "· ${displayClockDuration(track.totalTimeMs)}",
                         style = CaptionSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

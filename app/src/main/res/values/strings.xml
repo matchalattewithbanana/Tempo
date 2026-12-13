@@ -1760,6 +1760,7 @@
     <string name="settings_backup_overview_failed">Last Drive backup failed — review connection</string>
     <string name="settings_backup_overview_running">Drive backup marked in progress</string>
     <string name="settings_backup_overview_last_success">Last successful Drive backup: %1$s</string>
+    <string name="backup_restore_confirm_date">Restore backup from %1$s?</string>
     <string name="settings_backup_status_shared_destination">This status refers to Google Drive only; device-folder backups are separate.</string>
     <string name="settings_backup_overview_disabled">Drive backup is disabled</string>
     <string name="appearance_title">Appearance</string>
@@ -2160,6 +2161,10 @@
     <string name="tracking_battery_paused_title">Tempo — Tracking paused</string>
     <string name="tracking_battery_paused_message">Battery at %1$d%%. Tracking resumes when connected to power or above %2$d%%.</string>
     <string name="daily_overview_title">Daily Listening</string>
+    <plurals name="daily_overview_track_plays_and_duration">
+        <item quantity="one">%1$d play today · %2$s</item>
+        <item quantity="other">%1$d plays today · %2$s</item>
+    </plurals>
     <string name="daily_overview_close">Close today’s overview</string>
     <string name="daily_overview_share">Share today’s listening</string>
     <string name="daily_comparison_today_value">Today · %1$s</string>

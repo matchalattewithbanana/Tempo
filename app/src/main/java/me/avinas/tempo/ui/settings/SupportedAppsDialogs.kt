@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.util.displayDurationUnits
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
@@ -251,7 +252,7 @@ internal fun AppDurationDialog(
                     DurationModeRow(
                         selected = mode == DurationMode.GLOBAL,
                         title = stringResource(R.string.tracking_use_global_limit),
-                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let(::formatDuration)
+                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let { displayDurationUnits(it) }
                             ?: stringResource(R.string.tracking_no_limit),
                         onClick = { mode = DurationMode.GLOBAL }
                     )
@@ -720,18 +721,6 @@ internal fun durationFieldsToMs(minutesText: String, secondsText: String): Long?
     return totalSeconds * 1000L
 }
 
-internal fun formatDuration(durationMs: Long): String {
-    val totalSeconds = durationMs.coerceAtLeast(0L) / 1000L
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    return when {
-        hours > 0L -> "%dh %02dm %02ds".format(hours, minutes, seconds)
-        minutes > 0L -> "%dm %02ds".format(minutes, seconds)
-        else -> "${seconds}s"
-    }
-}
-
 @Composable
 internal fun appDurationSummary(
     trackingRules: TrackingRulesPreferences,
@@ -742,7 +731,7 @@ internal fun appDurationSummary(
             val global = trackingRules.defaultMaxMusicDurationMs
             stringResource(
                 R.string.tracking_music_limit_global,
-                global?.let(::formatDuration) ?: stringResource(R.string.tracking_no_limit)
+                global?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_no_limit)
             )
         }
         DurationMode.NO_LIMIT -> stringResource(R.string.tracking_music_limit_no_limit)
@@ -750,7 +739,7 @@ internal fun appDurationSummary(
             val custom = trackingRules.getAppCustomMaxMusicDurationMs(packageName)
             stringResource(
                 R.string.tracking_music_limit_custom,
-                custom?.let(::formatDuration) ?: stringResource(R.string.tracking_global)
+                custom?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_global)
             )
         }
     }

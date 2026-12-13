@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,8 +60,6 @@ import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import java.text.SimpleDateFormat
-import java.util.*
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 
@@ -451,7 +450,10 @@ fun BackupRestoreScreen(
             title = { Text(stringResource(R.string.tempo_restore_from_cloud), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column {
-                    Text("Restore backup from ${formatDate(backup.createdAt)}?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = stringResource(R.string.backup_restore_confirm_date, displayAbsoluteTimestamp(backup.createdAt)),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Size: ${formatBytes(backup.sizeBytes)}",

@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.history
 
+import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,9 +36,6 @@ import me.avinas.tempo.ui.appearance.AppearancePaletteResolver
 import me.avinas.tempo.data.local.dao.HistoryItem
 import me.avinas.tempo.ui.components.*
 import me.avinas.tempo.ui.theme.*
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -194,7 +192,7 @@ fun HistoryListItem(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = formatRelativeTime(item.timestamp),
+                        text = displayRelativeTimestamp(item.timestamp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         fontWeight = FontWeight.Medium
@@ -319,24 +317,6 @@ fun HistoryListItem(
                 }
             )
 
-        }
-    }
-}
-
-fun formatRelativeTime(timestamp: Long): String {
-    val now = Instant.now()
-    val time = Instant.ofEpochMilli(timestamp)
-    val diff = ChronoUnit.MINUTES.between(time, now)
-
-    return when {
-        diff < 1 -> "Just now"
-        diff < 60 -> "${diff}m ago"
-        diff < 24 * 60 -> "${diff / 60}h ago"
-        else -> {
-            val date = time.atZone(ZoneId.systemDefault()).toLocalDate()
-            val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
-            if (date.isEqual(today.minusDays(1))) "Yesterday"
-            else date.format(RelativeDateFormatter)
         }
     }
 }
