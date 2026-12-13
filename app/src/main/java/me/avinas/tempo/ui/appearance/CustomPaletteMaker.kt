@@ -106,7 +106,7 @@ internal fun CustomPaletteMaker(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                tone.name.lowercase().replaceFirstChar { it.uppercase() },
+                                stringResource(appearanceToneLabel(tone)),
                                 color = scheme.onSurface,
                                 style = MaterialTheme.typography.labelSmall,
                             )

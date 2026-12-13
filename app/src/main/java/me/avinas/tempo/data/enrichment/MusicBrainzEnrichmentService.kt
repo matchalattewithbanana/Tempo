@@ -461,17 +461,13 @@ class MusicBrainzEnrichmentService @Inject constructor(
         val searchArtists = ArtistParser.getAllArtists(artist)
         val cleanedSearchTitle = ArtistParser.cleanTrackTitle(title)
 
-        fun hasMatchingArtist(recordingArtists: List<String>): Boolean =
+        fun hasMatchingArtist(credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>): Boolean =
             if (strictCoverMatching) {
-                recordingArtists.any { recordingArtist ->
-                    isSafeCoverArtistMatch(artist, recordingArtist)
+                credits.any { credit ->
+                    listOfNotNull(credit.name, credit.artist?.name).any { isSafeCoverArtistMatch(artist, it) }
                 }
             } else {
-                recordingArtists.any { recArtist ->
-                    searchArtists.any { searchArtist ->
-                        ArtistParser.isSameArtist(recArtist, searchArtist)
-                    }
-                }
+                matchesRecordingArtistCredits(artist, credits)
             }
         
         // Find best match with score above threshold
@@ -504,7 +500,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 // Verify at least one artist matches
                 val recordingArtists = recording.artistCredit?.mapNotNull { it.name ?: it.artist?.name } ?: emptyList()
                 
-                val hasArtistMatch = hasMatchingArtist(recordingArtists)
+                val hasArtistMatch = hasMatchingArtist(recording.artistCredit.orEmpty())
                 
                 if (!hasArtistMatch) {
                     Log.v(TAG, "Rejected '${recordingTitle}' by ${recordingArtists}: no matching artist in $searchArtists")
@@ -541,8 +537,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 if (titleSimilarity < MIN_FUZZY_TITLE_SIMILARITY) return@filter false
                 
                 // Must have at least one matching artist
-                val recordingArtists = recording.artistCredit?.mapNotNull { it.name ?: it.artist?.name } ?: emptyList()
-                hasMatchingArtist(recordingArtists)
+                hasMatchingArtist(recording.artistCredit.orEmpty())
             }
             .maxByOrNull { it.score ?: 0 }
         
@@ -1393,6 +1388,24 @@ private val ALBUM_METADATA_DATE = Regex("[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?")
 
 internal fun musicBrainzAlbumYear(date: String?): Int? =
     date?.takeIf(ALBUM_METADATA_DATE::matches)?.take(4)?.toIntOrNull()?.takeIf { it in 1..9999 }
+
+/** Provider metadata must be backed by an exact normalized credit, not fuzzy name overlap.
+ * A featured guest alone cannot establish the requested primary recording identity.
+ */
+internal fun matchesRecordingArtistCredits(
+    artist: String,
+    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>,
+): Boolean {
+    if (ArtistParser.isUnknownArtist(artist) || credits.isEmpty()) return false
+    if (matchesAlbumArtist(artist, credits)) return true
+    val requested = ArtistParser.getPrimaryArtists(artist)
+        .filterNot(ArtistParser::isUnknownArtist)
+    val creditedNames = credits.flatMap { listOfNotNull(it.name, it.artist?.name) }
+        .filterNot(ArtistParser::isUnknownArtist)
+    return requested.isNotEmpty() && requested.all { name ->
+        creditedNames.any { ArtistParser.isStrictSameArtist(name, it) }
+    }
+}
 
 private fun matchesAlbumArtist(
     artist: String,

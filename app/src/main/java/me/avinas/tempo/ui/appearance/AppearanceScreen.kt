@@ -219,12 +219,7 @@ fun AppearanceScreen(
             Text(stringResource(R.string.appearance_gallery_heading), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.appearance_gallery_description), style = MaterialTheme.typography.bodyMedium)
             ChoiceRow(R.string.appearance_tone_heading, AppearanceTone.entries, draft.tone, !busy,
-                { when (it) {
-                    AppearanceTone.DARK -> R.string.appearance_dark
-                    AppearanceTone.OLED -> R.string.appearance_oled
-                    AppearanceTone.LIGHT -> R.string.appearance_light
-                    AppearanceTone.SYSTEM -> R.string.appearance_system
-                } }) {
+                ::appearanceToneLabel) {
                 draft = draft.copy(tone = it)
             }
             ChoiceRow(R.string.appearance_accent_source, AppearanceAccentSource.entries.filter {
