@@ -5,6 +5,7 @@ import com.squareup.moshi.JsonReader
 import com.squareup.moshi.JsonWriter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.AppPreference
 import me.avinas.tempo.data.local.entities.Artist
@@ -126,7 +127,12 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         while (true) {
             val page = archivePages()
             if (page.isNullOrEmpty()) break
-            page.forEach { scrobbleArchiveAdapter.toJson(writer, it) }
+            page.forEach {
+                check(shell.version >= 11 || !ArchiveTimestampCodec.isVersion2(it.timestampsBlob)) {
+                    "This archive contains lossless timestamps unsupported by older Tempo versions. Use the full backup format."
+                }
+                scrobbleArchiveAdapter.toJson(writer, it)
+            }
         }
         writer.endArray()
 

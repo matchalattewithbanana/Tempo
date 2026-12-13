@@ -50,13 +50,32 @@ class ArchiveTimestampCodecTest {
     }
 
     @Test
-    fun `sub-second remainders are truncated to seconds`() {
-        // The wire format stores deltas in whole seconds; sub-second precision
-        // is intentionally lost. Document the behavior so a future "fix" does
-        // not silently change the format.
+    fun `sub-second deltas round trip losslessly`() {
         val timestamps = listOf(1_000_000_000_000L, 1_000_000_000_500L)
-        val decoded = ArchiveTimestampCodec.decompress(ArchiveTimestampCodec.compress(timestamps))
-        assertEquals(listOf(1_000_000_000_000L, 1_000_000_000_000L), decoded)
+        val encoded = ArchiveTimestampCodec.compress(timestamps)
+        assertTrue(ArchiveTimestampCodec.isVersion2(encoded))
+        assertEquals(timestamps, ArchiveTimestampCodec.decompress(encoded))
+    }
+
+    @Test
+    fun `legacy compact bytes remain unchanged`() {
+        val timestamps = listOf(1000L, 2000L, 3000L)
+        val legacy = blob(1000L, 3, 1, 1)
+        assertTrue(legacy.contentEquals(ArchiveTimestampCodec.compress(timestamps)))
+        assertEquals(timestamps, ArchiveTimestampCodec.decompress(legacy))
+    }
+
+    @Test
+    fun `v2 rejects malformed counts trailing bytes and descending timestamps`() {
+        val encoded = ArchiveTimestampCodec.compress(listOf(1000L, 1500L))
+        assertTrue(ArchiveTimestampCodec.decompress(encoded + byteArrayOf(0)).isEmpty())
+        assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf().also {
+            java.nio.ByteBuffer.wrap(it).putInt(12, Int.MAX_VALUE)
+        }).isEmpty())
+        assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf().also {
+            java.nio.ByteBuffer.wrap(it).putLong(16, 999L)
+        }).isEmpty())
+        assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf(15)).isEmpty())
     }
 
     @Test
@@ -119,13 +138,15 @@ class ArchiveTimestampCodecTest {
     }
 
     @Test
-    fun `encoder refuses descending or unrepresentable deltas`() {
+    fun `encoder refuses descending timestamps and supports extreme gaps`() {
+        assertTrue(runCatching { ArchiveTimestampCodec.compress(listOf(1000L, 999L)) }.isFailure)
         for (timestamps in listOf(
-            listOf(1000L, 999L),
             listOf(Long.MIN_VALUE, Long.MAX_VALUE),
             listOf(0L, (Int.MAX_VALUE.toLong() + 1) * 1000),
         )) {
-            assertTrue(runCatching { ArchiveTimestampCodec.compress(timestamps) }.isFailure)
+            val encoded = ArchiveTimestampCodec.compress(timestamps)
+            assertTrue(ArchiveTimestampCodec.isVersion2(encoded))
+            assertEquals(timestamps, ArchiveTimestampCodec.decompress(encoded))
         }
     }
 

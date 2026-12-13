@@ -111,7 +111,7 @@ class RestoreStagingStoreInstrumentedTest {
 
     @Test
     fun repairsReadableArchiveSummariesWithoutChangingBlob() = runBlocking {
-        val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(listOf(1000L, 2500L, 4100L))
+        val blob = java.nio.ByteBuffer.allocate(20).putLong(1000L).putInt(3).putInt(1).putInt(1).array()
         val archive = ScrobbleArchive(
             trackHash = "repair", trackTitle = "Track", artistName = "Artist",
             artistNameNormalized = "artist", timestampsBlob = blob, playCount = 99,

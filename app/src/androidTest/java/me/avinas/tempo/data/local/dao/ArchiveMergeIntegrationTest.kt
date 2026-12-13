@@ -57,7 +57,7 @@ class ArchiveMergeIntegrationTest {
         }
     }
 
-    @Test fun mergingKeepsMultiplicityAndRejectsLossyLegacyUnion() = runBlocking {
+    @Test fun mergingKeepsMultiplicityAndUpgradesLosslessUnion() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
         ).build()
@@ -78,10 +78,12 @@ class ArchiveMergeIntegrationTest {
             assertEquals(4, merged.playCount)
             assertEquals(id to 0, merge(listOf(1000L, 2000L, 2000L)))
             assertEquals(merged, dao.getById(id))
-            // Both input blobs are individually valid, but different millisecond
-            // residues cannot be combined in the legacy seconds-delta format.
-            assertTrue(runCatching { merge(listOf(1500L, 2500L)) }.isFailure)
-            assertEquals(merged, dao.getById(id))
+            assertEquals(id to 2, merge(listOf(1500L, 2500L)))
+            val upgraded = requireNotNull(dao.getById(id))
+            assertTrue(ArchiveTimestampCodec.isVersion2(upgraded.timestampsBlob))
+            assertEquals(listOf(1000L, 1000L, 1500L, 2000L, 2000L, 2500L),
+                ArchiveTimestampCodec.decompress(upgraded.timestampsBlob))
+            assertEquals(6, upgraded.playCount)
         } finally { db.close() }
     }
 

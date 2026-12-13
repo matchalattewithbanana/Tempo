@@ -25,7 +25,10 @@ class GroupedArchiveHistoryIntegrationTest {
                 artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
                 playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L,
             )
-            val ids = dao.insertAllBatched(listOf(row(0, listOf(1000L, 2900L)), row(1, listOf(2000L))) +
+            val legacy = row(0, listOf(1000L, 2900L)).copy(
+                timestampsBlob = java.nio.ByteBuffer.allocate(16).putLong(1000L).putInt(2).putInt(1).array(),
+            )
+            val ids = dao.insertAllBatched(listOf(legacy, row(1, listOf(2000L))) +
                 List(300) { row(it + 2, listOf(4000L + it)) })
             val cursor = GroupedArchiveCursor(2000L, ids[1])
             val candidates = dao.getGroupedHistoryCandidates(Long.MIN_VALUE, Long.MAX_VALUE,

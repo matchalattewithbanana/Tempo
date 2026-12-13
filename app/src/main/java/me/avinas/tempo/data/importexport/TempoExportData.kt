@@ -19,6 +19,7 @@ import me.avinas.tempo.data.local.entities.*
  * - v8: Added userKnownArtists and dailyChallenges tables
  * - v9: Added userProfileImagePath from DataStore-backed profile identity
  * - v10: Added Appearance Studio settings and saved looks
+ * - v11: Supports lossless versioned archive timestamps
  */
 @JsonClass(generateAdapter = true)
 data class TempoExportData(
@@ -82,7 +83,7 @@ data class TempoExportData(
     val imageManifest: Map<String, String> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 10
+        const val CURRENT_VERSION = 11
         const val DATA_FILENAME = "data.json"
     }
 }

@@ -128,7 +128,7 @@ class TempoExportJsonCodecRoundTripTest {
     @Test
     fun `upstream export writes v9 without appearance and preserves streamed rows`() = runBlocking {
         val full = sampleShell()
-        assertEquals(10, BackupExportFormat.FULL.prepare(full).version)
+        assertEquals(11, BackupExportFormat.FULL.prepare(full).version)
         assertEquals(full, BackupExportFormat.FULL.prepare(full))
 
         val document = writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))

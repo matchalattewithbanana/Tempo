@@ -425,8 +425,8 @@ interface ScrobbleArchiveDao {
                 existing.firstScrobble == decoded.first() && existing.lastScrobble == decoded.last()
             if (newCount == 0 && summaryCorrect) return Pair(existing.id, 0)
 
-            // The legacy codec truncates sub-second deltas. Do not re-encode
-            // unchanged timestamps, and reject an unrepresentable union before writing.
+            // Keep unchanged blobs byte-for-byte. Check any new encoding before
+            // writing; the versioned codec supports lossless millisecond unions.
             val mergedBlob = if (newCount == 0) existing.timestampsBlob else {
                 compressTimestamps(sortedTimestamps).also { blob ->
                     check(decompressTimestamps(blob) == sortedTimestamps) {

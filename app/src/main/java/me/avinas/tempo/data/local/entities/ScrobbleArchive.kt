@@ -75,11 +75,9 @@ data class ScrobbleArchive(
     /**
      * Compressed blob containing all scrobble timestamps.
      * 
-     * Format: Delta-encoded, GZIP compressed array of Unix timestamps (seconds).
-     * - First 8 bytes: base timestamp (Long)
-     * - Remaining: delta values (variable-length encoded)
-     * 
-     * This achieves ~60% compression compared to storing raw timestamps.
+     * Legacy blobs store a millisecond base plus whole-second Int deltas.
+     * Version 2 blobs preserve absolute millisecond timestamps when legacy
+     * encoding cannot represent them. See ArchiveTimestampCodec.
      */
     @ColumnInfo(name = "timestamps_blob", typeAffinity = ColumnInfo.BLOB)
     val timestampsBlob: ByteArray,
