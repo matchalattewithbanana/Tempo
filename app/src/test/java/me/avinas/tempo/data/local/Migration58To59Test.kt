@@ -78,7 +78,7 @@ class Migration58To59Test {
                         }
                     }
 
-                    sql.execute("INSERT INTO artists(id,name) VALUES (1,'Fixture')")
+                    sql.execute("INSERT INTO artists(id,name,normalized_name,genres) VALUES (1,'Fixture','fixture','[]')")
                     sql.execute("INSERT INTO albums(id,title,artist_id,release_year,release_type) VALUES (1,'Record',1,1999,'EP')")
                     repeat(2) {
                         AppDatabase.MIGRATION_59_60.migrate(proxy)
