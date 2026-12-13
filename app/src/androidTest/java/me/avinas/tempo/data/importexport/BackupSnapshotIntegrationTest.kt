@@ -42,6 +42,25 @@ class BackupSnapshotIntegrationTest {
         file.delete()
     }
 
+    @Test fun archiveArtworkReferencesAreAvailableInsideBackupSnapshot() = runBlocking {
+        val archives = database.scrobbleArchiveDao()
+        val urls = listOf("file:///local/archive.jpg", "file:///local/archive.jpg", "https://i.scdn.co/a", null)
+        for ((i, url) in urls.withIndex()) {
+            archives.insert(me.avinas.tempo.data.local.entities.ScrobbleArchive(
+                trackHash = "archive-$i", trackTitle = "Song $i", artistName = "Artist",
+                artistNameNormalized = "artist", timestampsBlob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(listOf(1000L)),
+                playCount = 1, firstScrobble = 1000L, lastScrobble = 1000L, importId = 1L, albumArtUrl = url,
+            ))
+        }
+        BackupSnapshotWriter(database, TempoExportJsonCodec(buildImportExportMoshi())).write(file, ProfileIdentity()) { shell ->
+            assertEquals(listOf("file:///local/archive.jpg"), archives.getLocalArtworkUrls())
+            shell
+        }
+        assertEquals(1, archives.fillMissingArtwork("archive-3", "file:///local/new.jpg", 2000L))
+        assertEquals(0, archives.fillMissingArtwork("archive-3", "file:///local/other.jpg", 3000L))
+        assertEquals("file:///local/new.jpg", archives.getByTrackHash("archive-3")?.albumArtUrl)
+    }
+
     @Test fun concurrentMergeCannotRemapEventsOutsideTheExportedTrackSet() = runBlocking {
         withTimeout(15_000) {
             val originalId = database.trackDao().insert(Track(

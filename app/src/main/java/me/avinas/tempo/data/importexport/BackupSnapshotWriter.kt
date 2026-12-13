@@ -19,7 +19,7 @@ internal class BackupSnapshotWriter(
     suspend fun write(
         target: File,
         profile: ProfileIdentity,
-        prepareImages: (TempoExportData) -> TempoExportData
+        prepareImages: suspend (TempoExportData) -> TempoExportData
     ): ImportExportResult.Success = database.withTransaction {
         // ID ceilings bound paging; the transaction also freezes updates, merges and deletes.
         val maxEventId = database.listeningEventDao().getMaxEventId()
@@ -54,6 +54,7 @@ internal class BackupSnapshotWriter(
         var lastEventId = 0L
         var lastArchiveId = 0L
         var eventsWritten = 0
+        var archivesWritten = 0
         target.sink().buffer().use { sink ->
             codec.write(
                 writer = JsonWriter.of(sink),
@@ -64,13 +65,18 @@ internal class BackupSnapshotWriter(
                         .also { page ->
                             check(page.all { it.track_id in trackIds }) { "Backup contains an unmapped track" }
                             if (page.isNotEmpty()) lastEventId = page.last().id
+                            check(page.size <= BackupArchivePolicy.MAX_IMPORTED_EVENTS - eventsWritten) { "Backup exceeds supported listening-event count" }
                             eventsWritten += page.size
                         }
                 },
                 archivePages = {
                     currentCoroutineContext().ensureActive()
                     database.scrobbleArchiveDao().getArchivePage(lastArchiveId, maxArchiveId, PAGE_SIZE)
-                        .also { page -> if (page.isNotEmpty()) lastArchiveId = page.last().id }
+                        .also { page ->
+                            if (page.isNotEmpty()) lastArchiveId = page.last().id
+                            check(page.size <= BackupArchivePolicy.MAX_IMPORTED_ARCHIVE_ROWS - archivesWritten) { "Backup exceeds supported archive-row count" }
+                            archivesWritten += page.size
+                        }
                 }
             )
         }

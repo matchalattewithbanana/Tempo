@@ -132,7 +132,7 @@ internal class BackupArchiveReader(
         }
 
         // Promotion happens only after parsing, limits and version validation succeed.
-        val extractedImages = artworkStaging.promote()
+        val extractedImages = artworkStaging.promote(data.localImageManifest.keys)
         val pathMapping = data.localImageManifest.mapNotNull { (bundledName, originalPath) ->
             extractedImages[bundledName]?.let { newPath -> originalPath to newPath }
         }.toMap()

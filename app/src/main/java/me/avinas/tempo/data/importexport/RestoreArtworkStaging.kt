@@ -18,6 +18,7 @@ internal class RestoreArtworkStaging(cacheDir: File, artworkDir: File) : AutoClo
         check(!promoted)
         require(name.isNotBlank() && name.length <= 128 && !name.contains("..") &&
             !name.contains('/') && !name.contains('\\')) { "Unsafe backup image name" }
+        if (names.size >= BackupArchivePolicy.MAX_IMAGE_ENTRIES) throw IOException("Backup contains too many image entries")
         if (!names.add(name)) throw IOException("Duplicate backup image entry")
         if (!stagingDir.isDirectory && !stagingDir.mkdirs()) throw IOException("Cannot stage backup artwork")
         val file = File(stagingDir, name)
@@ -41,8 +42,14 @@ internal class RestoreArtworkStaging(cacheDir: File, artworkDir: File) : AutoClo
     }
 
     /** All archive entries/version checks must succeed before this is called. */
-    fun promote(): Map<String, String> {
+    fun promote(referencedNames: Set<String> = names.toSet()): Map<String, String> {
         check(!promoted)
+        // Drop unused ZIP image entries before the operation can retain files.
+        val unused = names.filterNot { it in referencedNames }
+        for (name in unused) {
+            if (!File(stagingDir, name).delete()) throw IOException("Cannot discard unreferenced backup artwork")
+            names.remove(name)
+        }
         if (names.isEmpty()) return emptyMap()
         val parent = requireNotNull(destinationDir.parentFile)
         if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Cannot create artwork directory")

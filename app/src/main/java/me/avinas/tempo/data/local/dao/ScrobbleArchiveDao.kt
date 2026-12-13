@@ -50,6 +50,15 @@ interface ScrobbleArchiveDao {
     @Query("SELECT * FROM scrobbles_archive WHERE track_hash = :trackHash LIMIT 1")
     suspend fun getByTrackHash(trackHash: String): ScrobbleArchive?
 
+    @Query("SELECT DISTINCT album_art_url FROM scrobbles_archive WHERE album_art_url LIKE 'file://%'")
+    suspend fun getLocalArtworkUrls(): List<String>
+
+    @Query("""
+        UPDATE scrobbles_archive SET album_art_url = :url, updated_at = :now
+        WHERE track_hash = :trackHash AND NULLIF(album_art_url, '') IS NULL
+    """)
+    suspend fun fillMissingArtwork(trackHash: String, url: String, now: Long): Int
+
     @Query("SELECT * FROM scrobbles_archive ORDER BY play_count DESC")
     suspend fun getAll(): List<ScrobbleArchive>
 

@@ -8,7 +8,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import me.avinas.tempo.R
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
 import me.avinas.tempo.data.local.entities.*
@@ -140,7 +139,11 @@ class ImportExportManager @Inject constructor(
                     shell.tracks, shell.artists, shell.albums, shell.enrichedMetadata
                 )
                 val paths = buildSet {
-                    if (includeLocalImages) addAll(localPaths)
+                    if (includeLocalImages) {
+                        addAll(localPaths)
+                        // Only URLs, not compressed archive rows; read inside the same snapshot.
+                        addAll(database.scrobbleArchiveDao().getLocalArtworkUrls())
+                    }
                     profile.profileImagePath?.takeIf { it.startsWith("file://") }?.let(::add)
                 }
                 val manifest = linkedMapOf<String, String>()
@@ -153,12 +156,17 @@ class ImportExportManager @Inject constructor(
                         manifest[name] = path
                     }
                 }
+                check(manifest.size <= BackupArchivePolicy.MAX_IMAGE_ENTRIES) { "Backup contains too many image entries" }
                 format.prepare(shell.copy(
                     localImageManifest = manifest, hotlinkedUrls = hotlinks, appearance = appearance
                 ))
             }
 
+            check(snapshotFile.length() <= BackupArchivePolicy.MAX_DATA_JSON_BYTES) {
+                "Backup data exceeds the supported restore size limit"
+            }
             _progress.value = ImportExportProgress("Creating backup...", 60, 100)
+            val coroutineContext = currentCoroutineContext()
             target.outputStream().use { output ->
                 ZipOutputStream(BufferedOutputStream(output)).use { zip ->
                     var totalImageBytes = 0L
@@ -167,16 +175,12 @@ class ImportExportManager @Inject constructor(
                         zip.putNextEntry(ZipEntry("${BackupArchivePolicy.IMAGES_DIR}$name"))
                         // A disappearing image aborts the backup, rather than publishing a
                         // manifest that claims a missing/partially copied image was included.
-                        val bytes = file.inputStream().use { it.copyTo(zip) }
-                        totalImageBytes += bytes
-                        if (format == BackupExportFormat.UPSTREAM_V9 &&
-                            (bytes > BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES ||
-                                totalImageBytes > BackupArchivePolicy.MAX_TOTAL_IMAGE_BYTES)
-                        ) {
-                            throw IOException(context.getString(
-                                R.string.backup_export_v9_image_limit
-                            ))
+                        val bytes = file.inputStream().use { input ->
+                            BackupArchivePolicy.copyArtwork(
+                                input, zip, BackupArchivePolicy.MAX_TOTAL_IMAGE_BYTES - totalImageBytes,
+                            ) { coroutineContext.ensureActive() }
                         }
+                        totalImageBytes += bytes
                         zip.closeEntry()
                     }
                     currentCoroutineContext().ensureActive()
@@ -348,7 +352,9 @@ class ImportExportManager @Inject constructor(
             canonicalFile.path == root.path || canonicalFile.path.startsWith(root.path + File.separator)
         }
         if (!isAllowed) return null
-        if (canonicalFile.length() > BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES) return null
+        if (canonicalFile.length() > BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES) {
+            throw IOException("A bundled image exceeds the backup size limit. Turn off Include local images or reduce the image size.")
+        }
         return canonicalFile
     }
     

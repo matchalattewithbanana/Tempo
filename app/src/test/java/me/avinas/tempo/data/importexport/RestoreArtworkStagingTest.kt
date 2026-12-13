@@ -53,6 +53,17 @@ class RestoreArtworkStagingTest {
         assertTrue(cache.listFiles().isNullOrEmpty())
     }
 
+    @Test fun `unreferenced images are never retained with a successful restore`() = scenario { cache, art ->
+        RestoreArtworkStaging(cache, art).use { staging ->
+            staging.stage("wanted.jpg", "wanted".byteInputStream(), 100)
+            staging.stage("unused.jpg", "unused".byteInputStream(), 100)
+            val files = staging.promote(setOf("wanted.jpg", "missing.jpg"))
+            assertEquals(setOf("wanted.jpg"), files.keys)
+            staging.retainForCommit()
+        }
+        assertEquals(listOf("wanted.jpg"), art.walkTopDown().filter { it.isFile }.map { it.name }.toList())
+    }
+
     @Test fun `oversized entry and duplicate entries fail without touching live files`() = scenario { cache, art ->
         RestoreArtworkStaging(cache, art).use { staging ->
             assertThrows(SecurityException::class.java) {

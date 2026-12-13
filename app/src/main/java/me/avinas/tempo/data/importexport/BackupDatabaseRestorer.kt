@@ -85,7 +85,7 @@ internal class BackupDatabaseRestorer(
         restorePreferencesAndGamification(data, conflictStrategy)
         restoreAliasesAndContentMarks(data, artists.ids, tracks.ids, conflictStrategy)
 
-        val archiveStats = replayStagedArchive(stagingStore, conflictStrategy)
+        val archiveStats = replayStagedArchive(stagingStore, conflictStrategy, pathMapping)
         Log.i(
             TAG,
             "Imported scrobble archive: ${archiveStats.first} new, " +
@@ -499,6 +499,7 @@ internal class BackupDatabaseRestorer(
     private suspend fun replayStagedArchive(
         stagingStore: RestoreStagingStore,
         conflictStrategy: ImportConflictStrategy,
+        pathMapping: Map<String, String>,
     ): Pair<Int, Int> {
         var newRows = 0
         var mergedOrSkipped = 0
@@ -522,6 +523,9 @@ internal class BackupDatabaseRestorer(
                             ArchiveTimestampCodec::compress,
                         )
                         if (id > 0) newRows++ else mergedOrSkipped++
+                        row.albumArtUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                            database.scrobbleArchiveDao().fillMissingArtwork(row.trackHash, url, System.currentTimeMillis())
+                        }
                     }
                 }
             }
@@ -532,7 +536,7 @@ internal class BackupDatabaseRestorer(
         }
 
         stagingStore.forEachArchiveRow { row ->
-            chunk.add(row)
+            chunk.add(row.copy(albumArtUrl = remapRestoredImageUrl(row.albumArtUrl, pathMapping)))
             if (chunk.size >= ARCHIVE_IMPORT_CHUNK) flush()
         }
         flush()
