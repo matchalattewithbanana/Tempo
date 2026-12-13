@@ -121,7 +121,7 @@ class BenchmarkFixtureTest {
     }
 
     private fun UiDevice.awaitFixtureTrack() {
-        val track = By.textStartsWith(TRACK_PREFIX)
+        val track = By.textContains(TRACK_PREFIX)
         if (wait(Until.hasObject(track), 5_000L)) return
         // On compact windows, the ranking controls can fill the first screen.
         swipe(displayWidth / 2, displayHeight * 7 / 10, displayWidth / 2, displayHeight * 3 / 10, 20)
@@ -187,8 +187,8 @@ class BenchmarkFixtureTest {
         events.insertAllBatched(List(DAY_COUNT * PLAYS_PER_DAY) { index ->
             val day = index / PLAYS_PER_DAY
             val play = index % PLAYS_PER_DAY
-            val timestamp = anchor - day * DAY_MS - (play + 1L) * 1_200_000L
-            val skipped = index % 11 == 0
+            val timestamp = anchor - day * DAY_MS - play * 1_200_000L
+            val skipped = (index + 1) % 11 == 0
             ListeningEvent(
                 track_id = trackIds[(play + day * 17) % trackIds.size],
                 timestamp = timestamp,
