@@ -11,7 +11,9 @@ import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
 
-class TempoUiLabelDetector : Detector(), SourceCodeScanner {
+class TempoUiLabelDetector :
+    Detector(),
+    SourceCodeScanner {
     override fun getApplicableMethodNames(): List<String> = listOf("Icon", "Image", "Text")
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
@@ -61,7 +63,8 @@ class TempoUiLabelDetector : Detector(), SourceCodeScanner {
         val BLANK_DESCRIPTION: Issue = Issue.create(
             id = "TempoBlankDescription",
             briefDescription = "Blank image accessibility label",
-            explanation = "An empty or whitespace-only label is ambiguous. Use a useful localized " +
+            explanation =
+            "An empty or whitespace-only label is ambiguous. Use a useful localized " +
                 "description for informative imagery or null when the image is decorative.",
             category = Category.A11Y,
             priority = 6,
