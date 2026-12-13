@@ -31,14 +31,14 @@ internal object ListeningEventReconciliation {
 
         fun closest(trackId: Long, play: ListeningImportPolicy.Play): Slot? {
             val range = searchRange(play.timestamp, play.source)
-            val compatibleIds = equivalentByTrackId[trackId] ?: listOf(trackId)
+            val compatibleIds = equivalentByTrackId[trackId].orEmpty()
             var closest: Slot? = null
             var shortest = Long.MAX_VALUE
             for (slots in byTimestamp.subMap(range.first, true, range.last, true).values) {
                 for (slot in slots) {
                     // Aliasing is not transitive: an anonymous title match must
                     // never bridge two conflicting provider IDs.
-                    if (slot.trackId !in compatibleIds) continue
+                    if (slot.trackId != trackId && slot.trackId !in compatibleIds) continue
                     val distance = ListeningImportPolicy.matchDistance(slot.play, play) ?: continue
                     val previous = closest
                     if (
@@ -141,6 +141,53 @@ internal object ListeningEventReconciliation {
             toDelete = toDelete,
             skipped = skipped,
         )
+    }
+
+    /**
+     * Partition by overlapping candidate sets, not by minimum equivalent ID.
+     * Two anchors can share an anonymous candidate without sharing their minimum ID.
+     * Keep such anchors in one mutation plan so an existing row cannot be replaced
+     * twice. This is only a scheduling partition; closest() still checks direct
+     * compatibility and never treats the connected component as a track identity.
+     */
+    fun partition(
+        events: List<ListeningEvent>,
+        equivalentByTrackId: Map<Long, List<Long>>,
+    ): List<List<ListeningEvent>> {
+        val tracks = events.map { it.track_id }.distinct()
+        val parent = IntArray(tracks.size) { it }
+        val size = IntArray(tracks.size) { 1 }
+        fun root(value: Int): Int {
+            var i = value
+            while (parent[i] != i) {
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            }
+            return i
+        }
+        fun union(a: Int, b: Int) {
+            var x = root(a)
+            var y = root(b)
+            if (x == y) return
+            if (size[x] < size[y]) {
+                val swap = x
+                x = y
+                y = swap
+            }
+            parent[y] = x
+            size[x] += size[y]
+        }
+        val owner = HashMap<Long, Int>()
+        for ((index, track) in tracks.withIndex()) {
+            val candidates = equivalentByTrackId[track].orEmpty()
+            // Always include the anchor, even when supplied alias data is empty.
+            owner.putIfAbsent(track, index)?.let { union(index, it) }
+            for (candidate in candidates) {
+                owner.putIfAbsent(candidate, index)?.let { union(index, it) }
+            }
+        }
+        val indexByTrack = tracks.withIndex().associate { it.value to it.index }
+        return events.groupBy { root(indexByTrack.getValue(it.track_id)) }.values.toList()
     }
 
     fun windows(events: List<ListeningEvent>): List<LongRange> {

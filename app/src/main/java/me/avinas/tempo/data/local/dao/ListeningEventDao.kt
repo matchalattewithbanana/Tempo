@@ -255,7 +255,9 @@ interface ListeningEventDao {
             val normalized = ListeningImportPolicy.normalizeTiming(event)
             // Recompute after local track-id remapping and duration repair. An
             // exported fingerprint belongs to the original DB, not this one.
-            normalized.copy(contentFingerprint = EventFingerprint.compute(normalized))
+            // Incoming IDs belong to the caller's database, never to an insert here.
+            // Only the exact-match update path below may assign a verified local ID.
+            normalized.copy(id = 0, contentFingerprint = EventFingerprint.compute(normalized))
         }
 
         val incomingFps = withFp.mapNotNull { it.contentFingerprint }.distinct()
@@ -316,12 +318,10 @@ interface ListeningEventDao {
                 }
             }
         }
-        val grouped = layer1Survivors.groupBy { event ->
-            equivalentByTrackId[event.track_id]?.minOrNull() ?: event.track_id
-        }
-        for ((_, trackEvents) in grouped) {
+        val groups = ListeningEventReconciliation.partition(layer1Survivors, equivalentByTrackId)
+        for (trackEvents in groups) {
             val equivalentTrackIds = trackEvents.flatMap { event ->
-                equivalentByTrackId[event.track_id] ?: listOf(event.track_id)
+                equivalentByTrackId[event.track_id].orEmpty() + event.track_id
             }.distinct()
             val existingSlots = mutableListOf<ListeningEventReconciliation.Slot>()
             for (window in ListeningEventReconciliation.windows(trackEvents)) {

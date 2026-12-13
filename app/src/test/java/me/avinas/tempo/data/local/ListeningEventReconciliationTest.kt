@@ -74,6 +74,22 @@ class ListeningEventReconciliationTest {
         )
     }
 
+    @Test fun sharedCandidatePartitionsDoNotDependOnMinimumAliasId() {
+        fun event(track: Long) = ListeningEvent(track_id = track, timestamp = 1000L,
+            playDuration = 0L, completionPercentage = 0, source = "fm.last.import")
+        val aliases = mapOf(1L to listOf(1L, 3L), 2L to listOf(2L, 3L),
+            4L to listOf(4L, 5L), 6L to emptyList())
+        val events = listOf(event(2), event(1), event(4), event(6))
+        val groups = ListeningEventReconciliation.partition(events, aliases)
+        assertEquals(setOf(setOf(1L, 2L), setOf(4L), setOf(6L)),
+            groups.map { group -> group.map { it.track_id }.toSet() }.toSet())
+        assertEquals(4, groups.sumOf { it.size })
+        // Sharing a partition must not make incompatible anchors equivalent.
+        val plan = ListeningEventReconciliation.plan(groups.first(), emptyList(), aliases, false)
+        assertEquals(2, plan.toInsert.size)
+        assertEquals(0, plan.skipped)
+    }
+
     @Test fun sparseEventsProduceSeparateDatabaseWindows() {
         val first = ListeningEvent(
             track_id = 1L,

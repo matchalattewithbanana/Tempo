@@ -530,6 +530,40 @@ class ListeningReconciliationIntegrationTest {
         assertEquals(2, dao.getCount())
     }
 
+    @Test fun foreignPrimaryKeyCannotOverwriteUnrelatedLocalPlay() = runBlocking {
+        val id = trackId()
+        val dao = database.listeningEventDao()
+        val live = localPlay(id)
+        val localId = dao.insertAllBatchedWithDedup(listOf(live)).insertedIds.single()
+        val original = dao.getEventsForTrack(id).single()
+        val incoming = live.copy(id = localId, timestamp = live.timestamp + 900_000L,
+            endTimestamp = live.endTimestamp!! + 900_000L, source = "fm.last.import", sessionId = null)
+        val result = dao.insertAllBatchedWithDedup(listOf(incoming))
+        assertEquals(1, result.newlyAdded)
+        assertTrue(result.insertedIds.single() != localId)
+        assertTrue(original in dao.getEventsForTrack(id))
+        assertEquals(2, dao.getCount())
+    }
+
+    @Test fun sharedAnonymousCandidateCanOnlyBeReplacedOncePerBatch() = runBlocking {
+        val dao = database.listeningEventDao()
+        val first = trackId()
+        val second = database.trackDao().insert(Track(title = "Same Song", artist = "Same Artist",
+            album = null, duration = 180_000L, albumArtUrl = null, spotifyId = "second", musicbrainzId = null))
+        val anonymous = database.trackDao().insert(Track(title = "Same Song", artist = "Same Artist",
+            album = null, duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null))
+        val old = localPlay(anonymous).copy(source = "fm.last.import", playDuration = 0,
+            endTimestamp = null, sessionId = null)
+        dao.insertAllBatchedWithDedup(listOf(old))
+        val incoming = listOf(localPlay(first), localPlay(second).copy(sessionId = "distinct"))
+        val result = dao.insertAllBatchedWithDedup(incoming,
+            trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES)
+        assertEquals(2, result.inserted)
+        assertEquals(1, result.replaced)
+        assertEquals(2, dao.getCount())
+        assertTrue(dao.getEventsForTrack(anonymous).isEmpty())
+    }
+
     @Test fun sequentialOverlappingTempoBackupsPreserveOnlyUniqueListeningTime() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()
