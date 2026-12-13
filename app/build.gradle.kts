@@ -381,6 +381,7 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.androidx.startup)
     debugImplementation(libs.leakcanary)
+    debugImplementation(libs.androidx.jankstats)
 
     implementation(libs.profileinstaller)
     baselineProfile(project(":baselineprofile"))
