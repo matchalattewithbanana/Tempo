@@ -10,6 +10,10 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+ktlint_standard_function-naming = disabled
+
 [*.{json,yml,yaml,ts,js,mjs,css,html}]
 indent_style = space
 indent_size = 2
