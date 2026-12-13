@@ -1,0 +1,71 @@
+package me.avinas.tempo.lint
+
+import com.android.tools.lint.checks.infrastructure.LintDetectorTest
+import com.android.tools.lint.detector.api.Detector
+import com.android.tools.lint.detector.api.Issue
+
+class TempoUiLabelDetectorTest : LintDetectorTest() {
+    override fun getDetector(): Detector = TempoUiLabelDetector()
+
+    override fun getIssues(): List<Issue> = listOf(
+        TempoUiLabelDetector.BLANK_DESCRIPTION,
+        TempoUiLabelDetector.HARDCODED_LABEL
+    )
+
+    private val material = kotlin(
+        """
+        package androidx.compose.material3
+        fun Icon(imageVector: Int, contentDescription: String?) {}
+        fun Text(text: String) {}
+        """
+    ).indented()
+
+    fun testBlankAndHardcodedLabelsAreRejected() {
+        lint().files(
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.Text
+                fun Render() {
+                    Icon(contentDescription = " ", imageVector = 1)
+                    Text("Save")
+                }
+                """
+            ).indented()
+        ).run().expectErrorCount(2)
+    }
+
+    fun testDecorativeAndLocalizedCallerLabelsAreAllowed() {
+        lint().files(
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.Text
+                fun Render(label: String) {
+                    Icon(1, null)
+                    Icon(2, label)
+                    Text(label)
+                    Text("—")
+                }
+                """
+            ).indented()
+        ).run().expectClean()
+    }
+
+    fun testLegacyCopyIsNotSilentlyMadeABuildBlocker() {
+        lint().files(
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.ui.legacy
+                import androidx.compose.material3.Text
+                fun Render() { Text("Legacy label") }
+                """
+            ).indented()
+        ).run().expectClean()
+    }
+}
