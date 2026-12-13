@@ -1,9 +1,11 @@
 [versions]
+roborazzi = "1.81.0"
 kotlin = "2.2.10"
 detekt = "2.0.0-alpha.1"
 detektCompose = "0.5.4"
 spotless = "8.12.0"
 agp = "9.5.1"
+androidLint = "32.5.1"
 compose = "2026.11.01" # Compose 1.13 + stable Material 3 Expressive 1.5.0
 composeCompiler = "1.5.11" # Deprecated with Kotlin 2.0 but keeping for safety if needed, usually managed by plugin now
 room = "2.8.4"
@@ -42,6 +44,13 @@ benchmark = "1.5.0"
 uiautomator = "2.3.0"
 
 [libraries]
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
+android-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "androidLint" }
+android-lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "androidLint" }
+androidx-startup = { module = "androidx.startup:startup-runtime", version = "1.2.0" }
+androidx-jankstats = { module = "androidx.metrics:metrics-performance", version = "1.0.0" }
+leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.14" }
 detekt-compose = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektCompose" }
 konsist = { module = "com.lemonappdev:konsist", version = "0.17.3" }
 # Match the parser used by Konsist for source-level architecture rules.
@@ -112,6 +121,8 @@ espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref =
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 
 [plugins]
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 android-test = { id = "com.android.test", version.ref = "agp" }

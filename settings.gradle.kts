@@ -5,10 +5,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
@@ -19,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Tempo"
-include(":app", ":baselineprofile", ":core:designsystem")
+include(":app", ":baselineprofile", ":lint-rules", ":core:designsystem")

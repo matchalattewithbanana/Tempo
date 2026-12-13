@@ -247,6 +247,8 @@ For a deeper tour, see [architecture](docs/ARCHITECTURE.md) and [development set
 
 You will need **JDK 21**, **Android SDK 37.1** for the current `main` branch, and the checked-in Gradle wrapper. The application targets Android SDK 36 and supports API 26+. Optional service integrations require their own setup.
 
+Install JDK 21 locally and configure `JAVA_HOME` (or Android Studio's Gradle JDK) before building. Tempo uses the installed JDK rather than downloading a toolchain during Gradle settings evaluation.
+
 ```bash
 git clone https://github.com/matchalattewithbanana/Tempo.git
 cd Tempo

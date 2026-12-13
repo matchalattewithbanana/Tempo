@@ -1,0 +1,22 @@
+// Isolated SBOM tooling: do not load it for ordinary compilation or release assembly.
+import org.cyclonedx.gradle.CyclonedxPlugin
+import org.cyclonedx.gradle.CyclonedxDirectTask
+
+initscript {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.4.0'
+    }
+}
+
+rootProject {
+    apply plugin: CyclonedxPlugin
+    allprojects {
+        tasks.withType(CyclonedxDirectTask).configureEach {
+            includeConfigs = ['releaseRuntimeClasspath']
+        }
+    }
+}

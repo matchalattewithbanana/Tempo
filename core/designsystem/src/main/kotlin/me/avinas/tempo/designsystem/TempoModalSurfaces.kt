@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * A confirmation owned by the caller. Back and outside taps request dismissal;
@@ -40,7 +41,11 @@ fun TempoConfirmationDialog(
                 Text(cancelLabel)
             }
         },
-        shape = MaterialTheme.shapes.extraLarge
+        shape = MaterialTheme.shapes.extraLarge,
+        properties = DialogProperties(
+            dismissOnBackPress = !busy,
+            dismissOnClickOutside = !busy
+        )
     )
 }
 

@@ -14,12 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build, Test & Lint
+  performance-paths:
+    name: Detect performance harness changes
     runs-on: ubuntu-latest
     outputs:
-      performance_fixture_changed: ${{ steps.performance-paths.outputs.changed }}
-
+      changed: ${{ steps.performance-paths.outputs.changed }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -38,6 +37,16 @@ jobs:
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
+  build-and-test:
+    name: Build, Test & Lint
+    runs-on: ubuntu-latest
+    needs: performance-paths
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
@@ -48,10 +57,36 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Check Kotlin formatting and static analysis
+      - name: Test CI retry classification
+        run: python3 .github/scripts/test_gradle_ci.py
+
+      - name: Check Kotlin formatting
+        id: formatting
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: ./gradlew qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
+        run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
+
+      - name: Generate reviewable formatting patch on failure
+        if: failure() && steps.formatting.outcome == 'failure'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
+          git diff --binary -- '*.kt' '*.kts' > "$RUNNER_TEMP/tempo-formatting.patch"
+
+      - name: Retain formatting patch
+        if: failure() && steps.formatting.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-formatting-patch
+          path: ${{ runner.temp }}/tempo-formatting.patch
+          if-no-files-found: warn
+
+      - name: Check static analysis and quality tests
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/gradle_ci.py qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Reject additions to established quality baselines
         env:
@@ -89,8 +124,7 @@ jobs:
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
       - name: Generate current Room schema
-        if: ${{ !cancelled() }}
-        run: ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
+        run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
           test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
@@ -110,8 +144,31 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
+      - name: Check Compose stability budget
+        run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
+
+      - name: Retain Compose compiler reports
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-compiler-reports
+          path: app/build/reports/compose/
+          if-no-files-found: error
+
       - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: python3 .github/scripts/gradle_ci.py :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
+
+      - name: Verify Settings screenshot references
+        run: python3 .github/scripts/gradle_ci.py :app:verifyRoborazziDebug -Ptempo.composeReports=true --stacktrace
+
+      - name: Retain screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-screenshot-differences
+          path: app/build/outputs/screenshot-diffs/
+          if-no-files-found: ignore
+
       - name: Retain unit test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -128,11 +185,11 @@ jobs:
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
 
       - name: Compile the Baseline Profile and Macrobenchmark harness
-        if: steps.performance-paths.outputs.changed == 'true'
+        if: needs.performance-paths.outputs.changed == 'true'
         run: ./gradlew :baselineprofile:assemble --stacktrace
 
       - name: Run Android Lint
-        run: ./gradlew :app:lintDebug --stacktrace
+        run: python3 .github/scripts/gradle_ci.py :app:lintDebug :core:designsystem:lintDebug --stacktrace
 
       - name: Upload lint reports
         if: always()
@@ -185,6 +242,18 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Summarize Android test failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          for report in Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"):
+              for case in ElementTree.parse(report).iter("testcase"):
+                  for failure in (*case.findall("failure"), *case.findall("error")):
+                      print(f"{case.get('classname')}#{case.get('name')} ({failure.get('type', 'test failure')})")
+          PY
+
       - name: Retain platform test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -196,11 +265,11 @@ jobs:
           if-no-files-found: warn
 
   performance-fixture:
-    name: Benchmark Fixture Smoke (API 35)
-    needs: build-and-test
-    if: needs.build-and-test.outputs.performance_fixture_changed == 'true'
+    name: Capture Baseline and Startup Profiles (API 35)
+    needs: performance-paths
+    if: needs.performance-paths.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout code
@@ -219,27 +288,34 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Verify the synthetic fixture on a fresh installation
+      - name: Prepare fixture and capture profiles on the same emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: >-
-            bash ./gradlew :app:connectedDebugAndroidTest --stacktrace
-            '-Pandroid.testInstrumentationRunnerArguments.class=me.avinas.tempo.performance.BenchmarkFixtureTest#prepareFreshEmulatorAndVerifyPrimaryDestinations'
-            -Pandroid.testInstrumentationRunnerArguments.prepareTempoBenchmarkFixture=yes
+          script: bash baselineprofile/capture.sh
 
-      - name: Retain benchmark fixture reports
+      - name: Retain profile generator results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark-fixture-reports
+          name: baseline-profile-test-results
           path: |
-            app/build/reports/androidTests/
-            app/build/outputs/androidTest-results/
+            baselineprofile/build/reports/androidTests/
+            baselineprofile/build/outputs/androidTest-results/
+            baselineprofile/build/capture-diagnostics/
           if-no-files-found: warn
+
+      - name: Retain generated profiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-art-baseline-profiles
+          path: |
+            app/src/main/generated/baselineProfiles/baseline-prof.txt
+            app/src/main/generated/baselineProfiles/startup-prof.txt
+          if-no-files-found: error
 
   browser-extension-validation:
     name: Browser extension typecheck and smoke checks

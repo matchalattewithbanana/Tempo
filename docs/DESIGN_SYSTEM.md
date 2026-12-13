@@ -27,11 +27,14 @@ before merging; a gallery and remaining inputs are separate increments.
 `TempoTextField` owns text-field styling, labels and error presentation; callers
 own input state and validation. `TempoSearchField` adds a labelled clear action
 and explicit IME search without submitting on clear. `TempoConfirmationDialog`
-keeps visibility caller-owned and blocks dismiss/confirm actions while busy.
+keeps visibility caller-owned and disables actions, platform Back dismissal and
+outside-tap dismissal while busy.
 `TempoModalSheet` shares surface shape and delegates gestures, back and insets
 to Material. All visible copy is supplied by callers. Do not use this dialog
 for progress operations that must remain cancelable; retain their specialized
 behavior. Existing screens remain unchanged until reviewed migrations.
 
-DesignInputSemanticsTest checks search clearing and busy confirmation. The
-modal-sheet gesture/back contract requires additional instrumented coverage.
+DesignInputSemanticsTest checks search clearing, disabled search, validation
+message visibility, caller-owned confirmation, and busy confirmation. Real
+system Back/outside-tap and modal-sheet gestures require further instrumented
+coverage.

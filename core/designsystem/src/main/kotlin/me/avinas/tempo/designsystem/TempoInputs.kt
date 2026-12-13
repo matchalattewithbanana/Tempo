@@ -36,7 +36,11 @@ fun TempoTextField(
         enabled = enabled,
         singleLine = singleLine,
         isError = errorMessage != null,
-        supportingText = errorMessage?.let { message -> { Text(message) } },
+        supportingText = if (errorMessage == null) {
+            null
+        } else {
+            { Text(errorMessage) }
+        },
         shape = MaterialTheme.shapes.medium
     )
 }
