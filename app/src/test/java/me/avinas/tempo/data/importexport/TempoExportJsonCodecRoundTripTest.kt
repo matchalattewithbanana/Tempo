@@ -137,6 +137,19 @@ class TempoExportJsonCodecRoundTripTest {
     }
 
     @Test
+    fun `album aliases round trip and reject compatibility exports`() = runBlocking {
+        val alias = me.avinas.tempo.data.local.entities.AlbumAlias(1, "Old Title", 5, "old-release")
+        val full = sampleShell().copy(albumAliases = listOf(alias))
+        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
+        assertEquals(listOf(alias), decoded.albumAliases)
+        assertTrue(runCatching { writeDocument(full.copy(version = 12)) }.isFailure)
+        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
+        val older = codec.read(JsonReader.of(writeDocument(sampleShell().copy(version = 12))),
+            TempoExportJsonCodec.StreamHandlers())
+        assertTrue(older.albumAliases.isEmpty())
+    }
+
+    @Test
     fun `lossless archive backup requires version eleven`() = runBlocking {
         val timestamps = listOf(1000L, 1500L)
         val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(timestamps)

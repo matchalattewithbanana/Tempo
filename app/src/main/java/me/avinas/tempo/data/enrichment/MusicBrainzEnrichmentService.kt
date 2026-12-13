@@ -881,8 +881,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
             var album = albumDao.getAlbumByMusicBrainzId(albumMbid)
             
             if (album == null) {
-                // Try by title and artist name
-                album = albumDao.getAlbumByTitleAndArtist(albumTitle, primaryArtistName)
+                // Resolve explicit corrections using the canonical artist and actual release ID.
+                album = albumDao.resolveAlbumIdentity(artist.id, albumTitle, albumMbid)
             }
             
             if (album == null) {
@@ -899,6 +899,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 album = newAlbum.copy(id = albumId)
                 Log.i(TAG, "Created new album: '$albumTitle' by '$primaryArtistName' (id=$albumId, type=$releaseType)")
             } else {
+                // Historical identities are not permission to overwrite the canonical edition.
+                if (album.title != albumTitle || album.artistId != artist.id) return
                 val storedRelease = album.musicbrainzId
                 if (storedRelease == null || storedRelease == albumMbid) {
                     albumDao.fillMissingReleaseMetadata(

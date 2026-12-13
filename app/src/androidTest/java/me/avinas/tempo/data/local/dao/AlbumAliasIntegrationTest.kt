@@ -56,6 +56,29 @@ class AlbumAliasIntegrationTest {
         } finally { db.close() }
     }
 
+    @Test fun artistMergeRetainsScopedAliasesAndRejectsConflictingOwnership() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val a = db.artistDao().insert(Artist(name = "Artist A", imageUrl = null))
+            val b = db.artistDao().insert(Artist(name = "Artist B", imageUrl = null))
+            val c = db.artistDao().insert(Artist(name = "Artist C", imageUrl = null))
+            val dao = db.albumDao()
+            val row = Album(title = "Canonical", artistId = a, releaseYear = null, artworkUrl = null)
+            val id = dao.insert(row)
+            dao.insertAlbumAlias(me.avinas.tempo.data.local.entities.AlbumAlias(a, "Old", id))
+            assertEquals(1, dao.reassignArtist(a, b))
+            assertNull(dao.findAlbumAlias(a, "Old"))
+            assertEquals(id, dao.findAlbumAlias(b, "Old")?.targetAlbumId)
+            val unrelated = dao.insert(row.copy(artistId = c, title = "Old"))
+            assertTrue(runCatching { dao.reassignArtist(b, c) }.isFailure)
+            assertEquals(b, dao.getAlbumById(id)?.artistId)
+            assertEquals(id, dao.findAlbumAlias(b, "Old")?.targetAlbumId)
+            assertEquals(unrelated, dao.resolveAlbumIdentity(c, "Old", null)?.id)
+        } finally { db.close() }
+    }
+
     @Test fun conflictingCanonicalTitleIsNotRedirected() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,

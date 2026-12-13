@@ -76,9 +76,11 @@ interface AlbumDao {
     suspend fun resolveAlbumIdentity(artistId: Long, title: String, releaseId: String?): Album? {
         val direct = getCanonicalAlbumCandidates(artistId, title)
         if (direct.isNotEmpty()) {
-            return direct.filter {
-                releaseId == null || it.musicbrainzId == null || it.musicbrainzId == releaseId
-            }.singleOrNull()
+            if (releaseId != null) {
+                val exact = direct.filter { it.musicbrainzId == releaseId }
+                if (exact.isNotEmpty()) return exact.singleOrNull()
+            }
+            return direct.filter { releaseId == null || it.musicbrainzId == null }.singleOrNull()
         }
         val alias = findAlbumAlias(artistId, title) ?: return null
         val target = getAlbumById(alias.targetAlbumId) ?: return null
@@ -246,7 +248,38 @@ interface AlbumDao {
      * does not destroy album rows.
      */
     @Query("UPDATE albums SET artist_id = :targetArtistId WHERE artist_id = :sourceArtistId")
-    suspend fun reassignArtist(sourceArtistId: Long, targetArtistId: Long): Int
+    suspend fun reassignAlbumArtistRows(sourceArtistId: Long, targetArtistId: Long): Int
+
+    @Query("SELECT * FROM album_aliases WHERE artist_id = :artistId ORDER BY original_title")
+    suspend fun getScopedAlbumAliases(artistId: Long): List<AlbumAlias>
+
+    @Query("DELETE FROM album_aliases WHERE artist_id = :artistId AND original_title = :title")
+    suspend fun deleteScopedAlbumAlias(artistId: Long, title: String)
+
+    @Transaction
+    suspend fun reassignArtist(sourceArtistId: Long, targetArtistId: Long): Int {
+        if (sourceArtistId == targetArtistId) return 0
+        val aliases = getScopedAlbumAliases(sourceArtistId)
+        val changed = reassignAlbumArtistRows(sourceArtistId, targetArtistId)
+        for (alias in aliases) {
+            check(getCanonicalAlbumCandidates(targetArtistId, alias.originalTitle).all {
+                it.id == alias.targetAlbumId
+            }) { "Artist merge conflicts with an album correction" }
+            val existing = findAlbumAlias(targetArtistId, alias.originalTitle)
+            check(existing == null || (existing.targetAlbumId == alias.targetAlbumId &&
+                (existing.originalReleaseId == null || alias.originalReleaseId == null ||
+                    existing.originalReleaseId == alias.originalReleaseId))) {
+                "Artist merge conflicts with an existing album alias"
+            }
+            if (existing == null) insertAlbumAlias(alias.copy(artistId = targetArtistId))
+            else if (existing.originalReleaseId == null && alias.originalReleaseId != null) {
+                deleteScopedAlbumAlias(targetArtistId, alias.originalTitle)
+                insertAlbumAlias(alias.copy(artistId = targetArtistId))
+            }
+            deleteScopedAlbumAlias(sourceArtistId, alias.originalTitle)
+        }
+        return changed
+    }
 
     @Query("SELECT artwork_url FROM albums WHERE artwork_url LIKE 'file://%'")
     suspend fun getLocalImageUrls(): List<String>

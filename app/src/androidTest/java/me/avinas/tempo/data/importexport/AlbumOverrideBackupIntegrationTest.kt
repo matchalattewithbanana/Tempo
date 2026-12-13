@@ -21,6 +21,56 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AlbumOverrideBackupIntegrationTest {
+    @Test fun aliasBackupRemapsBothIdentitiesAndProtectsLocalCorrections() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val target = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val root = File(context.cacheDir, "album-alias-backup-${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val artist = source.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val old = Album(title = "Old", artistId = artist, releaseYear = 1999,
+                artworkUrl = null, musicbrainzId = "old-release")
+            val oldId = source.albumDao().insert(old)
+            val corrected = old.copy(title = "Corrected", musicbrainzId = "canonical-release")
+            val canonical = source.albumDao().insert(corrected)
+            source.albumDao().redirectAlbumAliases(old.copy(id = oldId), canonical)
+            source.albumDao().deleteById(oldId)
+            val filler = target.artistDao().insert(Artist(name = "Unrelated", imageUrl = null))
+            repeat(2) { target.albumDao().insert(Album(title = "Filler $it", artistId = filler,
+                releaseYear = null, artworkUrl = null)) }
+            val codec = TempoExportJsonCodec(buildImportExportMoshi())
+            val snapshot = File(root, "snapshot.json")
+            BackupSnapshotWriter(source, codec).write(snapshot, ProfileIdentity()) { it }
+            val data = snapshot.source().buffer().use { codec.read(JsonReader.of(it), TempoExportJsonCodec.StreamHandlers()) }
+            assertEquals(13, data.version)
+            suspend fun restore(payload: TempoExportData, strategy: ImportConflictStrategy) {
+                val staging = RestoreStagingStore(File(root, "rows-${UUID.randomUUID()}.db"))
+                val artwork = RestoreArtworkStaging(root, File(root, "artwork"))
+                try { BackupDatabaseRestorer(target) {}.restore(payload, emptyMap(), staging, strategy, artwork) }
+                finally { staging.closeAndDelete(); artwork.close() }
+            }
+            restore(data, ImportConflictStrategy.SKIP)
+            val localArtist = requireNotNull(target.artistDao().getArtistByName("Artist")).id
+            val localAlbum = requireNotNull(target.albumDao().resolveAlbumIdentity(localArtist, "Old", "old-release"))
+            assertNotEquals(artist, localArtist)
+            assertNotEquals(canonical, localAlbum.id)
+            assertEquals("Corrected", localAlbum.title)
+            restore(data, ImportConflictStrategy.REPLACE)
+            val legacy = data.copy(version = 12, albumAliases = emptyList(),
+                albums = listOf(old.copy(id = oldId)))
+            restore(legacy, ImportConflictStrategy.REPLACE)
+            assertEquals(localAlbum, target.albumDao().getAlbumById(localAlbum.id))
+            assertEquals(1, target.albumDao().getAlbumsForArtistSync(localArtist).size)
+            val conflict = data.copy(albums = data.albums + corrected.copy(id = 500, title = "Conflicting",
+                musicbrainzId = "different-release"), albumAliases = data.albumAliases.map {
+                    it.copy(targetAlbumId = 500)
+                })
+            assertTrue(runCatching { restore(conflict, ImportConflictStrategy.REPLACE) }.isFailure)
+            assertEquals(1, target.albumDao().getAlbumsForArtistSync(localArtist).size)
+            assertEquals(localAlbum.id, target.albumDao().findAlbumAlias(localArtist, "Old")?.targetAlbumId)
+        } finally { source.close(); target.close(); root.deleteRecursively() }
+    }
+
     @Test fun currentSnapshotAndLegacyBackupPreserveOverrideSemantics() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val source = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
