@@ -19,4 +19,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Tempo"
-include(":app", ":baselineprofile", ":core:designsystem")
+include(":app", ":baselineprofile", ":lint-rules", ":core:designsystem")

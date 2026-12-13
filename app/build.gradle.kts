@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 // Load local.properties for API keys
@@ -89,6 +90,7 @@ android {
         // throwing "not mocked" for framework calls that don't affect test logic.
         testOptions {
             unitTests.isReturnDefaultValues = true
+            unitTests.isIncludeAndroidResources = true
         }
 
         buildConfigField(
@@ -170,6 +172,17 @@ android {
                 proguardFiles("proguard-compose-compat.pro")
             }
         }
+
+        if (providers.gradleProperty(
+                "tempo.captureBaselineProfile"
+            ).map(String::toBooleanStrict).orElse(false).get()
+        ) {
+            val fixtureSigningConfig = getByName("debug").signingConfig
+            create("nonMinifiedRelease") {
+                // The profiling APK must be able to replace the app that received the fixture.
+                signingConfig = fixtureSigningConfig
+            }
+        }
     }
 
     bundle {
@@ -240,6 +253,33 @@ baselineProfile {
     mergeIntoMain = true
 }
 
+composeCompiler {
+    if (providers
+            .gradleProperty("tempo.composeReports")
+            .map(String::toBooleanStrict)
+            .orElse(false)
+            .get()
+    ) {
+        reportsDestination.set(layout.buildDirectory.dir("reports/compose"))
+        metricsDestination.set(layout.buildDirectory.dir("reports/compose"))
+    }
+}
+
+// Surface the underlying Robolectric/Roborazzi failure in CI, not just the test line.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+    compare {
+        outputDir.set(layout.buildDirectory.dir("outputs/screenshot-diffs"))
+    }
+}
+
 ksp {
     arg("dagger.formatGeneratedSource", "disabled")
     arg("dagger.fastInit", "enabled")
@@ -274,6 +314,7 @@ tasks.register<Copy>("archiveReleaseMapping") {
 }
 
 dependencies {
+    lintChecks(project(":lint-rules"))
     implementation(project(":core:designsystem"))
     implementation(libs.kotlin.stdlib)
     implementation(libs.media3.exoplayer)
@@ -362,6 +403,9 @@ dependencies {
     implementation(libs.camera.view)
 
     testImplementation(libs.junit)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.robolectric)
     testImplementation(libs.konsist)
     testImplementation(libs.kotlin.architecture.parser)
     testImplementation(libs.coroutines.test)
@@ -372,6 +416,9 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.startup)
+    debugImplementation(libs.leakcanary)
+    debugImplementation(libs.androidx.jankstats)
 
     implementation(libs.profileinstaller)
     baselineProfile(project(":baselineprofile"))
