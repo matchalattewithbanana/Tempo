@@ -1,0 +1,50 @@
+name: Import reviewed screenshot references (one time)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-reviewed-screenshots-once.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    if: github.event.pull_request.number == 130 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'quality/roborazzi-screenshots'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-screenshot-references
+          path: ${{ runner.temp }}/reviewed-screenshots
+          run-id: 49137191951
+          github-token: ${{ github.token }}
+      - name: Check exact reference images and retain them
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/reviewed-screenshots"
+          sha256sum -c <<'CHECKSUMS'
+          e02913b7eaab0c0bb1711f59814fe2b59d73395096a0ba85bb6109757991f7ea  settings-about-dark.png
+          2420215b07f1f969c7254f450a7894ff0ebaddd172fe3f268b6b30eb3c9e7783  settings-about-light.png
+          CHECKSUMS
+          cd "$GITHUB_WORKSPACE"
+          dir=app/src/test/screenshots
+          mkdir -p "$dir"
+          cp "$RUNNER_TEMP/reviewed-screenshots/"settings-about-{dark,light}.png "$dir/"
+          git add -f "$dir/"settings-about-{dark,light}.png
+          test "$(git rev-parse ":$dir/settings-about-dark.png")" = 695b6385c4613026416392207b1863e4d37151fb
+          test "$(git rev-parse ":$dir/settings-about-light.png")" = ee4442dee19ac8bcbe817219ef4145d47695d546
+          git rm .github/workflows/import-reviewed-screenshots-once.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'test: retain reviewed light and dark screenshot references'
+          git push origin HEAD:refs/heads/quality/roborazzi-screenshots

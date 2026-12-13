@@ -1,13 +1,18 @@
 ## Change
 
-Describe the concrete problem and resulting behavior. Reference related issues.
+Describe the problem, what changed, and any related issue.
 
 ## Validation
 
-List checks actually run and their results. For UI changes attach rendered evidence; for performance changes state the device/fixture and comparison. Identify checks not run.
+- [ ] List the checks you ran and their results.
+- [ ] For UI changes, attach light and dark screenshots where applicable. Check touch targets, TalkBack labels, font scaling, and reduced motion.
+- [ ] For copy or layout changes, check localized strings and layouts with longer labels.
+- [ ] For performance changes, record the device, fixture, and before/after results.
+
+Mark checks that do not apply and explain any checks you could not run.
 
 ## Compatibility and data
 
-Describe any effect on stored history, pending events, schema/import/backup formats, signing, provider configuration or privacy disclosures. Omit this section when irrelevant.
+Describe changes to stored history, schema, backups, imports, signing, provider configuration, or privacy disclosures. For a schema change, include its migration and exported schema, migration and backup round-trip results, and the owner's approval.
 
-Build and release workflows remain manual; a pull request does not authorize publication.
+Build and release workflows remain manual.
