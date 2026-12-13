@@ -56,7 +56,7 @@ fun RestoreTopBar(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = "Back",
             onClick = { if (backEnabled) onBack() },
-            iconTint = if (backEnabled) Color.White else Color.White.copy(alpha = 0.35f)
+            iconTint = if (backEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         )
         Spacer(modifier = Modifier.weight(1f))
         TextButton(
@@ -66,7 +66,6 @@ fun RestoreTopBar(
         ) {
             Text(
                 text = "Skip",
-                color = Color.White.copy(alpha = 0.6f),
                 style = MaterialTheme.typography.labelLarge
             )
         }
@@ -89,14 +88,14 @@ fun RestoreHeader(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp)
         )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
-            color = Color.White.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = adaptiveTextUnitByCategory(16.sp, 15.sp, 14.sp),
             modifier = Modifier.padding(top = 8.dp)
         )
@@ -112,7 +111,7 @@ fun RestoreSectionTitle(
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = Color.White.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.SemiBold,
         modifier = modifier
             .fillMaxWidth()
@@ -179,12 +178,12 @@ fun ExpandableRestoreCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -195,7 +194,7 @@ fun ExpandableRestoreCard(
                         else
                             Icons.Default.KeyboardArrowDown,
                         contentDescription = if (expanded) "Collapse" else "Expand",
-                        tint = Color.White.copy(alpha = 0.6f)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -206,7 +205,7 @@ fun ExpandableRestoreCard(
                 exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(160))
             ) {
                 Column {
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(modifier = Modifier.padding(16.dp)) {
                         content()
                     }
