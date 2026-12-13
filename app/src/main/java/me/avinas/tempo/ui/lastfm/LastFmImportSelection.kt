@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.avinas.tempo.R
+import me.avinas.tempo.ui.util.lastFmTierLabel
 import me.avinas.tempo.data.lastfm.LastFmImportService
 import me.avinas.tempo.ui.theme.*
 import java.text.NumberFormat
@@ -94,7 +95,7 @@ internal fun TierSelectionContent(
                     modifier = Modifier.padding(16.dp),
                 ) {
                     Text(
-                        text = "Welcome, ${discovery.username}!",
+                        text = stringResource(R.string.lastfm_tier_welcome, discovery.username),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
@@ -107,18 +108,18 @@ internal fun TierSelectionContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         StatItem(
-                            label = "Total Scrobbles",
+                            label = stringResource(R.string.lastfm_tier_total_scrobbles),
                             value = numberFormat.format(discovery.totalScrobbles),
                         )
                         StatItem(
-                            label = "Top Tracks",
+                            label = stringResource(R.string.lastfm_tier_top_tracks),
                             value = numberFormat.format(discovery.topTracksCount),
                         )
                     }
 
                     // Recommend Standard for most users - it captures listening identity
                     // Quick is for testing, Deep for power users who want more history
-                    val recommendedTier = "Standard"
+                    val recommendedTier = stringResource(lastFmTierLabel("STANDARD"))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +132,7 @@ internal fun TierSelectionContent(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Recommended: $recommendedTier",
+                            text = stringResource(R.string.lastfm_recommended_tier, recommendedTier),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LastFmRed,
                         )
@@ -143,7 +144,7 @@ internal fun TierSelectionContent(
         // Tier selection title
         item {
             Text(
-                text = "Choose Import Level",
+                text = stringResource(R.string.lastfm_tier_choose),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
@@ -182,7 +183,7 @@ internal fun TierSelectionContent(
         // User-friendly explanation
         item {
             Text(
-                text = "💡 All your history is saved! This just affects how fast your charts load.",
+                text = stringResource(R.string.lastfm_tier_history_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -197,7 +198,7 @@ internal fun TierSelectionContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Use a different account",
+                    text = stringResource(R.string.lastfm_tier_different_account),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -214,28 +215,14 @@ private fun TierCard(
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
-    val description =
-        when (tier.name) {
-            "QUICK" -> {
-                "Last ${tier.recentMonths} months + loved tracks. Fast and lightweight. Perfect for getting started."
-            }
-
-            "STANDARD" -> {
-                "Last ${tier.recentMonths} months + top ${numberFormat.format(
-                    tier.topTracksCount,
-                )} tracks + loved. Captures your listening identity. ~${tier.estimatedCoverage}% coverage."
-            }
-
-            "DEEP" -> {
-                "Last ${tier.recentMonths} months + top ${numberFormat.format(
-                    tier.topTracksCount,
-                )} tracks + loved. For deep historical analysis. ~${tier.estimatedCoverage}% coverage."
-            }
-
-            else -> {
-                "Import tier"
-            }
-        }
+    val description = when (tier.name) {
+        "QUICK" -> stringResource(R.string.lastfm_tier_quick_description, tier.recentMonths)
+        "STANDARD" -> stringResource(R.string.lastfm_tier_standard_description, tier.recentMonths,
+            numberFormat.format(tier.topTracksCount), tier.estimatedCoverage)
+        "DEEP" -> stringResource(R.string.lastfm_tier_deep_description, tier.recentMonths,
+            numberFormat.format(tier.topTracksCount), tier.estimatedCoverage)
+        else -> stringResource(R.string.lastfm_tier_other)
+    }
 
     val icon =
         when (tier.name) {
@@ -264,7 +251,7 @@ private fun TierCard(
                     Text(text = icon, style = MaterialTheme.typography.titleLarge)
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = tier.name.lowercase().replaceFirstChar { it.uppercase() },
+                        text = stringResource(lastFmTierLabel(tier.name)),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
@@ -280,7 +267,7 @@ private fun TierCard(
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = "Recommended",
+                            text = stringResource(R.string.lastfm_recommended),
                             style = MaterialTheme.typography.labelSmall,
                             color = LastFmRed,
                         )

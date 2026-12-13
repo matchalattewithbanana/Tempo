@@ -667,3 +667,11 @@ internal fun appearancePeriodLabel(period: AppearanceStatsRange): Int = when (pe
     AppearanceStatsRange.YEAR -> R.string.period_this_year
     AppearanceStatsRange.ALL_TIME -> R.string.period_all_time
 }
+
+/** One resource-backed label for the tone picker and palette previews. */
+internal fun appearanceToneLabel(tone: AppearanceTone): Int = when (tone) {
+    AppearanceTone.DARK -> R.string.appearance_dark
+    AppearanceTone.OLED -> R.string.appearance_oled
+    AppearanceTone.LIGHT -> R.string.appearance_light
+    AppearanceTone.SYSTEM -> R.string.appearance_system
+}

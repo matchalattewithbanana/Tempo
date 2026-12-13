@@ -15,6 +15,21 @@ import org.junit.Test
 class MusicBrainzCoverSelectionTest {
 
     @Test
+    fun recordingArtistValidationRejectsSubstringAndGuestOnlyMatches() {
+        fun credits(vararg names: String) = names.map { MBArtistCredit(name = it) }
+        assertFalse(matchesRecordingArtistCredits("Radio", credits("Radiohead")))
+        assertFalse(matchesRecordingArtistCredits("John Smith", credits("John Smithson")))
+        assertFalse(matchesRecordingArtistCredits("Unknown Artist", credits("Unknown Artist")))
+        assertFalse(matchesRecordingArtistCredits("Primary Artist feat. Guest Artist", credits("Guest Artist")))
+        assertTrue(matchesRecordingArtistCredits("Primary Artist feat. Guest Artist", credits("Primary Artist", "Guest Artist")))
+        assertTrue(matchesRecordingArtistCredits("The Beatles", credits("Beatles")))
+        assertTrue(matchesRecordingArtistCredits("Fixture Artist & Second Artist", listOf(
+            MBArtistCredit(name = "Fixture Artist", joinphrase = " & "),
+            MBArtistCredit(name = "Second Artist"),
+        )))
+    }
+
+    @Test
     fun albumSuggestionRequiresAllResultsAndAnExactArtistAndTitle() {
         val response = requireNotNull(
             Moshi.Builder().build().adapter(ReleaseGroupSearchResponse::class.java).fromJson(

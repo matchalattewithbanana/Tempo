@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import me.avinas.tempo.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,7 +56,7 @@ fun RestoreTopBar(
     ) {
         FrostedIconButton(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "Back",
+            contentDescription = stringResource(R.string.restore_back),
             onClick = { if (backEnabled) onBack() },
             iconTint = if (backEnabled) Color.White else Color.White.copy(alpha = 0.35f)
         )
@@ -65,7 +67,7 @@ fun RestoreTopBar(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Text(
-                text = "Skip",
+                text = stringResource(R.string.common_skip),
                 color = Color.White.copy(alpha = 0.6f),
                 style = MaterialTheme.typography.labelLarge
             )
