@@ -3,7 +3,6 @@ package me.avinas.tempo.lint
 import com.android.tools.lint.checks.infrastructure.LintDetectorTest
 import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Issue
-import org.junit.Test
 
 class TempoUiLabelDetectorTest : LintDetectorTest() {
     override fun getDetector(): Detector = TempoUiLabelDetector()
@@ -21,8 +20,7 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
         """
     ).indented()
 
-    @Test
-    fun blankAndHardcodedLabelsAreRejected() {
+    fun testBlankAndHardcodedLabelsAreRejected() {
         lint().files(
             material,
             kotlin(
@@ -39,8 +37,7 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
         ).run().expectErrorCount(2)
     }
 
-    @Test
-    fun decorativeAndLocalizedCallerLabelsAreAllowed() {
+    fun testDecorativeAndLocalizedCallerLabelsAreAllowed() {
         lint().files(
             material,
             kotlin(
@@ -59,8 +56,7 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
         ).run().expectClean()
     }
 
-    @Test
-    fun legacyCopyIsNotSilentlyMadeABuildBlocker() {
+    fun testLegacyCopyIsNotSilentlyMadeABuildBlocker() {
         lint().files(
             material,
             kotlin(
