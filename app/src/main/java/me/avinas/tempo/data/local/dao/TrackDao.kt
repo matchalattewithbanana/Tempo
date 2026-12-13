@@ -680,7 +680,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -706,7 +706,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -744,7 +744,7 @@ interface TrackDao {
                    NULLIF(em.album_art_url, ''),
                    (SELECT a.artwork_url FROM albums a WHERE a.title = t.album LIMIT 1)
                ) as album_art_url,
-               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set
+               t.spotify_id, t.youtube_id, t.musicbrainz_id, t.primary_artist_id, t.content_type, t.album_manually_set, t.duration_manually_set
         FROM matches m
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id

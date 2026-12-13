@@ -184,7 +184,7 @@ open class ArtistMergeRepository @Inject constructor(
                     ) {
                         artistDao.update(sourceArtist.copy(musicbrainzId = null))
                     }
-                    artistDao.update(updatedTarget)
+                    artistDao.updateWithExplicitMetadata(updatedTarget)
                     Log.d(TAG, "Updated target artist metadata")
                 }
                 
@@ -293,14 +293,29 @@ open class ArtistMergeRepository @Inject constructor(
             result = result.copy(musicbrainzId = source.musicbrainzId)
         }
 
-        if (target.country.isNullOrBlank() && !source.country.isNullOrBlank()) {
-            result = result.copy(country = source.country)
+        if (!target.countryManuallySet) {
+            if (source.countryManuallySet) {
+                result = result.copy(country = source.country, countryManuallySet = true)
+            } else if (target.country.isNullOrBlank() && !source.country.isNullOrBlank()) {
+                result = result.copy(country = source.country)
+            }
         }
 
-        // Merge genres - combine both lists
-        if (source.genres.isNotEmpty()) {
-            val combinedGenres = (target.genres + source.genres).distinct()
-            result = result.copy(genres = combinedGenres)
+        if (!target.artistTypeManuallySet) {
+            if (source.artistTypeManuallySet) {
+                result = result.copy(artistType = source.artistType, artistTypeManuallySet = true)
+            } else if (target.artistType.isNullOrBlank() && !source.artistType.isNullOrBlank()) {
+                result = result.copy(artistType = source.artistType)
+            }
+        }
+
+        // An explicit empty list is a choice, not an enrichment gap.
+        if (!target.genresManuallySet) {
+            if (source.genresManuallySet) {
+                result = result.copy(genres = source.genres, genresManuallySet = true)
+            } else if (source.genres.isNotEmpty()) {
+                result = result.copy(genres = (target.genres + source.genres).distinct())
+            }
         }
 
         return result

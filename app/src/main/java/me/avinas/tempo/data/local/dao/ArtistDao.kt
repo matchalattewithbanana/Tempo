@@ -97,7 +97,8 @@ interface ArtistDao {
                       AND (t.album_art_url IS NOT NULL OR em2.album_art_url IS NOT NULL)
                     LIMIT 1)
                ) as image_url,
-               a.genres, a.musicbrainz_id, a.spotify_id, a.country, a.artist_type
+               a.genres, a.musicbrainz_id, a.spotify_id, a.country, a.artist_type,
+               a.genres_manually_set, a.country_manually_set, a.artist_type_manually_set
         FROM matches m
         INNER JOIN artists a ON a.id = m.id
         ORDER BY a.name ASC, a.id ASC

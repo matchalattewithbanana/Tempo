@@ -325,6 +325,9 @@ open class TrackAliasRepository @Inject constructor(
                     if (!targetTrack.albumManuallySet && updatedTarget.albumManuallySet) {
                         trackDao.setTrackAlbum(targetTrackId, updatedTarget.album)
                     }
+                    if (!targetTrack.durationManuallySet && updatedTarget.durationManuallySet) {
+                        check(trackDao.setDurationOverride(targetTrackId, updatedTarget.duration, true) == 1)
+                    }
                     Log.d(TAG, "Updated target track metadata")
                 }
                 if (artistOverridden) {
@@ -397,8 +400,12 @@ open class TrackAliasRepository @Inject constructor(
             result = result.copy(musicbrainzId = source.musicbrainzId)
         }
         
-        if ((target.duration == null || target.duration == 0L) && source.duration != null && source.duration > 0) {
-            result = result.copy(duration = source.duration)
+        if (!target.durationManuallySet) {
+            if (source.durationManuallySet) {
+                result = result.copy(duration = source.duration, durationManuallySet = true)
+            } else if ((target.duration == null || target.duration == 0L) && source.duration != null && source.duration > 0) {
+                result = result.copy(duration = source.duration)
+            }
         }
         
         return result
