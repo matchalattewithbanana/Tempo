@@ -9,6 +9,9 @@ import me.avinas.tempo.data.repository.ArtistRenameRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.ArtistDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import me.avinas.tempo.data.repository.ManualMetadataRepository
+import me.avinas.tempo.data.repository.ArtistManualFields
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +23,7 @@ import javax.inject.Inject
 class ArtistDetailsViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
     private val artistRenameRepository: ArtistRenameRepository,
+    private val manualMetadataRepository: ManualMetadataRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -245,6 +249,39 @@ class ArtistDetailsViewModel @Inject constructor(
         }
     }
 
+    fun showMetadataEditor() {
+        _uiState.update { it.copy(metadataEditor = it.artistDetails?.artist, manualMetadataError = false) }
+    }
+
+    fun dismissMetadataEditor() {
+        if (!_uiState.value.isSavingManualMetadata) {
+            _uiState.update { it.copy(metadataEditor = null, manualMetadataError = false) }
+        }
+    }
+
+    fun saveMetadataEditor(draft: ArtistManualFields) {
+        val original = _uiState.value.metadataEditor ?: return
+        if (_uiState.value.isSavingManualMetadata) return
+        _uiState.update { it.copy(isSavingManualMetadata = true, manualMetadataError = false) }
+        viewModelScope.launch {
+            try {
+                val saved = manualMetadataRepository.saveArtist(original, draft)
+                _uiState.update { state -> state.copy(
+                    metadataEditor = null,
+                    isSavingManualMetadata = false,
+                    artistDetails = state.artistDetails?.takeIf { it.artist.id == saved.id }
+                        ?.copy(artist = saved) ?: state.artistDetails,
+                ) }
+                if (currentArtistId == saved.id) reloadArtistQuietly(saved.id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e(TAG, "Manual artist metadata save failed", error)
+                _uiState.update { it.copy(isSavingManualMetadata = false, manualMetadataError = true) }
+            }
+        }
+    }
+
     // Rename Flow
 
     /** Show the rename dialog. */
@@ -357,5 +394,8 @@ data class ArtistDetailsUiState(
     val isRenaming: Boolean = false,
     val renameSuccess: Boolean? = null,
     // Split state
-    val showSplitDialog: Boolean = false
+    val showSplitDialog: Boolean = false,
+    val metadataEditor: Artist? = null,
+    val isSavingManualMetadata: Boolean = false,
+    val manualMetadataError: Boolean = false,
 )
