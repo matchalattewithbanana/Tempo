@@ -2,6 +2,9 @@
 
 package me.avinas.tempo.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import me.avinas.tempo.R
+import kotlin.math.roundToLong
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -144,10 +147,7 @@ internal fun TodayVsYesterdayBar(
     if (periodComparison == null) return
     val currentMs = periodComparison.currentPeriodTimeMs.coerceAtLeast(0L)
     val previousMs = periodComparison.previousPeriodTimeMs.coerceAtLeast(0L)
-    val totalMs = currentMs + previousMs
-    if (totalMs <= 0L) return
-
-    val todayFraction = (currentMs.toFloat() / totalMs.toFloat()).coerceIn(0.04f, 0.96f)
+    val todayFraction = dailyListeningShare(currentMs, previousMs) ?: return
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
@@ -186,7 +186,7 @@ internal fun TodayVsYesterdayBar(
                         .background(accent)
                 )
                 Text(
-                    text = "TODAY · ${me.avinas.tempo.ui.stats.displayStatsDuration(currentMs)}",
+                    text = stringResource(R.string.daily_comparison_today_value, me.avinas.tempo.ui.stats.displayStatsDuration(currentMs)),
                     style = KickerSmall,
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -196,7 +196,7 @@ internal fun TodayVsYesterdayBar(
             }
 
             Text(
-                text = "YESTERDAY · ${me.avinas.tempo.ui.stats.displayStatsDuration(previousMs)}",
+                text = stringResource(R.string.daily_comparison_yesterday_value, me.avinas.tempo.ui.stats.displayStatsDuration(previousMs)),
                 style = KickerSmall,
                 fontSize = 8.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -212,24 +212,32 @@ internal fun DayOverDayChip(
     periodComparison: PeriodComparison?,
     accent: Color
 ) {
-    val change = periodComparison?.timeChangePercent ?: return
-    when {
-        change > 0.5 -> TrendChip(
-            iconVector = Icons.AutoMirrored.Rounded.TrendingUp,
-            text = "+${change.roundToInt()}% vs yesterday",
-            color = accent
-        )
-        change < -0.5 -> TrendChip(
-            iconVector = Icons.AutoMirrored.Rounded.TrendingDown,
-            text = "-${abs(change.roundToInt())}% vs yesterday",
-            color = todayMutedText()
-        )
-        else -> TrendChip(
-            iconVector = Icons.AutoMirrored.Rounded.TrendingFlat,
-            text = "Same as yesterday",
-            color = todayMutedText()
+    val comparison = periodComparison ?: return
+    val change = dailyTimeChange(comparison.currentPeriodTimeMs, comparison.previousPeriodTimeMs)
+    val icon = when {
+        change.deltaMs > 0 -> Icons.AutoMirrored.Rounded.TrendingUp
+        change.deltaMs < 0 -> Icons.AutoMirrored.Rounded.TrendingDown
+        else -> Icons.AutoMirrored.Rounded.TrendingFlat
+    }
+    val text = when (change.kind) {
+        DailyChangeKind.SAME -> stringResource(R.string.daily_comparison_same)
+        DailyChangeKind.NO_BASELINE -> stringResource(R.string.daily_comparison_no_baseline)
+        DailyChangeKind.ABSOLUTE -> {
+            val amount = kotlin.math.abs(change.deltaMs)
+            val duration = when {
+                amount < 1000L -> stringResource(R.string.daily_comparison_subsecond)
+                amount < 60000L -> stringResource(R.string.stats_clock_seconds_value, amount / 1000L)
+                else -> me.avinas.tempo.ui.stats.displayStatsDuration(amount)
+            }
+            stringResource(if (change.deltaMs > 0) R.string.daily_comparison_more else R.string.daily_comparison_less, duration)
+        }
+        DailyChangeKind.PERCENT -> stringResource(
+            if (change.deltaMs > 0) R.string.daily_comparison_percent_more else R.string.daily_comparison_percent_less,
+            kotlin.math.abs(requireNotNull(change.percent)).roundToLong(),
         )
     }
+    TrendChip(iconVector = if (change.kind == DailyChangeKind.SAME) Icons.AutoMirrored.Rounded.TrendingFlat else icon,
+        text = text, color = if (change.deltaMs > 0) accent else todayMutedText())
 }
 
 @Composable
@@ -255,8 +263,8 @@ internal fun TrendChip(iconVector: ImageVector, text: String, color: Color) {
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             color = color,
-            maxLines = 1,
-            softWrap = false
+            maxLines = 3,
+            softWrap = true
         )
     }
 }

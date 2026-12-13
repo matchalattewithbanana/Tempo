@@ -179,11 +179,6 @@ fun TodaysOverviewOverlay(
     val showCollapsedTitle by remember {
         derivedStateOf { scrollState.value > 120 }
     }
-    val headerScrimAlpha by animateFloatAsState(
-        targetValue = if (showCollapsedTitle) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else effectsSpec,
-        label = "overviewHeaderScrim"
-    )
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
@@ -254,24 +249,6 @@ fun TodaysOverviewOverlay(
                         .background(palette.background.copy(alpha = 0.90f))
                 )
 
-                // Top gradient scrim for scroll readability
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(130.dp)
-                        .graphicsLayer { alpha = headerScrimAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    LocalTempoPalette.current.background.copy(alpha = 0.95f),
-                                    LocalTempoPalette.current.background.copy(alpha = 0.65f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-
                 // Bottom gradient scrim
                 Box(
                     modifier = Modifier
@@ -285,19 +262,25 @@ fun TodaysOverviewOverlay(
                         )
                 )
 
-                // Main scrollable content
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 16.dp)
-                        .navigationBarsPadding()
-                        .padding(
-                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 58.dp,
-                            bottom = 32.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
+                // The header owns its measured space, including system insets and large text.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    TodaysTopBarNavigation(
+                        showCollapsedTitle = showCollapsedTitle,
+                        dateLabel = dateLabel,
+                        accent = accent,
+                        onClose = { if (!isClosing) isClosing = true },
+                        onShare = { showShareDialog = true }
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 16.dp)
+                            .navigationBarsPadding()
+                            .padding(top = 12.dp, bottom = 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                     var sectionIndex = 0
 
                     // 1. Daily Dispatch Header
@@ -386,14 +369,7 @@ fun TodaysOverviewOverlay(
                     }
                 }
 
-                // Fixed Frosted Top Bar Navigation with Collapsing Title
-                TodaysTopBarNavigation(
-                    showCollapsedTitle = showCollapsedTitle,
-                    dateLabel = dateLabel,
-                    accent = accent,
-                    onClose = { if (!isClosing) isClosing = true },
-                    onShare = { showShareDialog = true }
-                )
+                }
             }
         }
 
@@ -425,6 +401,7 @@ private fun TodaysTopBarNavigation(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(LocalTempoPalette.current.background)
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -432,7 +409,7 @@ private fun TodaysTopBarNavigation(
     ) {
         FrostedIconButton(
             icon = Icons.Default.Close,
-            contentDescription = "Close today's overview",
+            contentDescription = stringResource(R.string.daily_overview_close),
             onClick = onClose,
             iconTint = LocalTempoPalette.current.onSurface
         )
@@ -464,7 +441,7 @@ private fun TodaysTopBarNavigation(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Daily Listening",
+                    text = stringResource(R.string.daily_overview_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = LocalTempoPalette.current.onSurface,
@@ -477,7 +454,7 @@ private fun TodaysTopBarNavigation(
 
         FrostedIconButton(
             icon = Icons.Default.Share,
-            contentDescription = "Share today's listening",
+            contentDescription = stringResource(R.string.daily_overview_share),
             onClick = onShare,
             iconTint = LocalTempoPalette.current.onSurface
         )
@@ -509,7 +486,7 @@ private fun TodaysEditorialHeader(
                     .background(accent)
             )
             Text(
-                text = "TODAY · $shortDateLabel",
+                text = stringResource(R.string.daily_comparison_today_value, shortDateLabel),
                 style = KickerSmall,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -519,7 +496,7 @@ private fun TodaysEditorialHeader(
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Daily Listening",
+            text = stringResource(R.string.daily_overview_title),
             fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 32.sp,
@@ -721,9 +698,8 @@ private fun HeroListeningCard(
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

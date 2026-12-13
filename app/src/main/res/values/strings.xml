@@ -2147,4 +2147,16 @@
     <string name="settings_desktop_sync_available">Desktop sync is available (battery %1$d%%).</string>
     <string name="tracking_battery_paused_title">Tempo — Tracking paused</string>
     <string name="tracking_battery_paused_message">Battery at %1$d%%. Tracking resumes when connected to power or above %2$d%%.</string>
+    <string name="daily_overview_title">Daily Listening</string>
+    <string name="daily_overview_close">Close today’s overview</string>
+    <string name="daily_overview_share">Share today’s listening</string>
+    <string name="daily_comparison_today_value">Today · %1$s</string>
+    <string name="daily_comparison_yesterday_value">Yesterday · %1$s</string>
+    <string name="daily_comparison_same">Same as yesterday</string>
+    <string name="daily_comparison_no_baseline">No listening yesterday</string>
+    <string name="daily_comparison_subsecond">&lt;1s</string>
+    <string name="daily_comparison_more">%1$s more than yesterday</string>
+    <string name="daily_comparison_less">%1$s less than yesterday</string>
+    <string name="daily_comparison_percent_more">+%1$d%% vs yesterday</string>
+    <string name="daily_comparison_percent_less">−%1$d%% vs yesterday</string>
 </resources>
