@@ -2143,4 +2143,8 @@
     <string name="tempo_featured_next_tier">Featured · Next tier</string>
     <string name="tempo_badge_remaining">%1$s to go</string>
     <string name="tempo_tier_achieved">Tier achieved</string>
+    <string name="settings_pause_tracking_power_aware_desc">Tracking pauses at 20%% or less while unplugged (currently %1$d%%)</string>
+    <string name="settings_desktop_sync_available">Desktop sync is available (battery %1$d%%).</string>
+    <string name="tracking_battery_paused_title">Tempo — Tracking paused</string>
+    <string name="tracking_battery_paused_message">Battery at %1$d%%. Tracking resumes when connected to power or above %2$d%%.</string>
 </resources>

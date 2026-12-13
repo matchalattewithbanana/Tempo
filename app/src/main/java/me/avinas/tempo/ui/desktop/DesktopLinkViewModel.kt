@@ -49,7 +49,7 @@ enum class PairingPhase {
  *
  * `session` is the active [DesktopPairingSession], or null while unpaired;
  * `batteryLevel` is 0-100, or -1 when unavailable; `isBatteryCritical` means the
- * battery is at or below 20% and desktop sync is disabled.
+ * device is unplugged and at or below 20% and desktop sync is disabled.
  */
 @Immutable
 data class DesktopLinkUiState(
