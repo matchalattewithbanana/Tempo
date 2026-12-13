@@ -1,6 +1,6 @@
 # Build and release authorization policy
 
-**Reviewed:** 18 November 2026. Integration uses `main`; validation work uses focused branches and pull requests.
+**Reviewed:** 13 December 2026. Integration uses `main`; validation work uses focused branches and pull requests.
 
 ## Default
 
