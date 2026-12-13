@@ -29,7 +29,7 @@ npm run clean
 npm run build:all
 ```
 
-Load `dist/chrome/` through the Chromium extension developer page. For Firefox, load/test the built `dist/firefox/manifest.json` using the browser's temporary-extension tooling. The generated Firefox manifest targets Firefox 140+. This repository tracks selected generated package files under `dist/`. Make source edits under `src/` and use `build:chrome` or `build:firefox` to regenerate the corresponding package.
+Load `dist/chrome/` through the Chromium extension developer page. For Firefox, load/test the built `dist/firefox/manifest.json` using the browser's temporary-extension tooling. The generated Firefox manifest targets Firefox 140+. Make source edits under `src/` and use `build:chrome` or `build:firefox` to regenerate the corresponding package. CI builds the same packages from source.
 
 ## Pairing and use
 
