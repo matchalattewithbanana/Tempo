@@ -80,8 +80,11 @@ class BenchmarkFixtureTest {
             check(context.dataStore.data.first()[onboardingComplete] != true) {
                 "Use a fresh Tempo installation for performance fixture preparation."
             }
-            val fixtureDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "tempo.db")
-                .build()
+            val fixtureDatabase = Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                "tempo.db"
+            ).build()
             withDatabase(fixtureDatabase) { database ->
                 seedBenchmarkLibrary(database, anchor)
                 assertFixtureQueries(database, anchor)
@@ -184,12 +187,16 @@ class BenchmarkFixtureTest {
         database.withTransaction {
             val tracks = database.trackDao()
             val events = database.listeningEventDao()
-            check(tracks.getCount() == 0 && events.getCount() == 0 &&
-                database.artistDao().getCount() == 0 && database.albumDao().getAllSync().isEmpty()
-            ) { "Refusing to add the benchmark fixture to an existing library." }
+            val emptyLibrary = tracks.getCount() == 0 && events.getCount() == 0 &&
+                database.artistDao().getCount() == 0 &&
+                database.albumDao().getAllSync().isEmpty()
+            check(emptyLibrary) { "Refusing to add the benchmark fixture to an existing library." }
 
             val artists = List(ARTIST_COUNT) {
-                Artist(name = "Tempo fixture artist ${it + 1}", imageUrl = null)
+                Artist(
+                    name = "Tempo fixture artist ${it + 1}",
+                    imageUrl = null
+                )
             }
             val artistIds = database.artistDao().insertAll(artists)
             val albums = List(ALBUM_COUNT) { index ->
