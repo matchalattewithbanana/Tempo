@@ -19,6 +19,24 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ManualAlbumMembershipIntegrationTest {
+    @Test fun duplicateAlbumIdentityCannotBeUsedForMembershipWrites() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val artist = db.artistDao().insert(Artist(name = "Artist", imageUrl = null))
+            val album = db.albumDao().insert(Album(title = "Original", artistId = artist, releaseYear = null, artworkUrl = null))
+            val duplicate = db.albumDao().insert(Album(title = "original", artistId = artist, releaseYear = null, artworkUrl = null))
+            val dao = db.trackDao()
+            val id = dao.insert(Track(title = "Song", artist = "Artist", album = "Original",
+                duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = artist))
+            assertEquals(0, dao.assignTrackToAlbum(id, duplicate))
+            assertEquals(0, dao.removeTrackFromAlbum(id, album))
+            assertEquals("Original", dao.getTrackById(id)?.album)
+            assertFalse(checkNotNull(dao.getTrackById(id)).albumManuallySet)
+        } finally { db.close() }
+    }
+
     @Test fun removalAssignmentAndResetSurviveAutomaticWrites() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,

@@ -1,6 +1,7 @@
 package me.avinas.tempo.data.repository
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.room.withTransaction
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
@@ -111,12 +112,16 @@ open class TrackAliasRepository @Inject constructor(
         newTitle: String,
         artist: String
     ): Boolean {
+        val title = newTitle.trim()
+        if (title.isEmpty()) return false
         val renamed = try {
             var rows = 0
             transactionRunner {
-                rows = trackDao.updateTitle(trackId, newTitle)
-                if (rows > 0) {
-                    createAliasInternal(trackId, previousTitle, artist)
+                rows = trackDao.renameUnambiguousTrack(trackId, previousTitle, artist, title)
+                if (rows > 0 && previousTitle != title) {
+                    if (!previousTitle.equals(title, ignoreCase = true)) {
+                        createAliasInternal(trackId, previousTitle, artist)
+                    }
                     // The compressed long tail is keyed by (artist, title), so it does not
                     // follow a rename on its own. Left alone it keeps serving the old name
                     // to the All-History view and can never be recognised as already
@@ -125,11 +130,13 @@ open class TrackAliasRepository @Inject constructor(
                         previousArtist = artist,
                         previousTitle = previousTitle,
                         newArtist = artist,
-                        newTitle = newTitle
+                        newTitle = title
                     )
                 }
             }
             rows > 0
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Error renaming track $trackId to '$newTitle'", e)
             false
@@ -141,6 +148,7 @@ open class TrackAliasRepository @Inject constructor(
         }
 
         statsRepository.invalidateCache()
+        statsRepository.notifyMetadataUpdate()
         tracker.track(FeatureFirstUsed(TempoFeature.ALIAS_RENAME))
         Log.i(TAG, "Renamed track $trackId: '$previousTitle' -> '$newTitle'")
         return true
@@ -166,7 +174,15 @@ open class TrackAliasRepository @Inject constructor(
             ?: return false
 
         val newHash = ScrobbleArchive.generateTrackHash(newArtist, newTitle)
-        if (newHash == archiveRow.trackHash) return false
+        if (newHash == archiveRow.trackHash) {
+            if (archiveRow.trackTitle == newTitle && archiveRow.artistName == newArtist) return false
+            scrobbleArchiveDao.update(archiveRow.copy(
+                trackTitle = newTitle, artistName = newArtist,
+                artistNameNormalized = newArtist.lowercase().trim(),
+                updatedAt = System.currentTimeMillis(),
+            ))
+            return true
+        }
 
         val retargeted = archiveRow.copy(
             id = 0,

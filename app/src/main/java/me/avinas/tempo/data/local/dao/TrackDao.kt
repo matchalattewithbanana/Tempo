@@ -210,6 +210,25 @@ interface TrackDao {
     @Query("UPDATE tracks SET title = :title WHERE id = :trackId")
     suspend fun updateTitle(trackId: Long, title: String): Int
 
+    /** Reject a stale editor or an identity already owned by another recording. */
+    @Query("""
+        UPDATE tracks SET title = :newTitle
+        WHERE id = :trackId AND title = :expectedTitle AND artist = :expectedArtist
+          AND NOT EXISTS (
+              SELECT 1 FROM tracks other WHERE other.id != :trackId
+              AND other.artist = :expectedArtist COLLATE NOCASE
+              AND (other.title = :newTitle COLLATE NOCASE OR other.title = :expectedTitle COLLATE NOCASE)
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM track_aliases a WHERE a.target_track_id != :trackId
+              AND a.original_artist = :expectedArtist COLLATE NOCASE
+              AND (a.original_title = :newTitle COLLATE NOCASE OR a.original_title = :expectedTitle COLLATE NOCASE)
+          )
+    """)
+    suspend fun renameUnambiguousTrack(
+        trackId: Long, expectedTitle: String, expectedArtist: String, newTitle: String,
+    ): Int
+
     /** Update only content classification without overwriting concurrently refreshed metadata. */
     @Query("UPDATE tracks SET content_type = :contentType WHERE id = :trackId")
     suspend fun updateContentType(trackId: Long, contentType: String): Int
@@ -288,6 +307,10 @@ interface TrackDao {
             SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
             WHERE a.id = :albumId
               AND (tracks.primary_artist_id = ar.id OR LOWER(tracks.artist) = LOWER(ar.name))
+              AND NOT EXISTS (
+                  SELECT 1 FROM albums other WHERE other.id != a.id
+                  AND other.artist_id = a.artist_id AND other.title = a.title COLLATE NOCASE
+              )
         )
     """)
     suspend fun assignTrackToAlbum(trackId: Long, albumId: Long): Int
@@ -298,6 +321,10 @@ interface TrackDao {
             SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
             WHERE a.id = :albumId AND tracks.album = a.title
               AND (tracks.primary_artist_id = ar.id OR LOWER(tracks.artist) = LOWER(ar.name))
+              AND NOT EXISTS (
+                  SELECT 1 FROM albums other WHERE other.id != a.id
+                  AND other.artist_id = a.artist_id AND other.title = a.title COLLATE NOCASE
+              )
         )
     """)
     suspend fun removeTrackFromAlbum(trackId: Long, albumId: Long): Int
@@ -313,7 +340,7 @@ interface TrackDao {
         WHERE (primary_artist_id = :artistId OR LOWER(artist) = LOWER(:artistName))
         AND (album IS NULL OR album != :albumTitle)
         AND (:query = '' OR INSTR(LOWER(title), LOWER(:query)) > 0)
-        ORDER BY title ASC
+        ORDER BY title ASC, id ASC
         LIMIT 100
     """)
     suspend fun getCandidateTracksForAlbum(

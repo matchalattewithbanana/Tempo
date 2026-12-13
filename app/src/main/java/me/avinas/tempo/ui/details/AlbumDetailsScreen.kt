@@ -195,6 +195,7 @@ fun AlbumDetailsScreen(
             query = uiState.addQuery,
             results = uiState.addResults,
             isSearching = uiState.isSearching,
+            busy = uiState.membershipBusy,
             searchFailed = uiState.addSearchFailed,
             onRetry = viewModel::retryAddSearch,
             artistName = albumDetails?.artistName.orEmpty(),
@@ -207,6 +208,7 @@ fun AlbumDetailsScreen(
     uiState.pendingRemove?.let { track ->
         RemoveFromAlbumDialog(
             trackTitle = track.track.title,
+            busy = uiState.membershipBusy,
             onConfirm = viewModel::confirmRemove,
             onDismiss = viewModel::cancelRemove,
         )

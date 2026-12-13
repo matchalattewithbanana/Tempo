@@ -102,6 +102,7 @@ internal fun AddTrackToAlbumDialog(
     query: String,
     results: List<Track>,
     isSearching: Boolean,
+    busy: Boolean = false,
     searchFailed: Boolean,
     onRetry: () -> Unit,
     artistName: String,
@@ -133,6 +134,7 @@ internal fun AddTrackToAlbumDialog(
                     )
                     IconButton(
                         onClick = onDismiss,
+                        enabled = !busy,
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
@@ -159,6 +161,7 @@ internal fun AddTrackToAlbumDialog(
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(
                     value = query,
+                    enabled = !busy,
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.album_add_song_search)) },
@@ -181,7 +184,7 @@ internal fun AddTrackToAlbumDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 when {
-                    isSearching -> {
+                    isSearching || busy -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -230,6 +233,7 @@ internal fun AddTrackToAlbumDialog(
 @Composable
 internal fun RemoveFromAlbumDialog(
     trackTitle: String,
+    busy: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -255,14 +259,15 @@ internal fun RemoveFromAlbumDialog(
             Spacer(modifier = Modifier.height(24.dp))
             TempoDialogDangerButton(
                 text = stringResource(R.string.common_remove),
-                onClick = onConfirm,
+                onClick = { if (!busy) onConfirm() },
                 icon = TempoIcons.Trash
             )
             Spacer(modifier = Modifier.height(6.dp))
             TempoDialogSecondaryButton(
                 text = stringResource(R.string.common_cancel),
-                onClick = onDismiss
+                onClick = { if (!busy) onDismiss() }
             )
+            if (busy) TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
         }
     }
 }

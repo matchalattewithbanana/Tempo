@@ -186,11 +186,17 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun openAddDialog() {
+        if (_uiState.value.membershipBusy) return
         _uiState.update { it.copy(addDialogVisible = true) }
         searchCandidates("")
     }
 
     fun closeAddDialog() {
+        if (_uiState.value.membershipBusy) return
+        clearAddDialog()
+    }
+
+    private fun clearAddDialog() {
         searchJob?.cancel()
         _uiState.update {
             it.copy(
@@ -204,7 +210,7 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun onAddQueryChange(query: String) {
-        if (_uiState.value.addQuery != query) searchCandidates(query)
+        if (!_uiState.value.membershipBusy && _uiState.value.addQuery != query) searchCandidates(query)
     }
 
     fun retryAddSearch() {
@@ -235,15 +241,20 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun addTrackToAlbum(track: Track) {
+        if (_uiState.value.membershipBusy || !_uiState.value.addDialogVisible ||
+            _uiState.value.isSearching || _uiState.value.addResults.none { it.id == track.id }) return
+        _uiState.update { it.copy(membershipBusy = true, membershipError = null) }
         viewModelScope.launch {
             try {
                 statsRepository.addTrackToAlbum(albumId, track.id)
-                closeAddDialog()
+                clearAddDialog()
                 loadAlbumDetails()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 _uiState.update { it.copy(membershipError = R.string.album_membership_save_error) }
+            } finally {
+                _uiState.update { it.copy(membershipBusy = false) }
             }
         }
     }
@@ -253,15 +264,19 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun requestRemove(track: TrackWithStats) {
+        if (_uiState.value.membershipBusy) return
         _uiState.update { it.copy(pendingRemove = track) }
     }
 
     fun cancelRemove() {
+        if (_uiState.value.membershipBusy) return
         _uiState.update { it.copy(pendingRemove = null) }
     }
 
     fun confirmRemove() {
         val track = _uiState.value.pendingRemove ?: return
+        if (_uiState.value.membershipBusy) return
+        _uiState.update { it.copy(membershipBusy = true, membershipError = null) }
         viewModelScope.launch {
             try {
                 statsRepository.removeTrackFromAlbum(albumId, track.track.id)
@@ -271,6 +286,8 @@ class AlbumDetailsViewModel @Inject constructor(
                 throw cancelled
             } catch (_: Exception) {
                 _uiState.update { it.copy(pendingRemove = null, membershipError = R.string.album_membership_save_error) }
+            } finally {
+                _uiState.update { it.copy(membershipBusy = false) }
             }
         }
     }
@@ -293,6 +310,7 @@ data class AlbumDetailsUiState(
     val metadataSaving: Boolean = false,
     val metadataMessage: Int? = null,
     val membershipError: Int? = null,
+    val membershipBusy: Boolean = false,
 ) {
     val metadataBusy: Boolean get() = metadataLookingUp || metadataSaving
 }
