@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoLinearProgress
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.appearance.rememberNowPlayingAccent
 import me.avinas.tempo.ui.theme.rememberReducedMotion
@@ -102,8 +103,8 @@ fun LiveNowPlayingCard(
         border = BorderStroke(0.8.dp, colors.outline.copy(alpha = 0.65f)),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(TempoSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TempoSpacing.medium),
         ) {
             Text(
                 text = stringResource(R.string.now_playing_heading),
@@ -264,6 +265,14 @@ private fun PlaybackStatusGlyph(status: PlaybackStatus, size: Dp) {
     )
 }
 
+/** Wavy progress is reserved for actively advancing playback. */
+internal fun useFlatPlaybackProgress(
+    playing: Boolean,
+    reduceMotion: Boolean,
+    positionMs: Long,
+    durationMs: Long
+): Boolean = reduceMotion || !playing || durationMs <= 0L || positionMs >= durationMs
+
 /** Only the timed content ticks, and only while visible and advancing. */
 @Composable
 private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence, cover: String?) {
@@ -288,7 +297,13 @@ private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence, cov
         val accent = rememberNowPlayingAccent(
             "${current.packageName}|${current.title}|${current.artist}|${current.album}", cover,
         )
-        LinearProgressIndicator(
+        TempoLinearProgress(
+            reduceMotion = useFlatPlaybackProgress(
+                playing = current.playing,
+                reduceMotion = rememberReducedMotion(),
+                positionMs = position,
+                durationMs = current.durationMs
+            ),
             progress = { position.toFloat() / current.durationMs.toFloat() },
             color = accent,
             modifier = Modifier.fillMaxWidth(),

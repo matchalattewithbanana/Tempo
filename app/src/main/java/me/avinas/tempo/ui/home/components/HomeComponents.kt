@@ -63,6 +63,7 @@ import me.avinas.tempo.ui.components.TrendLine
 import me.avinas.tempo.ui.theme.*
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.tempoSemanticColors
 import me.avinas.tempo.ui.theme.premiumClickable
 import androidx.compose.foundation.border
 
@@ -270,15 +271,6 @@ private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRan
     }
 }
 
-private val SpotlightStoryGradient = listOf(
-    TempoPrimary,       // Electric Teal
-    Color(0xFF06B6D4),  // Bright Cyan
-    Color(0xFF8B5CF6),  // Vivid Violet
-    Color(0xFFEC4899),  // Neon Rose
-    Color(0xFFF59E0B),  // Warm Amber
-    TempoPrimary        // Loop back to teal
-)
-
 @Composable
 private fun SpotlightRing(
     albumArtUrl: String?,
@@ -311,8 +303,18 @@ private fun ActiveSpotlightRing(
     val storyAccessibilityLabel = stringResource(R.string.spotlight_view_story)
     // Spotlight's story indicator does not need permanent GPU animation.
 
-    val sweepGradientBrush = remember {
-        Brush.sweepGradient(SpotlightStoryGradient)
+    val scheme = MaterialTheme.colorScheme
+    val semantic = tempoSemanticColors
+    val storyGradient = listOf(
+        appearancePalette.accent,
+        semantic.info,
+        scheme.secondary,
+        scheme.tertiary,
+        semantic.warning,
+        appearancePalette.accent
+    )
+    val sweepGradientBrush = remember(storyGradient) {
+        Brush.sweepGradient(storyGradient)
     }
 
     Box(
@@ -334,7 +336,7 @@ private fun ActiveSpotlightRing(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         appearancePalette.accent.copy(alpha = 0.13f),
-                        Color(0xFF8B5CF6).copy(alpha = 0.04f),
+                        scheme.tertiary.copy(alpha = 0.04f),
                         Color.Transparent
                     ),
                     radius = size.minDimension / 2f
