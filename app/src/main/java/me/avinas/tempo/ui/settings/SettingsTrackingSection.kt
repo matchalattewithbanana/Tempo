@@ -107,7 +107,9 @@ internal fun TrackingSettingsSection(
                             } catch (_: ActivityNotFoundException) {
                                 Toast.makeText(
                                     context,
-                                    resources.getString(R.string.settings_notification_settings_error),
+                                    resources.getString(
+                                        R.string.settings_notification_settings_error
+                                    ),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }

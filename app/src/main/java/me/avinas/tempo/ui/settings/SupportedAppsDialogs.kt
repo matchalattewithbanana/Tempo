@@ -72,7 +72,9 @@ internal fun MinimumPlayDurationDialog(
     onDismiss: () -> Unit,
     onSave: (Long) -> Unit
 ) {
-    var secondsText by rememberSaveable(initialMs) { mutableStateOf((initialMs / 1000L).toString()) }
+    var secondsText by rememberSaveable(initialMs) {
+        mutableStateOf((initialMs / 1000L).toString())
+    }
     val seconds = secondsText.toLongOrNull()
     val isValid = seconds != null && seconds in 1L..600L
 
@@ -117,10 +119,16 @@ internal fun DefaultMaxDurationDialog(
 ) {
     var noLimit by rememberSaveable(initialMs) { mutableStateOf(initialMs == null) }
     var minutesText by rememberSaveable(initialMs) {
-        mutableStateOf(((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 60_000L).toString())
+        mutableStateOf(
+            ((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 60_000L)
+                .toString()
+        )
     }
     var secondsText by rememberSaveable(initialMs) {
-        mutableStateOf((((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 1000L) % 60L).toString())
+        mutableStateOf(
+            (((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 1000L) % 60L)
+                .toString()
+        )
     }
 
     val customMs = durationFieldsToMs(minutesText, secondsText)
@@ -211,7 +219,9 @@ internal fun AppDurationDialog(
                     DurationModeRow(
                         selected = mode == DurationMode.GLOBAL,
                         title = stringResource(R.string.tracking_use_global_limit),
-                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let { displayDurationUnits(it) }
+                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let {
+                            displayDurationUnits(it)
+                        }
                             ?: stringResource(R.string.tracking_no_limit),
                         onClick = { mode = DurationMode.GLOBAL }
                     )
@@ -555,7 +565,9 @@ internal fun AddAppDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.small)
-                                .clickable(role = Role.Button) { onAddApp(packageName, displayName) }
+                                .clickable(role = Role.Button) {
+                                    onAddApp(packageName, displayName)
+                                }
                                 .heightIn(min = TempoSpacing.touchTarget)
                                 .padding(TempoSpacing.small),
                             verticalAlignment = Alignment.CenterVertically
@@ -661,7 +673,8 @@ internal fun appDurationSummary(
             val global = trackingRules.defaultMaxMusicDurationMs
             stringResource(
                 R.string.tracking_music_limit_global,
-                global?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_no_limit)
+                global?.let { displayDurationUnits(it) }
+                    ?: stringResource(R.string.tracking_no_limit)
             )
         }
         DurationMode.NO_LIMIT -> stringResource(R.string.tracking_music_limit_no_limit)

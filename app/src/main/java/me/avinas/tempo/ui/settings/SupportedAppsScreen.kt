@@ -73,7 +73,9 @@ fun SupportedAppsScreen(
     // immediately after a duration dialog saves a new rule. Content overrides are observed
     // directly from Room through the ViewModel.
     val minimumPlayDurationMs = remember(rulesRevision) { trackingRules.minimumPlayDurationMs }
-    val defaultMaxMusicDurationMs = remember(rulesRevision) { trackingRules.defaultMaxMusicDurationMs }
+    val defaultMaxMusicDurationMs = remember(rulesRevision) {
+        trackingRules.defaultMaxMusicDurationMs
+    }
     val trackUnrecognizedApps = remember(rulesRevision) { trackingRules.trackUnrecognizedApps }
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -157,7 +159,9 @@ fun SupportedAppsScreen(
                     ) {
                         if (uiState.searchQuery.isBlank()) {
                             item(key = "header_tracking_rules") {
-                                SettingsSectionHeader(stringResource(R.string.tracking_rules_section))
+                                SettingsSectionHeader(
+                                    stringResource(R.string.tracking_rules_section)
+                                )
                             }
                             item(key = "tracking_rules") {
                                 TrackingRulesCard(
@@ -200,11 +204,17 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = TempoMotion.spatial()
+                                        )
+                                    ) {
                                         uiState.detectedApps.forEachIndexed { index, app ->
                                             DetectedAppItem(
                                                 app = app,
-                                                onAllow = { viewModel.allowDetectedApp(app.packageName) },
+                                                onAllow = {
+                                                    viewModel.allowDetectedApp(app.packageName)
+                                                },
                                                 onBlock = { viewModel.blockApp(app.packageName) },
                                                 showDivider = index < uiState.detectedApps.size - 1
                                             )
@@ -223,21 +233,32 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = TempoMotion.spatial()
+                                        )
+                                    ) {
                                         uiState.preinstalledApps.forEachIndexed { index, app ->
                                             AppPreferenceItem(
                                                 app = app,
                                                 onToggle = { enabled ->
-                                                    viewModel.toggleAppEnabled(app.packageName, enabled)
+                                                    viewModel.toggleAppEnabled(
+                                                        app.packageName,
+                                                        enabled
+                                                    )
                                                 },
                                                 onBlock = { viewModel.blockApp(app.packageName) },
-                                                onDurationClick = { durationPackage = app.packageName },
+                                                onDurationClick = {
+                                                    durationPackage = app.packageName
+                                                },
                                                 durationSummary = appDurationSummary(
                                                     trackingRules,
                                                     app.packageName
                                                 ),
-                                                showDivider = index < uiState.preinstalledApps.size - 1,
-                                                isInstalled = app.packageName in uiState.installedPackageNames
+                                                showDivider =
+                                                    index < uiState.preinstalledApps.size - 1,
+                                                isInstalled =
+                                                    app.packageName in uiState.installedPackageNames
                                             )
                                         }
                                     }
@@ -254,22 +275,33 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = TempoMotion.spatial()
+                                        )
+                                    ) {
                                         uiState.userAddedApps.forEachIndexed { index, app ->
                                             AppPreferenceItem(
                                                 app = app,
                                                 onToggle = { enabled ->
-                                                    viewModel.toggleAppEnabled(app.packageName, enabled)
+                                                    viewModel.toggleAppEnabled(
+                                                        app.packageName,
+                                                        enabled
+                                                    )
                                                 },
                                                 onRemove = { viewModel.removeApp(app.packageName) },
-                                                onDurationClick = { durationPackage = app.packageName },
+                                                onDurationClick = {
+                                                    durationPackage = app.packageName
+                                                },
                                                 durationSummary = appDurationSummary(
                                                     trackingRules,
                                                     app.packageName
                                                 ),
-                                                showDivider = index < uiState.userAddedApps.size - 1,
+                                                showDivider =
+                                                    index < uiState.userAddedApps.size - 1,
                                                 isUserAdded = true,
-                                                isInstalled = app.packageName in uiState.installedPackageNames
+                                                isInstalled =
+                                                    app.packageName in uiState.installedPackageNames
                                             )
                                         }
                                     }
@@ -280,7 +312,9 @@ fun SupportedAppsScreen(
                         // Search now reaches every installed app, including ones Tempo has no
                         // record of. Previously the query only filtered the curated lists, so
                         // searching for the app you actually needed to act on returned nothing.
-                        if (uiState.searchQuery.isNotBlank() && uiState.searchResults.isNotEmpty()) {
+                        if (
+                            uiState.searchQuery.isNotBlank() && uiState.searchResults.isNotEmpty()
+                        ) {
                             item(key = "header_search_results") {
                                 SettingsSectionHeader("Other installed apps")
                             }
@@ -320,11 +354,17 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = TempoMotion.spatial()
+                                        )
+                                    ) {
                                         uiState.blockedApps.forEachIndexed { index, app ->
                                             BlockedAppItem(
                                                 app = app,
-                                                onUnblock = { viewModel.unblockApp(app.packageName) },
+                                                onUnblock = {
+                                                    viewModel.unblockApp(app.packageName)
+                                                },
                                                 showDivider = index < uiState.blockedApps.size - 1
                                             )
                                         }
@@ -356,11 +396,16 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize(
+                                            animationSpec = TempoMotion.spatial()
+                                        )
+                                    ) {
                                         uiState.neverTrackedApps.forEachIndexed { index, app ->
                                             NeverTrackedAppItem(
                                                 app = app,
-                                                showDivider = index < uiState.neverTrackedApps.size - 1
+                                                showDivider =
+                                                    index < uiState.neverTrackedApps.size - 1
                                             )
                                         }
                                     }

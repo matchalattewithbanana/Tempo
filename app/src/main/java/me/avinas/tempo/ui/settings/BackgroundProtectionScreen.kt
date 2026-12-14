@@ -87,7 +87,9 @@ fun BackgroundProtectionScreen(
     val osName = remember { OemBackgroundHelper.getOsDisplayName() ?: "Unknown" }
 
     // Autostart state - recompute when returning from settings
-    var autostartState by remember { mutableStateOf(OemBackgroundHelper.getAutostartState(context)) }
+    var autostartState by remember {
+        mutableStateOf(OemBackgroundHelper.getAutostartState(context))
+    }
 
     // Refresh autostart state when screen resumes (user may have changed settings)
     DisposableEffect(lifecycleOwner) {
@@ -154,7 +156,8 @@ fun BackgroundProtectionScreen(
                             Text(
                                 text = "Detected Device",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.78f)
                             )
                             Text(
                                 text = osName,
@@ -217,7 +220,8 @@ fun BackgroundProtectionScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Autostart is disabled. Tempo may stop working in the background.",
+                                text = "Autostart is disabled. " +
+                                    "Tempo may stop working in the background.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -236,7 +240,8 @@ fun BackgroundProtectionScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Xiaomi devices aggressively kill background apps. Complete these steps to ensure Tempo works reliably.",
+                    text = "Xiaomi devices aggressively kill background apps. " +
+                        "Complete these steps to ensure Tempo works reliably.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -256,7 +261,8 @@ fun BackgroundProtectionScreen(
                             title = "Enable Autostart",
                             description = "Allow Tempo to start automatically",
                             icon = Icons.Default.PlayArrow,
-                            isCompleted = autostartState == OemBackgroundHelper.AutostartState.ENABLED,
+                            isCompleted =
+                                autostartState == OemBackgroundHelper.AutostartState.ENABLED,
                             onClick = { OemBackgroundHelper.openAutostartSettings(context) }
                         )
 

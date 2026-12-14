@@ -161,7 +161,9 @@ fun BackupRestoreScreen(
             val pendingIntent = viewModel.getDriveConsentPendingIntent()
             if (pendingIntent != null) {
                 try {
-                    val intentSenderRequest = IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                    val intentSenderRequest = IntentSenderRequest.Builder(
+                        pendingIntent.intentSender
+                    ).build()
                     consentLauncher.launch(intentSenderRequest)
                 } catch (e: Exception) {
                     snackbarHostState.showSnackbar("Failed to open consent screen: ${e.message}")
@@ -205,7 +207,9 @@ fun BackupRestoreScreen(
                     Text(stringResource(R.string.backup_export_format_description))
                     TextButton(onClick = {
                         showExportFormat = false
-                        upstreamExportLauncher.launch("tempo_backup_v9_${System.currentTimeMillis()}.tempo")
+                        upstreamExportLauncher.launch(
+                            "tempo_backup_v9_${System.currentTimeMillis()}.tempo"
+                        )
                     }) {
                         Text(stringResource(R.string.backup_export_format_v9))
                     }
@@ -238,7 +242,9 @@ fun BackupRestoreScreen(
                         BackupAppearanceStatus.UNCHANGED -> R.string.backup_appearance_unchanged
                         null -> null
                     }
-                    val reconciliation = if (result.eventsSkipped > 0 || result.eventsReplaced > 0) {
+                    val reconciliation = if (
+                        result.eventsSkipped > 0 || result.eventsReplaced > 0
+                    ) {
                         resources.getString(
                             R.string.backup_restore_reconciliation_result,
                             result.eventsCount, result.eventsReplaced, result.eventsSkipped
@@ -408,7 +414,10 @@ fun BackupRestoreScreen(
                         )
                     } else {
                         TempoLinearLoadingIndicator(
-                            progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
+                            progress = {
+                                (progress.current.toFloat() / progress.total.toFloat())
+                                    .coerceIn(0f, 1f)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary
                         )

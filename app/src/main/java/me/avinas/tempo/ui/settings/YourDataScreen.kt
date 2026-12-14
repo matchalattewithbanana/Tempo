@@ -93,7 +93,9 @@ fun YourDataScreen(
     var confirmRecoveryDiscard by rememberSaveable { mutableStateOf(false) }
     var confirmSessionDiscard by rememberSaveable { mutableStateOf(false) }
     var confirmSessionExport by rememberSaveable { mutableStateOf(false) }
-    val exportRecovery = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val exportRecovery = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
         if (uri != null) viewModel.exportSessionRecovery(uri)
     }
 
@@ -203,7 +205,9 @@ fun YourDataScreen(
                     }
                 }
 
-                if ((uiState.quarantinedSessionCount ?: 0) > 0 || uiState.sessionRecoveryResult != null) {
+                if (
+                    (uiState.quarantinedSessionCount ?: 0) > 0 || uiState.sessionRecoveryResult != null
+                ) {
                     TempoCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(TempoSpacing.large),
@@ -219,8 +223,13 @@ fun YourDataScreen(
                             ))
                             uiState.sessionRecoveryResult?.let { success ->
                                 Text(
-                                    stringResource(if (success) R.string.session_recovery_success else R.string.session_recovery_failed),
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                    stringResource(
+                                        if (success) R.string.session_recovery_success
+                                        else R.string.session_recovery_failed
+                                    ),
+                                    modifier = Modifier.semantics {
+                                        liveRegion = LiveRegionMode.Polite
+                                    }
                                 )
                             }
                             if ((uiState.quarantinedSessionCount ?: 0) > 0) {
@@ -267,7 +276,10 @@ fun YourDataScreen(
                         Text(
                             stringResource(
                                 R.string.archive_maintenance_result,
-                                result.checked, result.repaired, result.unreadable, result.concurrentChanges
+                                result.checked,
+                                result.repaired,
+                                result.unreadable,
+                                result.concurrentChanges
                             ),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             style = MaterialTheme.typography.bodyMedium
@@ -306,7 +318,8 @@ fun YourDataScreen(
                                 text = entry.properties.joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.78f)
                             )
                         }
                     }
@@ -341,7 +354,9 @@ fun YourDataScreen(
                         report == null -> {
                             Text(
                                 text = stringResource(R.string.diagnostics_failed),
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                modifier = Modifier.semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
@@ -379,7 +394,9 @@ fun YourDataScreen(
                                                 type = "text/plain"
                                                 putExtra(
                                                     Intent.EXTRA_SUBJECT,
-                                                    resources.getString(R.string.diagnostics_share_subject)
+                                                    resources.getString(
+                                                        R.string.diagnostics_share_subject
+                                                    )
                                                 )
                                                 putExtra(Intent.EXTRA_TEXT, text)
                                             }
