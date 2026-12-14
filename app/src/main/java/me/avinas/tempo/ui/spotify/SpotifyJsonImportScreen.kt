@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,7 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +58,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import me.avinas.tempo.R
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -72,8 +73,8 @@ fun SpotifyJsonImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: SpotifyJsonImportViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val importState by viewModel.importState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -205,7 +206,7 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import from Spotify Data Export",
+                text = stringResource(R.string.import_ui_spotify_intro),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -243,7 +244,7 @@ private fun IdleContent(
             ) {
                 Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select JSON Files")
+                Text(stringResource(R.string.import_ui_select_json))
             }
 
             if (selectedUris.isNotEmpty()) {
@@ -254,7 +255,7 @@ private fun IdleContent(
                 ) {
                     Column {
                         Text(
-                            text = "${selectedUris.size} file(s) selected",
+                            text = pluralStringResource(R.plurals.import_ui_selected_files, selectedUris.size, selectedUris.size),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
@@ -263,7 +264,7 @@ private fun IdleContent(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "Ready to import",
+                            text = stringResource(R.string.import_ui_ready),
                             style = MaterialTheme.typography.bodySmall,
                             color = SpotifyGreen
                         )
@@ -280,7 +281,7 @@ private fun IdleContent(
                         onClick = onClearSelection,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Clear")
+                        Text(stringResource(R.string.deezer_import_clear))
                     }
 
                     Button(
@@ -290,7 +291,7 @@ private fun IdleContent(
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Start Import")
+                        Text(stringResource(R.string.deezer_import_start))
                     }
                 }
             }
@@ -304,7 +305,7 @@ private fun IdleContent(
     ) {
         Column {
             Text(
-                text = "How to get your Spotify data",
+                text = stringResource(R.string.import_ui_spotify_instructions),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -351,7 +352,7 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
-            CircularProgressIndicator(
+            TempoCircularLoadingIndicator(
                 color = SpotifyGreen,
                 modifier = Modifier.size(48.dp)
             )
@@ -359,7 +360,7 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Importing...",
+                text = stringResource(R.string.import_ui_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -369,15 +370,20 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
 
             val (message, progress) = when (importState) {
                 is SpotifyJsonImportService.ImportState.Parsing -> {
-                    "Parsing ${importState.fileName}..." to
+                    stringResource(R.string.import_ui_parsing, importState.fileName) to
                         (importState.filesProcessed.toFloat() / importState.totalFiles.coerceAtLeast(1))
                 }
                 is SpotifyJsonImportService.ImportState.Importing -> {
-                    "Importing ${importState.current}/${importState.total} entries\n" +
-                        "${importState.tracksImported} tracks, ${importState.eventsCreated} events" to
+                    stringResource(
+                        R.string.import_ui_progress,
+                        importState.current,
+                        importState.total,
+                        importState.tracksImported,
+                        importState.eventsCreated
+                    ) to
                         (importState.current.toFloat() / importState.total.coerceAtLeast(1))
                 }
-                else -> "Preparing..." to 0f
+                else -> stringResource(R.string.import_ui_preparing) to 0f
             }
 
             Text(
@@ -422,7 +428,7 @@ private fun CompletedContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Complete!",
+                text = stringResource(if (result.errors.isNotEmpty()) R.string.import_report_with_warnings else R.string.restore_import_complete),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -430,21 +436,21 @@ private fun CompletedContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StatRow("Tracks imported", result.tracksImported)
-            StatRow("Listening events", result.eventsCreated)
-            StatRow("Duplicates skipped", result.duplicatesSkipped)
+            StatRow(stringResource(R.string.import_ui_tracks), result.tracksImported)
+            StatRow(stringResource(R.string.import_ui_events), result.eventsCreated)
+            StatRow(stringResource(R.string.import_ui_duplicates), result.duplicatesSkipped)
             if (result.podcastsSkipped > 0) {
-                StatRow("Podcasts skipped", result.podcastsSkipped)
+                StatRow(stringResource(R.string.import_ui_podcasts), result.podcastsSkipped)
             }
             if (result.lowQualitySkipped > 0) {
-                StatRow("Low-quality plays skipped", result.lowQualitySkipped)
+                StatRow(stringResource(R.string.import_ui_low_quality), result.lowQualitySkipped)
             }
-            StatRow("Files processed", result.filesProcessed)
+            StatRow(stringResource(R.string.import_ui_files), result.filesProcessed)
 
             if (result.errors.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "${result.errors.size} warnings",
+                    text = pluralStringResource(R.plurals.import_ui_warnings, result.errors.size, result.errors.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoWarningBright
                 )
@@ -462,7 +468,7 @@ private fun CompletedContent(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Done")
+                Text(stringResource(R.string.common_done))
             }
         }
     }
@@ -474,10 +480,11 @@ private fun StatRow(label: String, value: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -513,7 +520,7 @@ private fun ErrorContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Failed",
+                text = stringResource(R.string.restore_import_failed),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -539,7 +546,7 @@ private fun ErrorContent(
                     onClick = onNavigateBack,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
 
                 Button(
@@ -549,7 +556,7 @@ private fun ErrorContent(
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Retry")
+                    Text(stringResource(R.string.common_retry))
                 }
             }
         }

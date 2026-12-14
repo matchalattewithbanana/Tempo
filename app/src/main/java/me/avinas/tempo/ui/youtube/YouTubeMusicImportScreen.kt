@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,8 +71,8 @@ fun YouTubeMusicImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: YouTubeMusicImportViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val importState by viewModel.importState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -205,7 +205,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import from YouTube Takeout",
+                text = stringResource(R.string.import_ui_youtube_intro),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -247,7 +247,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
             ) {
                 Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select File")
+                Text(stringResource(R.string.backup_restore_import_button))
             }
         }
     }
@@ -259,7 +259,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
     ) {
         Column {
             Text(
-                text = "How to get your file from Google Takeout",
+                text = stringResource(R.string.import_ui_youtube_instructions),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -272,28 +272,28 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Large exports are split into several ZIPs — download all of them and select them together.",
+                text = stringResource(R.string.import_ui_youtube_split),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp),
             )
 
             Text(
-                text = "Only YouTube Music entries are imported; regular YouTube videos are filtered out.",
+                text = stringResource(R.string.import_ui_youtube_filter),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp),
             )
 
             Text(
-                text = "Takeout only includes plays recorded while Watch history was on, and exports sometimes cut off older data. If a play count looks too low, that's why.",
+                text = stringResource(R.string.import_ui_youtube_history),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp),
             )
 
             Text(
-                text = "Albums, album art and genres aren't in the Takeout file. Tempo fills them in automatically in the background, which can take a few hours for large libraries.",
+                text = stringResource(R.string.import_ui_youtube_metadata),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp),
@@ -311,7 +311,7 @@ private fun ImportingContent(importState: YouTubeMusicImportService.ImportState)
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            CircularProgressIndicator(
+            TempoCircularLoadingIndicator(
                 color = YouTubeRed,
                 modifier = Modifier.size(48.dp),
             )
@@ -319,7 +319,7 @@ private fun ImportingContent(importState: YouTubeMusicImportService.ImportState)
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Importing...",
+                text = stringResource(R.string.import_ui_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -330,18 +330,23 @@ private fun ImportingContent(importState: YouTubeMusicImportService.ImportState)
             val (message, progress) =
                 when (importState) {
                     is YouTubeMusicImportService.ImportState.Parsing -> {
-                        "Parsing ${importState.fileName}..." to
+                        stringResource(R.string.import_ui_parsing, importState.fileName) to
                             (importState.filesProcessed.toFloat() / importState.totalFiles.coerceAtLeast(1))
                     }
 
                     is YouTubeMusicImportService.ImportState.Importing -> {
-                        "Importing ${importState.current}/${importState.total} entries\n" +
-                            "${importState.tracksImported} tracks, ${importState.eventsCreated} events" to
+                        stringResource(
+                        R.string.import_ui_progress,
+                        importState.current,
+                        importState.total,
+                        importState.tracksImported,
+                        importState.eventsCreated
+                    ) to
                             (importState.current.toFloat() / importState.total.coerceAtLeast(1))
                     }
 
                     else -> {
-                        "Preparing..." to 0f
+                        stringResource(R.string.import_ui_preparing) to 0f
                     }
                 }
 
@@ -392,13 +397,13 @@ private fun CompletedContent(result: YouTubeMusicImportService.ImportResult, onD
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StatRow("Tracks imported", result.tracksImported)
-            StatRow("Listening events", result.eventsCreated)
-            StatRow("Duplicates skipped", result.duplicatesSkipped)
+            StatRow(stringResource(R.string.import_ui_tracks), result.tracksImported)
+            StatRow(stringResource(R.string.import_ui_events), result.eventsCreated)
+            StatRow(stringResource(R.string.import_ui_duplicates), result.duplicatesSkipped)
             if (result.podcastsSkipped > 0) {
-                StatRow("Podcasts skipped", result.podcastsSkipped)
+                StatRow(stringResource(R.string.import_ui_podcasts), result.podcastsSkipped)
             }
-            StatRow("Files processed", result.filesProcessed)
+            StatRow(stringResource(R.string.import_ui_files), result.filesProcessed)
 
             if (result.errors.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -428,10 +433,11 @@ private fun StatRow(
             Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -467,7 +473,7 @@ private fun ErrorContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Failed",
+                text = stringResource(R.string.restore_import_failed),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -493,7 +499,7 @@ private fun ErrorContent(
                     onClick = onNavigateBack,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
 
                 Button(
@@ -504,7 +510,7 @@ private fun ErrorContent(
                         ),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Retry")
+                    Text(stringResource(R.string.common_retry))
                 }
             }
         }

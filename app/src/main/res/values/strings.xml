@@ -2226,4 +2226,32 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="import_ui_importing">Importing…</string>
+    <string name="import_ui_parsing">Parsing %1$s…</string>
+    <string name="import_ui_progress">Importing %1$d/%2$d entries\n%3$d tracks, %4$d events</string>
+    <string name="import_ui_preparing">Preparing…</string>
+    <string name="import_ui_tracks">Tracks imported</string>
+    <string name="import_ui_events">Listening events</string>
+    <string name="import_ui_duplicates">Duplicates skipped</string>
+    <string name="import_ui_podcasts">Podcasts skipped</string>
+    <string name="import_ui_low_quality">Low-quality plays skipped</string>
+    <string name="import_ui_files">Files processed</string>
+    <string name="import_ui_ready">Ready to import</string>
+    <string name="import_ui_select_json">Select JSON files</string>
+    <string name="import_ui_spotify_intro">Import from Spotify Data Export</string>
+    <string name="import_ui_spotify_instructions">How to get your Spotify data</string>
+    <string name="import_ui_youtube_intro">Import from YouTube Takeout</string>
+    <string name="import_ui_youtube_instructions">How to get your file from Google Takeout</string>
+    <string name="import_ui_youtube_split">Large exports are split into several ZIPs — download all of them and select them together.</string>
+    <string name="import_ui_youtube_filter">Only YouTube Music entries are imported; regular YouTube videos are filtered out.</string>
+    <string name="import_ui_youtube_history">Takeout only includes plays recorded while Watch history was on, and exports sometimes cut off older data. If a play count looks too low, that\'s why.</string>
+    <string name="import_ui_youtube_metadata">Albums, album art and genres aren\'t in the Takeout file. Tempo fills them in automatically in the background, which can take a few hours for large libraries.</string>
+    <plurals name="import_ui_selected_files">
+        <item quantity="one">%d file selected</item>
+        <item quantity="other">%d files selected</item>
+    </plurals>
+    <plurals name="import_ui_warnings">
+        <item quantity="one">%d warning</item>
+        <item quantity="other">%d warnings</item>
+    </plurals>
 </resources>

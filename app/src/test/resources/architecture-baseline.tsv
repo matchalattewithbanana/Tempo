@@ -3,7 +3,6 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/AlbumArtImage.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/CachedAsyncImage.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
-2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/deezer/DeezerImportScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
@@ -12,12 +11,9 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
 4	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
-2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
 5	non-lifecycle-state-collection	java/me/avinas/tempo/ui/navigation/AppNavigation.kt
-2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotify/SpotifyJsonImportScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
-2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/youtube/YouTubeMusicImportScreen.kt
 1	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
 300	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearancePalette.kt
 1	raw-hex-color	java/me/avinas/tempo/ui/appearance/CustomPaletteMaker.kt
@@ -120,7 +116,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewRankings.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewSheet.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportCompletion.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportSelection.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/navigation/TempoBottomNavigation.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
