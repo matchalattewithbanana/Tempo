@@ -3,6 +3,11 @@ name: CI
 # Validation only: PRs, main pushes and nightly runs; never publish or release.
 on:
   workflow_dispatch:
+    inputs:
+      repository-telemetry:
+        description: Measure repository HTTP attempts (aggregate only; suppress raw Gradle logs)
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
   push:
@@ -85,6 +90,8 @@ jobs:
     name: Build, Test & Lint
     runs-on: ubuntu-latest
     needs: performance-paths
+    env:
+      TEMPO_REPOSITORY_TELEMETRY: ${{ github.event_name == 'workflow_dispatch' && inputs.repository-telemetry && '1' || '0' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -102,13 +109,16 @@ jobs:
       - name: Prepare shared Gradle cache
         uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.repository-telemetry) }}
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Test CI retry classification
         run: python3 .github/scripts/test_gradle_ci.py
+
+      - name: Test safe repository telemetry
+        run: python3 .github/scripts/test_repository_telemetry.py
 
       - name: Test instrumentation result parsing
         run: python3 .github/scripts/test_instrumentation_report.py
@@ -439,6 +449,8 @@ jobs:
     needs: build-and-test
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/supply-chain.yml
+    with:
+      repository-telemetry: ${{ github.event_name == 'workflow_dispatch' && inputs.repository-telemetry == true }}
 
   dependency-candidate:
     needs: [performance-paths, build-and-test, supply-chain]
