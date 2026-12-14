@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
+import me.avinas.tempo.designsystem.TempoChoiceLabels
 import me.avinas.tempo.designsystem.TempoConnectedChoiceGroup
 
 /** Adapts existing time-range callers to the shared, responsive choice group. */
@@ -37,9 +38,9 @@ fun TimePeriodSelector(
     modifier: Modifier = Modifier
 ) {
     TempoConnectedChoiceGroup(
-        options = availableRanges.map { it to periodLabel(it) },
-        selected = selectedRange,
-        onSelected = onRangeSelected,
+        options = TempoChoiceLabels(availableRanges.map { periodLabel(it) }),
+        selectedIndex = availableRanges.indexOf(selectedRange),
+        onSelectedIndex = { onRangeSelected(availableRanges[it]) },
         modifier = modifier
     )
 }

@@ -14,6 +14,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -37,16 +38,30 @@ fun tempoConnectedChoiceColumns(widthDp: Int, fontScale: Float, optionCount: Int
     return (if (optionCount == 4 && max == 3) 2 else max).coerceAtMost(optionCount)
 }
 
-/** Single-choice group with caller-owned selection and localized labels. */
+/** Immutable snapshot: callers cannot mutate labels after construction. */
+@Immutable
+class TempoChoiceLabels(labels: List<String>) {
+    private val values = labels.toList()
+    val size: Int get() = values.size
+
+    operator fun get(index: Int): String = values[index]
+
+    override fun equals(other: Any?): Boolean =
+        other is TempoChoiceLabels && values == other.values
+
+    override fun hashCode(): Int = values.hashCode()
+}
+
+/** Single-choice group with stable, indexed selection and localized labels. */
 @Composable
-fun <T> TempoConnectedChoiceGroup(
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelected: (T) -> Unit,
+fun TempoConnectedChoiceGroup(
+    options: TempoChoiceLabels,
+    selectedIndex: Int,
+    onSelectedIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    if (options.isEmpty()) return
+    if (options.size == 0) return
 
     val widthDp = LocalConfiguration.current.screenWidthDp
     val fontScale = LocalDensity.current.fontScale
@@ -58,32 +73,34 @@ fun <T> TempoConnectedChoiceGroup(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(TempoSpacing.tiny)
         ) {
-            options.chunked(columns).forEach { rowOptions ->
+            for (rowStart in 0 until options.size step columns) {
+                val rowSize = minOf(columns, options.size - rowStart)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(
                         ButtonGroupDefaults.ConnectedSpaceBetween
                     )
                 ) {
-                    rowOptions.forEachIndexed { index, (value, label) ->
-                        val isSelected = value == selected
+                    for (index in 0 until rowSize) {
+                        val optionIndex = rowStart + index
+                        val isSelected = optionIndex == selectedIndex
                         ToggleButton(
                             checked = isSelected,
                             enabled = enabled,
                             onCheckedChange = {
                                 if (!isSelected) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelected(value)
+                                    onSelectedIndex(optionIndex)
                                 }
                             },
                             shapes = when {
-                                rowOptions.size == 1 -> ToggleButtonShapes(
+                                rowSize == 1 -> ToggleButtonShapes(
                                     shape = ToggleButtonDefaults.shape,
                                     pressedShape = ToggleButtonDefaults.pressedShape,
                                     checkedShape = ToggleButtonDefaults.checkedShape
                                 )
                                 index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                index == rowOptions.lastIndex ->
+                                index == rowSize - 1 ->
                                     ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
@@ -94,7 +111,7 @@ fun <T> TempoConnectedChoiceGroup(
                                     this.selected = isSelected
                                 }
                         ) {
-                            Text(text = label, style = MaterialTheme.typography.labelLarge)
+                            Text(text = options[optionIndex], style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

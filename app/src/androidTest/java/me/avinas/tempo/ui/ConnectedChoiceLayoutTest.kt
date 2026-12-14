@@ -13,7 +13,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.designsystem.TempoChoiceLabels
 import me.avinas.tempo.designsystem.TempoConnectedChoiceGroup
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +25,15 @@ class ConnectedChoiceLayoutTest {
     val compose = createComposeRule()
 
     private val labels = listOf("This month", "This year", "All time")
+
+    @Test
+    fun choiceLabelsOwnAnImmutableSnapshot() {
+        val mutable = mutableListOf("Week", "Month")
+        val options = TempoChoiceLabels(mutable)
+        mutable[0] = "Changed"
+        assertEquals("Week", options[0])
+        assertEquals(TempoChoiceLabels(listOf("Week", "Month")), options)
+    }
 
     @Test
     fun narrowGroupStacksChoicesAtDefaultTextSize() {
@@ -39,9 +50,9 @@ class ConnectedChoiceLayoutTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 TempoConnectedChoiceGroup(
-                    options = labels.map { it to it },
-                    selected = labels.first(),
-                    onSelected = {},
+                    options = TempoChoiceLabels(labels),
+                    selectedIndex = 0,
+                    onSelectedIndex = {},
                     modifier = Modifier.width(width)
                 )
             }
