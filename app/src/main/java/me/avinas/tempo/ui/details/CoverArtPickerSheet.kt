@@ -78,17 +78,15 @@ import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 internal fun reconcileCoverPickerSelection(
     selectedProvider: CoverArtProvider?,
     candidates: List<CoverArtCandidate>
-): CoverArtProvider? =
-    selectedProvider?.takeIf { selected ->
-        candidates.any { candidate -> candidate.provider == selected }
-    }
+): CoverArtProvider? = selectedProvider?.takeIf { selected ->
+    candidates.any { candidate -> candidate.provider == selected }
+}
 
-internal fun resolveCoverPickerColumnCount(maxWidthDp: Float): Int =
-    when {
-        maxWidthDp >= 720f -> 4
-        maxWidthDp >= 500f -> 3
-        else -> 2
-    }
+internal fun resolveCoverPickerColumnCount(maxWidthDp: Float): Int = when {
+    maxWidthDp >= 720f -> 4
+    maxWidthDp >= 500f -> 3
+    else -> 2
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -243,7 +241,9 @@ internal fun CoverArtPickerSheet(
                         val subtitle = candidate.albumTitle?.takeIf { it.isNotBlank() }
                             ?: if (candidate.provider == CoverArtProvider.CURRENT) {
                                 stringResource(R.string.details_cover_current_hint)
-                            } else null
+                            } else {
+                                null
+                            }
                         subtitle?.let {
                             Text(
                                 text = it,
@@ -543,8 +543,11 @@ private fun CoverProviderCard(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = providerLabel(provider),
-            style = if (selected) MaterialTheme.typography.labelLargeEmphasized
-                else MaterialTheme.typography.labelLarge,
+            style = if (selected) {
+                MaterialTheme.typography.labelLargeEmphasized
+            } else {
+                MaterialTheme.typography.labelLarge
+            },
             fontWeight = FontWeight.SemiBold,
             color = if (candidate != null || selected) onContainer else scheme.onSurfaceVariant,
             maxLines = 1
@@ -566,8 +569,13 @@ private fun CoverProviderCard(
                 else -> ""
             },
             style = MaterialTheme.typography.labelSmall,
-            color = if (status == CoverArtLookupStatus.ERROR && onRetry != null)
-                scheme.primary else if (selected) onContainer else scheme.onSurfaceVariant,
+            color = if (status == CoverArtLookupStatus.ERROR && onRetry != null) {
+                scheme.primary
+            } else if (selected) {
+                onContainer
+            } else {
+                scheme.onSurfaceVariant
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -575,11 +583,10 @@ private fun CoverProviderCard(
 }
 
 @Composable
-private fun providerLabel(provider: CoverArtProvider): String =
-    when (provider) {
-        CoverArtProvider.CURRENT -> stringResource(R.string.details_cover_current)
-        CoverArtProvider.APPLE_MUSIC -> stringResource(R.string.details_cover_provider_apple_music)
-        CoverArtProvider.MUSICBRAINZ -> stringResource(R.string.details_cover_provider_musicbrainz)
-        CoverArtProvider.DEEZER -> stringResource(R.string.details_cover_provider_deezer)
-        CoverArtProvider.LASTFM -> stringResource(R.string.details_cover_provider_lastfm)
-    }
+private fun providerLabel(provider: CoverArtProvider): String = when (provider) {
+    CoverArtProvider.CURRENT -> stringResource(R.string.details_cover_current)
+    CoverArtProvider.APPLE_MUSIC -> stringResource(R.string.details_cover_provider_apple_music)
+    CoverArtProvider.MUSICBRAINZ -> stringResource(R.string.details_cover_provider_musicbrainz)
+    CoverArtProvider.DEEZER -> stringResource(R.string.details_cover_provider_deezer)
+    CoverArtProvider.LASTFM -> stringResource(R.string.details_cover_provider_lastfm)
+}

@@ -93,166 +93,167 @@ fun ArtistSplitDialog(
                 .border(1.dp, appearancePalette.border.copy(alpha = 0.45f), TempoDialogShape.shape)
                 .padding(20.dp)
         ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.details_split_artist_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = appearancePalette.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.details_split_grouped_under,
+                            sourceArtistName
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = appearancePalette.mutedText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(TempoSpacing.touchTarget)
+                        .clip(CircleShape)
+                        .background(GlassFrostSoft)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.details_split_artist_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = appearancePalette.onSurface
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.details_split_grouped_under, sourceArtistName
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = appearancePalette.mutedText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.details_split_close),
+                        tint = appearancePalette.mutedText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            when {
+                uiState.isLoading -> {
+                    Box(
                         modifier = Modifier
-                            .size(TempoSpacing.touchTarget)
-                            .clip(CircleShape)
-                            .background(GlassFrostSoft)
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.details_split_close),
-                            tint = appearancePalette.mutedText,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        CircularProgressIndicator(color = appearancePalette.accent)
                     }
                 }
+                uiState.groups.isEmpty() -> {
+                    Text(
+                        text = stringResource(R.string.details_no_tracks_found_artist),
+                        color = appearancePalette.mutedText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                }
+                else -> {
+                    Text(
+                        text = stringResource(R.string.details_split_group_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = appearancePalette.mutedText
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
 
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(uiState.groups, key = { it.rawName }) { group ->
+                            SplitGroupItem(
+                                group = group,
+                                onToggleExpanded = {
+                                    viewModel.toggleGroupExpanded(group.rawName)
+                                },
+                                onToggleAll = { select ->
+                                    viewModel.toggleAllInGroup(group.rawName, select)
+                                },
+                                onToggleTrack = { trackId ->
+                                    viewModel.toggleTrack(group.rawName, trackId)
+                                },
+                                onTargetNameChange = {
+                                    viewModel.updateTargetName(group.rawName, it)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Error message
+            val status = uiState.status
+            if (status is ArtistSplitStatus.Error) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = status.message,
+                    color = TempoError,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            // Processing indicator
+            if (status is ArtistSplitStatus.Processing) {
                 Spacer(modifier = Modifier.height(12.dp))
-
-                when {
-                    uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = appearancePalette.accent)
-                        }
-                    }
-                    uiState.groups.isEmpty() -> {
-                        Text(
-                            text = stringResource(R.string.details_no_tracks_found_artist),
-                            color = appearancePalette.mutedText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(vertical = 24.dp)
-                        )
-                    }
-                    else -> {
-                        Text(
-                            text = stringResource(R.string.details_split_group_info),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = appearancePalette.mutedText
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = false),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(uiState.groups, key = { it.rawName }) { group ->
-                                SplitGroupItem(
-                                    group = group,
-                                    onToggleExpanded = {
-                                        viewModel.toggleGroupExpanded(group.rawName)
-                                    },
-                                    onToggleAll = { select ->
-                                        viewModel.toggleAllInGroup(group.rawName, select)
-                                    },
-                                    onToggleTrack = { trackId ->
-                                        viewModel.toggleTrack(group.rawName, trackId)
-                                    },
-                                    onTargetNameChange = {
-                                        viewModel.updateTargetName(group.rawName, it)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Error message
-                val status = uiState.status
-                if (status is ArtistSplitStatus.Error) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    TempoLinearProgress(
+                        reduceMotion = rememberReducedMotion(),
+                        modifier = Modifier.fillMaxWidth(),
+                        color = appearancePalette.accent
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = status.message,
-                        color = TempoError,
+                        text = stringResource(R.string.details_splitting_artist),
+                        color = appearancePalette.mutedText,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+            }
 
-                // Processing indicator
-                if (status is ArtistSplitStatus.Processing) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        TempoLinearProgress(
-                            reduceMotion = rememberReducedMotion(),
-                            modifier = Modifier.fillMaxWidth(),
-                            color = appearancePalette.accent
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+            // Footer buttons
+            if (!uiState.isLoading && uiState.groups.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) {
                         Text(
-                            text = stringResource(R.string.details_splitting_artist),
-                            color = appearancePalette.mutedText,
-                            style = MaterialTheme.typography.bodySmall
+                            stringResource(R.string.common_cancel),
+                            color = appearancePalette.mutedText
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { viewModel.confirmSplit() },
+                        enabled = viewModel.selectedTrackCount > 0 &&
+                            status !is ArtistSplitStatus.Processing,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = appearancePalette.accent
+                        )
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.details_split_button,
+                                viewModel.selectedTrackCount
+                            ),
+                            color = appearancePalette.onAccent
                         )
                     }
                 }
-
-                // Footer buttons
-                if (!uiState.isLoading && uiState.groups.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(
-                                stringResource(R.string.common_cancel),
-                                color = appearancePalette.mutedText
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = { viewModel.confirmSplit() },
-                            enabled = viewModel.selectedTrackCount > 0 &&
-                                status !is ArtistSplitStatus.Processing,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = appearancePalette.accent
-                            )
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.details_split_button,
-                                    viewModel.selectedTrackCount
-                                ),
-                                color = appearancePalette.onAccent
-                            )
-                        }
-                    }
-                }
+            }
         }
     }
 }
@@ -324,11 +325,17 @@ private fun SplitGroupItem(
             }
             IconButton(onClick = onToggleExpanded) {
                 Icon(
-                    if (group.expanded) Icons.Default.KeyboardArrowUp
-                    else Icons.Default.KeyboardArrowDown,
+                    if (group.expanded) {
+                        Icons.Default.KeyboardArrowUp
+                    } else {
+                        Icons.Default.KeyboardArrowDown
+                    },
                     contentDescription = stringResource(
-                        if (group.expanded) R.string.details_split_collapse
-                        else R.string.details_split_expand
+                        if (group.expanded) {
+                            R.string.details_split_collapse
+                        } else {
+                            R.string.details_split_expand
+                        }
                     ),
                     tint = appearancePalette.mutedText
                 )
@@ -375,26 +382,26 @@ private fun SplitGroupItem(
                 }
             }
 
-        // Target artist name (only when something is selected in this group)
-        if (group.selectedCount > 0) {
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = group.targetName,
-                onValueChange = onTargetNameChange,
-                label = { Text(stringResource(R.string.details_move_to_artist)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = appearancePalette.onSurface,
-                    unfocusedTextColor = appearancePalette.onSurface,
-                    focusedBorderColor = appearancePalette.accent,
-                    unfocusedBorderColor = appearancePalette.mutedText,
-                    focusedLabelColor = appearancePalette.accent,
-                    unfocusedLabelColor = appearancePalette.mutedText,
-                    cursorColor = appearancePalette.accent
+            // Target artist name (only when something is selected in this group)
+            if (group.selectedCount > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = group.targetName,
+                    onValueChange = onTargetNameChange,
+                    label = { Text(stringResource(R.string.details_move_to_artist)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = appearancePalette.onSurface,
+                        unfocusedTextColor = appearancePalette.onSurface,
+                        focusedBorderColor = appearancePalette.accent,
+                        unfocusedBorderColor = appearancePalette.mutedText,
+                        focusedLabelColor = appearancePalette.accent,
+                        unfocusedLabelColor = appearancePalette.mutedText,
+                        cursorColor = appearancePalette.accent
+                    )
                 )
-            )
+            }
         }
-    }
     }
 }
