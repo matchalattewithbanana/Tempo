@@ -206,7 +206,8 @@ fun YourDataScreen(
                 }
 
                 if (
-                    (uiState.quarantinedSessionCount ?: 0) > 0 || uiState.sessionRecoveryResult != null
+                    (uiState.quarantinedSessionCount ?: 0) > 0 ||
+                    uiState.sessionRecoveryResult != null
                 ) {
                     TempoCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
