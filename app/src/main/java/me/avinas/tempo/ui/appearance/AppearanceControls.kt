@@ -132,7 +132,8 @@ internal fun AppearanceSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    stringResource(title), modifier = Modifier.weight(1f).semantics { heading() },
+                    stringResource(title),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = colors.onSurface
                 )
@@ -259,15 +260,20 @@ internal fun <T> ChoiceRow(
                                         }
                                 ) {
                                     if (isChosen) {
-                                        Icon(Icons.Default.Check, contentDescription = null,
-                                            modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                         Spacer(Modifier.width(4.dp))
                                     }
                                     Text(
                                         stringResource(text(option)),
-                                        style = if (isChosen)
+                                        style = if (isChosen) {
                                             MaterialTheme.typography.labelLargeEmphasized
-                                            else MaterialTheme.typography.labelLarge,
+                                        } else {
+                                            MaterialTheme.typography.labelLarge
+                                        },
                                         maxLines = 2
                                     )
                                 }
@@ -619,19 +625,30 @@ internal fun FontStyleCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Aa", fontFamily = family,
+        Text(
+            "Aa",
+            fontFamily = family,
             color = if (selected) scheme.primary else scheme.onSurface,
             style = MaterialTheme.typography.titleLarge,
-            maxLines = 1)
+            maxLines = 1
+        )
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = scheme.onSurface,
-                style = if (selected) MaterialTheme.typography.labelMediumEmphasized
-                    else MaterialTheme.typography.labelMedium)
-            if (selected) Text(
-                stringResource(R.string.appearance_font_selected),
-                color = scheme.primary,
-                style = MaterialTheme.typography.labelSmall
+            Text(
+                label,
+                color = scheme.onSurface,
+                style = if (selected) {
+                    MaterialTheme.typography.labelMediumEmphasized
+                } else {
+                    MaterialTheme.typography.labelMedium
+                }
             )
+            if (selected) {
+                Text(
+                    stringResource(R.string.appearance_font_selected),
+                    color = scheme.primary,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }
@@ -711,7 +728,6 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
         )
     }
 }
-
 
 internal fun appearancePeriodLabel(period: AppearanceStatsRange): Int = when (period) {
     AppearanceStatsRange.TODAY -> R.string.stats_share_period_today

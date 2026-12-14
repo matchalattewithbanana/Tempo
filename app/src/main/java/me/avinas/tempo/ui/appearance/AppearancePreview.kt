@@ -87,11 +87,13 @@ internal fun AppearancePreviewPanel(settings: AppearanceSettings, hasUnappliedCh
                         AppearancePreviewTarget.STATS -> StatsAppearancePreview()
                         AppearancePreviewTarget.PROFILE -> ProfileAppearancePreview()
                     }
-                    if (target != AppearancePreviewTarget.PROFILE) NavigationAppearancePreview(
-                        style = settings.navigationStyle,
-                        showLabels = settings.showNavigationLabels,
-                        selectedStats = target == AppearancePreviewTarget.STATS
-                    )
+                    if (target != AppearancePreviewTarget.PROFILE) {
+                        NavigationAppearancePreview(
+                            style = settings.navigationStyle,
+                            showLabels = settings.showNavigationLabels,
+                            selectedStats = target == AppearancePreviewTarget.STATS
+                        )
+                    }
                     if (hasUnappliedChanges) {
                         Text(
                             stringResource(R.string.appearance_preview_pending),
@@ -141,10 +143,16 @@ private fun NavigationAppearancePreview(
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = if (style == AppearanceNavigationStyle.BAR) MaterialTheme.shapes.small
-            else MaterialTheme.shapes.extraExtraLarge,
-        color = if (style == AppearanceNavigationStyle.BAR) colors.surfaceContainer
-            else colors.surfaceContainerHigh
+        shape = if (style == AppearanceNavigationStyle.BAR) {
+            MaterialTheme.shapes.small
+        } else {
+            MaterialTheme.shapes.extraExtraLarge
+        },
+        color = if (style == AppearanceNavigationStyle.BAR) {
+            colors.surfaceContainer
+        } else {
+            colors.surfaceContainerHigh
+        }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(
@@ -156,9 +164,11 @@ private fun NavigationAppearancePreview(
         ) {
             items.forEach { (label, icons, selected) ->
                 val corner by androidx.compose.animation.core.animateDpAsState(
-                    targetValue = if (style == AppearanceNavigationStyle.EXPRESSIVE && selected)
+                    targetValue = if (style == AppearanceNavigationStyle.EXPRESSIVE && selected) {
                         15.dp
-                        else 24.dp,
+                    } else {
+                        24.dp
+                    },
                     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                     label = "previewDockCorner"
                 )
@@ -182,18 +192,26 @@ private fun NavigationAppearancePreview(
                         Icon(
                             imageVector = if (selected) icons.first else icons.second,
                             contentDescription = null,
-                            tint = if (selected) colors.onSecondaryContainer else
-                                colors.onSurfaceVariant,
+                            tint = if (selected) {
+                                colors.onSecondaryContainer
+                            } else {
+                                colors.onSurfaceVariant
+                            },
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    if (showLabels) Text(
-                        text = label,
-                        style = if (selected) MaterialTheme.typography.labelLargeEmphasized
-                            else MaterialTheme.typography.labelLarge,
-                        color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                        maxLines = 2
-                    )
+                    if (showLabels) {
+                        Text(
+                            text = label,
+                            style = if (selected) {
+                                MaterialTheme.typography.labelLargeEmphasized
+                            } else {
+                                MaterialTheme.typography.labelLarge
+                            },
+                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                            maxLines = 2
+                        )
+                    }
                 }
             }
         }
@@ -250,8 +268,11 @@ private fun StatsAppearancePreview() {
                     Column(Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.appearance_preview_artist),
-                            style = if (index == 0) MaterialTheme.typography.titleSmallEmphasized
-                                else MaterialTheme.typography.titleSmall
+                            style = if (index == 0) {
+                                MaterialTheme.typography.titleSmallEmphasized
+                            } else {
+                                MaterialTheme.typography.titleSmall
+                            }
                         )
                         Text(
                             stringResource(R.string.stats_sort_total_time),
