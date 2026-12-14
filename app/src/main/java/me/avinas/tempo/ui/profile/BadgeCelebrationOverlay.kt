@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.profile
 
 import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
@@ -15,7 +16,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -83,6 +83,7 @@ fun BadgeCelebrationOverlay(
     }
 
     val reducedMotion = rememberReducedMotion()
+    val entryEffects = TempoMotion.effects<Float>()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current.density
 
@@ -109,7 +110,7 @@ fun BadgeCelebrationOverlay(
         }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         launch {
-            emblemAlpha.animateTo(1f, tween(120, easing = LinearEasing))
+            emblemAlpha.animateTo(1f, entryEffects)
             emblemScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
@@ -130,7 +131,7 @@ fun BadgeCelebrationOverlay(
         launch {
             if (!reducedMotion) delay(80)
             launch {
-                contentAlpha.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+                contentAlpha.animateTo(1f, entryEffects)
             }
             launch {
                 contentOffsetY.animateTo(
@@ -303,9 +304,9 @@ fun BadgeCelebrationOverlay(
                     // Rarity pill
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(CircleShape)
                             .background(rarityChip)
-                            .border(0.8.dp, rarityColor.copy(alpha = 0.40f), RoundedCornerShape(50))
+                            .border(0.8.dp, rarityColor.copy(alpha = 0.40f), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -321,9 +322,9 @@ fun BadgeCelebrationOverlay(
                     val rewardXp = if (xpEarned > 0) xpEarned else rarity.xpPerStar.toLong()
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(CircleShape)
                             .background(xpChip)
-                            .border(0.8.dp, TempoWarning.copy(alpha = 0.40f), RoundedCornerShape(50))
+                            .border(0.8.dp, TempoWarning.copy(alpha = 0.40f), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Row(
@@ -350,7 +351,7 @@ fun BadgeCelebrationOverlay(
                 // Interactive Star Stamping Display Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.large,
                     borderColor = intrinsicColor.copy(alpha = 0.35f),
                     borderWidth = 0.8.dp,
                     contentPadding = PaddingValues(16.dp),
@@ -467,7 +468,7 @@ fun BadgeCelebrationOverlay(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onShareBadge(badge)
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.medium,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
                                 profileIndicatorColor(palette.border, palette.surface)
@@ -505,7 +506,7 @@ fun BadgeCelebrationOverlay(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = actionSurface,
                             contentColor = actionText

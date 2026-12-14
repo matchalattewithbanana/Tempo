@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.profile
 
 import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -10,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.ui.components.CelebrationParticlesCanvas
@@ -65,10 +66,12 @@ fun LevelUpCelebrationOverlay(
     val palette = LocalTempoPalette.current
     val tierAccent = remember(level) { getLevelTierAccent(level) }
     val reducedMotion = rememberReducedMotion()
-    val coroutineScope = rememberCoroutineScope()
+    val entryEffects = TempoMotion.effects<Float>()
+    val exitEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val latestDismiss by rememberUpdatedState(onDismiss)
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current.density
-    var isClosing by remember { mutableStateOf(false) }
+    var isClosing by remember(level) { mutableStateOf(false) }
 
     // Spatial emergence animatables
     val crestScale = remember { Animatable(if (reducedMotion) 0.85f else 0.25f) }
@@ -89,31 +92,35 @@ fun LevelUpCelebrationOverlay(
         label = "orbitAngle"
     )
 
-    // Smooth dismissal sequence
+    // A single effect owns entry and exit so dismissal cancels unfinished entry motion.
     fun dismissSmoothly() {
         if (isClosing) return
         isClosing = true
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        coroutineScope.launch {
-            launch {
-                contentAlpha.animateTo(0f, tween(150, easing = FastOutLinearInEasing))
-                contentOffsetY.animateTo(24f, tween(150, easing = FastOutLinearInEasing))
-            }
-            launch {
-                crestScale.animateTo(if (reducedMotion) 0.80f else 0.35f, tween(180, easing = FastOutLinearInEasing))
-                crestAlpha.animateTo(0f, tween(170, easing = FastOutLinearInEasing))
-                auraScale.animateTo(0.20f, tween(180, easing = FastOutLinearInEasing))
-            }
-            delay(210)
-            onDismiss()
-        }
     }
 
-    // Launch emergence on entry
-    LaunchedEffect(level) {
+    LaunchedEffect(level, reducedMotion, isClosing) {
+        if (isClosing) {
+            if (!reducedMotion) {
+                coroutineScope {
+                    launch { contentAlpha.animateTo(0f, exitEffects) }
+                    launch { crestAlpha.animateTo(0f, exitEffects) }
+                }
+            }
+            latestDismiss()
+            return@LaunchedEffect
+        }
+        if (reducedMotion) {
+            crestScale.snapTo(1f)
+            crestAlpha.snapTo(1f)
+            auraScale.snapTo(1.25f)
+            contentAlpha.snapTo(1f)
+            contentOffsetY.snapTo(0f)
+            return@LaunchedEffect
+        }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         launch {
-            crestAlpha.animateTo(1f, tween(120, easing = LinearEasing))
+            crestAlpha.animateTo(1f, entryEffects)
             crestScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
@@ -134,7 +141,7 @@ fun LevelUpCelebrationOverlay(
         launch {
             if (!reducedMotion) delay(80)
             launch {
-                contentAlpha.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+                contentAlpha.animateTo(1f, entryEffects)
             }
             launch {
                 contentOffsetY.animateTo(
@@ -318,9 +325,9 @@ fun LevelUpCelebrationOverlay(
                         .align(Alignment.BottomCenter)
                         .offset(y = 12.dp)
                         .graphicsLayer { alpha = contentAlpha.value }
-                        .clip(RoundedCornerShape(50))
+                        .clip(CircleShape)
                         .background(palette.surface)
-                        .border(1.dp, tierAccent, RoundedCornerShape(50))
+                        .border(1.dp, tierAccent, CircleShape)
                         .padding(horizontal = 14.dp, vertical = 5.dp)
                 ) {
                     Text(
@@ -381,7 +388,7 @@ fun LevelUpCelebrationOverlay(
                 // Milestone Perks Glass Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.large,
                     borderColor = tierAccent.copy(alpha = 0.35f),
                     borderWidth = 0.8.dp,
                     contentPadding = PaddingValues(16.dp),
@@ -474,7 +481,7 @@ fun LevelUpCelebrationOverlay(
                 // Stats Overview Pill Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     contentPadding = PaddingValues(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -533,11 +540,12 @@ fun LevelUpCelebrationOverlay(
                     // Share Button
                     if (onShareMilestone != null) {
                         OutlinedButton(
+                            enabled = !isClosing,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onShareMilestone()
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.medium,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
                                 profileIndicatorColor(palette.border, palette.surface)
@@ -565,9 +573,10 @@ fun LevelUpCelebrationOverlay(
 
                     // Continue Button
                     Button(
+                        enabled = !isClosing,
                         onClick = { dismissSmoothly() },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = actionSurface,
                             contentColor = actionText
