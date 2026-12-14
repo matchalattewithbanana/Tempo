@@ -42,8 +42,6 @@
 14	raw-hex-color	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
 10	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
 7	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreProviderImports.kt
-1	raw-hex-color	java/me/avinas/tempo/ui/onboarding/RestoreScreen.kt
-1	raw-hex-color	java/me/avinas/tempo/ui/onboarding/WelcomeScreen.kt
 2	raw-hex-color	java/me/avinas/tempo/ui/permissions/PermissionScreen.kt
 57	raw-hex-color	java/me/avinas/tempo/ui/profile/ProfileBadges.kt
 3	raw-hex-color	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
@@ -128,7 +126,6 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreProviderImports.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreScreen.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/SpotifyConnectionBottomSheet.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt

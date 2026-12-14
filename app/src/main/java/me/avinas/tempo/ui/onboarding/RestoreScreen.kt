@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -306,13 +305,13 @@ fun RestoreScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 RestoreHeader(
-                    title = "Bring your history",
-                    subtitle = "Import from another service or restore a Tempo backup.",
+                    title = stringResource(R.string.restore_import_title),
+                    subtitle = stringResource(R.string.restore_import_subtitle),
                 )
 
                 Spacer(modifier = Modifier.height(rememberScreenHeightPercentage(0.03f)))
 
-                RestoreSectionTitle(text = "Import from services")
+                RestoreSectionTitle(text = stringResource(R.string.restore_import))
 
                 // Last.fm Import Card
                 LastFmImportCard(
@@ -373,18 +372,18 @@ fun RestoreScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                RestoreSectionTitle(text = "Restore backup")
+                RestoreSectionTitle(text = stringResource(R.string.restore_section))
 
                 // Option 1: Google Drive (same header pattern as import cards)
                 ExpandableRestoreCard(
-                    title = "Google Drive",
+                    title = stringResource(R.string.restore_google_drive),
                     subtitle =
                         if (isSignedIn && driveBackups.isNotEmpty()) {
                             "${driveBackups.size} backup${if (driveBackups.size == 1) "" else "s"} found"
                         } else {
                             "Restore from the cloud"
                         },
-                    accent = Color(0xFF4285F4),
+                    accent = MaterialTheme.colorScheme.primary,
                     icon = Icons.Default.Cloud,
                     expanded = expandedId == "drive",
                     onToggle = { toggleExpanded("drive") },
@@ -405,9 +404,9 @@ fun RestoreScreen(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.medium,
                         ) {
-                            Text("Connect Google Account", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.restore_connect_google), fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         if (driveOperation is DriveOperationState.Loading || driveOperation is DriveOperationState.SigningIn) {
@@ -448,7 +447,7 @@ fun RestoreScreen(
                                         }
                                         Icon(
                                             Icons.Default.CloudDownload,
-                                            contentDescription = "Restore",
+                                            contentDescription = stringResource(R.string.restore_restore),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
                                     }
@@ -459,7 +458,7 @@ fun RestoreScreen(
                             }
                         } else {
                             Text(
-                                text = "No backups found on Drive.",
+                                text = stringResource(R.string.restore_no_backups),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -471,8 +470,8 @@ fun RestoreScreen(
 
                 // Option 2: Local Backup (same header pattern, explicit button)
                 ExpandableRestoreCard(
-                    title = "Restore from File",
-                    subtitle = "Select a .zip backup file",
+                    title = stringResource(R.string.restore_from_file),
+                    subtitle = stringResource(R.string.restore_select_zip),
                     accent = MaterialTheme.colorScheme.primary,
                     icon = Icons.Default.FolderOpen,
                     expanded = expandedId == "local",
@@ -495,7 +494,7 @@ fun RestoreScreen(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                             ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                     ) {
                         Icon(
                             Icons.Default.FolderOpen,

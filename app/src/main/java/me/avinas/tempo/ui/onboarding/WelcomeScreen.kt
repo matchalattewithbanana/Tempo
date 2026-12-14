@@ -4,9 +4,24 @@ package me.avinas.tempo.ui.onboarding
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -22,8 +37,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextOnAccent
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
@@ -41,8 +54,9 @@ import me.avinas.tempo.ui.utils.scaledSize
 @Composable
 fun WelcomeScreen(
     onGetStarted: () -> Unit,
-    onSkip: () -> Unit,
+    onSkip: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val reducedMotion = rememberReducedMotion()
     val haptic = LocalHapticFeedback.current
 
@@ -66,7 +80,7 @@ fun WelcomeScreen(
 
     // Full-bleed: the art owns the whole screen, copy sits on top.
     DeepOceanBackground(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
     ) {
         // Backdrop remains stable; only the foreground content performs the
         // first-run hero transition.
@@ -81,10 +95,11 @@ fun WelcomeScreen(
                     .background(
                         brush =
                             Brush.verticalGradient(
-                                0.55f to Color.Transparent,
-                                1f to Color(0xFF0A0E0E).copy(alpha = 0.72f),
-                            ),
-                    ),
+                                0.40f to Color.Transparent,
+                                0.78f to colors.surface,
+                                1f to colors.surface
+                            )
+                    )
         )
         Column(
             modifier =
@@ -94,7 +109,7 @@ fun WelcomeScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp))
                     .padding(bottom = rememberScreenHeightPercentage(0.03f)),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val headlineSize = adaptiveTextUnitByCategory(32.sp, 29.sp, 26.sp)
             Column(
@@ -106,22 +121,22 @@ fun WelcomeScreen(
             ) {
                 Text(
                     text = stringResource(R.string.welcome_headline_1),
-                    color = Color.White,
+                    color = colors.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = headlineSize,
                     textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp),
+                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
                 )
                 Text(
                     text = stringResource(R.string.welcome_headline_2),
                     style =
                         MaterialTheme.typography.headlineMedium.copy(
-                            brush = Brush.linearGradient(listOf(Color.White, TempoPrimary)),
+                            brush = Brush.linearGradient(listOf(colors.onSurface, colors.primary))
                         ),
                     fontWeight = FontWeight.Bold,
                     fontSize = headlineSize,
                     textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp),
+                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
                 )
             }
 
@@ -139,18 +154,18 @@ fun WelcomeScreen(
                             alpha = contentEffects.value
                             translationY = (1f - contentSpatial.value) * 18f
                         }
-                        .height(scaledSize(54.dp, 0.85f, 1.1f)),
+                        .heightIn(min = scaledSize(54.dp, 0.9f, 1.1f).coerceAtLeast(48.dp)),
                 colors =
                     ButtonDefaults.buttonColors(
-                        containerColor = TempoPrimary,
-                        contentColor = TextOnAccent,
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
                     ),
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = MaterialTheme.shapes.extraLarge
             ) {
                 Text(
                     text = stringResource(R.string.welcome_get_started),
                     fontSize = adaptiveTextUnitByCategory(18.sp, 17.sp, 16.sp),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -165,12 +180,17 @@ fun WelcomeScreen(
                 Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
-                    .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp)),
+                    .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp))
+                    .heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(
+                containerColor = colors.surface,
+                contentColor = colors.onSurface
+            )
         ) {
             Text(
                 text = stringResource(R.string.welcome_skip),
-                color = Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }
