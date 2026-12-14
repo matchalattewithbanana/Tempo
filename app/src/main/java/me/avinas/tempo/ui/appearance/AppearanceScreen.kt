@@ -306,7 +306,12 @@ fun AppearanceScreen(
                 )
                 else -> Unit
             }
-            ChoiceRow(R.string.appearance_backdrop, AppearanceBackdrop.entries, draft.backdrop, !busy, { when (it) {
+            ChoiceRow(
+                R.string.appearance_backdrop,
+                AppearanceBackdrop.entries,
+                draft.backdrop,
+                !busy,
+                { when (it) {
                 AppearanceBackdrop.GRADIENT -> R.string.appearance_backdrop_gradient
                 AppearanceBackdrop.FLAT -> R.string.appearance_backdrop_flat
                 AppearanceBackdrop.WASH -> R.string.appearance_backdrop_wash
@@ -465,7 +470,9 @@ fun AppearanceScreen(
             item(key = "layout") {
                 AppearanceSection(R.string.appearance_layout_heading) {
                 BoxWithConstraints {
-                    val columns = if (maxWidth < 290.dp || LocalDensity.current.fontScale >= 1.4f) 1 else 2
+                    val columns = if (
+                        maxWidth < 290.dp || LocalDensity.current.fontScale >= 1.4f
+                    ) 1 else 2
                     Column(
                         modifier = Modifier.selectableGroup(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -484,10 +491,19 @@ fun AppearanceScreen(
                         }
                     }
                 }
-                ChoiceRow(R.string.appearance_density, AppearanceDensity.entries, draft.density, !busy,
+                ChoiceRow(
+                    R.string.appearance_density,
+                    AppearanceDensity.entries,
+                    draft.density,
+                    !busy,
                     { if (it == AppearanceDensity.COMPACT) R.string.appearance_compact else
                         R.string.appearance_comfortable }) { draft = draft.copy(density = it) }
-                ChoiceRow(R.string.appearance_corners, AppearanceShape.entries, draft.shape, !busy, { when (it) {
+                ChoiceRow(
+                    R.string.appearance_corners,
+                    AppearanceShape.entries,
+                    draft.shape,
+                    !busy,
+                    { when (it) {
                     AppearanceShape.SOFT -> R.string.appearance_soft
                     AppearanceShape.MODERATE -> R.string.appearance_moderate
                     AppearanceShape.SHARP -> R.string.appearance_sharp
@@ -501,7 +517,11 @@ fun AppearanceScreen(
             }
             item(key = "effects") {
                 AppearanceSection(R.string.appearance_effects_heading) {
-                ChoiceRow(R.string.appearance_finish, AppearanceSurface.entries, draft.surface, !busy,
+                ChoiceRow(
+                    R.string.appearance_finish,
+                    AppearanceSurface.entries,
+                    draft.surface,
+                    !busy,
                     { if (it == AppearanceSurface.SOLID) R.string.appearance_solid else
                         R.string.appearance_satin }) { draft = draft.copy(surface = it) }
                 SettingToggle(
@@ -573,13 +593,21 @@ fun AppearanceScreen(
             }
             item(key = "arrangement") {
                 AppearanceSection(R.string.appearance_arrangement) {
-                ChoiceRow(R.string.appearance_now_listening, AppearanceNowListening.entries, draft.nowListening, !busy, { when (it) {
+                ChoiceRow(
+                    R.string.appearance_now_listening,
+                    AppearanceNowListening.entries,
+                    draft.nowListening,
+                    !busy,
+                    { when (it) {
                     AppearanceNowListening.INLINE -> R.string.appearance_inline
                     AppearanceNowListening.COMPACT -> R.string.appearance_compact
                     AppearanceNowListening.HIDDEN -> R.string.appearance_hidden
                 } }) { draft = draft.copy(nowListening = it) }
                 ChoiceRow(
-                    R.string.appearance_home_start_period, AppearanceStatsRange.entries, draft.homeStartPeriod, !busy,
+                    R.string.appearance_home_start_period,
+                    AppearanceStatsRange.entries,
+                    draft.homeStartPeriod,
+                    !busy,
                     ::appearancePeriodLabel
                 ) { draft = draft.copy(homeStartPeriod = it) }
                 SettingToggle(
@@ -642,16 +670,29 @@ fun AppearanceScreen(
             }
             item(key = "stats") {
                 AppearanceSection(R.string.appearance_stats_settings) {
-                ChoiceRow(R.string.appearance_stats_start, AppearanceStatsTab.entries, draft.statsTab, !busy, { when (it) {
+                ChoiceRow(
+                    R.string.appearance_stats_start,
+                    AppearanceStatsTab.entries,
+                    draft.statsTab,
+                    !busy,
+                    { when (it) {
                     AppearanceStatsTab.SONGS -> R.string.appearance_songs
                     AppearanceStatsTab.ARTISTS -> R.string.appearance_artists
                     AppearanceStatsTab.ALBUMS -> R.string.appearance_albums
                 } }) { draft = draft.copy(statsTab = it) }
                 ChoiceRow(
-                    R.string.appearance_stats_period, AppearanceStatsRange.entries, draft.statsRange, !busy,
+                    R.string.appearance_stats_period,
+                    AppearanceStatsRange.entries,
+                    draft.statsRange,
+                    !busy,
                     ::appearancePeriodLabel
                 ) { draft = draft.copy(statsRange = it) }
-                ChoiceRow(R.string.appearance_stats_sort, AppearanceStatsSort.entries, draft.statsSort, !busy, { when (it) {
+                ChoiceRow(
+                    R.string.appearance_stats_sort,
+                    AppearanceStatsSort.entries,
+                    draft.statsSort,
+                    !busy,
+                    { when (it) {
                     AppearanceStatsSort.COMBINED -> R.string.stats_sort_combined
                     AppearanceStatsSort.PLAYS -> R.string.stats_sort_play_count
                     AppearanceStatsSort.TIME -> R.string.stats_sort_total_time
@@ -674,7 +715,9 @@ fun AppearanceScreen(
                 if (draft.statsDuration == AppearanceStatsDuration.MINUTES ||
                     draft.statsDuration == AppearanceStatsDuration.HOURS ||
                     draft.statsDuration == AppearanceStatsDuration.DAYS) {
-                    ChoiceRow(R.string.stats_duration_precision, AppearanceDurationPrecision.entries,
+                    ChoiceRow(
+                        R.string.stats_duration_precision,
+                        AppearanceDurationPrecision.entries,
                         draft.statsDurationPrecision, !busy, ::statsDurationPrecisionLabel
                     ) { draft = draft.copy(statsDurationPrecision = it) }
                     Text(stringResource(R.string.stats_duration_decimal_note),
@@ -713,7 +756,12 @@ fun AppearanceScreen(
             }
             item(key = "profile") {
                 AppearanceSection(R.string.appearance_profile_settings) {
-                ChoiceRow(R.string.appearance_profile_start, AppearanceProfileTab.entries, draft.profileTab, !busy, { when (it) {
+                ChoiceRow(
+                    R.string.appearance_profile_start,
+                    AppearanceProfileTab.entries,
+                    draft.profileTab,
+                    !busy,
+                    { when (it) {
                     AppearanceProfileTab.CHALLENGES -> R.string.share_profile_challenges
                     AppearanceProfileTab.BADGES -> R.string.profile_badges
                 } }) { draft = draft.copy(profileTab = it) }
@@ -756,8 +804,13 @@ fun AppearanceScreen(
                     label = stringResource(R.string.appearance_look_name),
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedButton(enabled = !busy && lookName.isNotBlank() && (looks.size < 12 || lookName.trim() in looks),
-                    onClick = { viewModel.saveLook(lookName, draft) }) { Text(stringResource(R.string.appearance_save_look)) }
+                OutlinedButton(
+                    enabled = !busy && lookName.isNotBlank() &&
+                        (looks.size < 12 || lookName.trim() in looks),
+                    onClick = { viewModel.saveLook(lookName, draft) }
+                    ) {
+                        Text(stringResource(R.string.appearance_save_look))
+                    }
                 looks.forEach { (name, look) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(

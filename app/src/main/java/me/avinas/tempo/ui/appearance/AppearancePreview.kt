@@ -156,7 +156,8 @@ private fun NavigationAppearancePreview(
         ) {
             items.forEach { (label, icons, selected) ->
                 val corner by androidx.compose.animation.core.animateDpAsState(
-                    targetValue = if (style == AppearanceNavigationStyle.EXPRESSIVE && selected) 15.dp
+                    targetValue = if (style == AppearanceNavigationStyle.EXPRESSIVE && selected)
+                        15.dp
                         else 24.dp,
                     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                     label = "previewDockCorner"
@@ -172,7 +173,9 @@ private fun NavigationAppearancePreview(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Box(
-                        modifier = Modifier.size(if (style == AppearanceNavigationStyle.EXPRESSIVE) 48.dp else 52.dp)
+                        modifier = Modifier.size(
+                            if (style == AppearanceNavigationStyle.EXPRESSIVE) 48.dp else 52.dp
+                        )
                             .background(color, RoundedCornerShape(corner)),
                         contentAlignment = Alignment.Center
                     ) {

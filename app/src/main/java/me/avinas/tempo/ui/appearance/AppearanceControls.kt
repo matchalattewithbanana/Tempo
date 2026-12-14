@@ -230,7 +230,9 @@ internal fun <T> ChoiceRow(
                     options.chunked(columns).forEach { group ->
                         Row(
                             modifier = Modifier.fillMaxWidth().selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween
+                            )
                         ) {
                             group.forEachIndexed { index, option ->
                                 val isChosen = selected == option
@@ -263,7 +265,8 @@ internal fun <T> ChoiceRow(
                                     }
                                     Text(
                                         stringResource(text(option)),
-                                        style = if (isChosen) MaterialTheme.typography.labelLargeEmphasized
+                                        style = if (isChosen)
+                                            MaterialTheme.typography.labelLargeEmphasized
                                             else MaterialTheme.typography.labelLarge,
                                         maxLines = 2
                                     )
@@ -689,7 +692,9 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                     label = { Text(stringResource(R.string.appearance_hex_label)) },
                     supportingText = { Text("#008E77") },
                     isError = input.isNotBlank() && hex == null,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters
+                    )
                 )
             },
             confirmButton = {
@@ -699,7 +704,9 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                 }) { Text(stringResource(R.string.appearance_choose_color)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.appearance_cancel)) }
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.appearance_cancel))
+                }
             }
         )
     }
