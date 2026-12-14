@@ -18,5 +18,5 @@ jobs:
         run: python3 .github/scripts/test_check_lint_baseline.py
       - name: Reject new Android lint suppressions
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: python3 .github/scripts/check_lint_baseline.py "$PR_BASE"

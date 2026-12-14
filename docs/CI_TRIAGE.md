@@ -185,3 +185,41 @@ HTTP request is needed to distinguish a fully warm cache from unsupported
 logger format; address that separately after the secret scan fix is validated.
 The final CI gate failed as intended. Manual runs do not count toward the rolling
 PR pass-rate exit criterion.
+
+## Product adoption resumed — December 14, 2026
+
+Owner direction supersedes the earlier feature freeze: continue real product
+work, with at most two open PRs and no additional P0 guardrails until adoption
+counters fall by 25%. Existing gates stay active. PR #163 was already merged;
+main validation 49271932657 and manual CI 49278328702 passed. Telemetry
+calibration #169 was closed unmerged after run 49283691083/job 151632825520
+proved two server GETs versus zero collector attempts. Exact Maven counts
+remain unavailable; track in #162 rather than block product work.
+
+Snapshot at main `54dce6c` (latest 20 completed runs named CI, run start to
+updated timestamp, cancelled runs included, newest first):
+
+| Scope | Passed | Failed | Cancelled | Pass rate | Median elapsed | Successful median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All CI triggers | 16 | 4 | 0 | 80% | 478.5 s | 492.5 s |
+| PR only | 10 | 9 | 1 | 50% | 783.5 s | 783.5 s |
+
+All-trigger IDs: 49283691083, 49278328702, 49271932657, 49270504989,
+49268981008, 49263547980, 49262151353, 49261423457, 49255988617,
+49255371277, 49253283777, 49251665578, 49245468672, 49242972770,
+49241549227, 49238914873, 49234260643, 49229899903, 49225907249, 49225839154.
+PR-only IDs: 49283691083, 49270504989, 49262151353, 49255988617,
+49253283777, 49245468672, 49241549227, 49234260643, 49229899903,
+49225907249, 49225839154, 49224904688, 49224374369, 49224357704,
+49224340718, 49224269488, 49220056767, 49218312124, 49215730306, 49215730062.
+
+The existing always-running `CI gate` also handles merge queue checks. The
+`merge_group` event uses its base SHA for ratchets, performance/dependency
+selection and SBOM path filtering; API 35 matches PR validation. Gitleaks
+Action v3's supported event list excludes merge_group (upstream src/index.js),
+so only that event uses the same version 8.24.3 CLI container to scan the
+combined range, redacted, with network disabled during scanning. Gate requires
+all applicable blocking outcomes including relevant candidate/performance jobs.
+Actual merge queue validation and owner branch-protection configuration remain
+necessary; the integration cannot administer branch protection. No release
+workflow is involved.

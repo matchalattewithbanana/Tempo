@@ -114,6 +114,17 @@ class SbomRequiredTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(output, "required=true")
 
+    def test_merge_group_uses_combined_base_range(self):
+        for path, expected in (("app/build.gradle.kts", "true"), ("README.md", "false")):
+            with self.subTest(path=path):
+                self.change(path)
+                result, output = self.select("merge_group")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output, f"required={expected}")
+        result, output = self.select("merge_group", base="invalid-ref")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(output, "")
+
     def test_invalid_base_fails_closed(self):
         result, output = self.select(base="invalid-ref")
         self.assertNotEqual(result.returncode, 0)
