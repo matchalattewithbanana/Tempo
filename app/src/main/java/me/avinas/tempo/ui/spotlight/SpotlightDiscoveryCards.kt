@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AllInclusive
@@ -63,7 +62,7 @@ fun DashboardWeekendWarriorCard(
 ) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         backgroundColor = TempoDarkBackground.copy(alpha = 0.95f), // Premium Dark
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -232,7 +231,7 @@ fun DashboardForgottenFavoriteCard(
 ) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         backgroundColor = TempoDarkSurface.copy(alpha = 0.8f), // Dark Stone
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -264,7 +263,7 @@ fun DashboardForgottenFavoriteCard(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(100.dp)
-                                .clip(RoundedCornerShape(4.dp)) // Rough cut
+                                .clip(MaterialTheme.shapes.extraSmall) // Rough cut
                                 .alpha(0.7f), // Faded memory
                             contentScale = ContentScale.Crop
                         )
@@ -372,7 +371,7 @@ fun DashboardDeepDiveCard(
 ) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         backgroundColor = TempoDarkBackground, // Deep Void
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -395,7 +394,8 @@ fun DashboardDeepDiveCard(
                 contentAlignment = Alignment.Center
             ) {
                 // Op Art Tunnel Background (Animated)
-                val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "tunnel")
+                val reducedMotion = rememberReducedMotion()
+                val infiniteTransition = rememberMotionAwareInfiniteTransition(label = "tunnel")
                 val rotation by infiniteTransition.animateFloat(
                     initialValue = 0f,
                     targetValue = 360f,
@@ -419,9 +419,9 @@ fun DashboardDeepDiveCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer { 
-                            rotationZ = rotation 
-                            scaleX = pulse
-                            scaleY = pulse
+                            rotationZ = if (reducedMotion) 0f else rotation
+                            scaleX = if (reducedMotion) 1f else pulse
+                            scaleY = if (reducedMotion) 1f else pulse
                         }
                 ) {
                      val centerX = size.width / 2

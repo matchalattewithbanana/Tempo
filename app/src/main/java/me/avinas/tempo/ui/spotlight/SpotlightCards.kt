@@ -1,6 +1,7 @@
 package me.avinas.tempo.ui.spotlight
 
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.ui.theme.*
@@ -12,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AllInclusive
@@ -54,7 +54,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.nativeCanvas
-import kotlinx.coroutines.delay
 
 @Composable
 fun DashboardHeader(
@@ -74,7 +73,7 @@ fun DashboardHeader(
             modifier = Modifier
                 .background(
                     color = iconColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
@@ -125,21 +124,24 @@ fun DashboardCosmicClockCard(
         data.hourlyLevels.indices.maxByOrNull { data.hourlyLevels[it] } ?: 12 // Default to noon if empty
     }
     
-    // Animation state
-    val animatedRotation = remember { Animatable(-180f) }
     val targetRotation = (peakHour - 18) * 15f
-    
-    LaunchedEffect(targetRotation) {
-        delay(300) 
-        animatedRotation.animateTo(
-            targetValue = targetRotation,
-            animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
-        )
+    val reducedMotion = rememberReducedMotion()
+    val rotationSpec = TempoMotion.spatial<Float>()
+    val animatedRotation = remember {
+        Animatable(if (reducedMotion) targetRotation else -180f)
+    }
+
+    LaunchedEffect(targetRotation, reducedMotion) {
+        if (reducedMotion) {
+            animatedRotation.snapTo(targetRotation)
+        } else {
+            animatedRotation.animateTo(targetRotation, rotationSpec)
+        }
     }
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         backgroundColor = TempoDarkSurface.copy(alpha = 0.9f),
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -333,7 +335,7 @@ fun DashboardCosmicClockCard(
 
                 // Draw shadow indicator pointing to peak listening hour
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                     val currentRotation = animatedRotation.value
+                     val currentRotation = if (reducedMotion) targetRotation else animatedRotation.value
                      val angleRad = (currentRotation + 180f) * (PI / 180f).toFloat()
                      val shadowLen = size.minDimension / 2 * 0.85f
                      val endX = center.x + shadowLen * cos(angleRad)

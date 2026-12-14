@@ -144,8 +144,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifySettingsSection.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
-4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightLoyaltyCards.kt
 11	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightMomentumCards.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
@@ -185,7 +183,6 @@
 2	raw-tween-motion	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
 8	raw-tween-motion	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/profile/ProfileHero.kt
-1	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
 11	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
 7	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryBackground.kt
