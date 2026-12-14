@@ -6,11 +6,9 @@
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/deezer/DeezerImportScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
-1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
-4	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
 5	non-lifecycle-state-collection	java/me/avinas/tempo/ui/navigation/AppNavigation.kt
@@ -95,7 +93,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsIdentity.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsListening.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistRenameDialog.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
@@ -106,7 +103,7 @@
 3	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsHero.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsJourney.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsListeningStats.kt
-3	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/history/HistoryList.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/history/HistoryRows.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightBehaviorVisualizers.kt

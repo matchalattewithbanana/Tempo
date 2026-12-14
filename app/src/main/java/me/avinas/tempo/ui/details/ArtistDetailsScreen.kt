@@ -23,7 +23,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
@@ -49,6 +47,7 @@ import androidx.compose.material3.*
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.components.TempoFailurePanel
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.TopAlbum
@@ -95,7 +95,6 @@ fun ArtistDetailsScreen(
     onNavigateToSong: (Long) -> Unit,
     viewModel: ArtistDetailsViewModel = hiltViewModel()
 ) {
-    val appearancePalette = LocalTempoPalette.current
     // Load artist by ID or name
     LaunchedEffect(artistId, artistName) {
         if (artistId != null && artistId > 0) {
@@ -105,7 +104,7 @@ fun ArtistDetailsScreen(
         }
     }
 
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val artistDetails = uiState.artistDetails
 
     Box(Modifier.fillMaxSize()) {
@@ -123,37 +122,12 @@ fun ArtistDetailsScreen(
                 onShowMetadataEditor = { viewModel.showMetadataEditor() },
             )
         } else {
-            // Error state with retry
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        tint = TempoError.copy(alpha = 0.7f),
-                        modifier = Modifier.size(36.dp),
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = uiState.error ?: stringResource(R.string.details_artist_not_found),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    OutlinedButton(
-                        onClick = { viewModel.retry() },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
-                    ) {
-                        Text(stringResource(R.string.common_retry))
-                    }
-                }
-            }
+            TempoFailurePanel(
+                message = uiState.error ?: stringResource(R.string.details_artist_not_found),
+                icon = Icons.Rounded.MusicNote,
+                onRetry = viewModel::retry,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 

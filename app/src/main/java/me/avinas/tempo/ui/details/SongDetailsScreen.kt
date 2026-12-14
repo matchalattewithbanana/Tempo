@@ -41,8 +41,8 @@ import me.avinas.tempo.ui.components.TempoDialogTextField
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.components.TempoFailurePanel
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -115,6 +115,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.palette.graphics.Palette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -151,11 +152,10 @@ fun SongDetailsScreen(
     viewModel: SongDetailsViewModel = hiltViewModel(),
     spotifyViewModel: SpotifyViewModel = hiltViewModel(),
 ) {
-    val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
-    val isPlayingPreview by viewModel.isPlayingPreview.collectAsState()
-    val previewProgress by viewModel.previewProgress.collectAsState()
-    val previewPositionMs by viewModel.previewPositionMs.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPlayingPreview by viewModel.isPlayingPreview.collectAsStateWithLifecycle()
+    val previewProgress by viewModel.previewProgress.collectAsStateWithLifecycle()
+    val previewPositionMs by viewModel.previewPositionMs.collectAsStateWithLifecycle()
     val trackDetails = uiState.trackDetails
 
     // Clean up preview on back navigation
@@ -181,35 +181,12 @@ fun SongDetailsScreen(
             viewModel = viewModel,
         )
     } else {
-        Box(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicOff,
-                    contentDescription = null,
-                    tint = TempoError.copy(alpha = 0.7f),
-                    modifier = Modifier.size(36.dp),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = uiState.error ?: stringResource(R.string.details_track_not_found),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                OutlinedButton(
-                    onClick = { viewModel.refresh() },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
-                ) {
-                    Text(stringResource(R.string.common_retry))
-                }
-            }
-        }
+        TempoFailurePanel(
+            message = uiState.error ?: stringResource(R.string.details_track_not_found),
+            icon = Icons.Rounded.MusicOff,
+            onRetry = viewModel::refresh,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 
     uiState.durationEditor?.let { original ->
