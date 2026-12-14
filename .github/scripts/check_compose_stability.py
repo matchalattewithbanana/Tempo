@@ -9,17 +9,23 @@ MAX_NON_SKIPPABLE_RESTARTABLE = 1753
 def main() -> None:
     parser = argparse.ArgumentParser(description="Check the Compose stability budget.")
     parser.add_argument("metrics", type=Path)
-    metrics_path = parser.parse_args().metrics
-    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    parser.add_argument(
+        "--budget",
+        type=int,
+        default=MAX_NON_SKIPPABLE_RESTARTABLE,
+        help="Maximum number of non-skippable restartable composables",
+    )
+    args = parser.parse_args()
+    metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
     restartable = metrics["restartableComposables"]
     skippable = metrics["skippableComposables"]
     if not 0 <= skippable <= restartable or restartable == 0:
-        raise SystemExit("Expected nonempty Compose metrics for the app debug variant.")
+        raise SystemExit(f"Expected nonempty Compose metrics in {args.metrics}.")
 
     non_skippable = restartable - skippable
     print(f"Skippable restartable composables: {skippable}/{restartable}")
-    print(f"Non-skippable restartable composables: {non_skippable}/{MAX_NON_SKIPPABLE_RESTARTABLE}")
-    if non_skippable > MAX_NON_SKIPPABLE_RESTARTABLE:
+    print(f"Non-skippable restartable composables: {non_skippable}/{args.budget}")
+    if non_skippable > args.budget:
         raise SystemExit("The number of non-skippable restartable composables exceeds the budget.")
 
 
