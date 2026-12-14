@@ -1,5 +1,10 @@
+import io
 import json
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+from gradle_ci import run_gradle, should_retry
 
 from repository_telemetry import RepositoryTelemetry
 
@@ -74,6 +79,45 @@ class RepositoryTelemetryTest(unittest.TestCase):
         telemetry = RepositoryTelemetry()
         telemetry.feed("Received status code 429 from server: Too Many Requests")
         self.assertEqual(telemetry.report(1)["status"], "no_request_events")
+
+    @patch.dict("os.environ", {"TEMPO_REPOSITORY_TELEMETRY": "1"})
+    @patch("gradle_ci.subprocess.Popen")
+    def test_wrapper_never_echoes_sensitive_output(self, popen):
+        process = popen.return_value.__enter__.return_value
+        process.stdout = [
+            event(0, "GET /sensitive-path?token=secret HTTP/1.1"),
+            event(0, "Host: repo.maven.apache.org"),
+            event(0, "Authorization: Basic private-credential"),
+            event(0, "HTTP/1.1 429 Too Many Requests", "<<"),
+            "09:00:00.000 [ERROR] [logger] Received status code 429 from server",
+            "arbitrary raw secret line",
+        ]
+        process.wait.return_value = 1
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code, evidence = run_gradle(["help"])
+        self.assertEqual(code, 1)
+        self.assertTrue(should_retry(evidence))
+        self.assertEqual(popen.call_args.args[0][-3:], ["--debug", "--console=plain", "--no-scan"])
+        logged = output.getvalue()
+        for forbidden in ("sensitive-path", "token=secret", "private-credential", "arbitrary raw", "repo.maven.apache.org"):
+            self.assertNotIn(forbidden, logged)
+        record = json.loads(logged.split("REPOSITORY_TELEMETRY ", 1)[1])
+        self.assertEqual(record["requests"]["central"], 1)
+        self.assertEqual(record["responses_429"]["central"], 1)
+
+    @patch.dict("os.environ", {"TEMPO_REPOSITORY_TELEMETRY": "0"})
+    @patch("gradle_ci.subprocess.Popen")
+    def test_ordinary_ci_logging_is_unchanged(self, popen):
+        process = popen.return_value.__enter__.return_value
+        process.stdout = ["ordinary output\n"]
+        process.wait.return_value = 0
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code, _ = run_gradle(["help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(output.getvalue(), "ordinary output\n")
+        self.assertEqual(popen.call_args.args[0], ["bash", "./gradlew", "help"])
 
 
 if __name__ == "__main__":
