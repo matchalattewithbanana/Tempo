@@ -20,9 +20,9 @@ import androidx.test.uiautomator.UiDevice
 import java.util.concurrent.atomic.AtomicReference
 import me.avinas.tempo.ui.profile.ProfileModal
 import org.junit.Rule
+import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
-import org.junit.Test
 
 class ProfileModalTest {
     private val compose = createComposeRule()
@@ -139,7 +139,9 @@ class ProfileModalTest {
     private fun shell(command: String): String {
         val output = InstrumentationRegistry.getInstrumentation()
             .uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use { it.readText() }
+        return ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use {
+            it.readText()
+        }
     }
 
     private fun awaitDismissed(text: String) {
