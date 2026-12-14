@@ -315,7 +315,9 @@ private fun SummaryCard(
             )
             SummaryDivider(palette)
             SummaryStat(
-                label = stringResource(statsSummaryLabel(LocalTempoAppearance.current.statsSummary)),
+                label = stringResource(
+                    statsSummaryLabel(LocalTempoAppearance.current.statsSummary)
+                ),
                 value = stringResource(
                     R.string.stats_period_number,
                     totals.summaryCount(LocalTempoAppearance.current.statsSummary)
@@ -636,15 +638,21 @@ private fun PodiumLayout(
                             val list = mutableListOf<PodiumStepData>()
                             if (topThree.size > 1) {
                                 list.add(
-                                    PodiumStepData(topThree[1], 2, 50.dp, 48.dp, TempoSharePodium.silverLight)
+                                    PodiumStepData(
+                                        topThree[1], 2, 50.dp, 48.dp, TempoSharePodium.silverLight
+                                    )
                                 )
                             }
                             list.add(
-                                PodiumStepData(topThree[0], 1, 74.dp, 60.dp, palette.rank1Tint, isWinner = true)
+                                PodiumStepData(
+                                    topThree[0], 1, 74.dp, 60.dp, palette.rank1Tint, isWinner = true
+                                )
                             )
                             if (topThree.size > 2) {
                                 list.add(
-                                    PodiumStepData(topThree[2], 3, 38.dp, 48.dp, TempoSharePodium.bronzeLight)
+                                    PodiumStepData(
+                                        topThree[2], 3, 38.dp, 48.dp, TempoSharePodium.bronzeLight
+                                    )
                                 )
                             }
                             list
