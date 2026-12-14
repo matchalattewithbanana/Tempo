@@ -9,17 +9,11 @@ MAX_NON_SKIPPABLE_RESTARTABLE = 1753
 def main() -> None:
     parser = argparse.ArgumentParser(description="Check the Compose stability budget.")
     parser.add_argument("metrics", type=Path)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
+    parser.add_argument(
         "--budget",
         type=int,
         default=MAX_NON_SKIPPABLE_RESTARTABLE,
         help="Maximum number of non-skippable restartable composables",
-    )
-    mode.add_argument(
-        "--report-only",
-        action="store_true",
-        help="Measure an initial budget for a newly tracked module",
     )
     args = parser.parse_args()
     metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
@@ -30,10 +24,6 @@ def main() -> None:
 
     non_skippable = restartable - skippable
     print(f"Skippable restartable composables: {skippable}/{restartable}")
-    if args.report_only:
-        print(f"Non-skippable restartable composables: {non_skippable}")
-        return
-
     print(f"Non-skippable restartable composables: {non_skippable}/{args.budget}")
     if non_skippable > args.budget:
         raise SystemExit("The number of non-skippable restartable composables exceeds the budget.")

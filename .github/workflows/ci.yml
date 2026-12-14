@@ -147,8 +147,8 @@ jobs:
       - name: Check Compose stability budget
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
-      - name: Measure Compose stability in the design system
-        run: python3 .github/scripts/check_compose_stability.py --report-only core/designsystem/build/reports/compose/debug/*-module.json
+      - name: Check the design system Compose stability budget
+        run: python3 .github/scripts/check_compose_stability.py --budget 1 core/designsystem/build/reports/compose/debug/*-module.json
 
       - name: Retain design system Compose compiler reports
         if: success()

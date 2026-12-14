@@ -12,7 +12,9 @@ The successful app lint report from [CI run 49169445386](https://github.com/matc
 
 ## Compose compiler reports
 
-CI checks the app's stability budget and retains compiler reports for the app
-and `:core:designsystem` separately. To generate both locally, run
+CI checks separate stability budgets and retains compiler reports for both
+modules. The [first design-system measurement](https://github.com/matchalattewithbanana/Tempo/actions/runs/49204677282)
+found 35 skippable restartable composables out of 36, setting the maximum at one
+non-skippable restartable composable. To generate both locally, run
 `./gradlew :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true`.
 Each module writes its reports under `build/reports/compose/`.
