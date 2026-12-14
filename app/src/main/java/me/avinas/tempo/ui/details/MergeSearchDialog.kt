@@ -1,7 +1,7 @@
 package me.avinas.tempo.ui.details
 
 import me.avinas.tempo.R
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -29,6 +28,15 @@ import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 
 @Composable
 fun MergeSearchDialog(
@@ -38,7 +46,8 @@ fun MergeSearchDialog(
     viewModel: MergeTrackViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isProcessing = uiState.mergeStatus is MergeStatus.Processing
 
     DisposableEffect(viewModel) {
         onDispose { viewModel.cancelSearch() }
@@ -56,7 +65,7 @@ fun MergeSearchDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (!isProcessing) onDismiss() }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -73,21 +82,22 @@ fun MergeSearchDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Merge with...",
+                    text = stringResource(R.string.details_merge_with),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = appearancePalette.onSurface
                 )
                 IconButton(
                     onClick = onDismiss,
+                    enabled = !isProcessing,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(TempoSpacing.touchTarget)
                         .clip(CircleShape)
                         .background(GlassFrostSoft)
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.album_close_cd),
                         tint = appearancePalette.mutedText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -98,7 +108,7 @@ fun MergeSearchDialog(
 
             // Info text
             Text(
-                text = "Search for the correct track to merge into. All listening history will be combined.",
+                text = stringResource(R.string.merge_track_search),
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )
@@ -106,40 +116,32 @@ fun MergeSearchDialog(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Search Input
-            OutlinedTextField(
-                value = uiState.query,
-                onValueChange = viewModel::onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search for the correct version...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = appearancePalette.onSurface,
-                    unfocusedTextColor = appearancePalette.onSurface,
-                    cursorColor = appearancePalette.accent,
-                    focusedBorderColor = appearancePalette.accent,
-                    unfocusedBorderColor = TextQuaternary
-                )
+            TempoSearchField(
+                query = uiState.query,
+                onQueryChange = viewModel::onQueryChange,
+                label = stringResource(R.string.merge_track_search_placeholder),
+                clearLabel = stringResource(R.string.a11y_clear_track_search),
+                enabled = !isProcessing
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             when {
+                isProcessing -> Spacer(modifier = Modifier.weight(1f))
                 uiState.isSearching -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = appearancePalette.accent, trackColor = GlassFrostSoft, strokeWidth = 2.dp)
+                        TempoCircularLoadingIndicator(color = appearancePalette.accent, strokeWidth = 2.dp)
                     }
                 }
-                uiState.searchResults.isEmpty() && uiState.query.length >= 2 -> {
+                uiState.searchResults.isEmpty() && uiState.query.trim().length >= 2 -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text("No tracks found", color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.merge_track_no_results), color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 uiState.searchResults.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Type to search for tracks",
+                            text = stringResource(R.string.merge_search_tracks),
                             color = appearancePalette.mutedText,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -163,41 +165,45 @@ fun MergeSearchDialog(
             }
 
             // Confirmation panel for pending merge
-            if (uiState.pendingMergeTarget != null) {
+            if (!isProcessing && uiState.pendingMergeTarget != null) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .background(appearancePalette.surfaceSunken)
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "Confirm Merge",
+                        text = stringResource(R.string.merge_confirm),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = appearancePalette.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merge into \"${uiState.pendingMergeTarget!!.title}\" by ${uiState.pendingMergeTarget!!.artist}?",
+                        text = stringResource(
+                            R.string.merge_track_into,
+                            uiState.pendingMergeTarget!!.title,
+                            uiState.pendingMergeTarget!!.artist
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = appearancePalette.mutedText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = appearancePalette.mutedText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "This action cannot be undone. All listening history will be combined.",
+                        text = stringResource(R.string.merge_cannot_undo),
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     TempoDialogButtonRow(
-                        primaryText = "Merge",
+                        primaryText = stringResource(R.string.details_edit_title_merge_button),
                         onPrimary = { viewModel.confirmMerge() },
-                        secondaryText = "Cancel",
-                        onSecondary = { viewModel.cancelMerge() }
+                        secondaryText = stringResource(R.string.common_cancel),
+                        onSecondary = { viewModel.cancelMerge() },
+                        primaryEnabled = !isProcessing,
+                        secondaryEnabled = !isProcessing
                     )
                 }
             }
@@ -207,17 +213,17 @@ fun MergeSearchDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = (uiState.mergeStatus as MergeStatus.Error).message,
-                    color = TempoError,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
 
             if (uiState.mergeStatus is MergeStatus.Processing) {
                 Spacer(modifier = Modifier.height(14.dp))
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                    color = appearancePalette.accent,
-                    trackColor = GlassFrostSoft
+                TempoLinearLoadingIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = appearancePalette.accent
                 )
             }
         }
@@ -230,9 +236,10 @@ fun TrackSearchItem(track: Track, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
-            .clickable(onClick = onClick)
+            .heightIn(min = TempoSpacing.touchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -240,14 +247,14 @@ fun TrackSearchItem(track: Track, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(GlassFrostMedium),
             contentAlignment = Alignment.Center
         ) {
             if (!track.albumArtUrl.isNullOrBlank()) {
                 CachedAsyncImage(
                     imageUrl = track.albumArtUrl,
-                    contentDescription = track.title,
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     targetSizeDp = 40,

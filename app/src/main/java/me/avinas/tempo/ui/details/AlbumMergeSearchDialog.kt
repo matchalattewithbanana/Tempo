@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.details
 
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Album
@@ -25,6 +23,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.AlbumSearchResult
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -46,7 +54,8 @@ fun AlbumMergeSearchDialog(
     viewModel: MergeAlbumViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isProcessing = uiState.mergeStatus is AlbumMergeStatus.Processing
 
     DisposableEffect(viewModel) {
         onDispose { viewModel.cancelSearch() }
@@ -64,7 +73,7 @@ fun AlbumMergeSearchDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (!isProcessing) onDismiss() }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -97,8 +106,9 @@ fun AlbumMergeSearchDialog(
                 }
                 IconButton(
                     onClick = onDismiss,
+                    enabled = !isProcessing,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(TempoSpacing.touchTarget)
                         .clip(CircleShape)
                         .background(GlassFrostSoft)
                 ) {
@@ -122,52 +132,25 @@ fun AlbumMergeSearchDialog(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Search Input
-            OutlinedTextField(
-                value = uiState.query,
-                onValueChange = viewModel::onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.merge_album_search_placeholder),
-                        color = appearancePalette.mutedText
-                    )
-                },
-                leadingIcon = {
-                    Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText)
-                },
-                trailingIcon = {
-                    if (uiState.query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.a11y_clear_album_search),
-                                tint = appearancePalette.mutedText,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = appearancePalette.onSurface,
-                    unfocusedTextColor = appearancePalette.onSurface,
-                    cursorColor = appearancePalette.accent,
-                    focusedBorderColor = appearancePalette.accent,
-                    unfocusedBorderColor = TextQuaternary
-                )
+            TempoSearchField(
+                query = uiState.query,
+                onQueryChange = viewModel::onQueryChange,
+                label = stringResource(R.string.merge_album_search_placeholder),
+                clearLabel = stringResource(R.string.a11y_clear_album_search),
+                enabled = !isProcessing
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             // Content Area
             when {
+                isProcessing -> Spacer(modifier = Modifier.weight(1f))
                 uiState.isSearching -> {
                     Box(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
+                        TempoCircularLoadingIndicator(
                             color = appearancePalette.accent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(32.dp)
@@ -248,15 +231,15 @@ fun AlbumMergeSearchDialog(
             }
 
             // Confirmation panel for pending merge
-            if (uiState.pendingMergeTarget != null) {
+            if (!isProcessing && uiState.pendingMergeTarget != null) {
                 val target = uiState.pendingMergeTarget!!
                 Spacer(modifier = Modifier.height(14.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .background(appearancePalette.surfaceSunken)
-                        .border(1.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .border(1.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
                         .padding(16.dp)
                 ) {
                     Text(
@@ -269,9 +252,7 @@ fun AlbumMergeSearchDialog(
                     Text(
                         text = stringResource(R.string.merge_album_into, sourceAlbumTitle, target.title),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = appearancePalette.mutedText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = appearancePalette.mutedText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -284,7 +265,9 @@ fun AlbumMergeSearchDialog(
                         primaryText = stringResource(R.string.details_edit_title_merge_button),
                         onPrimary = { viewModel.confirmMerge() },
                         secondaryText = stringResource(R.string.common_cancel),
-                        onSecondary = { viewModel.cancelMerge() }
+                        onSecondary = { viewModel.cancelMerge() },
+                        primaryEnabled = !isProcessing,
+                        secondaryEnabled = !isProcessing
                     )
                 }
             }
@@ -294,7 +277,8 @@ fun AlbumMergeSearchDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = (uiState.mergeStatus as AlbumMergeStatus.Error).message,
-                    color = TempoError,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -306,10 +290,9 @@ fun AlbumMergeSearchDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                        color = appearancePalette.accent,
-                        trackColor = GlassFrostSoft
+                    TempoLinearLoadingIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = appearancePalette.accent
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -336,10 +319,12 @@ private fun AlbumSearchItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(backgroundColor)
-            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, borderColor, MaterialTheme.shapes.medium)
+            .heightIn(min = TempoSpacing.touchTarget)
+            .semantics { selected = isSelected }
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -347,14 +332,14 @@ private fun AlbumSearchItem(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(GlassFrostMedium),
             contentAlignment = Alignment.Center
         ) {
             if (!album.artworkUrl.isNullOrBlank()) {
                 CachedAsyncImage(
                     imageUrl = album.artworkUrl,
-                    contentDescription = album.title,
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     targetSizeDp = 44,

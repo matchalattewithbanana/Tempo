@@ -2226,4 +2226,10 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="merge_artist_search_placeholder">Search for target artist…</string>
+    <string name="merge_track_search_placeholder">Search for the correct version…</string>
+    <string name="merge_artist_no_results">No artists found</string>
+    <string name="merge_track_no_results">No tracks found</string>
+    <string name="a11y_clear_artist_search">Clear artist search</string>
+    <string name="a11y_clear_track_search">Clear track search</string>
 </resources>
