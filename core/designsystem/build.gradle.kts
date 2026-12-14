@@ -29,6 +29,18 @@ android {
     }
 }
 
+composeCompiler {
+    if (providers
+            .gradleProperty("tempo.composeReports")
+            .map(String::toBooleanStrict)
+            .orElse(false)
+            .get()
+    ) {
+        reportsDestination.set(layout.buildDirectory.dir("reports/compose"))
+        metricsDestination.set(layout.buildDirectory.dir("reports/compose"))
+    }
+}
+
 dependencies {
     lintChecks(project(":lint-rules"))
     api(platform(libs.compose.bom))
