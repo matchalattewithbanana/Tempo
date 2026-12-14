@@ -3,30 +3,57 @@ package me.avinas.tempo.ui.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoLinearProgress
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 /**
  * Dialog for splitting an artist: shows the artist's tracks grouped by their
@@ -42,7 +69,7 @@ fun ArtistSplitDialog(
     viewModel: SplitArtistViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(sourceArtistId) {
         viewModel.setSourceArtist(sourceArtistId)
@@ -80,7 +107,9 @@ fun ArtistSplitDialog(
                             color = appearancePalette.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.details_split_grouped_under, sourceArtistName),
+                            text = stringResource(
+                                R.string.details_split_grouped_under, sourceArtistName
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = appearancePalette.mutedText,
                             maxLines = 1,
@@ -90,11 +119,16 @@ fun ArtistSplitDialog(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(TempoSpacing.touchTarget)
                             .clip(CircleShape)
                             .background(GlassFrostSoft)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = appearancePalette.mutedText, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.details_split_close),
+                            tint = appearancePalette.mutedText,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 
@@ -136,10 +170,18 @@ fun ArtistSplitDialog(
                             items(uiState.groups, key = { it.rawName }) { group ->
                                 SplitGroupItem(
                                     group = group,
-                                    onToggleExpanded = { viewModel.toggleGroupExpanded(group.rawName) },
-                                    onToggleAll = { select -> viewModel.toggleAllInGroup(group.rawName, select) },
-                                    onToggleTrack = { trackId -> viewModel.toggleTrack(group.rawName, trackId) },
-                                    onTargetNameChange = { viewModel.updateTargetName(group.rawName, it) }
+                                    onToggleExpanded = {
+                                        viewModel.toggleGroupExpanded(group.rawName)
+                                    },
+                                    onToggleAll = { select ->
+                                        viewModel.toggleAllInGroup(group.rawName, select)
+                                    },
+                                    onToggleTrack = { trackId ->
+                                        viewModel.toggleTrack(group.rawName, trackId)
+                                    },
+                                    onTargetNameChange = {
+                                        viewModel.updateTargetName(group.rawName, it)
+                                    }
                                 )
                             }
                         }
@@ -164,7 +206,11 @@ fun ArtistSplitDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)), color = appearancePalette.accent, trackColor = GlassFrostSoft)
+                        TempoLinearProgress(
+                            reduceMotion = rememberReducedMotion(),
+                            modifier = Modifier.fillMaxWidth(),
+                            color = appearancePalette.accent
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.details_splitting_artist),
@@ -183,16 +229,24 @@ fun ArtistSplitDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.common_cancel), color = appearancePalette.mutedText)
+                            Text(
+                                stringResource(R.string.common_cancel),
+                                color = appearancePalette.mutedText
+                            )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = { viewModel.confirmSplit() },
                             enabled = viewModel.selectedTrackCount > 0 &&
                                 status !is ArtistSplitStatus.Processing,
-                            colors = ButtonDefaults.buttonColors(containerColor = appearancePalette.accent)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = appearancePalette.accent
+                            )
                         ) {
-                            Text(stringResource(R.string.details_split_button, viewModel.selectedTrackCount), color = appearancePalette.onAccent)
+                            Text(
+                                stringResource(R.string.details_split_button, viewModel.selectedTrackCount),
+                                color = appearancePalette.onAccent
+                            )
                         }
                     }
                 }
@@ -216,7 +270,7 @@ private fun SplitGroupItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(appearancePalette.surface, RoundedCornerShape(8.dp))
+            .background(appearancePalette.surface, MaterialTheme.shapes.small)
             .padding(12.dp)
     ) {
         Row(
@@ -249,14 +303,18 @@ private fun SplitGroupItem(
                     if (group.isSourceName) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "current",
+                            text = stringResource(R.string.details_split_current),
                             style = MaterialTheme.typography.labelSmall,
                             color = appearancePalette.accent
                         )
                     }
                 }
                 Text(
-                    text = "${group.tracks.size} tracks • ${group.selectedCount} selected",
+                    text = stringResource(
+                        R.string.details_split_group_counts,
+                        group.tracks.size,
+                        group.selectedCount
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = appearancePalette.mutedText
                 )
@@ -265,7 +323,10 @@ private fun SplitGroupItem(
                 Icon(
                     if (group.expanded) Icons.Default.KeyboardArrowUp
                     else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (group.expanded) "Collapse" else "Expand",
+                    contentDescription = stringResource(
+                        if (group.expanded) R.string.details_split_collapse
+                        else R.string.details_split_expand
+                    ),
                     tint = appearancePalette.mutedText
                 )
             }

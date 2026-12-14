@@ -2226,4 +2226,18 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="details_rename_artist_name">Artist name</string>
+    <string name="details_rename_artist_help">If this artist was incorrectly split, enter the full name and we\'ll merge the data.</string>
+    <string name="details_rename_action">Rename</string>
+    <string name="details_rename_split_detected">Split artists detected</string>
+    <string name="details_rename_split_explanation">It looks like these artists were incorrectly split from \"%1$s\":</string>
+    <string name="details_rename_merge_prompt">Merge their listening data into \"%1$s\"?</string>
+    <string name="details_rename_merge_action">Merge &amp; rename</string>
+    <string name="details_rename_only_action">Just rename</string>
+    <string name="details_rename_failed">Rename failed. Please try again.</string>
+    <string name="details_split_close">Close</string>
+    <string name="details_split_current">Current</string>
+    <string name="details_split_group_counts">%1$d tracks • %2$d selected</string>
+    <string name="details_split_collapse">Collapse</string>
+    <string name="details_split_expand">Expand</string>
 </resources>

@@ -8,7 +8,6 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
-1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
 4	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
@@ -98,9 +97,7 @@
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsListening.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistRenameDialog.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
-4	raw-rounded-shape	java/me/avinas/tempo/ui/details/CoverArtPickerSheet.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/details/CoverArtPickerSheet.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsAcoustic.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsDialogs.kt
