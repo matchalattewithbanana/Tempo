@@ -1,17 +1,21 @@
 name: CI
 
-# Validation only: pull requests and manual runs, never publication or push builds.
+# Validation only: PRs, main pushes and nightly runs; never publish or release.
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 2 * * *'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   performance-paths:
@@ -28,12 +32,24 @@ jobs:
       - name: Detect performance harness changes
         id: performance-paths
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: |
+          set -euo pipefail
           changed=false
-          if [[ -n "$PR_BASE" ]] && ! git diff --quiet "$PR_BASE" HEAD -- \
-            baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             changed=true
+          elif [[ -n "$PR_BASE" && ! "$PR_BASE" =~ ^0+$ ]]; then
+            git cat-file -e "${PR_BASE}^{commit}"
+            if git diff --quiet "$PR_BASE" HEAD -- \
+              baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+              :
+            else
+              status=$?
+              if [[ "$status" != 1 ]]; then
+                exit "$status"
+              fi
+              changed=true
+            fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
@@ -52,7 +68,13 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
+
+      # Use main validation to populate the shared Gradle cache rather than
+      # launch another cold resolver. See CI 49224904688 / 151442481115.
+      - name: Prepare shared Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -66,13 +88,13 @@ jobs:
       - name: Check Kotlin formatting
         id: formatting
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Generate reviewable formatting patch on failure
         if: failure() && steps.formatting.outcome == 'failure'
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         shell: bash
         run: |
           ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
@@ -88,12 +110,12 @@ jobs:
 
       - name: Check static analysis and quality tests
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Reject additions to established quality baselines
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/check_quality_baselines.py --base "$PR_BASE"
 
       - name: Retain Detekt reports
@@ -106,6 +128,7 @@ jobs:
 
       - name: Test schema publication guard
         run: python3 .github/scripts/test_check_room_schema.py
+      # Require fresh compiler output for schema and Compose report verification.
       - name: Generate current Room schema
         run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
@@ -125,7 +148,7 @@ jobs:
         run: python3 .github/scripts/check_room_schema.py
       - name: Reject increases to the architecture baseline
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
       - name: Check Compose stability budget
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
@@ -193,7 +216,7 @@ jobs:
           retention-days: 3
 
       - name: Compile the Baseline Profile and Macrobenchmark harness
-        if: needs.performance-paths.outputs.changed == 'true'
+        if: needs.performance-paths.outputs.changed == 'true' && github.event_name != 'schedule'
         run: ./gradlew :baselineprofile:assemble --stacktrace
 
       - name: Run Android Lint
@@ -259,8 +282,9 @@ jobs:
 
   performance-fixture:
     name: Capture Baseline and Startup Profiles (API 35)
-    needs: performance-paths
+    needs: [performance-paths, build-and-test]
     if: needs.performance-paths.outputs.changed == 'true'
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -273,7 +297,10 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Enable KVM
         run: |
