@@ -11,7 +11,6 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
 4	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/SongDetailsScreen.kt
-1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
 5	non-lifecycle-state-collection	java/me/avinas/tempo/ui/navigation/AppNavigation.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotify/SpotifyJsonImportScreen.kt
@@ -177,7 +176,6 @@
 1	raw-tween-motion	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
 5	raw-tween-motion	java/me/avinas/tempo/ui/components/XiaomiGuidancePopup.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/effects/TempoExpressiveEffects.kt
-3	raw-tween-motion	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/HowItWorksScreen.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt

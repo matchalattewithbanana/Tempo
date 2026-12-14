@@ -3,13 +3,10 @@ package me.avinas.tempo.ui.home
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,11 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,16 +31,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogIcon
 import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.theme.TempoPrimary
 
 /**
  * Overlapping dialog that Tempo reports anonymous app-health stats.
@@ -60,26 +55,22 @@ fun AnalyticsDisclosureDialog(
     viewModel: AnalyticsDisclosureViewModel = hiltViewModel(),
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     if (!uiState.shouldShow) return
 
+    val reducedMotion = rememberReducedMotion()
+    val effects = TempoMotion.effects<Float>()
+    val spatial = TempoMotion.spatial<Float>()
     var visible by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         viewModel.onDisclosureShown()
         visible = true
     }
 
-    fun dismissAnimated(action: () -> Unit) {
-        visible = false
-        scope.launch {
-            delay(180)
-            action()
-        }
-    }
-
-    BackHandler(enabled = true) { dismissAnimated(viewModel::onAcknowledge) }
+    // Persist the chosen action immediately in the ViewModel, not a UI coroutine
+    // that can be cancelled by navigation. Visibility follows persisted dismissal.
+    BackHandler(enabled = true, onBack = viewModel::onAcknowledge)
 
     Box(
         modifier = Modifier
@@ -92,15 +83,14 @@ fun AnalyticsDisclosureDialog(
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(
-            visible = visible,
-            enter = scaleIn(
-                initialScale = 0.92f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-            ) + fadeIn(tween(250)),
-            exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) + fadeOut(tween(180)),
+            visible = visible || reducedMotion,
+            enter = if (reducedMotion) {
+                EnterTransition.None
+            } else {
+                scaleIn(initialScale = 0.92f, animationSpec = spatial) +
+                    fadeIn(animationSpec = effects)
+            },
+            exit = ExitTransition.None,
         ) {
             Box(
                 modifier = Modifier
@@ -128,12 +118,12 @@ fun AnalyticsDisclosureDialog(
                     Spacer(modifier = Modifier.height(24.dp))
                     TempoDialogPrimaryButton(
                         text = stringResource(R.string.analytics_disclosure_got_it),
-                        onClick = { dismissAnimated(viewModel::onAcknowledge) },
+                        onClick = viewModel::onAcknowledge,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     TempoDialogSecondaryButton(
                         text = stringResource(R.string.analytics_disclosure_turn_off),
-                        onClick = { dismissAnimated(viewModel::onTurnOff) },
+                        onClick = viewModel::onTurnOff,
                     )
                 }
             }

@@ -1,0 +1,3 @@
+# P3: Analytics disclosure motion
+
+Use shared finite entry effects and spatial specifications, with no entry transition under reduced motion. The user's acknowledgement or opt-out is handed directly to the ViewModel instead of waiting 180ms in a composition-bound coroutine that can be cancelled on navigation. The notice remains visible until the persisted dismissal changes, rather than hiding before persistence. Analytics configuration, collection gate, disclosure-seen logic and ViewModel persistence methods are unchanged. Lifecycle-aware collection replaces the existing screen collection. Raw tween calls 3→0; non-lifecycle collections 1→0. Full formatting, compilation, UI and consent-flow validation pending.
