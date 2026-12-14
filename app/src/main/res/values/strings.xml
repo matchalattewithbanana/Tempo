@@ -2226,4 +2226,8 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="history_archive_summary">%1$s plays • %2$d tracks archived</string>
+    <string name="history_desktop_badge">DESK</string>
+    <string name="history_search_empty_title">No scrobbles found</string>
+    <string name="history_search_empty_message">No matches for \"%1$s\"</string>
 </resources>

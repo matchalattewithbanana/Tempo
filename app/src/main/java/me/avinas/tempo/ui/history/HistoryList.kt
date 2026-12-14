@@ -2,22 +2,45 @@ package me.avinas.tempo.ui.history
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,19 +50,27 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import java.util.Locale
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.HistoryItem
-import me.avinas.tempo.ui.components.*
-import me.avinas.tempo.ui.theme.*
-import java.util.Locale
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.LoadErrorNotice
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.theme.TempoError
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,12 +85,12 @@ fun SwipeToDeleteHistoryItem(
     var showDeleteDialog by remember(item.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    
+
     // Reset dismiss state when item.id changes (item was deleted and a new one appeared)
     val dismissState = key(item.id) {
         rememberSwipeToDismissBoxState()
     }
-    
+
     LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -69,8 +100,8 @@ fun SwipeToDeleteHistoryItem(
 
     // Delete confirmation dialog
     if (showDeleteDialog) {
-        Dialog(onDismissRequest = { 
-            showDeleteDialog = false 
+        Dialog(onDismissRequest = {
+            showDeleteDialog = false
             scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
         }) {
             TempoDialogSurface {
@@ -82,7 +113,9 @@ fun SwipeToDeleteHistoryItem(
                 Spacer(modifier = Modifier.height(16.dp))
                 TempoDialogTitle(text = stringResource(R.string.history_delete_dialog_title))
                 Spacer(modifier = Modifier.height(8.dp))
-                TempoDialogBody(text = stringResource(R.string.history_delete_dialog_message, item.title))
+                TempoDialogBody(
+                    text = stringResource(R.string.history_delete_dialog_message, item.title)
+                )
                 Spacer(modifier = Modifier.height(24.dp))
                 TempoDialogDangerButton(
                     text = stringResource(R.string.history_delete_button),
@@ -115,7 +148,7 @@ fun SwipeToDeleteHistoryItem(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .background(
                             Brush.horizontalGradient(
                                 listOf(
@@ -142,7 +175,7 @@ fun SwipeToDeleteHistoryItem(
         enableDismissFromEndToStart = true
     ) {
         HistoryListItem(
-            item = item, 
+            item = item,
             onClick = onClick,
             onDeleteClick = { showDeleteDialog = true },
             onMarkContent = { type, delete -> onMarkContent?.invoke(item.track_id, type, delete) },
@@ -195,7 +228,7 @@ fun HistoryListContent(
             state = listState,
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = 16.dp + me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current,
+                bottom = 16.dp + me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
             ),
             modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 960.dp).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -209,9 +242,10 @@ fun HistoryListContent(
                     )
                 }
             }
-            
+
             // Empty State
-            val allEmpty = groupedItems.isEmpty() && lastFmGroupedItems.isEmpty() && archiveItems.isEmpty()
+            val allEmpty = groupedItems.isEmpty() &&
+                lastFmGroupedItems.isEmpty() && archiveItems.isEmpty()
             if (isLoading && allEmpty) {
                 item(key = "history_skeleton") {
                     me.avinas.tempo.ui.components.TempoHistoryLoadingSkeleton()
@@ -220,12 +254,16 @@ fun HistoryListContent(
             if (!isLoading && loadFailed) {
                 item(key = "history_load_error") {
                     me.avinas.tempo.ui.components.LoadErrorNotice(
-                        stringResource(if (allEmpty) R.string.history_load_failed else R.string.listen_refresh_failed),
-                        onRetryLoad,
+                        stringResource(
+                            if (allEmpty) R.string.history_load_failed else R.string.listen_refresh_failed
+                        ),
+                        onRetryLoad
                     )
                 }
             }
-            if (!isLoading && allEmpty && !loadFailed && !lastFmFailed && !isLoadingMoreLastFm && !isLoadingArchive && !archiveLoadFailed) {
+            if (!isLoading && allEmpty && !loadFailed && !lastFmFailed &&
+                !isLoadingMoreLastFm && !isLoadingArchive && !archiveLoadFailed
+            ) {
                 item(key = "empty_state") {
                     if (searchQuery.isNotBlank()) {
                         SearchEmptyState(
@@ -250,22 +288,22 @@ fun HistoryListContent(
                     )
                 }
             }
-            
+
             groupedItems.forEach { (header, itemsList) ->
-                stickyHeader(key = "header_$header") {
+                stickyHeader(key = HistoryListKeys.header(header)) {
                     HistorySectionHeader(header)
                 }
                 items(
                     items = itemsList,
-                    key = { it.id },
-                    contentType = { "history_item" },
+                    key = { HistoryListKeys.event(it.id) },
+                    contentType = { "history_item" }
                 ) { item ->
                     SwipeToDeleteHistoryItem(
                         item = item,
                         onDelete = { viewModel.deleteListeningEvent(item.id) },
                         onClick = { onNavigateToTrack(item.track_id) },
                         onMarkContent = viewModel::markContent,
-                        onMarkArtist = viewModel::markArtistContent,
+                        onMarkArtist = viewModel::markArtistContent
                     )
                 }
             }
@@ -287,18 +325,21 @@ fun HistoryListContent(
                     }
                 }
             }
-            
+
             if (!isLoading && pageFailed) {
                 item(key = "history_page_error") {
                     me.avinas.tempo.ui.components.LoadErrorNotice(
                         stringResource(R.string.history_page_failed),
-                        viewModel::retryNextPage,
+                        viewModel::retryNextPage
                     )
                 }
             }
 
             // SECTION 2: Last.fm History (only in SEPARATED mode)
-            if (viewMode == HistoryViewMode.SEPARATED && (lastFmGroupedItems.isNotEmpty() || archiveItems.isNotEmpty() || lastFmFailed || isLoadingMoreLastFm)) {
+            if (viewMode == HistoryViewMode.SEPARATED &&
+                (lastFmGroupedItems.isNotEmpty() || archiveItems.isNotEmpty() ||
+                    lastFmFailed || isLoadingMoreLastFm)
+            ) {
                 // Section header for Last.fm History
                 item(key = "lastfm_history_header") {
                     SectionDividerHeader(
@@ -308,23 +349,23 @@ fun HistoryListContent(
                         iconTint = MaterialTheme.colorScheme.secondary
                     )
                 }
-                
+
                 // Last.fm imported events from listening_events table
                 lastFmGroupedItems.forEach { (header, itemsList) ->
-                    stickyHeader(key = "lastfm_header_$header") {
+                    stickyHeader(key = HistoryListKeys.header(header, importedSection = true)) {
                         HistorySectionHeader(header, isLastFmSection = true)
                     }
                     items(
                         items = itemsList,
-                        key = { "lastfm_${it.id}" },
-                        contentType = { "history_item" },
+                        key = { HistoryListKeys.event(it.id, importedSection = true) },
+                        contentType = { "history_item" }
                     ) { item ->
                         SwipeToDeleteHistoryItem(
                             item = item,
                             onDelete = { viewModel.deleteListeningEvent(item.id) },
                             onClick = { onNavigateToTrack(item.track_id) },
                             onMarkContent = viewModel::markContent,
-                            onMarkArtist = viewModel::markArtistContent,
+                            onMarkArtist = viewModel::markArtistContent
                         )
                     }
                 }
@@ -346,15 +387,17 @@ fun HistoryListContent(
                         }
                     }
                 }
-                
+
                 if (!isLoading && lastFmFailed) {
                     item(key = "lastfm_load_error") {
                         me.avinas.tempo.ui.components.LoadErrorNotice(
                             stringResource(R.string.history_lastfm_load_failed),
-                            viewModel::retryLastFm,
+                            viewModel::retryLastFm
                         )
                     }
-                } else if (!isLoading && !isLoadingMoreLastFm && !loadFailed && hasMoreLastFm && lastFmGroupedItems.isNotEmpty()) {
+                } else if (!isLoading && !isLoadingMoreLastFm && !loadFailed &&
+                    hasMoreLastFm && lastFmGroupedItems.isNotEmpty()
+                ) {
                     item(key = "lastfm_load_more") {
                         TextButton(onClick = onLoadMoreLastFm, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.history_load_more))
@@ -370,19 +413,17 @@ fun HistoryListContent(
                             totalTracks = archiveTrackCount
                         )
                     }
-                    
-                    itemsIndexed(
+
+                    items(
                         items = archiveItems,
-                        key = { _, item -> "archive_sep_${item.archiveId}" },
-                        contentType = { _, _ -> "archive_item" }
-                    ) { index, archiveItem ->
-                        Box(Modifier) {
-                            ArchiveHistoryListItem(item = archiveItem)
-                        }
+                        key = { HistoryListKeys.archive(it.archiveId) },
+                        contentType = { "archive_item" }
+                    ) { archiveItem ->
+                        ArchiveHistoryListItem(item = archiveItem)
                     }
                 }
             }
-            
+
             // UNIFIED MODE: Archive section at bottom
             if (viewMode == HistoryViewMode.UNIFIED && archiveItems.isNotEmpty()) {
                 item(key = "archive_header") {
@@ -391,35 +432,42 @@ fun HistoryListContent(
                         totalTracks = archiveTrackCount
                     )
                 }
-                
-                itemsIndexed(
+
+                items(
                     items = archiveItems,
-                    key = { _, item -> "archive_uni_${item.archiveId}" },
-                    contentType = { _, _ -> "archive_item" }
-                ) { index, archiveItem ->
-                    Box(Modifier) {
-                        ArchiveHistoryListItem(item = archiveItem)
-                    }
+                    key = { HistoryListKeys.archive(it.archiveId) },
+                    contentType = { "archive_item" }
+                ) { archiveItem ->
+                    ArchiveHistoryListItem(item = archiveItem)
                 }
             }
 
             if (isLoadingArchive) {
                 item(key = "archive_loading") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         TempoCircularLoadingIndicator(
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp,
+                            strokeWidth = 2.5.dp
                         )
                     }
                 }
             } else if (archiveLoadFailed) {
                 item(key = "archive_error") {
-                    LoadErrorNotice(stringResource(R.string.history_archive_load_failed), viewModel::loadMoreArchiveHistory)
+                    LoadErrorNotice(
+                        stringResource(R.string.history_archive_load_failed),
+                        viewModel::loadMoreArchiveHistory
+                    )
                 }
             } else if (hasMoreArchive) {
                 item(key = "archive_load_more") {
-                    TextButton(onClick = viewModel::loadMoreArchiveHistory, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(
+                        onClick = viewModel::loadMoreArchiveHistory,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(stringResource(R.string.history_load_more_archive))
                     }
                 }
@@ -434,7 +482,7 @@ fun HistoryListContent(
 @Composable
 fun SeparatedModeInfoBanner(
     archiveTrackCount: Int,
-    archiveTotalPlays: Long,
+    archiveTotalPlays: Long
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -443,36 +491,40 @@ fun SeparatedModeInfoBanner(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.secondaryContainer,
-        contentColor = scheme.onSecondaryContainer,
+        contentColor = scheme.onSecondaryContainer
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 modifier = Modifier.size(36.dp),
                 shape = CircleShape,
                 color = scheme.onSecondaryContainer.copy(alpha = 0.10f),
-                contentColor = scheme.onSecondaryContainer,
+                contentColor = scheme.onSecondaryContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.history_lastfm_imported),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    style = MaterialTheme.typography.titleSmallEmphasized
                 )
                 Text(
-                    text = "${archiveTotalPlays.formatNumber()} plays • $archiveTrackCount tracks archived",
+                    text = stringResource(
+                        R.string.history_archive_summary,
+                        archiveTotalPlays.formatNumber(),
+                        archiveTrackCount
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSecondaryContainer,
+                    color = scheme.onSecondaryContainer
                 )
             }
         }
@@ -487,28 +539,28 @@ fun SectionDividerHeader(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    iconTint: Color,
+    iconTint: Color
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 modifier = Modifier.size(36.dp),
                 shape = MaterialTheme.shapes.medium,
                 color = scheme.surfaceContainerHigh,
-                contentColor = iconTint,
+                contentColor = iconTint
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -516,12 +568,12 @@ fun SectionDividerHeader(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = scheme.onSurface,
+                    color = scheme.onSurface
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant
                 )
             }
         }
@@ -535,25 +587,25 @@ fun SectionDividerHeader(
 @Composable
 fun ArchiveSectionHeader(
     itemCount: Int,
-    totalTracks: Int,
+    totalTracks: Int
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Surface(
             modifier = Modifier.size(32.dp),
             shape = MaterialTheme.shapes.medium,
             color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer,
+            contentColor = scheme.onSecondaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.History,
                     contentDescription = null,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
@@ -561,12 +613,12 @@ fun ArchiveSectionHeader(
             Text(
                 text = stringResource(R.string.history_from_archive),
                 style = MaterialTheme.typography.titleSmallEmphasized,
-                color = scheme.onSurface,
+                color = scheme.onSurface
             )
             Text(
                 text = stringResource(R.string.history_archive_showing, itemCount, totalTracks),
                 style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant
             )
         }
     }
@@ -583,12 +635,12 @@ fun ArchiveHistoryListItem(item: ArchiveHistoryItem) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
         color = scheme.surfaceContainerLow,
-        contentColor = scheme.onSurface,
+        contentColor = scheme.onSurface
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             CachedAsyncImage(
                 imageUrl = item.albumArtUrl.takeIf {
@@ -603,17 +655,17 @@ fun ArchiveHistoryListItem(item: ArchiveHistoryItem) {
                         modifier = Modifier.size(52.dp),
                         shape = MaterialTheme.shapes.medium,
                         color = scheme.surfaceContainerHighest,
-                        contentColor = scheme.onSurfaceVariant,
+                        contentColor = scheme.onSurfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Album,
                                 contentDescription = null,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
-                },
+                }
             )
 
             Column(modifier = Modifier.weight(1f)) {
@@ -623,27 +675,29 @@ fun ArchiveHistoryListItem(item: ArchiveHistoryItem) {
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = item.artistName,
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
+                contentColor = scheme.onSecondaryContainer
             ) {
                 Text(
-                    text = "${item.playCount} plays",
+                    text = pluralStringResource(
+                        R.plurals.widget_play_count, item.playCount, item.playCount
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
             }
         }
@@ -667,25 +721,25 @@ fun HistorySectionHeader(title: String, isLastFmSection: Boolean = false) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = scheme.surface,
-        contentColor = scheme.onSurface,
+        contentColor = scheme.onSurface
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
                 modifier = Modifier.size(width = 4.dp, height = 18.dp),
                 shape = CircleShape,
                 color = if (isLastFmSection) scheme.secondary else scheme.primary,
-                content = {},
+                content = {}
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 color = scheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
