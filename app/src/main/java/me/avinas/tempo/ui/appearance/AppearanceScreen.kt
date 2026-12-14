@@ -791,7 +791,11 @@ fun AppearanceScreen(
             item(key = "sharing") {
                 AppearanceSection(R.string.appearance_sharing_settings) {
                 ChoiceRow(
-                    R.string.appearance_share_theme, ShareTheme.entries, draft.defaultShareTheme, !busy, ::shareThemeLabel
+                    R.string.appearance_share_theme,
+                    ShareTheme.entries,
+                    draft.defaultShareTheme,
+                    !busy,
+                    ::shareThemeLabel
                 ) { draft = draft.copy(defaultShareTheme = it) }
             }
             }
