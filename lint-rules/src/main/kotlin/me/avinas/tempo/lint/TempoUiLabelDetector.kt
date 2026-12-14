@@ -12,6 +12,7 @@ import com.intellij.psi.PsiMethod
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.toUElementOfType
 
@@ -79,7 +80,8 @@ class TempoUiLabelDetector :
                     null
                 }
             } ?: return
-        val statement = content.bodyExpression?.statements?.singleOrNull() ?: return
+        val wrappedStatement = content.bodyExpression?.statements?.singleOrNull() ?: return
+        val statement = KtPsiUtil.deparenthesize(wrappedStatement) ?: return
         val iconCall = if (statement is KtDotQualifiedExpression) {
             statement.selectorExpression
         } else {
