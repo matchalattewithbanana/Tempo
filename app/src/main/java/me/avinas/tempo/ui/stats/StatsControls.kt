@@ -2,50 +2,69 @@
 
 package me.avinas.tempo.ui.stats
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.R
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.stats.CombinedBasicStats
+import me.avinas.tempo.data.stats.StatItem
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
-import me.avinas.tempo.data.stats.StatItem
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
 /**
  * Material 3 Expressive primary tabs: native keyboard/reader semantics,
@@ -56,12 +75,12 @@ fun StatsTabSelector(selectedTab: StatsTab, onTabSelected: (StatsTab) -> Unit) {
     androidx.compose.material3.Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         androidx.compose.material3.PrimaryTabRow(
             selectedTabIndex = StatsTab.entries.indexOf(selectedTab),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             StatsTab.entries.forEach { tab ->
                 androidx.compose.material3.Tab(
@@ -74,9 +93,9 @@ fun StatsTabSelector(selectedTab: StatsTab, onTabSelected: (StatsTab) -> Unit) {
                                 StatsTab.TOP_ARTISTS -> stringResource(R.string.stats_tab_artists)
                                 StatsTab.TOP_ALBUMS -> stringResource(R.string.stats_tab_albums)
                             },
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge
                         )
-                    },
+                    }
                 )
             }
         }
@@ -84,9 +103,9 @@ fun StatsTabSelector(selectedTab: StatsTab, onTabSelected: (StatsTab) -> Unit) {
 }
 
 /**
- * Native Material 3 Expressive search field for songs, artists and albums.
+ * Shared design-system search field for songs, artists and albums.
  * This keeps input focus, IME handling and clear/close actions accessible
- * without a nested glass surface or a separate shadow-render pass.
+ * using the shared input surface.
  */
 @Composable
 internal fun StatsSearchField(
@@ -95,44 +114,24 @@ internal fun StatsSearchField(
     fieldLabel: String,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
-    onClose: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
-        singleLine = true,
-        shape = MaterialTheme.shapes.extraLarge,
-        label = { Text(fieldLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = {
-            if (onClose != null) {
-                IconButton(onClick = onClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.stats_search_close))
-                }
-            } else {
-                Icon(painterResource(R.drawable.material_symbol_search), contentDescription = null)
-            }
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close,
-                        contentDescription = stringResource(R.string.stats_search_clear))
-                }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
+    TempoSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        label = fieldLabel,
+        clearLabel = stringResource(R.string.stats_search_clear),
+        modifier = modifier.then(
+            focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
         ),
+        onSearch = { focusManager.clearFocus() },
+        onClose = onClose,
+        closeLabel = if (onClose != null) {
+            stringResource(R.string.stats_search_close)
+        } else {
+            null
+        }
     )
 }
 
@@ -194,15 +193,11 @@ internal fun StatsErrorState(message: String, onRetry: () -> Unit, modifier: Mod
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Button(
+            TempoActionButton(
+                label = stringResource(R.string.stats_error_retry),
                 onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Text(stringResource(R.string.stats_error_retry))
-            }
+                modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+            )
         }
     }
 }
@@ -237,7 +232,7 @@ internal fun StatsTopBar(
             Color.Transparent
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "statsHeaderColor",
+        label = "statsHeaderColor"
     )
 
     Surface(
@@ -250,7 +245,7 @@ internal fun StatsTopBar(
                 Text(
                     stringResource(R.string.stats_screen_title),
                     style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             actions = {
@@ -259,7 +254,11 @@ internal fun StatsTopBar(
                         painter = painterResource(R.drawable.material_symbol_search),
                         contentDescription = stringResource(R.string.stats_search_open),
                         // Tinted while a search filter is active so search mode is never invisible.
-                        tint = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        tint = if (isSearchActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                 }
                 if (hasItems) {
@@ -290,24 +289,24 @@ internal fun StatsPeriodSummary(totals: CombinedBasicStats) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         FlowRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StatsSummaryValue(
                 value = displayStatsDuration(totals.totalTimeMs),
-                label = stringResource(R.string.stats_period_listening_time),
+                label = stringResource(R.string.stats_period_listening_time)
             )
             StatsSummaryValue(
                 value = stringResource(R.string.stats_period_number, totals.playCount),
-                label = stringResource(R.string.stats_period_plays),
+                label = stringResource(R.string.stats_period_plays)
             )
             StatsSummaryValue(
                 value = stringResource(R.string.stats_period_number, totals.summaryCount(summary)),
-                label = stringResource(statsSummaryLabel(summary)),
+                label = stringResource(statsSummaryLabel(summary))
             )
         }
     }
@@ -320,28 +319,39 @@ private fun StatsSummaryValue(value: String, label: String) {
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
 fun SortBySelector(
-    selectedSortBy: SortBy, 
+    selectedSortBy: SortBy,
     onSortBySelected: (SortBy) -> Unit,
     modifier: Modifier = Modifier
 ) {
-     var expanded by remember { mutableStateOf(false) }
-    
+    var expanded by remember { mutableStateOf(false) }
+    val menuState = stringResource(
+        if (expanded) R.string.appearance_section_expanded
+        else R.string.appearance_section_collapsed
+    )
+
     Row(
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = TempoSpacing.touchTarget),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = stringResource(R.string.stats_sort_by), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = stringResource(R.string.stats_sort_by),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Box {
-            TextButton(
+            FilledTonalButton(
                 onClick = { expanded = true },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                modifier = Modifier
+                    .heightIn(min = TempoSpacing.touchTarget)
+                    .semantics { stateDescription = menuState },
+                contentPadding = PaddingValues(horizontal = TempoSpacing.medium)
             ) {
                 Text(
                     text = when (selectedSortBy) {
@@ -351,7 +361,13 @@ fun SortBySelector(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(Modifier.width(TempoSpacing.tiny))
+                Icon(
+                    painter = painterResource(R.drawable.material_symbol_expand_more),
+                    contentDescription = null,
+                    modifier = Modifier.size(TempoSpacing.large)
                 )
             }
             TempoDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

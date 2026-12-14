@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -57,8 +58,11 @@ fun TempoSearchField(
     clearLabel: String,
     modifier: Modifier = Modifier,
     onSearch: () -> Unit = {},
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClose: (() -> Unit)? = null,
+    closeLabel: String? = null
 ) {
+    require((onClose == null) == (closeLabel == null))
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -67,7 +71,16 @@ fun TempoSearchField(
         singleLine = true,
         enabled = enabled,
         leadingIcon = {
-            Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+            if (onClose != null && closeLabel != null) {
+                TempoIconAction(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    label = closeLabel,
+                    onClick = onClose,
+                    enabled = enabled
+                )
+            } else {
+                Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+            }
         },
         trailingIcon = if (query.isNotEmpty()) {
             {
