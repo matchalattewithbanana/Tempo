@@ -31,6 +31,17 @@ mode to obtain green CI. Avoid broad trusted-artifact patterns.
 
 Reference: https://docs.gradle.org/current/userguide/dependency_verification.html
 
+## Resolve validation task dependencies
+
+Pull requests that change dependency verification run task-resolution checks
+automatically. For a manual run, enable **Include dependencies resolved while
+validation tasks run** to collect the second inventory. It executes the quality
+checks, unit-test compilation, debug lint, and the instrumentation and benchmark
+harness builds. It retains `verification-metadata.task-review.xml` and
+`task-checksums.tsv` with the dry-run inventory and source provenance. Runtime
+test resolution and release-only configurations still require strict validation
+after the trust review.
+
 ## Candidate inventory
 
 The review job rejects empty or duplicate identities, absent or malformed SHA-256
