@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_verification_candidate import NS, read_candidate, write_inventory
+from check_verification_candidate import NS, read_candidate, write_inventory, write_review_delta
 
 
 def candidate(artifacts):
@@ -52,6 +52,30 @@ class VerificationCandidateTest(unittest.TestCase):
     def test_empty_candidate(self):
         with self.assertRaises(ValueError):
             read_candidate(candidate(""))
+
+    def test_review_delta_includes_artifacts_unique_to_either_run(self):
+        shared = ("example", "library", "1.0", "same.pom")
+        dry_only = ("example", "library", "1.0", "dry-run.pom")
+        task_only = ("example", "library", "1.0", "runtime.jar")
+        dry_run = {shared: "a" * 64, dry_only: "b" * 64}
+        task_run = {shared: "a" * 64, task_only: "c" * 64}
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "delta.tsv"
+            write_review_delta(dry_run, task_run, output)
+            self.assertEqual(output.read_text().splitlines(), [
+                "inventory\tgroup\tmodule\tversion\tartifact\tsha256",
+                f'dry-run-only\texample\tlibrary\t1.0\tdry-run.pom\t{"b" * 64}',
+                f'task-only\texample\tlibrary\t1.0\truntime.jar\t{"c" * 64}',
+            ])
+
+    def test_review_delta_rejects_conflicting_shared_checksums(self):
+        shared = ("example", "library", "1.0", "library.jar")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "delta.tsv"
+            with self.assertRaisesRegex(ValueError, r"example:library:1\.0:library\.jar"):
+                write_review_delta({shared: "a" * 64}, {shared: "b" * 64}, output)
+            self.assertFalse(output.exists())
 
     def test_trust_exceptions_and_disabled_metadata(self):
         artifact = f'<artifact name="a.jar"><sha256 value="{"a" * 64}"/></artifact>'

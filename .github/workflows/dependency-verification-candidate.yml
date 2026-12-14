@@ -23,7 +23,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,7 +43,7 @@ jobs:
         if: github.event_name == 'pull_request' || inputs.resolve-task-dependencies
         run: >-
           python3 .github/scripts/gradle_ci.py --write-verification-metadata sha256 --no-configuration-cache --stacktrace
-          qualityCheck :app:compileDebugUnitTestKotlin :app:lintDebug :core:designsystem:lintDebug
+          qualityCheck :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug :core:designsystem:lintDebug
           :app:assembleDebugAndroidTest :baselineprofile:assemble
       - name: Check candidate structure and record provenance
         shell: bash
@@ -65,7 +65,8 @@ jobs:
           review="$RUNNER_TEMP/tempo-verification-review"
           cp gradle/verification-metadata.xml "$review/verification-metadata.task-review.xml"
           python3 .github/scripts/check_verification_candidate.py \
-            "$review/verification-metadata.task-review.xml" --inventory "$review/task-checksums.tsv"
+            "$review/verification-metadata.task-review.xml" --inventory "$review/task-checksums.tsv" \
+            --compare-dry-run "$review/verification-metadata.dryrun.xml" "$review/checksum-delta.tsv"
           cd "$review"
           sha256sum verification-metadata.task-review.xml >> provenance.txt
       - uses: actions/upload-artifact@v4

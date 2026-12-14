@@ -81,13 +81,39 @@ def write_inventory(hashes, output):
             writer.writerow((*key, value))
 
 
+def write_review_delta(dry_run, task_run, output):
+    changed = sorted(key for key in dry_run.keys() & task_run.keys() if dry_run[key] != task_run[key])
+    if changed:
+        details = ", ".join(":".join(key) for key in changed)
+        raise ValueError(f"Checksums disagree between dry-run and task inventories: {details}")
+
+    with output.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("inventory", "group", "module", "version", "artifact", "sha256"))
+        for key in sorted(dry_run.keys() ^ task_run.keys()):
+            if key in dry_run:
+                writer.writerow(("dry-run-only", *key, dry_run[key]))
+            else:
+                writer.writerow(("task-only", *key, task_run[key]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--inventory", type=Path, required=True)
+    parser.add_argument(
+        "--compare-dry-run",
+        type=Path,
+        nargs=2,
+        metavar=("DRY_RUN_XML", "DELTA_TSV"),
+        help="Reject checksum disagreements and list artifacts seen in only one inventory.",
+    )
     args = parser.parse_args()
     try:
         hashes = read_candidate(args.candidate.read_bytes())
+        if args.compare_dry_run:
+            dry_run_path, delta = args.compare_dry_run
+            write_review_delta(read_candidate(dry_run_path.read_bytes()), hashes, delta)
         write_inventory(hashes, args.inventory)
     except (ET.ParseError, ValueError, OSError) as exc:
         parser.exit(1, f"Candidate rejected: {exc}\n")

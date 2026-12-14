@@ -36,11 +36,16 @@ Reference: https://docs.gradle.org/current/userguide/dependency_verification.htm
 Pull requests that change dependency verification run task-resolution checks
 automatically. For a manual run, enable **Include dependencies resolved while
 validation tasks run** to collect the second inventory. It executes the quality
-checks, unit-test compilation, debug lint, and the instrumentation and benchmark
-harness builds. It retains `verification-metadata.task-review.xml` and
-`task-checksums.tsv` with the dry-run inventory and source provenance. Runtime
-test resolution and release-only configurations still require strict validation
-after the trust review.
+checks, JVM tests, Roborazzi verification, debug lint, and the instrumentation
+and benchmark harness builds. The inventory includes dependencies resolved
+while the JVM tests run.
+
+The review artifact includes `verification-metadata.task-review.xml`,
+`task-checksums.tsv`, and `checksum-delta.tsv` alongside the dry-run inventory
+and source provenance. The delta lists artifacts unique to either inventory.
+Checksum disagreements for shared artifact identities fail the workflow.
+Publisher authentication and strict-mode validation, including release-only
+configurations, remain required before activation.
 
 ## Candidate inventory
 
