@@ -9,7 +9,11 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
+import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.ULambdaExpression
+import org.jetbrains.uast.UNamedExpression
+import org.jetbrains.uast.UReturnExpression
 
 class TempoUiLabelDetector :
     Detector(),
@@ -29,7 +33,20 @@ class TempoUiLabelDetector :
         }
         val argument = context.evaluator.computeArgumentMapping(node, method)
             .entries.firstOrNull { it.value.name == parameterName }?.key ?: return
-        // Null is meaningful for decorative icons. Never require a redundant spoken label.
+        val packageName = context.uastFile?.packageName.orEmpty()
+        val sharedUi = packageName == DESIGN_PACKAGE ||
+            packageName.startsWith("$DESIGN_PACKAGE.")
+        if (sharedUi && method.name == "Icon" && argument.asSourceString() == "null" &&
+            isSingleIconInButtonWithoutModifier(context, node)
+        ) {
+            context.report(
+                BLANK_DESCRIPTION,
+                argument,
+                context.getLocation(argument),
+                "Give this icon button a localized accessibility label."
+            )
+            return
+        }
         val value = argument.evaluate() as? String ?: return
         if (parameterName == "contentDescription" && value.isBlank()) {
             context.report(
@@ -42,9 +59,6 @@ class TempoUiLabelDetector :
         }
 
         // Start with the new design-system package rather than baseline all legacy copy.
-        val packageName = context.uastFile?.packageName.orEmpty()
-        val sharedUi = packageName == DESIGN_PACKAGE ||
-            packageName.startsWith("$DESIGN_PACKAGE.")
         if (sharedUi && value.any(Char::isLetter)) {
             context.report(
                 HARDCODED_LABEL,
@@ -55,17 +69,46 @@ class TempoUiLabelDetector :
         }
     }
 
+    private fun isSingleIconInButtonWithoutModifier(context: JavaContext, icon: UCallExpression): Boolean {
+        val statement = icon.uastParent as? UReturnExpression ?: icon
+        val body = statement.uastParent as? UBlockExpression ?: return false
+        if (body.expressions.size != 1) return false
+        val lambda = body.uastParent as? ULambdaExpression ?: return false
+        val argument = lambda.uastParent
+        val buttonCall = if (argument is UNamedExpression) argument.uastParent else argument
+        val button = buttonCall as? UCallExpression ?: return false
+        val method = button.resolve() ?: return false
+        val owner = method.containingClass?.qualifiedName ?: return false
+        val material = owner.startsWith("androidx.compose.material3.") ||
+            owner.startsWith("androidx.compose.material.")
+        if (method.name !in iconButtonNames || !material) return false
+
+        // An explicit modifier can supply the label through the button's semantics.
+        return context.evaluator.computeArgumentMapping(button, method).values.none { it.name == "modifier" }
+    }
+
     companion object {
+        private val iconButtonNames = setOf(
+            "IconButton",
+            "FilledIconButton",
+            "FilledTonalIconButton",
+            "OutlinedIconButton",
+            "IconToggleButton",
+            "FilledIconToggleButton",
+            "FilledTonalIconToggleButton",
+            "OutlinedIconToggleButton"
+        )
+
         private const val DESIGN_PACKAGE = "me.avinas.tempo.designsystem"
         private val implementation =
             Implementation(TempoUiLabelDetector::class.java, Scope.JAVA_FILE_SCOPE)
 
         val BLANK_DESCRIPTION: Issue = Issue.create(
             id = "TempoBlankDescription",
-            briefDescription = "Blank image accessibility label",
+            briefDescription = "Missing or blank image accessibility label",
             explanation =
-            "An empty or whitespace-only label is ambiguous. Use a useful localized " +
-                "description for informative imagery or null when the image is decorative.",
+            "An informative image or standalone icon action needs a useful localized name. " +
+                "Use null for decorative imagery or when its action already supplies a name.",
             category = Category.A11Y,
             priority = 6,
             severity = Severity.ERROR,
