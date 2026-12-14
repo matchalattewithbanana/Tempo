@@ -140,7 +140,7 @@ fun HistoryListItem(
 
                     // Visual Badge for Non-Music Content on Art
                     if (item.content_type != "MUSIC") {
-                        val badgeColor = when(item.content_type) {
+                        val badgeColor = when (item.content_type) {
                             "PODCAST" -> TempoCyan
                             "AUDIOBOOK" -> GoldenAmber
                             else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
@@ -156,10 +156,11 @@ fun HistoryListItem(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (item.content_type == "PODCAST")
+                                imageVector = if (item.content_type == "PODCAST") {
                                     TempoIcons.Podcast
-                                else
-                                    TempoIcons.Audiobook,
+                                } else {
+                                    TempoIcons.Audiobook
+                                },
                                 contentDescription = item.content_type,
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(10.dp)
@@ -191,7 +192,9 @@ fun HistoryListItem(
                             val desktopAccent = MaterialTheme.colorScheme.tertiary
                             val badgeColor = remember(palette, desktopAccent) {
                                 AppearancePaletteResolver.readableAccent(
-                                    palette, desktopAccent, palette.surfaceSunken
+                                    palette,
+                                    desktopAccent,
+                                    palette.surfaceSunken
                                 )
                             }
                             Box(
@@ -355,7 +358,6 @@ fun HistoryListItem(
                     showMenu = false
                 }
             )
-
         }
     }
 }
@@ -378,7 +380,9 @@ fun HistoryEmptyState() {
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
                     .border(
-                        1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), CircleShape
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
