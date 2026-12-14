@@ -38,3 +38,13 @@ DesignInputSemanticsTest checks search clearing, disabled search, validation
 message visibility, caller-owned confirmation, and busy confirmation. Real
 system Back/outside-tap and modal-sheet gestures require further instrumented
 coverage.
+
+## Connected choices
+
+`TempoConnectedChoiceGroup` consolidates the existing time-period selector into
+an appearance-aware single-choice component. Pass stable choice values with
+localized labels and keep selection in the caller. The group preserves radio
+selection semantics and existing haptics. At 150% font scale or under 240 dp
+available width it uses single-column controls, and labels may wrap rather than
+being ellipsized. Other breakpoints retain the previous layout policy. The
+existing TimePeriodSelector API and pure policy tests remain in place.
