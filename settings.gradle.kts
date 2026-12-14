@@ -43,9 +43,12 @@ dependencyResolutionManagement {
             name = "CentralMirror"
         }
         mavenCentral()
-        // Only the actual JitPack coordinate needs this repository.
-        maven("https://jitpack.io") {
-            content {
+        // This coordinate exists on JitPack; skip all other repositories for it.
+        exclusiveContent {
+            forRepository {
+                maven("https://jitpack.io")
+            }
+            filter {
                 includeModule("com.github.PhilJay", "MPAndroidChart")
             }
         }
