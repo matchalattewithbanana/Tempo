@@ -18,7 +18,8 @@ import org.jetbrains.uast.UReturnExpression
 class TempoUiLabelDetector :
     Detector(),
     SourceCodeScanner {
-    override fun getApplicableMethodNames(): List<String> = listOf("Icon", "Image", "Text") + iconButtonNames
+    override fun getApplicableMethodNames(): List<String> =
+        listOf("Icon", "Image", "Text") + iconButtonNames
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val owner = method.containingClass?.qualifiedName ?: return
@@ -95,7 +96,8 @@ class TempoUiLabelDetector :
 
     private fun isMaterialMethod(method: PsiMethod): Boolean {
         val owner = method.containingClass?.qualifiedName ?: return false
-        return owner.startsWith("androidx.compose.material3.") || owner.startsWith("androidx.compose.material.")
+        return owner.startsWith("androidx.compose.material3.") ||
+            owner.startsWith("androidx.compose.material.")
     }
 
     companion object {
