@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("check_compose_stability.py")
-REPORT = """package,name,composable,skippable,restartable,isLambda
-tempo,TempoCard,true,true,true,false
-tempo,TempoAction,true,false,true,false
-tempo,InlineContent,true,false,true,true
-tempo,TempoLabel,true,false,false,false
+REPORT = """package,name,composable,skippable,restartable,readonly,inline,isLambda,hasDefaults,defaultsGroup,groups,calls,
+tempo,TempoCard,1,1,1,0,0,0,0,0,1,1,
+tempo,TempoAction,1,0,1,0,0,0,0,0,1,1,
+tempo,InlineContent,1,0,1,0,1,1,0,0,1,1,
+tempo,TempoLabel,1,0,0,0,0,0,0,0,1,1,
 """
 
 
@@ -32,7 +32,7 @@ class ComposeStabilityTest(unittest.TestCase):
             self.assertIn("Non-skippable declaration: tempo.TempoAction", named.stdout)
             self.assertNotIn("InlineContent", named.stdout)
 
-            declarations.write_text(REPORT.replace("TempoCard,true,true", "TempoCard,true,false"))
+            declarations.write_text(REPORT.replace("TempoCard,1,1", "TempoCard,1,0"))
             regression = subprocess.run(
                 [*command, "--declarations", str(declarations)], capture_output=True, text=True
             )

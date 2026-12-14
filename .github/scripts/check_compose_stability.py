@@ -15,12 +15,12 @@ def read_restartable_declarations(report: Path) -> tuple[int, list[str]]:
             raise SystemExit(f"Unexpected Compose declarations schema in {report}.")
         restartable = [
             row for row in reader
-            if row["composable"] == "true" and row["restartable"] == "true" and row["isLambda"] == "false"
+            if row["composable"] == "1" and row["restartable"] == "1" and row["isLambda"] == "0"
         ]
     if not restartable:
         raise SystemExit(f"Expected restartable Compose declarations in {report}.")
     return len(restartable), [
-        f'{row["package"]}.{row["name"]}' for row in restartable if row["skippable"] != "true"
+        f'{row["package"]}.{row["name"]}' for row in restartable if row["skippable"] != "1"
     ]
 
 
