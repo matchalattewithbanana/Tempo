@@ -132,7 +132,8 @@ fun ArtistRenameDialog(
                         },
                         secondaryText = stringResource(R.string.common_cancel),
                         onSecondary = onDismiss,
-                        primaryEnabled = newName.trim().isNotBlank() && newName.trim() != currentName
+                        primaryEnabled = newName.trim().isNotBlank() &&
+                            newName.trim() != currentName
                     )
                 }
             } else {

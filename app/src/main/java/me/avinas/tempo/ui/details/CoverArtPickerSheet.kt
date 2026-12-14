@@ -327,7 +327,7 @@ internal fun CoverArtPickerSheet(
                     }
                     TextButton(
                         onClick = onRetry,
-                        enabled = !state.isLoadingCoverCandidates && !state.isSavingCover && !state.isResettingCover
+                        enabled = !state.isLoadingCoverCandidates && coverChangeEnabled
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,

@@ -244,7 +244,10 @@ fun ArtistSplitDialog(
                             )
                         ) {
                             Text(
-                                stringResource(R.string.details_split_button, viewModel.selectedTrackCount),
+                                stringResource(
+                                    R.string.details_split_button,
+                                    viewModel.selectedTrackCount
+                                ),
                                 color = appearancePalette.onAccent
                             )
                         }
