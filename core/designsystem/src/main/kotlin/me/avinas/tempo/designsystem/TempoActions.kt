@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -57,6 +58,10 @@ fun TempoActionButton(
             Text(text = label)
         }
     }
+    val actionModifier = modifier.sizeIn(
+        minWidth = TempoSpacing.touchTarget,
+        minHeight = TempoSpacing.touchTarget
+    )
     when (priority) {
         TempoActionPriority.PRIMARY -> Button(
             onClick = onClick,
@@ -92,7 +97,14 @@ fun TempoIconAction(
     enabled: Boolean = true
 ) {
     require(label.isNotBlank()) { "A standalone icon action requires a localized label." }
-    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.sizeIn(
+            minWidth = TempoSpacing.touchTarget,
+            minHeight = TempoSpacing.touchTarget
+        ),
+        enabled = enabled
+    ) {
         Icon(imageVector = icon, contentDescription = label)
     }
 }
