@@ -1,108 +1,56 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.designsystem.TempoMotion
-import me.avinas.tempo.designsystem.TempoIconAction
-import me.avinas.tempo.designsystem.TempoSearchField
-import me.avinas.tempo.designsystem.TempoSpacing
-import androidx.compose.ui.res.painterResource
-import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
-import me.avinas.tempo.data.InstalledApp
-import androidx.compose.runtime.saveable.rememberSaveable
-import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
-import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
-import me.avinas.tempo.data.preferences.TrackingRulesPreferences.DurationMode
-import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.theme.GlassBorderSoft
-import me.avinas.tempo.ui.theme.GlassFrostSoft
-import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TempoSuccessBright
-import me.avinas.tempo.ui.theme.TempoSurfaceDialog
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextQuaternary
-import me.avinas.tempo.ui.theme.TextSecondary
-import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -149,14 +97,14 @@ fun SupportedAppsScreen(
                     TempoIconAction(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         label = stringResource(R.string.settings_back),
-                        onClick = onNavigateBack,
+                        onClick = onNavigateBack
                     )
                 },
                 actions = {
                     TempoIconAction(
                         icon = Icons.Default.Add,
                         label = stringResource(R.string.supported_apps_add),
-                        onClick = { showAddAppDialog = true },
+                        onClick = { showAddAppDialog = true }
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -181,7 +129,10 @@ fun SupportedAppsScreen(
                     onQueryChange = viewModel::setSearchQuery,
                     label = stringResource(R.string.tempo_search_installed_apps),
                     clearLabel = stringResource(R.string.stats_search_clear),
-                    modifier = Modifier.padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
+                    modifier = Modifier.padding(
+                        horizontal = TempoSpacing.large,
+                        vertical = TempoSpacing.small
+                    )
                 )
                 // Only a narrow indicator changes while text is being filtered;
                 // never replace the entire list with a spinner on each keystroke.
@@ -281,7 +232,10 @@ fun SupportedAppsScreen(
                                                 },
                                                 onBlock = { viewModel.blockApp(app.packageName) },
                                                 onDurationClick = { durationPackage = app.packageName },
-                                                durationSummary = appDurationSummary(trackingRules, app.packageName),
+                                                durationSummary = appDurationSummary(
+                                                    trackingRules,
+                                                    app.packageName
+                                                ),
                                                 showDivider = index < uiState.preinstalledApps.size - 1,
                                                 isInstalled = app.packageName in uiState.installedPackageNames
                                             )
@@ -309,7 +263,10 @@ fun SupportedAppsScreen(
                                                 },
                                                 onRemove = { viewModel.removeApp(app.packageName) },
                                                 onDurationClick = { durationPackage = app.packageName },
-                                                durationSummary = appDurationSummary(trackingRules, app.packageName),
+                                                durationSummary = appDurationSummary(
+                                                    trackingRules,
+                                                    app.packageName
+                                                ),
                                                 showDivider = index < uiState.userAddedApps.size - 1,
                                                 isUserAdded = true,
                                                 isInstalled = app.packageName in uiState.installedPackageNames
@@ -336,13 +293,19 @@ fun SupportedAppsScreen(
                                     modifier = Modifier.padding(horizontal = 8.dp)
                                 )
                             }
-                            items(uiState.searchResults, key = { "search_" + it.packageName }) { app ->
-                                GlassCard(contentPadding = PaddingValues(0.dp), variant = GlassCardVariant.LowProminence) {
+                            items(
+                                uiState.searchResults,
+                                key = { "search_" + it.packageName }
+                            ) { app ->
+                                GlassCard(
+                                    contentPadding = PaddingValues(0.dp),
+                                    variant = GlassCardVariant.LowProminence
+                                ) {
                                     AllowableAppItem(
                                         app = app,
                                         onAllow = { viewModel.allowApp(app.packageName) },
                                         onBlock = { viewModel.blockApp(app.packageName) },
-                                        showDivider = false,
+                                        showDivider = false
                                     )
                                 }
                             }
@@ -509,4 +472,3 @@ fun SupportedAppsScreen(
         )
     }
 }
-
