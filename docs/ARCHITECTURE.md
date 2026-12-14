@@ -108,3 +108,11 @@ by arbitrary line-count splits. A file split is not considered an architectural 
 callers still need to understand the same mutable state or policy details.
 
 Generated `build/`, `.gradle/` and `node_modules/` output stays outside version control. The extension keeps selected generated Chrome and Firefox files under `browser-extension/dist/`. Rebuilding those packages in the checkout can update the committed copies. Historical audits describe their original revision.
+
+## Architecture checks in CI
+
+The Konsist test in `:app:testDebugUnitTest` checks production Kotlin in `:app`
+and `:core:designsystem` for DAO imports from UI, ViewModel `Context` fields,
+`GlobalScope` and non-lifecycle state collection. The app also checks raw color,
+shape and motion definitions, which belong in the design system. App baseline
+entries must shrink as violations are fixed.

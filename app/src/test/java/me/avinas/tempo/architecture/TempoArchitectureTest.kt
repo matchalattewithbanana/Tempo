@@ -32,14 +32,25 @@ class TempoArchitectureTest {
 }
 
 internal fun architectureFindings(): Map<String, Int> {
-    val source = Path.of("src/main").toAbsolutePath().normalize()
-    check(source.isDirectory()) { "Architecture tests must run from the app project directory." }
+    val appSource = Path.of("src/main").toAbsolutePath().normalize()
+    check(appSource.isDirectory()) { "Architecture tests must run from the app project directory." }
+    val designSystemPrefix = "core/designsystem/src/main"
+    val designSystemSource = Path.of("..", designSystemPrefix).toAbsolutePath().normalize()
+    val findings = collectArchitectureFindings(appSource) +
+        collectArchitectureFindings(designSystemSource, designSystemPrefix)
+    return findings.groupingBy { it }.eachCount().toSortedMap()
+}
+
+private fun collectArchitectureFindings(source: Path, designSystemPrefix: String = ""): List<String> {
+    check(source.isDirectory()) { "Architecture source directory is missing: $source" }
     val files = Konsist.scopeFromExternalDirectory(source.toString()).files
-    check(files.isNotEmpty()) { "Konsist did not find Tempo source files." }
+    check(files.isNotEmpty()) { "Konsist did not find Kotlin source files in $source." }
+    val isDesignSystem = designSystemPrefix.isNotEmpty()
     return buildList {
         for (file in files) {
-            val path = source.relativize(Path.of(file.path)).toString().replace('\\', '/')
-            val isUi = file.packagee?.name?.let { it == UI || it.startsWith("$UI.") } == true
+            val relative = source.relativize(Path.of(file.path)).toString().replace('\\', '/')
+            val path = if (isDesignSystem) "$designSystemPrefix/$relative" else relative
+            val isUi = isDesignSystem || file.packagee?.name?.let { it == UI || it.startsWith("$UI.") } == true
             for (imported in file.imports) {
                 if (isUi &&
                     (imported.name == DAO_PACKAGE || imported.name.startsWith("$DAO_PACKAGE."))
@@ -58,9 +69,9 @@ internal fun architectureFindings(): Map<String, Int> {
                     }
                 }
             }
-            addAll(forbiddenCalls(file).map { "$it\t$path" })
+            addAll(forbiddenCalls(file, allowDesignTokens = isDesignSystem).map { "$it\t$path" })
         }
-    }.groupingBy { it }.eachCount().toSortedMap()
+    }
 }
 
 private const val UI = "me.avinas.tempo.ui"
@@ -69,7 +80,10 @@ private const val DAO_PACKAGE = "me.avinas.tempo.data.local.dao"
 private val checkedApis =
     setOf("GlobalScope", "collectAsState", "RoundedCornerShape", "tween", "Color")
 
-private fun forbiddenCalls(file: KoFileDeclaration): List<String> {
+private fun forbiddenCalls(
+    file: KoFileDeclaration,
+    allowDesignTokens: Boolean
+): List<String> {
     val aliases = file.imports.mapNotNull { imported ->
         imported.alias?.name?.let { it to imported.name.substringAfterLast('.') }
     }.filter { (_, api) -> api in checkedApis }.toMap()
@@ -92,14 +106,15 @@ private fun forbiddenCalls(file: KoFileDeclaration): List<String> {
             val next = tokens.getOrNull(index + 1)
             if (api == "GlobalScope") add("global-coroutine-scope")
             if (next != "(" && next != "<") continue
-            when (api) {
-                "collectAsState" -> add("non-lifecycle-state-collection")
-                "RoundedCornerShape" -> add("raw-rounded-shape")
-                "tween" -> add("raw-tween-motion")
-                "Color" -> if (tokens.getOrNull(index + 2)?.startsWith("0x", ignoreCase = true) ==
-                    true
-                ) {
-                    add("raw-hex-color")
+            when {
+                api == "collectAsState" -> add("non-lifecycle-state-collection")
+                allowDesignTokens -> Unit
+                api == "RoundedCornerShape" -> add("raw-rounded-shape")
+                api == "tween" -> add("raw-tween-motion")
+                api == "Color" -> {
+                    if (tokens.getOrNull(index + 2)?.startsWith("0x", ignoreCase = true) == true) {
+                        add("raw-hex-color")
+                    }
                 }
             }
         }
