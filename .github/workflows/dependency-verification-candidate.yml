@@ -38,11 +38,11 @@ jobs:
       - name: Isolate Gradle user home
         run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/verification-gradle-home" >> "$GITHUB_ENV"
       - name: Generate candidate checksums without assembling an APK
-        run: bash ./gradlew --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
+        run: python3 .github/scripts/gradle_ci.py --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
       - name: Generate candidate with validation task dependencies
         if: github.event_name == 'pull_request' || inputs.resolve-task-dependencies
         run: >-
-          bash ./gradlew --write-verification-metadata sha256 --no-configuration-cache --stacktrace
+          python3 .github/scripts/gradle_ci.py --write-verification-metadata sha256 --no-configuration-cache --stacktrace
           qualityCheck :app:compileDebugUnitTestKotlin :app:lintDebug :core:designsystem:lintDebug
           :app:assembleDebugAndroidTest :baselineprofile:assemble
       - name: Check candidate structure and record provenance
