@@ -17,6 +17,7 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
         package androidx.compose.material3
         fun Icon(imageVector: Int, contentDescription: String?) {}
         fun Text(text: String) {}
+        fun IconButton(onClick: () -> Unit, modifier: Int = 0, content: () -> Unit) {}
         """
     ).indented()
 
@@ -50,6 +51,39 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
                     Icon(2, label)
                     Text(label)
                     Text("—")
+                }
+                """
+            ).indented()
+        ).run().expectClean()
+    }
+
+    fun testStandaloneIconButtonMustHaveALabel() {
+        lint().files(
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.IconButton
+                fun Render() {
+                    IconButton(onClick = {}) { Icon(1, null) }
+                }
+                """
+            ).indented()
+        ).run().expectErrorCount(1)
+    }
+
+    fun testIconButtonsCanSupplyTheLabelThroughTheirOwnModifier() {
+        lint().files(
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.IconButton
+                fun Render(label: String, semanticsModifier: Int) {
+                    IconButton(onClick = {}) { Icon(1, label) }
+                    IconButton(onClick = {}, modifier = semanticsModifier) { Icon(1, null) }
                 }
                 """
             ).indented()
