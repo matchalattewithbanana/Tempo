@@ -2,26 +2,26 @@ name: Dependency verification candidate
 
 # Bootstrap/review only: do not publish a generated trust list automatically.
 on:
+  workflow_call:
+    inputs:
+      resolve-task-dependencies:
+        description: Include dependencies resolved while validation tasks run
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       resolve-task-dependencies:
         description: Include dependencies resolved while validation tasks run
         type: boolean
         default: false
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/dependency-verification-candidate.yml'
-      - 'docs/development/DEPENDENCY_VERIFICATION.md'
-      - 'gradle/verification-metadata.xml'
-      - '.github/scripts/check_verification_candidate.py'
-      - '.github/scripts/test_verification_candidate.py'
 
 permissions:
   contents: read
 
 jobs:
   candidate:
+    # Scheduled candidate generation is evidence, not a merge gate.
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

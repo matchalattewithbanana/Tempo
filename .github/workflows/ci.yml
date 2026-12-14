@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.performance-paths.outputs.changed }}
+      candidate-required: ${{ steps.performance-paths.outputs.candidate-required }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -36,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           changed=false
+          candidate_required=false
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             changed=true
           elif [[ -n "$PR_BASE" && ! "$PR_BASE" =~ ^0+$ ]]; then
@@ -51,6 +53,23 @@ jobs:
               changed=true
             fi
           fi
+          if [[ -n "$PR_BASE" && ! "$PR_BASE" =~ ^0+$ ]]; then
+            if git diff --quiet "$PR_BASE" HEAD -- \
+              .github/workflows/dependency-verification-candidate.yml \
+              docs/development/DEPENDENCY_VERIFICATION.md \
+              gradle/verification-metadata.xml \
+              .github/scripts/check_verification_candidate.py \
+              .github/scripts/test_verification_candidate.py; then
+              :
+            else
+              status=$?
+              if [[ "$status" != 1 ]]; then
+                exit "$status"
+              fi
+              candidate_required=true
+            fi
+          fi
+          echo "candidate-required=$candidate_required" >> "$GITHUB_OUTPUT"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
   build-and-test:
@@ -367,3 +386,42 @@ jobs:
       - name: Run extension smoke checks
         working-directory: browser-extension
         run: npm run smoke
+
+  # Reusable validation workflows have only manual and workflow_call triggers,
+  # so these checks run exactly once per CI invocation.
+  supply-chain:
+    uses: ./.github/workflows/supply-chain.yml
+
+  lint-baseline:
+    uses: ./.github/workflows/lint-baseline.yml
+
+  dependency-candidate:
+    needs: [performance-paths, build-and-test]
+    if: needs.performance-paths.outputs.candidate-required == 'true' || github.event_name == 'schedule'
+    uses: ./.github/workflows/dependency-verification-candidate.yml
+    with:
+      resolve-task-dependencies: true
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs:
+      - performance-paths
+      - build-and-test
+      - android-platform-tests
+      - browser-extension-validation
+      - supply-chain
+      - lint-baseline
+      - performance-fixture
+      - dependency-candidate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test gate policy
+        run: python3 .github/scripts/test_check_ci_gate.py
+      - name: Require all blocking checks
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/check_ci_gate.py

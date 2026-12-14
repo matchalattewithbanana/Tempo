@@ -1,12 +1,7 @@
 name: Supply chain checks
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  schedule:
-    - cron: '30 5 * * *'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -85,3 +80,23 @@ jobs:
           path: ${{ runner.temp }}/tempo-sbom/
           if-no-files-found: error
           retention-days: 14
+
+  # A skipped SBOM is valid only when the selector explicitly says it is optional.
+  supply-chain-result:
+    name: Supply chain result
+    if: always()
+    needs: [secrets, sbom]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require secret scan and selected SBOM
+        env:
+          SCAN: ${{ needs.secrets.result }}
+          REQUIRED: ${{ needs.secrets.outputs.sbom-required }}
+          SBOM: ${{ needs.sbom.result }}
+        run: |
+          set -euo pipefail
+          test "$SCAN" = success
+          case "$REQUIRED:$SBOM" in
+            true:success|false:skipped) ;;
+            *) echo "::error::Unexpected SBOM result ($REQUIRED:$SBOM)"; exit 1 ;;
+          esac
