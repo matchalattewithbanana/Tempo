@@ -261,12 +261,47 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Run 49229899903 / job 151458541935 took 27.5s for a cold boot.
+      # Save a clean snapshot before installing any app or running any test.
+      - name: Restore clean AVD snapshot
+        id: avd-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.android/avd/test.avd
+            ~/.android/avd/test.ini
+          key: tempo-avd-v1-${{ runner.os }}-${{ runner.arch }}-api${{ matrix.api }}-default-x86_64-pixel6
+
+      - name: Generate clean AVD snapshot on main
+        if: steps.avd-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: echo "Clean AVD booted without installing any test APK."
+
+      - name: Save clean AVD snapshot before instrumentation
+        if: steps.avd-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/test.avd
+            ~/.android/avd/test.ini
+          key: ${{ steps.avd-cache.outputs.cache-primary-key }}
+
       - name: Run Android platform tests from APKs
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_6
+          target: default
+          force-avd-creation: false
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim
           script: bash .github/scripts/run_instrumentation.sh "$RUNNER_TEMP/instrumentation-apks" "$RUNNER_TEMP/instrumentation-results"
