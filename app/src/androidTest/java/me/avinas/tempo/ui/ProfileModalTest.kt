@@ -1,11 +1,13 @@
 package me.avinas.tempo.ui
 
+import android.util.Log
 import android.view.View
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -22,12 +24,17 @@ class ProfileModalTest {
 
     @Test
     fun backDismissesOnlyTheTopModal() {
-        val detailOpen = mutableStateOf(true)
+        val detailOpen = mutableStateOf(false)
         val shareOpen = mutableStateOf(false)
+        val profileView = AtomicReference<View>()
         val detailView = AtomicReference<View>()
         val shareView = AtomicReference<View>()
         compose.setContent {
-            Text("Profile content")
+            val view = LocalView.current
+            SideEffect { profileView.set(view) }
+            Button(onClick = { detailOpen.value = true }) {
+                Text("Profile content")
+            }
             if (detailOpen.value) {
                 ProfileModal("Badge details", onDismiss = { detailOpen.value = false }) {
                     val view = LocalView.current
@@ -46,30 +53,42 @@ class ProfileModalTest {
             }
         }
 
-        // Match the real profile flow: establish the detail window before
-        // opening a second dialog from an interaction inside it.
+        // Establish the activity window before opening any dialog, matching
+        // the real flow instead of racing the activity's first window layout.
+        compose.onNodeWithText("Profile content").assertExists()
+        awaitFocusedWindow("Profile", profileView)
+        compose.onNodeWithText("Profile content").performClick()
         compose.onNodeWithText("Details content").assertExists()
-        awaitFocusedWindow(detailView)
+        awaitFocusedWindow("Details", detailView)
         compose.onNodeWithText("Details content").performClick()
         compose.onNodeWithText("Share content").assertExists()
         // Send Back through the system input path, not an Espresso root or a
         // retained LocalView that can become stale when a dialog window changes.
-        awaitFocusedWindow(shareView)
+        awaitFocusedWindow("Share", shareView)
         pressSystemBack()
         awaitDismissed("Share content")
         compose.onNodeWithText("Details content").assertExists()
 
-        awaitFocusedWindow(detailView)
+        awaitFocusedWindow("Details", detailView)
         pressSystemBack()
         awaitDismissed("Details content")
         compose.onNodeWithText("Profile content").assertExists()
     }
 
-    private fun awaitFocusedWindow(view: AtomicReference<View>) {
+    private fun awaitFocusedWindow(label: String, view: AtomicReference<View>) {
         // Compose semantics can appear before the platform transfers input focus.
-        // Wait for the window which must actually receive the next Back event.
-        compose.waitUntil(timeoutMillis = 10_000L) {
-            compose.runOnIdle { view.get()?.hasWindowFocus() == true }
+        try {
+            compose.waitUntil(timeoutMillis = 10_000L) {
+                compose.runOnIdle { view.get()?.hasWindowFocus() == true }
+            }
+        } catch (failure: ComposeTimeoutException) {
+            val state = compose.runOnIdle {
+                val current = view.get()
+                "attached=${current?.isAttachedToWindow}, " +
+                    "shown=${current?.isShown}, focused=${current?.hasWindowFocus()}"
+            }
+            Log.e("ProfileModalTest", "$label window did not gain focus: $state")
+            throw failure
         }
     }
 
