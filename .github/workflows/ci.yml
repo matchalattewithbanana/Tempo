@@ -106,26 +106,6 @@ jobs:
 
       - name: Test schema publication guard
         run: python3 .github/scripts/test_check_room_schema.py
-      - name: Generate missing historical Room schema 59
-        shell: bash
-        run: |
-          set -euo pipefail
-          schema_dir=app/schemas/me.avinas.tempo.data.local.AppDatabase
-          if [ ! -f "$schema_dir/59.json" ]; then
-            historical="$RUNNER_TEMP/tempo-schema59"
-            git worktree add --detach "$historical" 7371c7b86d07b9cf9a3a1e727c263251ed4f91ec
-            # Apply only the shared plugin-classpath repair, never current entities or migrations.
-            cp build.gradle.kts "$historical/build.gradle.kts"
-            # The schema-59 DAO has the same missing required projection as current source.
-            cp app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt "$historical/app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt"
-            trap 'git worktree remove --force "$historical"' EXIT
-            (
-              cd "$historical"
-              chmod +x gradlew
-              ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
-            )
-            cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
-          fi
       - name: Generate current Room schema
         run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
