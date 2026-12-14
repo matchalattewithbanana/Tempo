@@ -83,10 +83,7 @@ internal fun rememberPlaybackLabelTime(updated: Long?, verified: Long? = null): 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LiveNowPlayingCard(
-    modifier: Modifier = Modifier,
-    hideWhenIdle: Boolean = false
-) {
+fun LiveNowPlayingCard(modifier: Modifier = Modifier, hideWhenIdle: Boolean = false) {
     val current by SpotifyBroadcastPresence.presence.collectAsStateWithLifecycle()
     val presence = current
     val now = rememberPlaybackLabelTime(presence?.updatedAtMs, presence?.verifiedByApiAtMs)
@@ -125,7 +122,10 @@ fun LiveNowPlayingCard(
                 val artworkViewModel: NowPlayingArtworkViewModel = hiltViewModel()
                 val artwork by artworkViewModel.artwork.collectAsStateWithLifecycle()
                 val identity = NowPlayingArtworkIdentity(
-                    presence.packageName, presence.title, presence.artist, presence.album
+                    presence.packageName,
+                    presence.title,
+                    presence.artist,
+                    presence.album
                 )
                 val choice = artwork?.takeIf { it.identity == identity }
                 val localCover = presence.albumArtUri ?: choice?.localUrl
@@ -168,10 +168,16 @@ fun LiveNowPlayingCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(presence.title, style = MaterialTheme.typography.titleMediumEmphasized,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            presence.title,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         if (subtitle.isNotBlank()) {
-                            Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -198,7 +204,9 @@ fun LiveNowPlayingCard(
                     Text(
                         text = if (verified != null && now - verified < PLAYBACK_VERIFIED_MS) {
                             stringResource(R.string.now_playing_verified_source, presence.source)
-                        } else presence.source,
+                        } else {
+                            presence.source
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -211,7 +219,7 @@ fun LiveNowPlayingCard(
 internal enum class PlaybackStatus(val labelRes: Int) {
     PLAYING(R.string.now_playing_playing),
     PAUSED(R.string.now_playing_paused),
-    LAST_DETECTED(R.string.now_playing_last_detected),
+    LAST_DETECTED(R.string.now_playing_last_detected)
 }
 
 internal fun playbackStatus(playing: Boolean, fresh: Boolean): PlaybackStatus = when {
@@ -290,7 +298,9 @@ private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence, cov
                 val age = (now - current.updatedAtMs).coerceAtLeast(0L)
                 if (!current.playing || age >= PLAYBACK_FRESH_MS ||
                     current.listenedMs == null && current.positionMs + age >= current.durationMs
-                ) break
+                ) {
+                    break
+                }
                 delay(1_000L)
             }
         }
@@ -300,7 +310,8 @@ private fun LivePlaybackProgress(current: SpotifyBroadcastPresence.Presence, cov
     if (current.durationMs > 0L) {
         val position = (current.positionMs + age).coerceIn(0L, current.durationMs)
         val accent = rememberNowPlayingAccent(
-            "${current.packageName}|${current.title}|${current.artist}|${current.album}", cover
+            "${current.packageName}|${current.title}|${current.artist}|${current.album}",
+            cover
         )
         TempoLinearProgress(
             reduceMotion = useFlatPlaybackProgress(

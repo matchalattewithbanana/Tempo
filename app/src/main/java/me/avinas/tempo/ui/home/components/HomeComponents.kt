@@ -247,7 +247,10 @@ fun HeroCard(
                 }
                 if (dailyLabels.isNotEmpty() && trendData.size == dailyLabels.size) {
                     TrendValues(
-                        dailyLabels, trendDurationsMs, selectedRange, selectedIndex ?: 0
+                        dailyLabels,
+                        trendDurationsMs,
+                        selectedRange,
+                        selectedIndex ?: 0
                     ) { selectedIndex = it }
                 }
             }
@@ -262,7 +265,6 @@ fun HeroCard(
     }
 }
 
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrendValues(
@@ -273,7 +275,6 @@ private fun TrendValues(
     select: (Int) -> Unit
 ) {
     var expanded by rememberSaveable(range) { mutableStateOf(false) }
-
 
     TempoActionButton(
         label = stringResource(
@@ -469,10 +470,7 @@ private fun ViewedSpotlightRing(
 }
 
 @Composable
-private fun SpotlightAvatarContent(
-    albumArtUrl: String?,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightAvatarContent(albumArtUrl: String?, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Box(
         modifier = modifier
@@ -846,10 +844,7 @@ fun DiscoveryCard(
 }
 
 @Composable
-fun HabitInsights(
-    insights: List<HabitInsightData>,
-    modifier: Modifier = Modifier
-) {
+fun HabitInsights(insights: List<HabitInsightData>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.home_habits_title),

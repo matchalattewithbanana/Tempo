@@ -65,9 +65,11 @@ fun QuickStatsRow(
             modifier = Modifier
                 .weight(1f)
                 .then(
-                    if (onArtistClick != null && topArtistName != null)
+                    if (onArtistClick != null && topArtistName != null) {
                         Modifier.premiumClickable(onClick = onArtistClick, pressedScale = 0.97f)
-                    else Modifier
+                    } else {
+                        Modifier
+                    }
                 ),
             variant = GlassCardVariant.QuietGlass,
             shape = me.avinas.tempo.ui.components.appearanceCardShape(),
@@ -162,9 +164,11 @@ fun QuickStatsRow(
             modifier = Modifier
                 .weight(1f)
                 .then(
-                    if (onTrackClick != null && topTrackName != null)
+                    if (onTrackClick != null && topTrackName != null) {
                         Modifier.premiumClickable(onClick = onTrackClick, pressedScale = 0.97f)
-                    else Modifier
+                    } else {
+                        Modifier
+                    }
                 ),
             variant = GlassCardVariant.QuietGlass,
             shape = me.avinas.tempo.ui.components.appearanceCardShape(),
