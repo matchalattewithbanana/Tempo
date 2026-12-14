@@ -41,7 +41,10 @@ internal fun architectureFindings(): Map<String, Int> {
     return findings.groupingBy { it }.eachCount().toSortedMap()
 }
 
-private fun collectArchitectureFindings(source: Path, designSystemPrefix: String = ""): List<String> {
+private fun collectArchitectureFindings(
+    source: Path,
+    designSystemPrefix: String = ""
+): List<String> {
     check(source.isDirectory()) { "Architecture source directory is missing: $source" }
     val files = Konsist.scopeFromExternalDirectory(source.toString()).files
     check(files.isNotEmpty()) { "Konsist did not find Kotlin source files in $source." }
@@ -50,7 +53,9 @@ private fun collectArchitectureFindings(source: Path, designSystemPrefix: String
         for (file in files) {
             val relative = source.relativize(Path.of(file.path)).toString().replace('\\', '/')
             val path = if (isDesignSystem) "$designSystemPrefix/$relative" else relative
-            val isUi = isDesignSystem || file.packagee?.name?.let { it == UI || it.startsWith("$UI.") } == true
+            val isUi =
+                isDesignSystem ||
+                    file.packagee?.name?.let { it == UI || it.startsWith("$UI.") } == true
             for (imported in file.imports) {
                 if (isUi &&
                     (imported.name == DAO_PACKAGE || imported.name.startsWith("$DAO_PACKAGE."))
@@ -80,10 +85,7 @@ private const val DAO_PACKAGE = "me.avinas.tempo.data.local.dao"
 private val checkedApis =
     setOf("GlobalScope", "collectAsState", "RoundedCornerShape", "tween", "Color")
 
-private fun forbiddenCalls(
-    file: KoFileDeclaration,
-    allowDesignTokens: Boolean
-): List<String> {
+private fun forbiddenCalls(file: KoFileDeclaration, allowDesignTokens: Boolean): List<String> {
     val aliases = file.imports.mapNotNull { imported ->
         imported.alias?.name?.let { it to imported.name.substringAfterLast('.') }
     }.filter { (_, api) -> api in checkedApis }.toMap()
