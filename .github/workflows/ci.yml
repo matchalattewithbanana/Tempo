@@ -120,6 +120,29 @@ jobs:
       - name: Test safe repository telemetry
         run: python3 .github/scripts/test_repository_telemetry.py
 
+      - name: Verify live repository telemetry against loopback fixture
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.repository-telemetry)
+        timeout-minutes: 3
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git cat-file -e "${PR_BASE}^{commit}"
+            if git diff --quiet "$PR_BASE" HEAD -- \
+              .github/scripts/probe_repository_telemetry.py \
+              .github/scripts/repository_telemetry.py \
+              .github/scripts/gradle_ci.py gradle/wrapper/gradle-wrapper.properties; then
+              echo "Telemetry implementation unchanged; skip live probe."
+              exit 0
+            else
+              status=$?
+              [[ "$status" == 1 ]] || exit "$status"
+            fi
+          fi
+          python3 .github/scripts/probe_repository_telemetry.py
+
       - name: Test instrumentation result parsing
         run: python3 .github/scripts/test_instrumentation_report.py
 

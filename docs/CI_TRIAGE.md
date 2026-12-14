@@ -185,3 +185,25 @@ HTTP request is needed to distinguish a fully warm cache from unsupported
 logger format; address that separately after the secret scan fix is validated.
 The final CI gate failed as intended. Manual runs do not count toward the rolling
 PR pass-rate exit criterion.
+
+## Live positive-request calibration
+
+Second manual CI [49278328702](https://github.com/matchalattewithbanana/Tempo/actions/runs/49278328702)
+passed all blocking jobs. Full-history Gitleaks job 151616754240 scanned 1737
+commits and reported no leaks. The exact UUID exception is verified. Build
+151614431363 emitted seven aggregate records; SBOM 151616937689 emitted one.
+All eight reported `no_request_events` despite successful tasks. Both caches
+were read-only; no exact Maven request total can be inferred yet.
+
+To distinguish a warm cache from an incompatible logger, a bounded live probe
+uses the pinned wrapper and actual collector against a loopback-only Maven
+server, with a unique synthetic module and a temporary project containing no
+external repository or plugin. Independent server GET/HEAD counts must match
+the collector's `other` category and total, with successful POM/JAR resolution.
+Only aggregate `REPOSITORY_PROBE` counts are printed. No external Maven requests,
+credential-bearing output, cache refresh, new CI job or production change is
+introduced by the fixture. It runs only on telemetry-related PR changes and
+opt-in manual CI, not routine main or unrelated PR builds. Do not add probe
+counts to Maven Central totals. A passing probe verifies the tested logger
+path, not completeness across all possible transports. If it fails, preserve
+the server/collector count mismatch as evidence before modifying the parser.
