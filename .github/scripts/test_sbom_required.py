@@ -86,6 +86,27 @@ class SbomRequiredTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(output, f"required={str(expected).lower()}")
 
+    def test_deleted_and_renamed_paths(self):
+        (self.repo / "package-lock.json").write_text("fixture")
+        (self.repo / "notes.txt").write_text("notes")
+        self.git("add", ".")
+        self.git("commit", "-qm", "seed paths")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        cases = (
+            (("rm", "package-lock.json"), "true"),
+            (("mv", "package-lock.json", "lock.txt"), "true"),
+            (("mv", "notes.txt", "gradle.properties"), "true"),
+            (("mv", "notes.txt", "other.txt"), "false"),
+        )
+        for operation, expected in cases:
+            with self.subTest(operation=operation):
+                self.git("reset", "--hard", self.base)
+                self.git(*operation)
+                self.git("commit", "-qm", "move or delete")
+                result, output = self.select()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output, f"required={expected}")
+
     def test_non_pr_triggers(self):
         for event in ("push", "schedule", "workflow_dispatch"):
             with self.subTest(event=event):
