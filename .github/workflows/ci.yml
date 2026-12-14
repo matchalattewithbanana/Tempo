@@ -1,17 +1,21 @@
 name: CI
 
-# Validation only: pull requests and manual runs, never publication or push builds.
+# Validation only: PRs, main pushes and nightly runs; never publish or release.
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 2 * * *'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   performance-paths:
@@ -19,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.performance-paths.outputs.changed }}
+      required: ${{ steps.performance-paths.outputs.required }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -28,14 +33,29 @@ jobs:
       - name: Detect performance harness changes
         id: performance-paths
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: |
+          set -euo pipefail
           changed=false
-          if [[ -n "$PR_BASE" ]] && ! git diff --quiet "$PR_BASE" HEAD -- \
-            baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+          required=false
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             changed=true
+          elif [[ -n "$PR_BASE" && ! "$PR_BASE" =~ ^0+$ ]]; then
+            git cat-file -e "${PR_BASE}^{commit}"
+            if git diff --quiet "$PR_BASE" HEAD -- \
+              baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+              :
+            else
+              status=$?
+              if [[ "$status" != 1 ]]; then
+                exit "$status"
+              fi
+              changed=true
+              required=true
+            fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "required=$required" >> "$GITHUB_OUTPUT"
 
   build-and-test:
     name: Build, Test & Lint
@@ -52,7 +72,13 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
+
+      # Main validation warms the same Gradle cache used by PRs; avoid a second
+      # dependency-resolution job (see CI 49224904688, API 26 job 151442481115).
+      - name: Restore Gradle cache and prepare dependency resolution
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -63,13 +89,13 @@ jobs:
       - name: Check Kotlin formatting
         id: formatting
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Generate reviewable formatting patch on failure
         if: failure() && steps.formatting.outcome == 'failure'
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         shell: bash
         run: |
           ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
@@ -85,12 +111,12 @@ jobs:
 
       - name: Check static analysis and quality tests
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Reject additions to established quality baselines
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/check_quality_baselines.py --base "$PR_BASE"
 
       - name: Retain Detekt reports
@@ -123,6 +149,7 @@ jobs:
             )
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
+      # Force a fresh compiler export for the checked-in schema/report comparison.
       - name: Generate current Room schema
         run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
@@ -142,7 +169,7 @@ jobs:
         run: python3 .github/scripts/check_room_schema.py
       - name: Reject increases to the architecture baseline
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
       - name: Check Compose stability budget
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
@@ -196,7 +223,7 @@ jobs:
         run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
 
       - name: Compile the Baseline Profile and Macrobenchmark harness
-        if: needs.performance-paths.outputs.changed == 'true'
+        if: needs.performance-paths.outputs.required == 'true'
         run: ./gradlew :baselineprofile:assemble --stacktrace
 
       - name: Run Android Lint
@@ -277,8 +304,9 @@ jobs:
 
   performance-fixture:
     name: Capture Baseline and Startup Profiles (API 35)
-    needs: performance-paths
+    needs: [performance-paths, build-and-test]
     if: needs.performance-paths.outputs.changed == 'true'
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -291,7 +319,9 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Enable KVM
         run: |
@@ -358,3 +388,37 @@ jobs:
       - name: Run extension smoke checks
         working-directory: browser-extension
         run: npm run smoke
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [performance-paths, build-and-test, android-platform-tests, browser-extension-validation, performance-fixture]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful blocking validation
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          required = {
+              "performance-paths", "build-and-test",
+              "android-platform-tests", "browser-extension-validation",
+          }
+          if needs.get("performance-paths", {}).get("outputs", {}).get("required") == "true":
+              required.add("performance-fixture")
+          failures = []
+          for name in sorted(required):
+              result = needs.get(name, {}).get("result", "missing")
+              print(f"{name}: {result}")
+              if result != "success":
+                  failures.append(f"{name}={result}")
+          if failures:
+              print("::error::Blocking CI checks did not succeed: " + ", ".join(failures))
+              sys.exit(1)
+          PY
