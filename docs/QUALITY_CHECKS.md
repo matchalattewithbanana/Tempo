@@ -9,3 +9,10 @@ Detekt checks Kotlin source throughout the repository. `config/quality/detekt-ba
 ## Android lint baseline burn-down
 
 The successful app lint report from [CI run 49169445386](https://github.com/matchalattewithbanana/Tempo/actions/runs/49169445386), artifact 16700017254, reports `LintBaselineFixed`: all 60 historical `NonObservableLocale` entries are unmatched. Current Compose source uses observable locale reads in previously affected components. The stale suppressions are removed, leaving an empty tracked baseline so the existing ratchet rejects additions. Full lint must pass again with this empty baseline before merging. This does not imply the warning inventory is empty; translation, resource and other warnings still require their own remediation.
+
+## Compose compiler reports
+
+CI checks the app's stability budget and retains compiler reports for the app
+and `:core:designsystem` separately. To generate both locally, run
+`./gradlew :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true`.
+Each module writes its reports under `build/reports/compose/`.

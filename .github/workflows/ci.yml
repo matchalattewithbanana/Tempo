@@ -124,7 +124,7 @@ jobs:
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
       - name: Generate current Room schema
-        run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
+        run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
           test -s app/schemas/me.avinas.tempo.data.local.AppDatabase/59.json
@@ -146,6 +146,17 @@ jobs:
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
       - name: Check Compose stability budget
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
+
+      - name: Measure Compose stability in the design system
+        run: python3 .github/scripts/check_compose_stability.py --report-only core/designsystem/build/reports/compose/debug/*-module.json
+
+      - name: Retain design system Compose compiler reports
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-system-compose-compiler-reports
+          path: core/designsystem/build/reports/compose/
+          if-no-files-found: error
 
       - name: Retain Compose compiler reports
         if: success()
