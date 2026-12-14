@@ -1,0 +1,3 @@
+# P2: Home and Profile partial state
+
+Home period switches clear period-owned rankings together with totals, chart and insights; independent Today, Spotlight and identity stay intact. Loading flags follow availability of totals, so refresh retains existing data and the retry notice instead of returning to initial loading. Duplicate refresh requests are ignored. Profile reveals independently loaded badges or challenges without waiting for level; an observed challenge failure cannot render a misleading empty day. Three regression tests added. Existing data loading and persistence unchanged. Preparation branch; formatting, compilation and UI verification pending.

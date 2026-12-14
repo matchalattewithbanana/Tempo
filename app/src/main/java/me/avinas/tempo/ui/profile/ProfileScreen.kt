@@ -212,9 +212,7 @@ fun ProfileScreen(
                                         onShareChallenge = { shareChallenge = it },
                                         contentModifier = contentModifier,
                                     )
-                                } else if (uiState.challengesLoaded &&
-                                    ProfileProblem.CHALLENGE_REFRESH !in uiState.problems
-                                ) {
+                                } else if (uiState.canShowEmptyChallenges) {
                                     item(key = "empty_challenges") {
                                         Column(modifier = contentModifier) {
                                             Spacer(modifier = Modifier.height(24.dp))

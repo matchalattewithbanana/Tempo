@@ -233,29 +233,14 @@ class HomeViewModel @Inject constructor(
 
     fun onTimeRangeSelected(timeRange: TimeRange) {
         if (_uiState.value.selectedTimeRange == timeRange) return
-        _uiState.update {
-            it.copy(
-                selectedTimeRange = timeRange,
-                hasLoadedTotals = false,
-                hasData = false,
-                loadFailed = false,
-                totalListeningTimeMs = 0L,
-                periodComparison = null,
-                dailyListening = emptyList(),
-                chartLabels = emptyList(),
-                dailyAvgMs = 0L,
-                activeDaysCount = 0,
-                totalDaysCount = 0,
-                peakDayMs = 0L,
-                insights = emptyList(),
-            )
-        }
+        _uiState.update { it.forDashboardPeriod(timeRange) }
         _flagsState.update { it.copy(isLoading = true) }
         loadData()
     }
 
     suspend fun refresh() {
-        _flagsState.update { it.copy(isRefreshing = true, isLoading = true) }
+        if (visibleScope == null || _flagsState.value.isRefreshing) return
+        _flagsState.update { it.copy(isRefreshing = true) }
         try {
             loadData()?.join()
         } finally {
@@ -286,6 +271,7 @@ class HomeViewModel @Inject constructor(
         // A different request can replace sections before it finishes.
         loadedDashboard = null
         loadingDashboard = key
+        _flagsState.update { it.copy(isLoading = !state.hasLoadedTotals) }
         return scope.launch { fetchData(key) }.also { loadJob = it }
     }
 

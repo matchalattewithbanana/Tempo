@@ -299,7 +299,13 @@ data class ProfileUiState(
     val totalStars: Int = computeTotalStars(allBadges),
     val maxPossibleStars: Int = computeMaxPossibleStars(allBadges)
 ) {
-    val isLoading: Boolean get() = !levelLoaded && problems.isEmpty()
+    val isLoading: Boolean
+        get() = !levelLoaded && !badgesLoaded && !challengesLoaded && problems.isEmpty()
+
+    internal val canShowEmptyChallenges: Boolean
+        get() = challengesLoaded && challenges.isEmpty() &&
+            ProfileProblem.CHALLENGES !in problems &&
+            ProfileProblem.CHALLENGE_REFRESH !in problems
 
     companion object {
         fun computeAlmostUnlockedBadges(allBadges: List<Badge>): List<Badge> =
