@@ -56,12 +56,10 @@ import me.avinas.tempo.ui.components.ShareThemePalette
 import me.avinas.tempo.ui.components.contrastingText
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
-enum class StatsShareCount(
-    val count: Int
-) {
+enum class StatsShareCount(val count: Int) {
     TOP_3(3),
     TOP_5(5),
-    TOP_10(10),
+    TOP_10(10)
 }
 
 enum class StatsShareLayout { LIST, PODIUM, GRID }
@@ -85,42 +83,41 @@ data class StatsItemInfo(
     val timeMs: Long
 )
 
-fun statsItemInfo(item: Any): StatsItemInfo? =
-    when (item) {
-        is TopTrack -> {
-            StatsItemInfo(
-                title = item.title,
-                subtitle = item.artist,
-                imageUrl = item.albumArtUrl,
-                plays = item.playCount,
-                timeMs = item.totalTimeMs
-            )
-        }
-
-        is TopArtist -> {
-            StatsItemInfo(
-                title = item.artist,
-                subtitle = "${item.playCount} plays",
-                imageUrl = item.imageUrl,
-                plays = item.playCount,
-                timeMs = item.totalTimeMs
-            )
-        }
-
-        is TopAlbum -> {
-            StatsItemInfo(
-                title = item.album,
-                subtitle = item.artist,
-                imageUrl = item.albumArtUrl,
-                plays = item.playCount,
-                timeMs = item.totalTimeMs
-            )
-        }
-
-        else -> {
-            null
-        }
+fun statsItemInfo(item: Any): StatsItemInfo? = when (item) {
+    is TopTrack -> {
+        StatsItemInfo(
+            title = item.title,
+            subtitle = item.artist,
+            imageUrl = item.albumArtUrl,
+            plays = item.playCount,
+            timeMs = item.totalTimeMs
+        )
     }
+
+    is TopArtist -> {
+        StatsItemInfo(
+            title = item.artist,
+            subtitle = "${item.playCount} plays",
+            imageUrl = item.imageUrl,
+            plays = item.playCount,
+            timeMs = item.totalTimeMs
+        )
+    }
+
+    is TopAlbum -> {
+        StatsItemInfo(
+            title = item.album,
+            subtitle = item.artist,
+            imageUrl = item.albumArtUrl,
+            plays = item.playCount,
+            timeMs = item.totalTimeMs
+        )
+    }
+
+    else -> {
+        null
+    }
+}
 
 @Composable
 fun StatsShareCard(
@@ -159,16 +156,16 @@ fun StatsShareCard(
     StatsShareBackground(imageUrl = bgImage, palette = palette, modifier = modifier.fillMaxSize()) {
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp)
-                    // Top safe-zone: clears the Instagram/story username + avatar
-                    // overlay on the upper-left. Bottom padding reserves the TEMPO
-                    // watermark footer (16dp inset + ~20dp text) so the last list
-                    // row never crowds it. FitToHeight below scales the whole
-                    // column uniformly into the remaining height, so every layout
-                    // (list/podium/grid) and count (3/5/10) keeps its structure.
-                    .padding(top = 52.dp, bottom = 56.dp)
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+                // Top safe-zone: clears the Instagram/story username + avatar
+                // overlay on the upper-left. Bottom padding reserves the TEMPO
+                // watermark footer (16dp inset + ~20dp text) so the last list
+                // row never crowds it. FitToHeight below scales the whole
+                // column uniformly into the remaining height, so every layout
+                // (list/podium/grid) and count (3/5/10) keeps its structure.
+                .padding(top = 52.dp, bottom = 56.dp)
         ) {
             FitToHeight(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -182,10 +179,10 @@ fun StatsShareCard(
                     ) {
                         Box(
                             modifier =
-                                Modifier
-                                    .width(3.dp)
-                                    .height(24.dp)
-                                    .background(palette.accent, TempoSharePodium.accentBarShape)
+                            Modifier
+                                .width(3.dp)
+                                .height(24.dp)
+                                .background(palette.accent, TempoSharePodium.accentBarShape)
                         )
                         Column {
                             Text(
@@ -252,9 +249,9 @@ private fun StatsShareBackground(
             ShareBlurBase(imageUrl = imageUrl)
             Box(
                 modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(brush = Brush.verticalGradient(palette.overlay))
+                Modifier
+                    .fillMaxSize()
+                    .background(brush = Brush.verticalGradient(palette.overlay))
             )
         }
         // Theme-specific backdrop decoration (glow orbs, aurora bands, rays…)
@@ -263,9 +260,9 @@ private fun StatsShareBackground(
         // Branding footer
         Column(
             modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -280,10 +277,7 @@ private fun StatsShareBackground(
 }
 
 @Composable
-private fun SummaryCard(
-    totals: CombinedBasicStats,
-    palette: ShareThemePalette
-) {
+private fun SummaryCard(totals: CombinedBasicStats, palette: ShareThemePalette) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         backgroundColor = palette.surface,
@@ -294,9 +288,9 @@ private fun SummaryCard(
     ) {
         Row(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp, horizontal = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp, horizontal = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -363,10 +357,10 @@ private fun SummaryStat(
 private fun SummaryDivider(palette: ShareThemePalette) {
     Box(
         modifier =
-            Modifier
-                .height(30.dp)
-                .width(1.dp)
-                .background(palette.divider)
+        Modifier
+            .height(30.dp)
+            .width(1.dp)
+            .background(palette.divider)
     )
 }
 
@@ -374,11 +368,7 @@ private fun SummaryDivider(palette: ShareThemePalette) {
 // ShareThemePalette.contrastingText() in ui/components/ShareTheme.kt.
 
 @Composable
-private fun RankBadge(
-    rank: Int,
-    size: Dp,
-    palette: ShareThemePalette
-) {
+private fun RankBadge(rank: Int, size: Dp, palette: ShareThemePalette) {
     val colors =
         remember(rank, palette) {
             when (rank) {
@@ -395,9 +385,9 @@ private fun RankBadge(
     val textColor = remember(colors, palette) { palette.contrastingText(colors.first()) }
     Box(
         modifier =
-            Modifier
-                .size(size)
-                .background(brush = brush, palette.badgeShape),
+        Modifier
+            .size(size)
+            .background(brush = brush, palette.badgeShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -421,10 +411,10 @@ private fun ItemThumbnail(
     val targetSize = remember(size) { (size.value * 2.5f).toInt().coerceAtLeast(64) }
     Box(
         modifier =
-            Modifier
-                .size(size)
-                .clip(shape)
-                .border(borderWidth, borderColor, shape)
+        Modifier
+            .size(size)
+            .clip(shape)
+            .border(borderWidth, borderColor, shape)
     ) {
         CachedAsyncImage(
             imageUrl = imageUrl,
@@ -613,20 +603,20 @@ private fun PodiumLayout(
                 // Glow behind the winner
                 Box(
                     modifier =
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .offset(y = 4.dp)
-                            .size(180.dp)
-                            .background(
-                                brush =
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            palette.rank1Tint.copy(alpha = 0.3f),
-                                            Color.Transparent
-                                        )
-                                    ),
-                                shape = CircleShape
-                            )
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = 4.dp)
+                        .size(180.dp)
+                        .background(
+                            brush =
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    palette.rank1Tint.copy(alpha = 0.3f),
+                                    Color.Transparent
+                                )
+                            ),
+                            shape = CircleShape
+                        )
                 )
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -639,19 +629,32 @@ private fun PodiumLayout(
                             if (topThree.size > 1) {
                                 list.add(
                                     PodiumStepData(
-                                        topThree[1], 2, 50.dp, 48.dp, TempoSharePodium.silverLight
+                                        topThree[1],
+                                        2,
+                                        50.dp,
+                                        48.dp,
+                                        TempoSharePodium.silverLight
                                     )
                                 )
                             }
                             list.add(
                                 PodiumStepData(
-                                    topThree[0], 1, 74.dp, 60.dp, palette.rank1Tint, isWinner = true
+                                    topThree[0],
+                                    1,
+                                    74.dp,
+                                    60.dp,
+                                    palette.rank1Tint,
+                                    isWinner = true
                                 )
                             )
                             if (topThree.size > 2) {
                                 list.add(
                                     PodiumStepData(
-                                        topThree[2], 3, 38.dp, 48.dp, TempoSharePodium.bronzeLight
+                                        topThree[2],
+                                        3,
+                                        38.dp,
+                                        48.dp,
+                                        TempoSharePodium.bronzeLight
                                     )
                                 )
                             }
@@ -687,10 +690,7 @@ private data class PodiumStepData(
 )
 
 @Composable
-private fun PodiumStep(
-    step: PodiumStepData,
-    palette: ShareThemePalette
-) {
+private fun PodiumStep(step: PodiumStepData, palette: ShareThemePalette) {
     Column(
         modifier = Modifier.width(104.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -734,19 +734,19 @@ private fun PodiumStep(
         // Pedestal
         Box(
             modifier =
-                Modifier
-                    .width(72.dp)
-                    .height(step.pedestalHeight)
-                    .background(
-                        brush =
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    step.tint.copy(alpha = 0.9f),
-                                    step.tint.copy(alpha = 0.25f)
-                                )
-                            ),
-                        shape = TempoSharePodium.stepShape
-                    ).border(1.dp, step.tint.copy(alpha = 0.5f), TempoSharePodium.stepShape),
+            Modifier
+                .width(72.dp)
+                .height(step.pedestalHeight)
+                .background(
+                    brush =
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            step.tint.copy(alpha = 0.9f),
+                            step.tint.copy(alpha = 0.25f)
+                        )
+                    ),
+                    shape = TempoSharePodium.stepShape
+                ).border(1.dp, step.tint.copy(alpha = 0.5f), TempoSharePodium.stepShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -826,10 +826,10 @@ private fun PosterCell(
     val shape = palette.cardShape
     Box(
         modifier =
-            modifier
-                .height(height)
-                .clip(shape)
-                .background(palette.cellBackground)
+        modifier
+            .height(height)
+            .clip(shape)
+            .background(palette.cellBackground)
     ) {
         CachedAsyncImage(
             imageUrl = info.imageUrl,
@@ -854,33 +854,33 @@ private fun PosterCell(
         // Bottom gradient for readability
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush =
-                            Brush.verticalGradient(
-                                colors =
-                                    listOf(
-                                        Color.Transparent,
-                                        Color.Black.copy(alpha = 0.35f),
-                                        Color.Black.copy(alpha = 0.85f)
-                                    )
-                            )
+            Modifier
+                .fillMaxSize()
+                .background(
+                    brush =
+                    Brush.verticalGradient(
+                        colors =
+                        listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.35f),
+                            Color.Black.copy(alpha = 0.85f)
+                        )
                     )
+                )
         )
         // Rank badge
         Box(
             modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .size(if (large) 26.dp else 22.dp)
-                    .background(
-                        brush = Brush.linearGradient(
-                            listOf(palette.accent, palette.accent.copy(alpha = 0.7f))
-                        ),
-                        palette.badgeShape
-                    ).border(1.dp, Color.Black.copy(alpha = 0.15f), palette.badgeShape),
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(6.dp)
+                .size(if (large) 26.dp else 22.dp)
+                .background(
+                    brush = Brush.linearGradient(
+                        listOf(palette.accent, palette.accent.copy(alpha = 0.7f))
+                    ),
+                    palette.badgeShape
+                ).border(1.dp, Color.Black.copy(alpha = 0.15f), palette.badgeShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -894,14 +894,17 @@ private fun PosterCell(
         // Title + time
         Column(
             modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
             Text(
                 text = info.title,
-                style = if (large) MaterialTheme.typography.titleMedium
-                else MaterialTheme.typography.bodySmall,
+                style = if (large) {
+                    MaterialTheme.typography.titleMedium
+                } else {
+                    MaterialTheme.typography.bodySmall
+                },
                 fontWeight = FontWeight.Black,
                 color = Color.White,
                 maxLines = 1,
