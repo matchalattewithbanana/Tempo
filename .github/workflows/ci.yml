@@ -10,6 +10,9 @@ on:
         default: false
   pull_request:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
   push:
     branches: [main]
   schedule:
@@ -38,7 +41,7 @@ jobs:
       - name: Detect performance harness changes
         id: performance-paths
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: |
           set -euo pipefail
           changed=false
@@ -62,12 +65,12 @@ jobs:
       - name: Detect dependency verification candidate changes
         id: dependency-paths
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         shell: bash
         run: |
           set -euo pipefail
           changed=false
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == merge_group ]]; then
             git cat-file -e "${PR_BASE}^{commit}"
             if git diff --quiet "$PR_BASE" HEAD -- \
               .github/workflows/dependency-verification-candidate.yml \
@@ -126,13 +129,13 @@ jobs:
       - name: Check Kotlin formatting
         id: formatting
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Generate reviewable formatting patch on failure
         if: failure() && steps.formatting.outcome == 'failure'
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         shell: bash
         run: |
           ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
@@ -148,12 +151,12 @@ jobs:
 
       - name: Check static analysis and quality tests
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: python3 .github/scripts/gradle_ci.py qualityCheck --stacktrace -Ptempo.formatBase="${PR_BASE:-origin/main}"
 
       - name: Reject additions to established quality baselines
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: python3 .github/scripts/check_quality_baselines.py --base "$PR_BASE"
 
       - name: Retain Detekt reports
@@ -186,7 +189,7 @@ jobs:
         run: python3 .github/scripts/check_room_schema.py
       - name: Reject increases to the architecture baseline
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: python3 .github/scripts/check_architecture_baseline.py "$PR_BASE"
       - name: Check Compose stability budget
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
@@ -275,7 +278,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: ${{ fromJSON(github.event_name == 'pull_request' && '[35]' || '[26,35]') }}
+        api: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[35]' || '[26,35]') }}
     timeout-minutes: 30
 
     steps:
@@ -454,7 +457,7 @@ jobs:
 
   dependency-candidate:
     needs: [performance-paths, build-and-test, supply-chain]
-    if: github.event_name == 'pull_request' && needs.performance-paths.outputs.dependency-changed == 'true'
+    if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.performance-paths.outputs.dependency-changed == 'true'
     uses: ./.github/workflows/dependency-verification-candidate.yml
     with:
       resolve-task-dependencies: true
@@ -491,7 +494,7 @@ jobs:
               "browser-extension-validation", "lint-baseline", "supply-chain",
           }
           outputs = jobs["performance-paths"].get("outputs", {})
-          if event == "pull_request":
+          if event in {"pull_request", "merge_group"}:
               if outputs.get("changed") == "true":
                   required.add("performance-fixture")
               if outputs.get("dependency-changed") == "true":

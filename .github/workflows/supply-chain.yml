@@ -27,12 +27,28 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Scan for committed credentials
+        if: github.event_name != 'merge_group'
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITLEAKS_ENABLE_COMMENTS: 'false'
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
           GITLEAKS_ENABLE_SUMMARY: 'false'
+
+      # gitleaks-action v3 supports push, PR, dispatch and schedule, not merge_group.
+      # Scan the combined queue commit range directly with the same CLI version.
+      - name: Scan merge queue commit range for credentials
+        if: github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "${BASE_SHA}^{commit}"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/repo:ro" -w /repo ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git --redact=100 --log-opts="$BASE_SHA..HEAD" /repo
 
       # CI 49224904688 failed resolving dependencies in a second cold Gradle job.
       # Avoid the additional release-classpath resolution on unrelated PRs.
@@ -43,7 +59,7 @@ jobs:
         id: sbom-paths
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: bash .github/scripts/sbom_required.sh
 
   sbom:

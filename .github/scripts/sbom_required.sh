@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Select SBOM generation from committed changes; fail closed on bad Git references.
 set -euo pipefail
-if [[ "$EVENT" != pull_request ]]; then
+if [[ "$EVENT" != pull_request && "$EVENT" != merge_group ]]; then
   echo 'required=true' >> "$GITHUB_OUTPUT"
   exit 0
 fi
