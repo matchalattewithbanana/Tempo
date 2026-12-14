@@ -18,12 +18,18 @@ import org.jetbrains.uast.UReturnExpression
 class TempoUiLabelDetector :
     Detector(),
     SourceCodeScanner {
-    override fun getApplicableMethodNames(): List<String> = listOf("Icon", "Image", "Text")
+    override fun getApplicableMethodNames(): List<String> = listOf("Icon", "Image", "Text") + iconButtonNames
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val owner = method.containingClass?.qualifiedName ?: return
-        val material = owner.startsWith("androidx.compose.material3.") ||
-            owner.startsWith("androidx.compose.material.")
+        val material = isMaterialMethod(method)
+        val packageName = context.uastFile?.packageName.orEmpty()
+        val sharedUi = packageName == DESIGN_PACKAGE ||
+            packageName.startsWith("$DESIGN_PACKAGE.")
+        if (method.name in iconButtonNames) {
+            if (material && sharedUi) checkStandaloneIconButton(context, node, method)
+            return
+        }
         val image = owner.startsWith("androidx.compose.foundation.")
         val parameterName = when (method.name) {
             "Icon" -> if (material) "contentDescription" else return
@@ -33,20 +39,6 @@ class TempoUiLabelDetector :
         }
         val argument = context.evaluator.computeArgumentMapping(node, method)
             .entries.firstOrNull { it.value.name == parameterName }?.key ?: return
-        val packageName = context.uastFile?.packageName.orEmpty()
-        val sharedUi = packageName == DESIGN_PACKAGE ||
-            packageName.startsWith("$DESIGN_PACKAGE.")
-        if (sharedUi && method.name == "Icon" && argument.asSourceString() == "null" &&
-            isSingleIconInButtonWithoutModifier(context, node)
-        ) {
-            context.report(
-                BLANK_DESCRIPTION,
-                argument,
-                context.getLocation(argument),
-                "Give this icon button a localized accessibility label."
-            )
-            return
-        }
         val value = argument.evaluate() as? String ?: return
         if (parameterName == "contentDescription" && value.isBlank()) {
             context.report(
@@ -69,26 +61,41 @@ class TempoUiLabelDetector :
         }
     }
 
-    private fun isSingleIconInButtonWithoutModifier(
+    private fun checkStandaloneIconButton(
         context: JavaContext,
-        icon: UCallExpression
-    ): Boolean {
-        val statement = icon.uastParent as? UReturnExpression ?: icon
-        val body = statement.uastParent as? UBlockExpression ?: return false
-        if (body.expressions.size != 1) return false
-        val lambda = body.uastParent as? ULambdaExpression ?: return false
-        val argument = lambda.uastParent
-        val buttonCall = if (argument is UNamedExpression) argument.uastParent else argument
-        val button = buttonCall as? UCallExpression ?: return false
-        val method = button.resolve() ?: return false
-        val owner = method.containingClass?.qualifiedName ?: return false
-        val material = owner.startsWith("androidx.compose.material3.") ||
-            owner.startsWith("androidx.compose.material.")
-        if (method.name !in iconButtonNames || !material) return false
-
-        // An explicit modifier can supply the label through the button's semantics.
+        button: UCallExpression,
+        method: PsiMethod
+    ) {
         val arguments = context.evaluator.computeArgumentMapping(button, method)
-        return arguments.values.none { it.name == "modifier" }
+        // An explicit modifier can supply the label through the button's semantics.
+        if (arguments.values.any { it.name == "modifier" }) return
+        val argument = button.valueArguments.lastOrNull()
+        val content = if (argument is UNamedExpression) argument.expression else argument
+        val body = (content as? ULambdaExpression)?.body ?: return
+        val onlyStatement = if (body is UBlockExpression) body.expressions.singleOrNull() else body
+        val expression = if (onlyStatement is UReturnExpression) {
+            onlyStatement.returnExpression
+        } else {
+            onlyStatement
+        }
+        val icon = expression as? UCallExpression ?: return
+        val iconMethod = icon.resolve() ?: return
+        if (iconMethod.name != "Icon" || !isMaterialMethod(iconMethod)) return
+        val description = context.evaluator.computeArgumentMapping(icon, iconMethod)
+            .entries.firstOrNull { it.value.name == "contentDescription" }?.key ?: return
+        if (description.asSourceString() != "null") return
+
+        context.report(
+            BLANK_DESCRIPTION,
+            description,
+            context.getLocation(description),
+            "Give this icon button a localized accessibility label."
+        )
+    }
+
+    private fun isMaterialMethod(method: PsiMethod): Boolean {
+        val owner = method.containingClass?.qualifiedName ?: return false
+        return owner.startsWith("androidx.compose.material3.") || owner.startsWith("androidx.compose.material.")
     }
 
     companion object {
