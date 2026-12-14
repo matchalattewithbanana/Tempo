@@ -162,3 +162,26 @@ outside scope. On failure the exit status remains real, but raw diagnostics are
 suppressed; use the ordinary run's evidence for diagnosis, not debug artifacts.
 No extra runs solely to raise the PR pass rate; a manual measurement does not
 count as a PR CI result. Compare like-for-like cache state and task scope only.
+
+## Manual full-history secret scan false positive
+
+Manual CI [49268981008](https://github.com/matchalattewithbanana/Tempo/actions/runs/49268981008/job/151584888354)
+failed at Scan for committed credentials. Gitleaks 8.24.3 scanned 1735 commits
+and reported `generic-api-key` at historical commit `498d3450`,
+`app/src/test/java/me/avinas/tempo/data/analytics/PostHogPayloadTest.kt:168`.
+Inspection of that exact revision confirms `INSERT_KEY` is a fixed UUID
+fixture used to test event identity and byte-identical retry payloads, not an
+API credential. The actual test API-key argument is a separate dummy string.
+The exception in `.gitleaksignore` is restricted to this exact commit, file,
+rule and line fingerprint. No rule, directory, current file or future finding
+is excluded. Keep Gitleaks blocking and retain its full-history manual scan.
+Verify the exception via a manual full-history run after the PR is merged;
+ordinary PR differential scanning alone cannot validate the historical exception.
+
+The same manual run's build (151582113887) passed and emitted seven telemetry
+records, all `no_request_events`. This is inconclusive, not a proven zero.
+The SBOM job was skipped due to the secret scan failure. A controlled positive
+HTTP request is needed to distinguish a fully warm cache from unsupported
+logger format; address that separately after the secret scan fix is validated.
+The final CI gate failed as intended. Manual runs do not count toward the rolling
+PR pass-rate exit criterion.
