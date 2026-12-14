@@ -30,3 +30,20 @@ reviewed metadata changes in the same PR. Never use verification-off or lenient
 mode to obtain green CI. Avoid broad trusted-artifact patterns.
 
 Reference: https://docs.gradle.org/current/userguide/dependency_verification.html
+
+## Candidate inventory
+
+The review job rejects empty or duplicate identities, absent or malformed SHA-256
+hashes, alternate checksums, and broad trust exceptions in the bootstrap format.
+It emits a deterministic `checksums.tsv` for artifact-by-artifact review alongside
+the original XML and provenance. Compare this inventory with trusted publisher
+records; structural validation is not publisher authentication. Run the checker
+on the downloaded candidate with:
+
+```sh
+python3 .github/scripts/check_verification_candidate.py verification-metadata.dryrun.xml --inventory checksums.tsv
+```
+
+Do not enable strict verification until the trust review and task-time coverage
+checks described above are complete. The checker intentionally accepts only the
+single-SHA-256 bootstrap format, not arbitrary reviewed Gradle metadata.
