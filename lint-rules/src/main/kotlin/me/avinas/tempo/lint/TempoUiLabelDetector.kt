@@ -9,11 +9,11 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
-import org.jetbrains.uast.UBlockExpression
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.uast.UCallExpression
-import org.jetbrains.uast.ULambdaExpression
-import org.jetbrains.uast.UNamedExpression
-import org.jetbrains.uast.UReturnExpression
+import org.jetbrains.uast.toUElementOfType
 
 class TempoUiLabelDetector :
     Detector(),
@@ -70,16 +70,22 @@ class TempoUiLabelDetector :
         val arguments = context.evaluator.computeArgumentMapping(button, method)
         // An explicit modifier can supply the label through the button's semantics.
         if (arguments.values.any { it.name == "modifier" }) return
-        val argument = button.valueArguments.lastOrNull()
-        val content = if (argument is UNamedExpression) argument.expression else argument
-        val body = (content as? ULambdaExpression)?.body ?: return
-        val onlyStatement = if (body is UBlockExpression) body.expressions.singleOrNull() else body
-        val expression = if (onlyStatement is UReturnExpression) {
-            onlyStatement.returnExpression
+        val call = button.sourcePsi as? KtCallExpression ?: return
+        val content = call.lambdaArguments.singleOrNull()?.getLambdaExpression()
+            ?: call.valueArguments.firstNotNullOfOrNull { argument ->
+                if (argument.getArgumentName()?.asName?.asString() == "content") {
+                    argument.getArgumentExpression() as? KtLambdaExpression
+                } else {
+                    null
+                }
+            } ?: return
+        val statement = content.bodyExpression?.statements?.singleOrNull() ?: return
+        val iconCall = if (statement is KtDotQualifiedExpression) {
+            statement.selectorExpression
         } else {
-            onlyStatement
+            statement
         }
-        val icon = expression as? UCallExpression ?: return
+        val icon = iconCall?.toUElementOfType<UCallExpression>() ?: return
         val iconMethod = icon.resolve() ?: return
         if (iconMethod.name != "Icon" || !isMaterialMethod(iconMethod)) return
         val description = context.evaluator.computeArgumentMapping(icon, iconMethod)
