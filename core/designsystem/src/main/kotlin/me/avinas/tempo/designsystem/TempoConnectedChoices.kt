@@ -46,8 +46,7 @@ class TempoChoiceLabels(labels: List<String>) {
 
     operator fun get(index: Int): String = values[index]
 
-    override fun equals(other: Any?): Boolean =
-        other is TempoChoiceLabels && values == other.values
+    override fun equals(other: Any?): Boolean = other is TempoChoiceLabels && values == other.values
 
     override fun hashCode(): Int = values.hashCode()
 }
@@ -111,7 +110,10 @@ fun TempoConnectedChoiceGroup(
                                     this.selected = isSelected
                                 }
                         ) {
-                            Text(text = options[optionIndex], style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = options[optionIndex],
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
