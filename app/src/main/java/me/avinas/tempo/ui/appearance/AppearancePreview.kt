@@ -22,7 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.designsystem.TempoCard
+import me.avinas.tempo.designsystem.TempoCardVariant
+import me.avinas.tempo.designsystem.TempoFilterChip
+import me.avinas.tempo.designsystem.TempoLinearProgress
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.appearanceBackdropBrush
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoTheme
@@ -30,7 +34,7 @@ import me.avinas.tempo.ui.theme.TempoTheme
 private enum class AppearancePreviewTarget { HOME, STATS, PROFILE }
 
 @Composable
-internal fun AppearancePreviewPanel(settings: AppearanceSettings) {
+internal fun AppearancePreviewPanel(settings: AppearanceSettings, hasUnappliedChanges: Boolean) {
     var target by rememberSaveable { mutableStateOf(AppearancePreviewTarget.HOME) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -38,22 +42,17 @@ internal fun AppearancePreviewPanel(settings: AppearanceSettings) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AppearancePreviewTarget.entries.forEach { item ->
-                FilterChip(
+                TempoFilterChip(
+                    label = stringResource(
+                        when (item) {
+                            AppearancePreviewTarget.HOME -> R.string.nav_home
+                            AppearancePreviewTarget.STATS -> R.string.nav_stats
+                            AppearancePreviewTarget.PROFILE -> R.string.settings_profile
+                        }
+                    ),
                     selected = target == item,
-                    onClick = { target = item },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    label = {
-                        Text(
-                            stringResource(
-                                when (item) {
-                                    AppearancePreviewTarget.HOME -> R.string.nav_home
-                                    AppearancePreviewTarget.STATS -> R.string.nav_stats
-                                    AppearancePreviewTarget.PROFILE -> R.string.settings_profile
-                                },
-                            ),
-                            maxLines = 1,
-                        )
-                    },
+                    onSelectedChange = { if (it) target = item },
+                    modifier = Modifier.weight(1f).heightIn(min = TempoSpacing.touchTarget)
                 )
             }
         }
@@ -78,11 +77,13 @@ internal fun AppearancePreviewPanel(settings: AppearanceSettings) {
                         showLabels = settings.showNavigationLabels,
                         selectedStats = target == AppearancePreviewTarget.STATS,
                     )
-                    Text(
-                        stringResource(R.string.appearance_preview_pending),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (hasUnappliedChanges) {
+                        Text(
+                            stringResource(R.string.appearance_preview_pending),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -125,7 +126,7 @@ private fun NavigationAppearancePreview(
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = if (style == AppearanceNavigationStyle.BAR) RoundedCornerShape(8.dp)
+        shape = if (style == AppearanceNavigationStyle.BAR) MaterialTheme.shapes.small
             else MaterialTheme.shapes.extraExtraLarge,
         color = if (style == AppearanceNavigationStyle.BAR) colors.surfaceContainer
             else colors.surfaceContainerHigh,
@@ -186,7 +187,7 @@ private fun HomeAppearancePreview() {
         stringResource(R.string.appearance_preview_song),
         style = MaterialTheme.typography.headlineSmallEmphasized,
     )
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    TempoCard(variant = TempoCardVariant.ELEVATED) {
         Column(
             Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -195,7 +196,7 @@ private fun HomeAppearancePreview() {
                 stringResource(R.string.appearance_preview_artist),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            TempoLinearLoadingIndicator(progress = { 0.64f }, modifier = Modifier.fillMaxWidth())
+            TempoLinearProgress(reduceMotion = true, progress = { 0.64f }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PreviewMetric(R.string.period_today, "42", Modifier.weight(1f))
                 PreviewMetric(R.string.nav_history, "18", Modifier.weight(1f))
@@ -207,7 +208,7 @@ private fun HomeAppearancePreview() {
 @Composable
 private fun StatsAppearancePreview() {
     Text(stringResource(R.string.nav_stats), style = MaterialTheme.typography.headlineSmallEmphasized)
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    TempoCard {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             repeat(3) { index ->
                 Row(
@@ -260,12 +261,12 @@ private fun ProfileAppearancePreview() {
             )
         }
     }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    TempoCard {
         Column(
             Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TempoLinearLoadingIndicator(progress = { 0.72f }, modifier = Modifier.fillMaxWidth())
+            TempoLinearProgress(reduceMotion = true, progress = { 0.72f }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PreviewMetric(R.string.profile_badges, "12", Modifier.weight(1f))
                 PreviewMetric(R.string.share_profile_challenges, "4", Modifier.weight(1f))

@@ -22,8 +22,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoActionPriority
+import me.avinas.tempo.designsystem.TempoCircularProgress
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.TempoTextField
 import me.avinas.tempo.ui.components.ShareTheme
 import me.avinas.tempo.ui.components.shareThemeLabel
 import me.avinas.tempo.ui.stats.statsDurationLabel
@@ -78,10 +85,13 @@ fun AppearanceScreen(
     val context = LocalContext.current
     if (saved == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            TempoCircularLoadingIndicator()
-            IconButton(onClick = onNavigateBack, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_back))
-            }
+            TempoCircularProgress(reduceMotion = true)
+            TempoIconAction(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                label = stringResource(R.string.settings_back),
+                onClick = onNavigateBack,
+                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()
+            )
         }
         return
     }
@@ -160,9 +170,14 @@ fun AppearanceScreen(
         topBar = { TopAppBar(
             title = { Text(stringResource(R.string.appearance_title),
                 style = MaterialTheme.typography.titleLargeEmphasized) },
-            navigationIcon = { IconButton(onClick = requestBack, enabled = !busy && exitApplyTarget == null) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_back))
-            } },
+            navigationIcon = {
+                TempoIconAction(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    label = stringResource(R.string.settings_back),
+                    onClick = requestBack,
+                    enabled = !busy && exitApplyTarget == null
+                )
+            },
         ) },
         bottomBar = {
             // The unsaved-changes actions enter from the bottom rather than
@@ -183,25 +198,22 @@ fun AppearanceScreen(
                     shadowElevation = 3.dp,
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(TempoSpacing.large),
+                        horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium),
                     ) {
-                        OutlinedButton(
+                        TempoActionButton(
+                            label = stringResource(R.string.appearance_cancel),
                             onClick = { draft = saved },
+                            priority = TempoActionPriority.TERTIARY,
                             enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.appearance_cancel))
-                        }
-                        Button(
+                            modifier = Modifier.weight(1f).heightIn(min = TempoSpacing.touchTarget)
+                        )
+                        TempoActionButton(
+                            label = stringResource(R.string.appearance_apply),
                             onClick = { viewModel.apply(draft) },
                             enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.appearance_apply))
-                        }
+                            modifier = Modifier.weight(1f).heightIn(min = TempoSpacing.touchTarget)
+                        )
                     }
                 }
             }
@@ -260,7 +272,7 @@ fun AppearanceScreen(
                 AppearanceBackdrop.FLAT -> R.string.appearance_backdrop_flat
                 AppearanceBackdrop.WASH -> R.string.appearance_backdrop_wash
             } }) { draft = draft.copy(backdrop = it) }
-            AppearancePreviewPanel(draft)
+            AppearancePreviewPanel(draft, hasUnappliedChanges = draft != saved)
                 }
             }
             item(key = "preset_collection") {
@@ -295,13 +307,16 @@ fun AppearanceScreen(
                                     stringResource(R.string.appearance_preset_preview_explainer),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
                                 )
                             }
-                            Text(
-                                if (presetsExpanded) "−" else "+",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Icon(
+                                imageVector = if (presetsExpanded) {
+                                    Icons.Default.KeyboardArrowUp
+                                } else {
+                                    Icons.Default.KeyboardArrowDown
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -629,8 +644,13 @@ fun AppearanceScreen(
             }
             item(key = "saved_looks") {
                 AppearanceSection(R.string.appearance_saved_looks) {
-                OutlinedTextField(value = lookName, onValueChange = { lookName = it.take(40) }, enabled = !busy,
-                    label = { Text(stringResource(R.string.appearance_look_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                TempoTextField(
+                    value = lookName,
+                    onValueChange = { lookName = it.take(40) },
+                    enabled = !busy,
+                    label = stringResource(R.string.appearance_look_name),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedButton(enabled = !busy && lookName.isNotBlank() && (looks.size < 12 || lookName.trim() in looks),
                     onClick = { viewModel.saveLook(lookName, draft) }) { Text(stringResource(R.string.appearance_save_look)) }
                 looks.forEach { (name, look) -> Row(verticalAlignment = Alignment.CenterVertically) {

@@ -17,7 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -41,6 +40,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoFilterChip
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.connectedChoiceColumns
 import me.avinas.tempo.ui.components.shouldUseFilterChips
 import me.avinas.tempo.ui.theme.AppFontFamily
@@ -98,10 +102,10 @@ internal fun AppearanceSection(
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>(),
                 ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
                 exit = shrinkVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>(),
                 ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
                 Column {
@@ -119,28 +123,12 @@ internal fun AppearanceSection(
 /** The whole Settings-style row is one switch target, including its label. */
 @Composable
 internal fun SettingToggle(label: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val labelText = stringResource(label)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onChange,
-            )
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            labelText,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
-    }
+    TempoSwitchRow(
+        title = stringResource(label),
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onChange
+    )
 }
 
 /**
@@ -173,21 +161,12 @@ internal fun <T> ChoiceRow(
             ) {
                 options.forEach { option ->
                     val isChosen = selected == option
-                    FilterChip(
+                    TempoFilterChip(
+                        label = stringResource(text(option)),
                         selected = isChosen,
                         enabled = enabled,
-                        onClick = { if (!isChosen) onSelect(option) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        label = {
-                            Text(
-                                stringResource(text(option)),
-                                style = if (isChosen) MaterialTheme.typography.labelLargeEmphasized
-                                    else MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                        leadingIcon = if (isChosen) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        } else null,
+                        onSelectedChange = { if (it) onSelect(option) },
+                        modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
                     )
                 }
             }
@@ -315,12 +294,18 @@ internal fun HomeSectionOrderRow(
                 .padding(12.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp) {
-            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "$moveUpLabel: $sectionName")
-        }
-        IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown) {
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "$moveDownLabel: $sectionName")
-        }
+        TempoIconAction(
+            icon = Icons.Default.KeyboardArrowUp,
+            label = "$moveUpLabel: $sectionName",
+            onClick = onMoveUp,
+            enabled = enabled && canMoveUp
+        )
+        TempoIconAction(
+            icon = Icons.Default.KeyboardArrowDown,
+            label = "$moveDownLabel: $sectionName",
+            onClick = onMoveDown,
+            enabled = enabled && canMoveDown
+        )
     }
 }
 
@@ -458,7 +443,7 @@ internal fun AppearancePresetCard(
                     }
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .background(palette.surface)
                             .padding(horizontal = 7.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -485,7 +470,7 @@ internal fun AppearancePresetCard(
                                     .forEach { swatch ->
                                         Box(
                                             Modifier.size(11.dp)
-                                                .clip(RoundedCornerShape(4.dp))
+                                                .clip(MaterialTheme.shapes.extraSmall)
                                                 .background(swatch),
                                         )
                                     }
@@ -618,7 +603,11 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                     enabled = enabled,
                     onClick = { onSelect(hex) },
                     leadingIcon = {
-                        Box(Modifier.size(16.dp).clip(RoundedCornerShape(50)).background(Color(0xFF000000L or hex.toLong(16))))
+                        Box(
+                            Modifier.size(TempoSpacing.large)
+                                .clip(CircleShape)
+                                .background(Color(android.graphics.Color.parseColor("#$hex")))
+                        )
                     },
                     label = { Text(stringResource(label)) },
                 )

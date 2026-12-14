@@ -18,7 +18,6 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/SpotlightStoryScreen.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/youtube/YouTubeMusicImportScreen.kt
-1	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
 300	raw-hex-color	java/me/avinas/tempo/ui/appearance/AppearancePalette.kt
 1	raw-hex-color	java/me/avinas/tempo/ui/appearance/CustomPaletteMaker.kt
 8	raw-hex-color	java/me/avinas/tempo/ui/clay/ClayTokens.kt
@@ -72,8 +71,7 @@
 2	raw-hex-color	java/me/avinas/tempo/ui/theme/Theme.kt
 15	raw-hex-color	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
 53	raw-hex-color	java/me/avinas/tempo/widget/theme/TempoWidgetTheme.kt
-3	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearanceControls.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearancePreview.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/appearance/AppearancePreview.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/clay/ClaySurface.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/ArtistShareCard.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/components/BadgeShareCard.kt
