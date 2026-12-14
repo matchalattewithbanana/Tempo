@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import android.app.Activity
@@ -53,7 +54,6 @@ import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.theme.*
@@ -359,7 +359,7 @@ internal fun AutomaticBackupSection(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            SettingsSwitch(
+            TempoSwitchRow(
                 title = stringResource(R.string.backup_restore_drive_wifi_only),
                 subtitle = stringResource(R.string.backup_restore_drive_wifi_desc),
                 checked = backupSettings.wifiOnly,

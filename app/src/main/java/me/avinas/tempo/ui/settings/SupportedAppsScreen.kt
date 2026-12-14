@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoMotion
 import me.avinas.tempo.designsystem.TempoIconAction
 import me.avinas.tempo.designsystem.TempoSearchField
 import me.avinas.tempo.designsystem.TempoSpacing
@@ -248,7 +249,7 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
+                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
                                         uiState.detectedApps.forEachIndexed { index, app ->
                                             DetectedAppItem(
                                                 app = app,
@@ -271,7 +272,7 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
+                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
                                         uiState.preinstalledApps.forEachIndexed { index, app ->
                                             AppPreferenceItem(
                                                 app = app,
@@ -299,7 +300,7 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
+                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
                                         uiState.userAddedApps.forEachIndexed { index, app ->
                                             AppPreferenceItem(
                                                 app = app,
@@ -356,7 +357,7 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
+                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
                                         uiState.blockedApps.forEachIndexed { index, app ->
                                             BlockedAppItem(
                                                 app = app,
@@ -392,7 +393,7 @@ fun SupportedAppsScreen(
                                     contentPadding = PaddingValues(0.dp),
                                     variant = GlassCardVariant.LowProminence
                                 ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
+                                    Column(modifier = Modifier.animateContentSize(animationSpec = TempoMotion.spatial())) {
                                         uiState.neverTrackedApps.forEachIndexed { index, app ->
                                             NeverTrackedAppItem(
                                                 app = app,

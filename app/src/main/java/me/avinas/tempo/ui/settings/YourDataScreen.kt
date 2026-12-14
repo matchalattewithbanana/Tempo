@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoMotion
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.designsystem.TempoCard
 import me.avinas.tempo.designsystem.TempoSpacing
@@ -421,7 +422,7 @@ private fun CollapsibleCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth().then(
-            if (reduceMotion) Modifier else Modifier.animateContentSize()
+            if (reduceMotion) Modifier else Modifier.animateContentSize(animationSpec = TempoMotion.spatial())
         ),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.extraLarge,
