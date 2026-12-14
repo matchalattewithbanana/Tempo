@@ -23,7 +23,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -78,6 +76,7 @@ import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.theme.*
 import me.avinas.tempo.ui.components.LoadErrorNotice
+import me.avinas.tempo.ui.components.TempoFailurePanel
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoDialogSurface
@@ -97,7 +96,6 @@ fun AlbumDetailsScreen(
     onNavigateToAlbum: (Long) -> Unit = {},
     viewModel: AlbumDetailsViewModel = hiltViewModel(),
 ) {
-    val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coverArtwork by viewModel.coverArtwork.collectAsStateWithLifecycle(initialValue = null)
     val releaseMetadata by viewModel.releaseMetadata.collectAsStateWithLifecycle(initialValue = null)
@@ -137,35 +135,12 @@ fun AlbumDetailsScreen(
             onRemoveTrack = viewModel::requestRemove,
         )
 
-        else -> Box(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Album,
-                    contentDescription = null,
-                    tint = TempoError.copy(alpha = 0.7f),
-                    modifier = Modifier.size(36.dp),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = stringResource(uiState.error ?: R.string.album_not_found),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                OutlinedButton(
-                    onClick = viewModel::refresh,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
-                ) {
-                    Text(stringResource(R.string.common_retry))
-                }
-            }
-        }
+        else -> TempoFailurePanel(
+            message = stringResource(uiState.error ?: R.string.album_not_found),
+            icon = Icons.Rounded.Album,
+            onRetry = viewModel::refresh,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 
     uiState.metadataDraft?.let { draft ->

@@ -28,7 +28,7 @@ import me.avinas.tempo.designsystem.TempoSpacing
 
 /** Shared non-blocking failure notice with a localized, accessible retry action. */
 @Composable
-internal fun LoadErrorNotice(message: String, onRetry: () -> Unit, retryEnabled: Boolean = true) {
+internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -52,7 +52,6 @@ internal fun LoadErrorNotice(message: String, onRetry: () -> Unit, retryEnabled:
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(
                     onClick = onRetry,
-                    enabled = retryEnabled,
                     modifier = Modifier.sizeIn(
                         minWidth = TempoSpacing.touchTarget,
                         minHeight = TempoSpacing.touchTarget

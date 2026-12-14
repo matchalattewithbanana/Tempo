@@ -65,21 +65,21 @@ fun TempoActionButton(
     when (priority) {
         TempoActionPriority.PRIMARY -> Button(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }
         )
         TempoActionPriority.SECONDARY -> FilledTonalButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }
         )
         TempoActionPriority.TERTIARY -> OutlinedButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }

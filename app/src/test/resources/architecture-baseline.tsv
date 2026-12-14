@@ -92,7 +92,6 @@
 3	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsContent.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsDialogs.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsScreen.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsIdentity.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsListening.kt
