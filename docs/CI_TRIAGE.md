@@ -83,3 +83,19 @@ gate and exact request telemetry remain subsequent stabilization work.
 
 Do not reopen frozen work until these checks pass. Keep at most two open PRs,
 one concern per PR, and never stack changes to the same files.
+
+## Default-branch cache warming
+
+PR #160 merged after CI 49229899903 passed; API 35 job 151458541935
+verified both APK hashes and reported 177 blocking tests (174 passed, 3
+skipped) and one passing quarantined test. Issue #159 remains open.
+
+Main pushes and nightly runs now execute validation, not release workflows.
+The ordinary build job restores/saves the Gradle cache on main through
+`gradle/actions/setup-gradle`; PR jobs restore only. This intentionally uses
+work already required for main validation instead of an additional cold
+resolution job. Nightly and main use the existing API 26/35 matrix; PRs
+retain API 35 only. Performance capture runs after the build when its paths
+change, and nightly as nonblocking evidence. No changes to the artifact-only
+platform job. First post-merge main run is required to verify cache population
+and API 26; a green PR alone cannot establish either.
