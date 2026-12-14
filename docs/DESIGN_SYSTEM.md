@@ -21,3 +21,20 @@ adapts to the shared component without changing persisted settings or callers.
 The app's DesignControlSemanticsTest covers busy state, icon action labels,
 filter selection, and single-node switch semantics. Validate API 26 and 35
 before merging; a gallery and remaining inputs are separate increments.
+
+## Inputs and modal surfaces
+
+`TempoTextField` owns text-field styling, labels and error presentation; callers
+own input state and validation. `TempoSearchField` adds a labelled clear action
+and explicit IME search without submitting on clear. `TempoConfirmationDialog`
+keeps visibility caller-owned and disables actions, platform Back dismissal and
+outside-tap dismissal while busy.
+`TempoModalSheet` shares surface shape and delegates gestures, back and insets
+to Material. All visible copy is supplied by callers. Do not use this dialog
+for progress operations that must remain cancelable; retain their specialized
+behavior. Existing screens remain unchanged until reviewed migrations.
+
+DesignInputSemanticsTest checks search clearing, disabled search, validation
+message visibility, caller-owned confirmation, and busy confirmation. Real
+system Back/outside-tap and modal-sheet gestures require further instrumented
+coverage.
