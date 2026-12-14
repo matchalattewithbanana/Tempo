@@ -2,7 +2,16 @@ name: Supply chain checks
 
 on:
   workflow_call:
+    inputs:
+      repository-telemetry:
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      repository-telemetry:
+        description: Measure repository HTTP attempts (aggregate only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +50,8 @@ jobs:
     # Full inventory on main and nightly is advisory; a relevant PR must pass.
     continue-on-error: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
     needs: secrets
+    env:
+      TEMPO_REPOSITORY_TELEMETRY: ${{ inputs.repository-telemetry && '1' || '0' }}
     if: needs.secrets.outputs.sbom-required == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -53,7 +64,7 @@ jobs:
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || inputs.repository-telemetry }}
       - uses: actions/setup-node@v5
         with:
           node-version: '20'
