@@ -5,14 +5,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -26,8 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextOnAccent
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
@@ -62,7 +61,7 @@ fun OnboardingFooter(
         val reducedMotion = rememberReducedMotion()
         val pressScale by animateFloatAsState(
             if (pressed && !reducedMotion) 0.97f else 1f,
-            if (reducedMotion) snap() else tween(120, easing = FastOutSlowInEasing),
+            if (reducedMotion) snap() else TempoMotion.effects<Float>(),
             label = "footer_press"
         )
         Button(
@@ -79,12 +78,12 @@ fun OnboardingFooter(
                     scaleX = scale
                     scaleY = scale
                 }
-                .height(scaledSize(54.dp, 0.85f, 1.1f)),
+                .heightIn(min = maxOf(TempoSpacing.touchTarget, scaledSize(54.dp, 0.85f, 1.1f))),
             colors = ButtonDefaults.buttonColors(
-                containerColor = TempoPrimary,
-                contentColor = TextOnAccent
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ),
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.large,
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 8.dp,
                 pressedElevation = 4.dp

@@ -121,7 +121,6 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportSelection.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/navigation/TempoBottomNavigation.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
 13	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
@@ -176,10 +175,8 @@
 1	raw-tween-motion	java/me/avinas/tempo/ui/effects/TempoExpressiveEffects.kt
 3	raw-tween-motion	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/HowItWorksScreen.kt
-1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
-4	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/restore/RestoreComponents.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
 8	raw-tween-motion	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/profile/ProfileHero.kt

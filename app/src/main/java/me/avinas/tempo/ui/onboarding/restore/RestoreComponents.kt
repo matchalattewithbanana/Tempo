@@ -1,8 +1,8 @@
 package me.avinas.tempo.ui.onboarding.restore
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import me.avinas.tempo.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -33,6 +36,9 @@ import androidx.compose.ui.unit.sp
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
 
@@ -149,11 +155,19 @@ fun ExpandableRestoreCard(
         // ripple. Expand is a clip-reveal in place (drawer idiom), never a
         // slide from off-screen.
         val haptic = LocalHapticFeedback.current
+        val reducedMotion = rememberReducedMotion()
+        val spatial = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
+        val effects = TempoMotion.effects<Float>()
+        val expansionDescription = stringResource(
+            if (expanded) R.string.appearance_section_expanded else R.string.appearance_section_collapsed
+        )
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = interactionEnabled) {
+                    .heightIn(min = TempoSpacing.touchTarget)
+                    .semantics { stateDescription = expansionDescription }
+                    .clickable(enabled = interactionEnabled, role = Role.Button) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggle()
                     }
@@ -195,7 +209,7 @@ fun ExpandableRestoreCard(
                             Icons.Default.KeyboardArrowUp
                         else
                             Icons.Default.KeyboardArrowDown,
-                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -203,8 +217,18 @@ fun ExpandableRestoreCard(
 
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(expandFrom = Alignment.Top, animationSpec = tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(220)),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(160))
+                enter = if (reducedMotion) {
+                    EnterTransition.None
+                } else {
+                    expandVertically(expandFrom = Alignment.Top, animationSpec = spatial) +
+                        fadeIn(animationSpec = effects)
+                },
+                exit = if (reducedMotion) {
+                    ExitTransition.None
+                } else {
+                    shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = spatial) +
+                        fadeOut(animationSpec = effects)
+                }
             ) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
