@@ -19,3 +19,10 @@ semantics tests and further lint rules are needed for those requirements.
 
 Run `./gradlew :lint-rules:test :app:lintDebug`. Lint API design reference:
 https://googlesamples.github.io/android-custom-lint-rules/api-guide.html
+
+## Explicit icon button dimensions
+
+`TempoSmallIconButton` rejects literal terminal size, width and height layout
+overrides below 48 dp on resolved Material icon buttons in the shared design
+system. Decorative icon sizes are unaffected. Dynamic values, earlier modifiers
+in a chain, legacy calls and actual hit bounds require separate checks.

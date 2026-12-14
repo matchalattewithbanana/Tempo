@@ -10,7 +10,8 @@ class TempoIssueRegistry : IssueRegistry() {
     override val minApi: Int = CURRENT_API
     override val issues: List<Issue> = listOf(
         TempoUiLabelDetector.BLANK_DESCRIPTION,
-        TempoUiLabelDetector.HARDCODED_LABEL
+        TempoUiLabelDetector.HARDCODED_LABEL,
+        TempoIconSizeDetector.SMALL_ICON_BUTTON
     )
     override val vendor: Vendor = Vendor(
         vendorName = "Tempo",
