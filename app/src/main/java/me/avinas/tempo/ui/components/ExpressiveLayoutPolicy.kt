@@ -1,5 +1,7 @@
 package me.avinas.tempo.ui.components
 
+import me.avinas.tempo.designsystem.tempoConnectedChoiceColumns
+
 /**
  * Pure layout thresholds shared by connected controls.
  *
@@ -7,20 +9,8 @@ package me.avinas.tempo.ui.components
  * physical window. The four-choice case becomes 2×2 on standard phones,
  * avoiding an oversized fourth button alone on a trailing row.
  */
-internal fun connectedChoiceColumns(
-    widthDp: Int,
-    fontScale: Float,
-    optionCount: Int,
-): Int {
-    require(optionCount >= 0)
-    if (optionCount == 0) return 1
-    val max = when {
-        widthDp < 360 || fontScale >= 1.3f -> 2
-        widthDp >= 600 && fontScale < 1.2f -> 5
-        else -> 3
-    }
-    return (if (optionCount == 4 && max == 3) 2 else max).coerceAtMost(optionCount)
-}
+internal fun connectedChoiceColumns(widthDp: Int, fontScale: Float, optionCount: Int): Int =
+    tempoConnectedChoiceColumns(widthDp, fontScale, optionCount)
 
 /**
  * Material 3 Expressive recommends connected groups for small sets of related
@@ -31,7 +21,6 @@ internal fun shouldUseFilterChips(optionCount: Int): Boolean {
     return optionCount > 5
 }
 
-
 /** Canonical Material 3 width policy shared across Tempo layouts. */
 internal enum class TempoWidthClass { COMPACT, MEDIUM, EXPANDED, LARGE, EXTRA_LARGE }
 
@@ -41,10 +30,13 @@ internal data class TempoAdaptiveLayout(
     val widthClass: TempoWidthClass,
     val primaryNavigation: TempoPrimaryNavigation,
     val contentMarginDp: Float,
-    val supportsTwoPane: Boolean,
+    val supportsTwoPane: Boolean
 )
 
-internal fun tempoAdaptiveLayout(widthDp: Float, heightDp: Float = Float.POSITIVE_INFINITY): TempoAdaptiveLayout {
+internal fun tempoAdaptiveLayout(
+    widthDp: Float,
+    heightDp: Float = Float.POSITIVE_INFINITY
+): TempoAdaptiveLayout {
     require(widthDp >= 0f && heightDp >= 0f)
     val widthClass = when {
         widthDp < 600f -> TempoWidthClass.COMPACT
@@ -66,6 +58,6 @@ internal fun tempoAdaptiveLayout(widthDp: Float, heightDp: Float = Float.POSITIV
             else -> TempoPrimaryNavigation.EXPANDED_RAIL
         },
         contentMarginDp = if (widthClass == TempoWidthClass.COMPACT) 16f else 24f,
-        supportsTwoPane = widthClass >= TempoWidthClass.EXPANDED,
+        supportsTwoPane = widthClass >= TempoWidthClass.EXPANDED
     )
 }
