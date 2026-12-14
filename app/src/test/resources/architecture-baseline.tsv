@@ -84,7 +84,6 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/SharePreviewDialog.kt
 15	raw-rounded-shape	java/me/avinas/tempo/ui/components/ShareTheme.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
-6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkPaired.kt
@@ -173,9 +172,7 @@
 13	raw-rounded-shape	java/me/avinas/tempo/ui/youtube/TakeoutTutorialOptions.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/components/ArtAtmosphere.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/components/CelebrationParticles.kt
-5	raw-tween-motion	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
-5	raw-tween-motion	java/me/avinas/tempo/ui/components/XiaomiGuidancePopup.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/effects/TempoExpressiveEffects.kt
 3	raw-tween-motion	java/me/avinas/tempo/ui/home/AnalyticsDisclosureDialog.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/HowItWorksScreen.kt

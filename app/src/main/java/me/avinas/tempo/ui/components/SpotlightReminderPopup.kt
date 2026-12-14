@@ -1,12 +1,14 @@
 package me.avinas.tempo.ui.components
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,15 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
 import me.avinas.tempo.ui.theme.*
@@ -37,6 +39,7 @@ enum class SpotlightReminderType {
  * Dialog prompting the user to view their weekly, monthly, or yearly Spotlight story
  * once new listening data is ready.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpotlightReminderPopup(
     type: SpotlightReminderType,
@@ -44,10 +47,11 @@ fun SpotlightReminderPopup(
     onDismiss: () -> Unit,
     onViewStory: () -> Unit
 ) {
-    val reduceMotion = me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy.current.reduceMotion
+    val reduceMotion = rememberReducedMotion()
+    val effects = TempoMotion.effects<Float>()
+    val spatial = TempoMotion.spatial<Float>()
     var visible by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
+    var actionDispatched by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
 
@@ -59,42 +63,41 @@ fun SpotlightReminderPopup(
     val targetPeriodLabel = remember(targetTimeRange) {
         SpotlightPeriodFormatter.periodLabel(targetTimeRange)
     }
-    val actionText = remember(targetTimeRange) {
-        SpotlightPeriodFormatter.viewStoryText(context, targetTimeRange)
+    val actionText = if (targetTimeRange == TimeRange.TODAY || targetTimeRange == TimeRange.ALL_TIME) {
+        stringResource(R.string.spotlight_view_story)
+    } else {
+        stringResource(R.string.spotlight_view_story_for, targetPeriodLabel)
     }
 
     val (kickerText, title, subtitle, accentColor) = when (type) {
         SpotlightReminderType.WEEKLY -> Quad(
-            "WEEKLY STORY",
-            "Your Weekly Wrapped",
-            "Your listening journey from $targetPeriodLabel is ready to explore.",
+            stringResource(R.string.spotlight_reminder_weekly_kicker),
+            stringResource(R.string.spotlight_reminder_weekly_title),
+            stringResource(R.string.spotlight_reminder_weekly_desc, targetPeriodLabel),
             TempoPrimary
         )
         SpotlightReminderType.MONTHLY -> Quad(
-            "MONTHLY MILESTONE",
-            "Your Monthly Wrapped",
-            "Your listening story from $targetPeriodLabel is now unlocked.",
+            stringResource(R.string.spotlight_reminder_monthly_kicker),
+            stringResource(R.string.spotlight_reminder_monthly_title),
+            stringResource(R.string.spotlight_reminder_monthly_desc, targetPeriodLabel),
             TempoAccent
         )
         SpotlightReminderType.YEARLY -> Quad(
-            "ANNUAL WRAPPED",
-            "Your Yearly Wrapped",
-            "Dive into your complete $targetPeriodLabel sonic journey.",
+            stringResource(R.string.spotlight_reminder_yearly_kicker),
+            stringResource(R.string.spotlight_reminder_yearly_title),
+            stringResource(R.string.spotlight_reminder_yearly_desc, targetPeriodLabel),
             TempoPrimary
         )
     }
 
-    fun dismissAnimated(action: () -> Unit) {
-        if (reduceMotion) { action(); return }
-        visible = false
-        coroutineScope.launch {
-            delay(200)
-            action()
-        }
+    fun dispatchAction(action: () -> Unit) {
+        if (actionDispatched) return
+        actionDispatched = true
+        action()
     }
 
     Dialog(
-        onDismissRequest = { dismissAnimated(onDismiss) },
+        onDismissRequest = { dispatchAction(onDismiss) },
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = true,
@@ -102,9 +105,9 @@ fun SpotlightReminderPopup(
         )
     ) {
         AnimatedVisibility(
-            visible = visible,
-            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = tween(250)),
-            exit = if (reduceMotion) ExitTransition.None else fadeOut(animationSpec = tween(180))
+            visible = visible || reduceMotion,
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = effects),
+            exit = ExitTransition.None
         ) {
             Box(
                 modifier = Modifier
@@ -113,16 +116,14 @@ fun SpotlightReminderPopup(
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedVisibility(
-                    visible = visible,
-                    enter = if (reduceMotion) EnterTransition.None else scaleIn(
-                        initialScale = 0.90f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    ) + fadeIn(animationSpec = tween(250)),
-                    exit = if (reduceMotion) ExitTransition.None else scaleOut(targetScale = 0.90f, animationSpec = tween(180)) +
-                            fadeOut(animationSpec = tween(180))
+                    visible = visible || reduceMotion,
+                    enter = if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        scaleIn(initialScale = 0.90f, animationSpec = spatial) +
+                            fadeIn(animationSpec = effects)
+                    },
+                    exit = ExitTransition.None
                 ) {
                     Box(
                         modifier = Modifier
@@ -135,9 +136,9 @@ fun SpotlightReminderPopup(
                             // Top Kicker Pill
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(MaterialTheme.shapes.large)
                                     .background(accentColor.copy(alpha = 0.08f))
-                                    .border(1.dp, accentColor.copy(alpha = 0.20f), RoundedCornerShape(20.dp))
+                                    .border(1.dp, accentColor.copy(alpha = 0.20f), MaterialTheme.shapes.large)
                                     .padding(horizontal = 12.dp, vertical = 4.dp)
                             ) {
                                 Text(
@@ -154,9 +155,9 @@ fun SpotlightReminderPopup(
                             Box(
                                 modifier = Modifier
                                     .size(54.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(MaterialTheme.shapes.medium)
                                     .background(accentColor.copy(alpha = 0.10f))
-                                    .border(1.dp, accentColor.copy(alpha = 0.22f), RoundedCornerShape(16.dp)),
+                                    .border(1.dp, accentColor.copy(alpha = 0.22f), MaterialTheme.shapes.medium),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -193,20 +194,20 @@ fun SpotlightReminderPopup(
                             Spacer(modifier = Modifier.height(18.dp))
 
                             // Feature Preview Pills
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                SpotlightFeatureChip(text = "Top Songs")
-                                SpotlightFeatureChip(text = "Sonic Aura")
-                                SpotlightFeatureChip(text = "Listening Stats")
+                                SpotlightFeatureChip(text = stringResource(R.string.details_top_songs))
+                                SpotlightFeatureChip(text = stringResource(R.string.spotlight_reminder_sonic_aura))
+                                SpotlightFeatureChip(text = stringResource(R.string.spotlight_reminder_listening_stats))
                             }
 
                             Spacer(modifier = Modifier.height(26.dp))
 
                             TempoDialogPrimaryButton(
                                 text = actionText,
-                                onClick = { dismissAnimated(onViewStory) },
+                                onClick = { dispatchAction(onViewStory) },
                                 icon = TempoIcons.SparkleBurst,
                                 containerColor = accentColor,
                                 contentColor = TextOnAccent
@@ -215,8 +216,8 @@ fun SpotlightReminderPopup(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             TempoDialogSecondaryButton(
-                                text = "Not now",
-                                onClick = { dismissAnimated(onDismiss) }
+                                text = stringResource(R.string.rate_not_now),
+                                onClick = { dispatchAction(onDismiss) }
                             )
                         }
                     }
@@ -227,12 +228,12 @@ fun SpotlightReminderPopup(
 }
 
 @Composable
-private fun SpotlightFeatureChip(text: String) {
+private fun SpotlightFeatureChip(text: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+        modifier = modifier
+            .clip(MaterialTheme.shapes.small)
             .background(Color.White.copy(alpha = 0.05f))
-            .border(0.5.dp, GlassBorderSoft, RoundedCornerShape(8.dp))
+            .border(0.5.dp, GlassBorderSoft, MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(

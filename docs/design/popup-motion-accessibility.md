@@ -1,0 +1,3 @@
+# P3/P4: Reminder and device guidance dialogs
+
+Replace fixed entry/exit tweens with the shared motion policy. Reduced motion displays both dialogs immediately. Dismiss/configure/view actions are dispatched once without a cancellable 200ms UI delay; callers continue owning visibility. Spotlight reminder copy is sourced from Android resources, feature chips wrap for larger text, and theme shapes replace local corners. Default English resources added; translated resources use the existing fallback. No change to reminder scheduling, permission handling, or device configuration. Raw tweens 10→0, raw rounded shapes 6→0. Compilation, formatter and UI validation remain pending.

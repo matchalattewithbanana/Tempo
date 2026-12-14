@@ -1,7 +1,10 @@
 package me.avinas.tempo.ui.components
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -16,8 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.TempoWarning
 
@@ -26,21 +29,22 @@ fun XiaomiGuidancePopup(
     onDismiss: () -> Unit,
     onConfigure: () -> Unit
 ) {
+    val reduceMotion = rememberReducedMotion()
+    val effects = TempoMotion.effects<Float>()
+    val spatial = TempoMotion.spatial<Float>()
     var visible by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
+    var actionDispatched by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
 
-    fun dismissAnimated(action: () -> Unit) {
-        visible = false
-        coroutineScope.launch {
-            delay(200)
-            action()
-        }
+    fun dispatchAction(action: () -> Unit) {
+        if (actionDispatched) return
+        actionDispatched = true
+        action()
     }
 
     Dialog(
-        onDismissRequest = { dismissAnimated(onDismiss) },
+        onDismissRequest = { dispatchAction(onDismiss) },
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = true,
@@ -48,9 +52,9 @@ fun XiaomiGuidancePopup(
         )
     ) {
         AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(animationSpec = tween(250)),
-            exit = fadeOut(animationSpec = tween(180))
+            visible = visible || reduceMotion,
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = effects),
+            exit = ExitTransition.None
         ) {
             Box(
                 modifier = Modifier
@@ -59,16 +63,14 @@ fun XiaomiGuidancePopup(
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedVisibility(
-                    visible = visible,
-                    enter = scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    ) + fadeIn(animationSpec = tween(250)),
-                    exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
-                            fadeOut(animationSpec = tween(180))
+                    visible = visible || reduceMotion,
+                    enter = if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        scaleIn(initialScale = 0.92f, animationSpec = spatial) +
+                            fadeIn(animationSpec = effects)
+                    },
+                    exit = ExitTransition.None
                 ) {
                     Box(
                         modifier = Modifier
@@ -100,7 +102,7 @@ fun XiaomiGuidancePopup(
 
                             TempoDialogPrimaryButton(
                                 text = stringResource(R.string.xiaomi_guidance_configure),
-                                onClick = { dismissAnimated(onConfigure) },
+                                onClick = { dispatchAction(onConfigure) },
                                 icon = Icons.Default.Settings
                             )
 
@@ -108,7 +110,7 @@ fun XiaomiGuidancePopup(
 
                             TempoDialogSecondaryButton(
                                 text = stringResource(R.string.xiaomi_guidance_later),
-                                onClick = { dismissAnimated(onDismiss) }
+                                onClick = { dispatchAction(onDismiss) }
                             )
                         }
                     }

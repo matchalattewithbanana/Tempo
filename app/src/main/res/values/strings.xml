@@ -2226,4 +2226,15 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="spotlight_reminder_weekly_kicker">WEEKLY STORY</string>
+    <string name="spotlight_reminder_weekly_title">Your Weekly Wrapped</string>
+    <string name="spotlight_reminder_monthly_kicker">MONTHLY MILESTONE</string>
+    <string name="spotlight_reminder_monthly_title">Your Monthly Wrapped</string>
+    <string name="spotlight_reminder_yearly_kicker">ANNUAL WRAPPED</string>
+    <string name="spotlight_reminder_yearly_title">Your Yearly Wrapped</string>
+    <string name="spotlight_reminder_sonic_aura">Sonic Aura</string>
+    <string name="spotlight_reminder_listening_stats">Listening Stats</string>
+    <string name="spotlight_reminder_weekly_desc">Your listening journey from %1$s is ready to explore.</string>
+    <string name="spotlight_reminder_monthly_desc">Your listening story from %1$s is now unlocked.</string>
+    <string name="spotlight_reminder_yearly_desc">Dive into your complete %1$s sonic journey.</string>
 </resources>
