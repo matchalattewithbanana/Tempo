@@ -210,7 +210,7 @@ private fun MetadataLockRow(checked: Boolean, enabled: Boolean, onChange: (Boole
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Spacer(Modifier.width(TempoSpacing.medium)
+        Spacer(Modifier.width(TempoSpacing.medium))
         Text(stringResource(R.string.manual_metadata_keep_value))
     }
 }
