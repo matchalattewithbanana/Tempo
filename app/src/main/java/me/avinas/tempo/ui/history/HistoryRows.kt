@@ -71,8 +71,10 @@ fun HistoryListItem(
     item: HistoryItem,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    onMarkContent: ((String, Boolean) -> Unit)? = null, // type, deleteFromHistory
-    onMarkArtist: ((String, Boolean) -> Unit)? = null // type, deleteFromHistory - artist level
+    // type, deleteFromHistory
+    onMarkContent: ((String, Boolean) -> Unit)? = null,
+    // type, deleteFromHistory - artist level
+    onMarkArtist: ((String, Boolean) -> Unit)? = null
 ) {
     var showMenu by remember(item.id) { mutableStateOf(false) }
     val walkthroughController = me.avinas.tempo.ui.components.LocalWalkthroughController.current

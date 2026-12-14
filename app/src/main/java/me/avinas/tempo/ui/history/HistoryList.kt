@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import java.util.Locale
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.HistoryItem
@@ -70,7 +71,6 @@ import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.theme.TempoError
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,7 +141,7 @@ fun SwipeToDeleteHistoryItem(
         state = dismissState,
         backgroundContent = {
             val isDismissing = dismissState.targetValue == SwipeToDismissBoxValue.EndToStart ||
-                    dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
+                dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
 
             if (isDismissing) {
                 Box(
@@ -255,8 +255,11 @@ fun HistoryListContent(
                 item(key = "history_load_error") {
                     me.avinas.tempo.ui.components.LoadErrorNotice(
                         stringResource(
-                            if (allEmpty) R.string.history_load_failed
-                            else R.string.listen_refresh_failed
+                            if (allEmpty) {
+                                R.string.history_load_failed
+                            } else {
+                                R.string.listen_refresh_failed
+                            }
                         ),
                         onRetryLoad
                     )
@@ -338,8 +341,10 @@ fun HistoryListContent(
 
             // SECTION 2: Last.fm History (only in SEPARATED mode)
             if (viewMode == HistoryViewMode.SEPARATED &&
-                (lastFmGroupedItems.isNotEmpty() || archiveItems.isNotEmpty() ||
-                    lastFmFailed || isLoadingMoreLastFm)
+                (
+                    lastFmGroupedItems.isNotEmpty() || archiveItems.isNotEmpty() ||
+                        lastFmFailed || isLoadingMoreLastFm
+                    )
             ) {
                 // Section header for Last.fm History
                 item(key = "lastfm_history_header") {
@@ -481,10 +486,7 @@ fun HistoryListContent(
  * Info banner shown in SEPARATED mode to explain the two-section layout.
  */
 @Composable
-fun SeparatedModeInfoBanner(
-    archiveTrackCount: Int,
-    archiveTotalPlays: Long
-) {
+fun SeparatedModeInfoBanner(archiveTrackCount: Int, archiveTotalPlays: Long) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier
@@ -536,12 +538,7 @@ fun SeparatedModeInfoBanner(
  * Section divider header for Recent Activity / Last.fm History sections.
  */
 @Composable
-fun SectionDividerHeader(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    iconTint: Color
-) {
+fun SectionDividerHeader(title: String, subtitle: String, icon: ImageVector, iconTint: Color) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -586,10 +583,7 @@ fun SectionDividerHeader(
  * Header for the archive section in history.
  */
 @Composable
-fun ArchiveSectionHeader(
-    itemCount: Int,
-    totalTracks: Int
-) {
+fun ArchiveSectionHeader(itemCount: Int, totalTracks: Int) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -694,7 +688,9 @@ fun ArchiveHistoryListItem(item: ArchiveHistoryItem) {
             ) {
                 Text(
                     text = pluralStringResource(
-                        R.plurals.widget_play_count, item.playCount, item.playCount
+                        R.plurals.widget_play_count,
+                        item.playCount,
+                        item.playCount
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -708,12 +704,10 @@ fun ArchiveHistoryListItem(item: ArchiveHistoryItem) {
 /**
  * Format large numbers with K/M suffixes.
  */
-private fun Long.formatNumber(): String {
-    return when {
-        this >= 1_000_000 -> String.format(Locale.US, "%.1fM", this / 1_000_000.0)
-        this >= 1_000 -> String.format(Locale.US, "%.1fK", this / 1_000.0)
-        else -> this.toString()
-    }
+private fun Long.formatNumber(): String = when {
+    this >= 1_000_000 -> String.format(Locale.US, "%.1fM", this / 1_000_000.0)
+    this >= 1_000 -> String.format(Locale.US, "%.1fK", this / 1_000.0)
+    else -> this.toString()
 }
 
 @Composable
