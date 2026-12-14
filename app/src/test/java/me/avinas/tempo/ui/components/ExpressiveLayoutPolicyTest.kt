@@ -35,6 +35,7 @@ class ExpressiveLayoutPolicyTest {
         assertEquals(1, connectedChoiceColumns(390, 1f, 0))
         assertEquals(3, connectedChoiceColumns(390, 1f, 3))
     }
+
     @Test
     fun materialBreakpointsResolveToOneCanonicalPolicy() {
         assertEquals(TempoWidthClass.COMPACT, tempoAdaptiveLayout(599.9f).widthClass)
@@ -47,21 +48,46 @@ class ExpressiveLayoutPolicyTest {
     @Test
     fun expandedLayoutsExposeStructuralCapabilities() {
         assertEquals(TempoPrimaryNavigation.BOTTOM_BAR, tempoAdaptiveLayout(393f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.COLLAPSED_RAIL, tempoAdaptiveLayout(700f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.EXPANDED_RAIL, tempoAdaptiveLayout(900f).primaryNavigation)
+        assertEquals(
+            TempoPrimaryNavigation.COLLAPSED_RAIL,
+            tempoAdaptiveLayout(700f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.EXPANDED_RAIL,
+            tempoAdaptiveLayout(900f).primaryNavigation
+        )
         org.junit.Assert.assertFalse(tempoAdaptiveLayout(839.9f).supportsTwoPane)
         org.junit.Assert.assertTrue(tempoAdaptiveLayout(840f).supportsTwoPane)
         assertEquals(16f, tempoAdaptiveLayout(393f).contentMarginDp)
         assertEquals(24f, tempoAdaptiveLayout(840f).contentMarginDp)
     }
+
     @Test
     fun compactHeightUsesCollapsedRailWhereContentHasHorizontalRoom() {
-        assertEquals(TempoPrimaryNavigation.BOTTOM_BAR, tempoAdaptiveLayout(393f, 300f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.BOTTOM_BAR, tempoAdaptiveLayout(479f, 320f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.COLLAPSED_RAIL, tempoAdaptiveLayout(480f, 320f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.COLLAPSED_RAIL, tempoAdaptiveLayout(1000f, 479f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.EXPANDED_RAIL, tempoAdaptiveLayout(1000f, 480f).primaryNavigation)
-        assertEquals(TempoPrimaryNavigation.BOTTOM_BAR, tempoAdaptiveLayout(500f, 700f).primaryNavigation)
+        assertEquals(
+            TempoPrimaryNavigation.BOTTOM_BAR,
+            tempoAdaptiveLayout(393f, 300f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.BOTTOM_BAR,
+            tempoAdaptiveLayout(479f, 320f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.COLLAPSED_RAIL,
+            tempoAdaptiveLayout(480f, 320f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.COLLAPSED_RAIL,
+            tempoAdaptiveLayout(1000f, 479f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.EXPANDED_RAIL,
+            tempoAdaptiveLayout(1000f, 480f).primaryNavigation
+        )
+        assertEquals(
+            TempoPrimaryNavigation.BOTTOM_BAR,
+            tempoAdaptiveLayout(500f, 700f).primaryNavigation
+        )
         assertEquals(TempoWidthClass.COMPACT, tempoAdaptiveLayout(500f, 320f).widthClass)
         org.junit.Assert.assertFalse(tempoAdaptiveLayout(500f, 320f).supportsTwoPane)
     }

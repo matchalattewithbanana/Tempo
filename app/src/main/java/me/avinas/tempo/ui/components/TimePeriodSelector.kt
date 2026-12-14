@@ -78,7 +78,7 @@ fun TimePeriodMenu(
                     onClick = {
                         expanded = false
                         if (!isSelected) onRangeSelected(range)
-                    },
+                    }
                 )
             }
         }
