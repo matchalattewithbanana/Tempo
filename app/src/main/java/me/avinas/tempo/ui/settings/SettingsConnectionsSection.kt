@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.designsystem.TempoSwitchRow
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
@@ -49,7 +49,7 @@ internal fun ConnectionsSettingsSection(
     isBatteryCritical: Boolean,
     isLowBattery: Boolean,
     onNavigate: (SettingsDestination) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -58,7 +58,7 @@ internal fun ConnectionsSettingsSection(
     SettingsSectionList(
         state = state,
         tone = SettingsSection.CONNECTIONS.tone,
-        modifier = modifier,
+        modifier = modifier
     ) {
         item(key = SettingsGroup.CONNECTIONS_SERVICES.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_connected_accounts))
@@ -68,7 +68,7 @@ internal fun ConnectionsSettingsSection(
                         title = if (uiState.isLastFmConnected) {
                             stringResource(
                                 R.string.settings_lastfm_connected,
-                                uiState.lastFmUsername ?: "Connected",
+                                uiState.lastFmUsername ?: "Connected"
                             )
                         } else {
                             stringResource(R.string.settings_import_lastfm)
@@ -82,7 +82,7 @@ internal fun ConnectionsSettingsSection(
                         } else {
                             stringResource(R.string.settings_import_lastfm_desc)
                         },
-                        onClick = { onNavigate(SettingsDestination.LASTFM_IMPORT) },
+                        onClick = { onNavigate(SettingsDestination.LASTFM_IMPORT) }
                     )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -94,7 +94,7 @@ internal fun ConnectionsSettingsSection(
                                 R.string.settings_spotify_service_connected
                             } else {
                                 R.string.settings_spotify_service_disconnected
-                            },
+                            }
                         ),
                         onClick = if (spotifyConnected) {
                             null
@@ -109,9 +109,9 @@ internal fun ConnectionsSettingsSection(
                                         Toast.makeText(
                                             context,
                                             resources.getString(
-                                                R.string.spotify_secure_storage_unavailable,
+                                                R.string.spotify_secure_storage_unavailable
                                             ),
-                                            Toast.LENGTH_LONG,
+                                            Toast.LENGTH_LONG
                                         ).show()
                                         return@launch
                                     }
@@ -119,9 +119,9 @@ internal fun ConnectionsSettingsSection(
                                         Toast.makeText(
                                             context,
                                             resources.getString(
-                                                R.string.settings_spotify_client_id_required,
+                                                R.string.settings_spotify_client_id_required
                                             ),
-                                            Toast.LENGTH_LONG,
+                                            Toast.LENGTH_LONG
                                         ).show()
                                     } else {
                                         try {
@@ -130,15 +130,15 @@ internal fun ConnectionsSettingsSection(
                                             Toast.makeText(
                                                 context,
                                                 resources.getString(
-                                                    R.string.settings_spotify_no_browser,
+                                                    R.string.settings_spotify_no_browser
                                                 ),
-                                                Toast.LENGTH_LONG,
+                                                Toast.LENGTH_LONG
                                             ).show()
                                         }
                                     }
                                 }
                             }
-                        },
+                        }
                     )
 
                     if (spotifyAccountLoaded && !spotifyConnected) {
@@ -152,7 +152,7 @@ internal fun ConnectionsSettingsSection(
                                 Text(stringResource(R.string.settings_spotify_client_id_help))
                             },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         )
                     }
 
@@ -166,25 +166,25 @@ internal fun ConnectionsSettingsSection(
                         onCheckedChange = { enabled ->
                             SpotifyBroadcastPresence.setEnabled(context, enabled)
                             onSpotifyBroadcastEnabledChange(enabled)
-                        },
+                        }
                     )
 
                     if (spotifyConnected) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         TempoSwitchRow(
                             title = stringResource(
-                                R.string.settings_spotify_history_verification,
+                                R.string.settings_spotify_history_verification
                             ),
                             subtitle = stringResource(
-                                R.string.settings_spotify_history_verification_desc,
+                                R.string.settings_spotify_history_verification_desc
                             ),
                             checked = uiState.spotifyApiOnlyMode,
-                            onCheckedChange = viewModel::toggleSpotifyApiOnlyMode,
+                            onCheckedChange = viewModel::toggleSpotifyApiOnlyMode
                         )
 
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.End,
+                            horizontalArrangement = Arrangement.End
                         ) {
                             if (uiState.spotifyApiOnlyMode) {
                                 TextButton(
@@ -193,11 +193,11 @@ internal fun ConnectionsSettingsSection(
                                         Toast.makeText(
                                             context,
                                             resources.getString(
-                                                R.string.settings_spotify_sync_requested,
+                                                R.string.settings_spotify_sync_requested
                                             ),
-                                            Toast.LENGTH_SHORT,
+                                            Toast.LENGTH_SHORT
                                         ).show()
-                                    },
+                                    }
                                 ) {
                                     Text(stringResource(R.string.settings_spotify_verify_now))
                                 }
@@ -210,12 +210,12 @@ internal fun ConnectionsSettingsSection(
                                         Toast.makeText(
                                             context,
                                             resources.getString(
-                                                R.string.settings_spotify_reconnect_done,
+                                                R.string.settings_spotify_reconnect_done
                                             ),
-                                            Toast.LENGTH_LONG,
+                                            Toast.LENGTH_LONG
                                         ).show()
                                     }
-                                },
+                                }
                             ) {
                                 Text(stringResource(R.string.settings_spotify_reconnect))
                             }
@@ -244,20 +244,20 @@ internal fun ConnectionsSettingsSection(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = statusContainer,
-                        contentColor = statusForeground,
+                        contentColor = statusForeground
                     ) {
                         Text(
                             text = stringResource(statusText, batteryLevel),
                             style = MaterialTheme.typography.bodySmall,
                             color = statusForeground,
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(12.dp)
                         )
                     }
                     HorizontalDivider(color = scheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(R.string.desktop_link_settings_title),
                         subtitle = stringResource(R.string.desktop_link_settings_subtitle),
-                        onClick = { onNavigate(SettingsDestination.DESKTOP) },
+                        onClick = { onNavigate(SettingsDestination.DESKTOP) }
                     )
                 }
             }

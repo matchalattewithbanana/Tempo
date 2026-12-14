@@ -1,13 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import me.avinas.tempo.designsystem.TempoSearchField
-import me.avinas.tempo.designsystem.TempoFilterChip
-import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,15 +20,23 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import me.avinas.tempo.ui.components.TempoSettingsDestination
-import me.avinas.tempo.ui.components.TempoSettingsBento
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoFilterChip
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.ui.components.TempoSettingsBento
+import me.avinas.tempo.ui.components.TempoSettingsDestination
 
 /**
  * Settings overview is a navigation/search surface only.
@@ -55,7 +55,7 @@ internal fun SettingsOverview(
     spotifyConnected: Boolean,
     spotifyAccountLoaded: Boolean,
     isXiaomiDevice: Boolean,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -66,7 +66,7 @@ internal fun SettingsOverview(
                 clearLabel = stringResource(R.string.stats_search_clear),
                 modifier = Modifier
                     .widthIn(max = 960.dp)
-                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
+                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small)
             )
         }
 
@@ -79,18 +79,20 @@ internal fun SettingsOverview(
                 label = stringResource(R.string.settings_search_options_only),
                 selected = optionsOnly,
                 onSelectedChange = { optionsOnly = it },
-                modifier = Modifier.padding(horizontal = TempoSpacing.large),
+                modifier = Modifier.padding(horizontal = TempoSpacing.large)
             )
         }
         val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         val directMatches = if (tokens.isEmpty() || optionsOnly) {
             emptyList()
         } else {
-            SettingsDestination.entries.filter { it.isAvailableOnDevice(isXiaomiDevice) }.map { destination ->
+            SettingsDestination.entries.filter {
+                it.isAvailableOnDevice(isXiaomiDevice)
+            }.map { destination ->
                 Triple(
                     destination,
                     stringResource(destination.titleRes),
-                    stringResource(destination.subtitleRes),
+                    stringResource(destination.subtitleRes)
                 )
             }.filter { (_, title, subtitle) ->
                 tokens.all { token ->
@@ -107,7 +109,7 @@ internal fun SettingsOverview(
                     section,
                     stringResource(section.titleRes),
                     stringResource(section.searchTermsRes),
-                    stringResource(section.descriptionRes),
+                    stringResource(section.descriptionRes)
                 )
             }.filter { (_, title, terms, description) ->
                 tokens.all { token ->
@@ -125,12 +127,12 @@ internal fun SettingsOverview(
                 gamificationEnabled = gamificationEnabled,
                 analyticsConfigured = analyticsConfigured,
                 spotifyConnected = spotifyConnected,
-                spotifyAccountLoaded = spotifyAccountLoaded,
+                spotifyAccountLoaded = spotifyAccountLoaded
             ).map { entry ->
                 Triple(
                     entry,
                     stringResource(entry.titleRes),
-                    entry.subtitleRes?.let { stringResource(it) }.orEmpty(),
+                    entry.subtitleRes?.let { stringResource(it) }.orEmpty()
                 )
             }.filter { (_, title, subtitle) ->
                 tokens.all { token ->
@@ -142,14 +144,14 @@ internal fun SettingsOverview(
 
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+            contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .widthIn(max = 960.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
+                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small)
             ) {
                 if (tokens.isEmpty()) {
                     item(key = "settings-destinations") {
@@ -158,55 +160,66 @@ internal fun SettingsOverview(
                             stringResource(R.string.appearance_settings_summary),
                             Icons.Rounded.Palette,
                             { onNavigate(SettingsDestination.APPEARANCE) },
-                            featured = true,
+                            featured = true
                         )
-                        TempoSettingsBento(listOf(appearance) + SettingsSection.browseOrder.map { section ->
-                            TempoSettingsDestination(
-                                stringResource(section.titleRes), stringResource(section.descriptionRes),
-                                section.icon, { onSectionSelected(section) },
-                            )
-                        })
+                        TempoSettingsBento(
+                            listOf(appearance) + SettingsSection.browseOrder.map { section ->
+                                TempoSettingsDestination(
+                                    stringResource(section.titleRes),
+                                    stringResource(section.descriptionRes),
+                                    section.icon,
+                                    { onSectionSelected(section) }
+                                )
+                            }
+                        )
                     }
                 } else {
                     items(
                         items = directMatches,
-                        key = { (destination, _, _) -> "destination-${destination.name}" },
+                        key = { (destination, _, _) -> "destination-${destination.name}" }
                     ) { (destination, title, subtitle) ->
                         SettingsNavigationRow(
                             title = title,
                             subtitle = subtitle,
-                            onClick = { onNavigate(destination) },
+                            onClick = { onNavigate(destination) }
                         )
                     }
                     items(
                         items = optionMatches,
-                        key = { (entry, _, _) -> "setting-${entry.section.name}-${entry.titleRes}" },
+                        key = { (entry, _, _) ->
+                            "setting-${entry.section.name}-${entry.titleRes}"
+                        }
                     ) { (entry, title, subtitle) ->
                         val sectionName = stringResource(entry.section.titleRes)
                         SettingsNavigationRow(
                             title = title,
-                            subtitle = if (subtitle.isBlank()) sectionName
-                                else "$sectionName · $subtitle",
-                            onClick = { onSettingSelected(entry.group) },
+                            subtitle = if (subtitle.isBlank()) {
+                                sectionName
+                            } else {
+                                "$sectionName · $subtitle"
+                            },
+                            onClick = { onSettingSelected(entry.group) }
                         )
                     }
                     items(
                         items = sectionMatches,
-                        key = { (section, _, _) -> "section-${section.name}" },
+                        key = { (section, _, _) -> "section-${section.name}" }
                     ) { (section, title, _, description) ->
                         SettingsNavigationRow(
                             title = title,
                             subtitle = description,
                             icon = section.icon,
-                            onClick = { onSectionSelected(section) },
+                            onClick = { onSectionSelected(section) }
                         )
                     }
-                    if (directMatches.isEmpty() && sectionMatches.isEmpty() && optionMatches.isEmpty()) {
+                    if (directMatches.isEmpty() && sectionMatches.isEmpty() &&
+                        optionMatches.isEmpty()
+                    ) {
                         item(key = "settings-search-empty") {
                             Text(
                                 text = stringResource(R.string.settings_search_empty),
                                 modifier = Modifier.padding(TempoSpacing.large),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -220,7 +233,7 @@ private data class SectionSearchMatch(
     val section: SettingsSection,
     val title: String,
     val terms: String,
-    val description: String,
+    val description: String
 )
 
 @Composable
@@ -228,18 +241,24 @@ private fun SettingsNavigationRow(
     title: String,
     subtitle: String,
     icon: ImageVector? = null,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
-        leadingContent = if (icon == null) null else {
+        leadingContent = if (icon == null) {
+            null
+        } else {
             { Icon(icon, contentDescription = null) }
         },
         trailingContent = {
-            Icon(Icons.AutoMirrored.Rounded.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
         },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick)
     )
 }

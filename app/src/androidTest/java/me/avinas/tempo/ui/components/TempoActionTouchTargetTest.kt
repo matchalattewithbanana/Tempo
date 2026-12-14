@@ -31,14 +31,14 @@ class TempoActionTouchTargetTest {
                             label = priority.name,
                             onClick = {},
                             priority = priority,
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     TempoIconAction(
                         icon = Icons.Filled.Close,
                         label = "Close fixture",
                         onClick = {},
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(32.dp)
                     )
                 }
             }

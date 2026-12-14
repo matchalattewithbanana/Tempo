@@ -21,7 +21,11 @@ class SettingsSearchNavigationTest {
     }
 
     @Test fun broadcastSearchTargetsConnectionsEvenWithoutSpotifyApi() {
-        verifyRoute("broadcasts", R.string.settings_spotify_device_broadcasts, SettingsGroup.CONNECTIONS_SERVICES)
+        verifyRoute(
+            "broadcasts",
+            R.string.settings_spotify_device_broadcasts,
+            SettingsGroup.CONNECTIONS_SERVICES
+        )
     }
 
     @Test fun optionsOnlySearchKeepsMatchingPreferenceRoute() {
@@ -29,7 +33,7 @@ class SettingsSearchNavigationTest {
             "podcasts",
             R.string.settings_filter_podcasts,
             SettingsGroup.TRACKING_FILTERING,
-            optionsOnly = true,
+            optionsOnly = true
         )
     }
 
@@ -37,7 +41,7 @@ class SettingsSearchNavigationTest {
         query: String,
         labelRes: Int,
         expected: SettingsGroup,
-        optionsOnly: Boolean = false,
+        optionsOnly: Boolean = false
     ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var selected: SettingsGroup? = null
@@ -54,12 +58,14 @@ class SettingsSearchNavigationTest {
                     analyticsConfigured = false,
                     spotifyConnected = false,
                     spotifyAccountLoaded = false,
-                    isXiaomiDevice = false,
+                    isXiaomiDevice = false
                 )
             }
         }
         if (optionsOnly) {
-            compose.onNodeWithText(context.getString(R.string.settings_search_options_only)).performClick()
+            compose.onNodeWithText(
+                context.getString(R.string.settings_search_options_only)
+            ).performClick()
         }
         compose.onNodeWithText(context.getString(labelRes)).performClick()
         compose.runOnIdle { assertEquals(expected, selected) }

@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.designsystem.TempoSwitchRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -16,6 +15,7 @@ import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.BackupSettings
 import me.avinas.tempo.data.drive.BackupStatus
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.TempoSettingsGroup
@@ -31,12 +31,12 @@ internal fun DataSettingsSection(
     onOpenHistoryAudit: () -> Unit,
     onSelectCoverSource: () -> Unit,
     onClearData: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     SettingsSectionList(
         state = state,
         tone = SettingsSection.DATA.tone,
-        modifier = modifier,
+        modifier = modifier
     ) {
         item(key = SettingsGroup.DATA_BACKUPS.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_data_backup_section))
@@ -55,7 +55,7 @@ internal fun DataSettingsSection(
                 ?.let { timestamp ->
                     val formatted = DateFormat.getDateTimeInstance(
                         DateFormat.SHORT,
-                        DateFormat.SHORT,
+                        DateFormat.SHORT
                     ).format(Date(timestamp))
                     stringResource(R.string.settings_backup_overview_last_success, formatted)
                 } ?: stringResource(backupStatus)
@@ -63,7 +63,7 @@ internal fun DataSettingsSection(
                 SettingsOption(
                     title = stringResource(R.string.settings_backup_restore),
                     subtitle = backupSubtitle,
-                    onClick = { onNavigate(SettingsDestination.BACKUP) },
+                    onClick = { onNavigate(SettingsDestination.BACKUP) }
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -77,7 +77,7 @@ internal fun DataSettingsSection(
                         title = stringResource(R.string.settings_smart_merge),
                         subtitle = stringResource(R.string.settings_smart_merge_desc),
                         checked = uiState.mergeAlternateVersions,
-                        onCheckedChange = viewModel::toggleMergeAlternateVersions,
+                        onCheckedChange = viewModel::toggleMergeAlternateVersions
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val imports = listOf(
@@ -86,13 +86,13 @@ internal fun DataSettingsSection(
                         SettingsDestination.DEEZER_IMPORT,
                         SettingsDestination.YOUTUBE_MUSIC_IMPORT,
                         SettingsDestination.MUSICOLET_IMPORT,
-                        SettingsDestination.EXTENSION_IMPORT,
+                        SettingsDestination.EXTENSION_IMPORT
                     )
                     imports.forEachIndexed { index, destination ->
                         SettingsOption(
                             title = stringResource(destination.titleRes),
                             subtitle = stringResource(destination.subtitleRes),
-                            onClick = { onNavigate(destination) },
+                            onClick = { onNavigate(destination) }
                         )
                         if (index != imports.lastIndex) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -110,25 +110,27 @@ internal fun DataSettingsSection(
                     SettingsOption(
                         title = stringResource(R.string.settings_history_accuracy_audit_title),
                         subtitle = stringResource(R.string.settings_history_accuracy_audit_desc),
-                        onClick = onOpenHistoryAudit,
+                        onClick = onOpenHistoryAudit
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(SettingsDestination.YOUR_DATA.titleRes),
                         subtitle = stringResource(SettingsDestination.YOUR_DATA.subtitleRes),
-                        onClick = { onNavigate(SettingsDestination.YOUR_DATA) },
+                        onClick = { onNavigate(SettingsDestination.YOUR_DATA) }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(SettingsDestination.ENRICHMENT_REPORT.titleRes),
-                        subtitle = stringResource(SettingsDestination.ENRICHMENT_REPORT.subtitleRes),
-                        onClick = { onNavigate(SettingsDestination.ENRICHMENT_REPORT) },
+                        subtitle = stringResource(
+                            SettingsDestination.ENRICHMENT_REPORT.subtitleRes
+                        ),
+                        onClick = { onNavigate(SettingsDestination.ENRICHMENT_REPORT) }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(R.string.settings_cover_source_title),
                         subtitle = selectedCoverSourceName,
-                        onClick = onSelectCoverSource,
+                        onClick = onSelectCoverSource
                     )
                 }
             }
@@ -144,13 +146,13 @@ internal fun DataSettingsSection(
                             title = stringResource(R.string.settings_analytics_toggle),
                             subtitle = stringResource(R.string.settings_analytics_toggle_desc),
                             checked = uiState.analyticsEnabled,
-                            onCheckedChange = viewModel::setAnalyticsEnabled,
+                            onCheckedChange = viewModel::setAnalyticsEnabled
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         SettingsOption(
                             title = stringResource(R.string.settings_analytics_reset_id),
                             subtitle = stringResource(R.string.settings_analytics_reset_id_desc),
-                            onClick = viewModel::resetAnalyticsId,
+                            onClick = viewModel::resetAnalyticsId
                         )
                     }
                 }
@@ -164,7 +166,7 @@ internal fun DataSettingsSection(
                 SettingsOption(
                     title = stringResource(R.string.settings_clear_all),
                     textColor = MaterialTheme.colorScheme.error,
-                    onClick = onClearData,
+                    onClick = onClearData
                 )
             }
             Spacer(Modifier.height(24.dp))
