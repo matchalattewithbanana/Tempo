@@ -41,6 +41,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.data.local.entities.UserLevel
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.theme.*
@@ -55,9 +58,12 @@ internal fun ProfileRetryMessage(onRetry: () -> Unit, retryEnabled: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        TextButton(onClick = onRetry, enabled = retryEnabled) {
-            Text(stringResource(R.string.common_retry))
-        }
+        TempoActionButton(
+            label = stringResource(R.string.common_retry),
+            onClick = onRetry,
+            enabled = retryEnabled,
+            modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+        )
     }
 }
 
@@ -88,7 +94,7 @@ internal fun HeroProfileSection(
     var showProgress by rememberSaveable { mutableStateOf(false) }
     val rotation = animateFloatAsState(
         targetValue = if (showProgress) 180f else 0f,
-        animationSpec = if (reducedMotion) snap() else tween(240, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) snap() else TempoMotion.effects(),
         label = "profileCardRotation",
     )
     // Compose a different face only at the midpoint. Frame updates stay in the layer.
@@ -107,7 +113,7 @@ internal fun HeroProfileSection(
 
     Surface(
         modifier = Modifier.fillMaxWidth().graphicsLayer {
-            val angle = rotation.value
+            val angle = rotation.value.coerceIn(0f, 180f)
             rotationY = if (reducedMotion) 0f else if (angle < 90f) angle else angle - 180f
             cameraDistance = 16f * density
         },
@@ -312,7 +318,6 @@ private fun ProfileProgressTile(spec: ProfileMetricSpec, modifier: Modifier) {
 internal fun MasterStatMasthead(
     userLevel: UserLevel,
     currentStreak: Int,
-    streakAtRisk: Boolean,
     hideStreaks: Boolean,
 ) {
     if (hideStreaks) return
@@ -331,7 +336,6 @@ internal fun MasterStatMasthead(
             value = streakValue,
             label = stringResource(R.string.profile_bento_current_streak),
             icon = Icons.Rounded.LocalFireDepartment,
-            supportingText = if (streakAtRisk) stringResource(R.string.profile_bento_streak_warning) else null,
         ),
         ProfileMetricSpec(
             value = bestStreakValue,

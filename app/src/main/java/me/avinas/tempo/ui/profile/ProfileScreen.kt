@@ -191,7 +191,6 @@ fun ProfileScreen(
                                         MasterStatMasthead(
                                             userLevel = uiState.userLevel,
                                             currentStreak = streak.days,
-                                            streakAtRisk = streakMinutes != null,
                                             hideStreaks = hideStreaks,
                                         )
                                     }

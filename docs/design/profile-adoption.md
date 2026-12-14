@@ -1,0 +1,3 @@
+# Profile adoption — preparation
+
+Removed the duplicate streak warning from the progress tile; the existing timed banner is the single warning and follows the appearance preference. Current and best streak counts remain unchanged. Hero rotation uses shared motion with reduced-motion snap and clamped visual angles. Retry uses shared action with 48dp minimum height. XP/star chip corners follow the selected appearance. Raw tween 1 → 0, raw shapes 6 → 2 (dynamic skeleton geometry preserved). This is a preparation branch, not a validated PR; legacy wildcard imports, formatting, compilation and screenshot validation still need completion.

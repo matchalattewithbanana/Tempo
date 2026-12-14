@@ -262,9 +262,9 @@ internal fun XpChip(xp: Int) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(chipSurface)
-                .border(0.8.dp, TempoWarning.copy(alpha = 0.32f), RoundedCornerShape(10.dp))
+                .border(0.8.dp, TempoWarning.copy(alpha = 0.32f), MaterialTheme.shapes.small)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -295,9 +295,9 @@ internal fun StarsChip(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(chipSurface)
-                .border(0.8.dp, TempoWarning.copy(alpha = 0.32f), RoundedCornerShape(10.dp))
+                .border(0.8.dp, TempoWarning.copy(alpha = 0.32f), MaterialTheme.shapes.small)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),

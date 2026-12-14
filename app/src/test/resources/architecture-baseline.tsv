@@ -135,7 +135,7 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileBadgeDetails.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileBadges.kt
 9	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileChallenges.kt
-6	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
+2	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackgroundProtectionScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreLocal.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
@@ -185,7 +185,6 @@
 4	raw-tween-motion	java/me/avinas/tempo/ui/onboarding/restore/RestoreComponents.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/profile/BadgeCelebrationOverlay.kt
 8	raw-tween-motion	java/me/avinas/tempo/ui/profile/LevelUpCelebrationOverlay.kt
-1	raw-tween-motion	java/me/avinas/tempo/ui/profile/ProfileHero.kt
 1	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightCards.kt
 2	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
 11	raw-tween-motion	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
