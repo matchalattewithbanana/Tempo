@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +20,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -36,6 +44,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.ui.theme.TempoRed
+import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSpacing
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,7 +78,7 @@ class WalkthroughController @Inject constructor(
     // Register a target's position. Called by onGloballyPositioned.
     // Screens call this constantly when composed, so we only update if needed.
     fun registerTarget(step: WalkthroughStep, coordinates: LayoutCoordinates) {
-        if (_currentStep.value == step) {
+        if (_currentStep.value == step && coordinates.isAttached) {
             val position = coordinates.positionInRoot()
             val size = coordinates.size
             _targetRect.value = Rect(
@@ -119,9 +129,9 @@ class WalkthroughController @Inject constructor(
     // Dismiss logic.
     // If 'completed' is true, we mark it as seen in DB.
     // If 'completed' is false (skipped), we ALSO mark it as seen (per "Dismiss forever" rule).
-    suspend fun dismissCurrent() {
+    suspend fun dismissCurrent() = mutex.withLock {
         val finishingStep = _currentStep.value
-        if (finishingStep == WalkthroughStep.NONE) return
+        if (finishingStep == WalkthroughStep.NONE) return@withLock
 
         // Persist dismissal state so the walkthrough step never re-prompts
         cachedPrefs = userPreferencesDao.edit { current ->
@@ -145,9 +155,8 @@ fun WalkthroughOverlay(
     controller: WalkthroughController,
     content: @Composable () -> Unit
 ) {
-    val currentStep by controller.currentStep.collectAsState()
-    val targetRect by controller.targetRect.collectAsState()
-    val scope = rememberCoroutineScope()
+    val currentStep by controller.currentStep.collectAsStateWithLifecycle()
+    val targetRect by controller.targetRect.collectAsStateWithLifecycle()
     
     // Provide the controller to children
     CompositionLocalProvider(LocalWalkthroughController provides controller) {
@@ -155,17 +164,12 @@ fun WalkthroughOverlay(
             content()
             
             // The Overlay
-            if (currentStep != WalkthroughStep.NONE && targetRect != null) {
+            val rect = targetRect
+            if (currentStep != WalkthroughStep.NONE && rect != null) {
                 SpotlightLayer(
-                    rect = targetRect!!,
+                    rect = rect,
                     step = currentStep,
-                    onBackgroundClick = {
-                        // User tapped outside -> Dismiss forever (Skip)
-                        // Using Launch here because onBackgroundClick is a callback
-                        scope.launch { 
-                            controller.dismissCurrent()
-                        }
-                    }
+                    onBackgroundClick = controller::dismiss
                 )
             }
         }
@@ -176,13 +180,13 @@ fun WalkthroughOverlay(
 fun SpotlightLayer(
     rect: Rect,
     step: WalkthroughStep,
-    onBackgroundClick: () -> Unit
+    onBackgroundClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     
-    // Animation for the "Hole" entry
-    val transition = updateTransition(targetState = true, label = "SpotlightEntry")
-    val alpha by transition.animateFloat(label = "alpha") { if (it) 1f else 0f }
+    // The overlay is already visible on entry; avoid a redundant transition.
+    val alpha = 1f
     
     // Pulse animation
     val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "Pulse")
@@ -197,7 +201,7 @@ fun SpotlightLayer(
     )
 
     BoxWithConstraints(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .zIndex(999f) // Top of everything
     ) {
@@ -219,6 +223,7 @@ fun SpotlightLayer(
                     indication = null,
                     onClick = onBackgroundClick
                 )
+                .clearAndSetSemantics { }
         )
         
         // Bottom
@@ -233,6 +238,7 @@ fun SpotlightLayer(
                     indication = null,
                     onClick = onBackgroundClick
                 )
+                .clearAndSetSemantics { }
         )
         
         // Left
@@ -247,6 +253,7 @@ fun SpotlightLayer(
                     indication = null,
                     onClick = onBackgroundClick
                 )
+                .clearAndSetSemantics { }
         )
         
         // Right
@@ -262,6 +269,7 @@ fun SpotlightLayer(
                     indication = null,
                     onClick = onBackgroundClick
                 )
+                .clearAndSetSemantics { }
         )
         
         // 2. The Visual Pulse Ring (Drawn over the hole, passes touches through)
@@ -280,34 +288,47 @@ fun SpotlightLayer(
         
         // 3. Instruction Text
         // Position text below target when in top half of screen, above when in bottom half
-        val isTopHalf = rect.center.y < (this.constraints.maxHeight / 2)
-        val textOffestY = if (isTopHalf) {
-            rect.bottom + 32.dp.value * density.density
+        val isTopHalf = rect.center.y < constraints.maxHeight / 2f
+        val screenHeightPx = constraints.maxHeight
+        var instructionHeightPx by remember(step) { mutableIntStateOf(0) }
+        val spacingPx = with(density) { TempoSpacing.large.toPx() }
+        val preferredTop = if (isTopHalf) {
+            rect.bottom + spacingPx
         } else {
-            rect.top - 100.dp.value * density.density
+            rect.top - instructionHeightPx - spacingPx
         }
-        
+        val maximumTop = (screenHeightPx - instructionHeightPx).coerceAtLeast(0)
+        val instructionTop = preferredTop.toInt().coerceIn(0, maximumTop)
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(0, textOffestY.toInt()) }
-                .padding(horizontal = 32.dp),
+                .offset { IntOffset(0, instructionTop) }
+                .onSizeChanged { instructionHeightPx = it.height }
+                .padding(horizontal = TempoSpacing.section)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = getInstructionText(step),
+                text = stringResource(walkthroughTitleRes(step)),
                 style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = TempoSpacing.small)
             )
             Text(
-                text = getSubInstructionText(step),
+                text = stringResource(walkthroughBodyRes(step)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.7f),
+                color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center
             )
+            TextButton(
+                onClick = onBackgroundClick,
+                modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+            ) {
+                Text(stringResource(R.string.coach_mark_dismiss), color = Color.White)
+            }
         }
     }
 }
@@ -330,4 +351,20 @@ fun getSubInstructionText(step: WalkthroughStep): String {
         WalkthroughStep.HISTORY_FILTER -> "Long press any song to tag it as a Podcast or Audiobook."
         WalkthroughStep.NONE -> ""
     }
+}
+
+private fun walkthroughTitleRes(step: WalkthroughStep): Int = when (step) {
+    WalkthroughStep.HOME_SPOTLIGHT -> R.string.walkthrough_home_title
+    WalkthroughStep.STATS_SORT -> R.string.walkthrough_sort_title
+    WalkthroughStep.STATS_ITEM_CLICK -> R.string.walkthrough_details_title
+    WalkthroughStep.HISTORY_FILTER -> R.string.walkthrough_history_title
+    WalkthroughStep.NONE -> R.string.coach_mark_tip
+}
+
+private fun walkthroughBodyRes(step: WalkthroughStep): Int = when (step) {
+    WalkthroughStep.HOME_SPOTLIGHT -> R.string.walkthrough_home_body
+    WalkthroughStep.STATS_SORT -> R.string.walkthrough_sort_body
+    WalkthroughStep.STATS_ITEM_CLICK -> R.string.walkthrough_details_body
+    WalkthroughStep.HISTORY_FILTER -> R.string.walkthrough_history_body
+    WalkthroughStep.NONE -> R.string.coach_mark_tip
 }

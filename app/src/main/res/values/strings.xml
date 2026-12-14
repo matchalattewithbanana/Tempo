@@ -2226,4 +2226,12 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="walkthrough_home_title">Your Daily Story</string>
+    <string name="walkthrough_home_body">Tap here to watch your music journey unfold.</string>
+    <string name="walkthrough_sort_title">Analyze Your Data</string>
+    <string name="walkthrough_sort_body">Change how your stats are sorted to see new patterns.</string>
+    <string name="walkthrough_details_title">Go Deeper</string>
+    <string name="walkthrough_details_body">Tap any item to reveal detailed analytics and moods.</string>
+    <string name="walkthrough_history_title">Filter Your History</string>
+    <string name="walkthrough_history_body">Long press any song to tag it as a Podcast or Audiobook.</string>
 </resources>

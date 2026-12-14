@@ -2,7 +2,6 @@
 1	non-lifecycle-state-collection	java/me/avinas/tempo/MainActivity.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/AlbumArtImage.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/CachedAsyncImage.kt
-2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/components/WalkthroughOverlay.kt
 2	non-lifecycle-state-collection	java/me/avinas/tempo/ui/deezer/DeezerImportScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
 1	non-lifecycle-state-collection	java/me/avinas/tempo/ui/details/AlbumMergeSearchDialog.kt
