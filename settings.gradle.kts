@@ -1,16 +1,54 @@
 pluginManagement {
     repositories {
-        google()
+        // Android artifacts belong to Google Maven; do not probe it for every JVM plugin.
+        google {
+            content {
+                includeGroupByRegex("androidx(\\..*)?")
+                includeGroupByRegex("com\\.android(\\..*)?")
+                includeGroupByRegex("com\\.google\\.android(\\..*)?")
+                includeGroup("com.google.testing.platform")
+            }
+        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "CentralMirror"
+        }
         mavenCentral()
-        gradlePluginPortal()
+        // Restrict the last-resort plugin repository to markers and known plugin families.
+        gradlePluginPortal {
+            content {
+                includeModuleByRegex(".*", ".*\\.gradle\\.plugin")
+                includeGroupByRegex("com\\.diffplug\\.spotless(\\..*)?")
+                includeGroupByRegex("dev\\.detekt(\\..*)?")
+                includeGroupByRegex("io\\.github\\.takahirom\\.roborazzi(\\..*)?")
+                includeGroupByRegex("org\\.jetbrains\\.kotlin(\\..*)?")
+                includeGroupByRegex("com\\.google\\.devtools\\.ksp(\\..*)?")
+                includeGroupByRegex("com\\.google\\.dagger(\\..*)?")
+            }
+        }
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex("androidx(\\..*)?")
+                includeGroupByRegex("com\\.android(\\..*)?")
+                includeGroupByRegex("com\\.google\\.android(\\..*)?")
+                includeGroup("com.google.testing.platform")
+            }
+        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "CentralMirror"
+        }
         mavenCentral()
-        maven("https://jitpack.io")
+        // Only the actual JitPack coordinate needs this repository.
+        maven("https://jitpack.io") {
+            content {
+                includeModule("com.github.PhilJay", "MPAndroidChart")
+            }
+        }
     }
 }
 
