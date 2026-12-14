@@ -137,9 +137,7 @@ class StatsViewModel
                                 state.error == null && state.periodTotals != null
                             ) return@collect
 
-                            if (state.items.isNotEmpty()) {
-                                _uiState.update { it.copy(isRefreshing = true) }
-                            }
+                            _uiState.update { it.beginRankingRefresh() }
                             loadJob = loadData(preservePages = true)
                             loadJob?.join()
                         }
@@ -156,7 +154,7 @@ class StatsViewModel
             if (_uiState.value.selectedTab == tab && _uiState.value.items.isNotEmpty()) return
             searchJob?.cancel()
             invalidateInFlightQueries()
-            _uiState.update { it.copy(selectedTab = tab, isLoading = true, items = emptyList(), page = 0, hasMore = true) }
+            _uiState.update { it.copy(selectedTab = tab).beginRankingRequest() }
             loadJob = loadData()
         }
 
@@ -165,10 +163,10 @@ class StatsViewModel
             if (_uiState.value.selectedTimeRange == timeRange && _uiState.value.items.isNotEmpty()) return
             searchJob?.cancel()
             invalidateInFlightQueries()
-            _uiState.update { it.copy(
-                selectedTimeRange = timeRange, periodTotals = null,
-                isLoading = true, items = emptyList(), page = 0, hasMore = true,
-            ) }
+            _uiState.update {
+                it.copy(selectedTimeRange = timeRange, periodTotals = null)
+                    .beginRankingRequest()
+            }
             loadJob = loadData()
         }
 
@@ -181,11 +179,7 @@ class StatsViewModel
                     selectedTimeRange = timeRange,
                     searchQuery = "",
                     periodTotals = state.periodTotals.takeIf { state.selectedTimeRange == timeRange },
-                    isLoading = true,
-                    items = emptyList(),
-                    page = 0,
-                    hasMore = true,
-                )
+                ).beginRankingRequest()
             }
             loadJob = loadData()
         }
@@ -195,7 +189,7 @@ class StatsViewModel
             if (_uiState.value.selectedSortBy == sortBy && _uiState.value.items.isNotEmpty()) return
             searchJob?.cancel()
             invalidateInFlightQueries()
-            _uiState.update { it.copy(selectedSortBy = sortBy, isLoading = true, items = emptyList(), page = 0, hasMore = true) }
+            _uiState.update { it.copy(selectedSortBy = sortBy).beginRankingRequest() }
             loadJob = loadData()
         }
 
@@ -208,11 +202,11 @@ class StatsViewModel
             if (_uiState.value.searchQuery == query) return
             searchJob?.cancel()
             invalidateInFlightQueries()
-            _uiState.update { it.copy(searchQuery = query) }
+            // Invalidate displayed results immediately. Only the database query is debounced.
+            _uiState.update { it.copy(searchQuery = query).beginRankingRequest() }
             searchJob =
                 visibleScope?.launch {
-                    if (query.isNotBlank()) delay(300) // Debounce typing, but clear immediately.
-                    _uiState.update { it.copy(isLoading = true, items = emptyList(), page = 0, hasMore = false) }
+                    if (query.isNotBlank()) delay(300)
                     loadJob = loadData()
                 }
         }
@@ -230,7 +224,7 @@ class StatsViewModel
         fun retry() {
             searchJob?.cancel()
             invalidateInFlightQueries()
-            _uiState.update { it.copy(error = null, isLoading = true, items = emptyList(), page = 0, hasMore = true) }
+            _uiState.update { it.beginRankingRequest() }
             loadJob = loadData()
         }
 
@@ -324,7 +318,7 @@ class StatsViewModel
             searchJob?.cancel()
             invalidateInFlightQueries()
             statsRepository.invalidateCache()
-            _uiState.update { it.copy(isRefreshing = true) }
+            _uiState.update { it.beginRankingRefresh() }
             loadJob = loadData(preservePages = true)
             loadJob?.join()
         }

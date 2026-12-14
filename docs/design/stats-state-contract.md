@@ -1,0 +1,3 @@
+# P2: Stats ranking state contract
+
+Replacement requests (tab, range, sort, search, widget navigation and retry) clear stale rows, errors, page state and busy indicators immediately. Search retains its 300ms query debounce but not stale visible ranks. Refresh preserves a populated window and clears old errors; empty refresh shows initial loading rather than false no-results. Period totals remain independent and repository query generation/cancellation safeguards remain intact. Three regression tests added. This is a focused preparation branch; no migration of all screen states or new enforcement. Android compilation and formatting pending.
