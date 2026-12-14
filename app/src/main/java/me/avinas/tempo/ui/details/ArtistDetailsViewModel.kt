@@ -10,6 +10,7 @@ import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.ArtistDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import me.avinas.tempo.data.repository.ManualMetadataRepository
 import me.avinas.tempo.data.repository.ArtistManualFields
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,8 @@ class ArtistDetailsViewModel @Inject constructor(
     // Current loading identifiers
     private var currentArtistId: Long? = null
     private var currentArtistName: String? = null
+    private var artistLoadJob: Job? = null
+    private var artistLoadGeneration = 0L
 
     // Guards on-demand image fetch so it fires once per screen entry, not on every reload
     private var hasTriggeredImageRefresh = false
@@ -68,17 +71,23 @@ class ArtistDetailsViewModel @Inject constructor(
 
     fun loadArtistById(artistId: Long) {
         if (artistId <= 0) return
-        if (currentArtistId == artistId && _uiState.value.artistDetails != null) return
+        if (currentArtistId == artistId &&
+            (artistLoadJob?.isActive == true || _uiState.value.artistDetails != null)
+        ) return
 
+        artistLoadJob?.cancel()
+        val generation = ++artistLoadGeneration
         currentArtistId = artistId
         currentArtistName = null
+        hasTriggeredImageRefresh = false
+        _uiState.update { it.beginArtistRequest() }
 
         Log.d(TAG, "Loading details for artist ID: $artistId")
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+        artistLoadJob = viewModelScope.launch {
             try {
                 val details = statsRepository.getArtistDetails(artistId)
+                if (generation != artistLoadGeneration) return@launch
 
                 Log.d(TAG, "Successfully loaded details for artist ID $artistId: name=${details.artist.name}, playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}")
 
@@ -92,22 +101,21 @@ class ArtistDetailsViewModel @Inject constructor(
 
                 // Fetch percentile
                 if (details.personalPlayCount > 0) {
-                     val percentile = statsRepository.getArtistRankPercentile(
-                         details.personalPlayCount,
-                         me.avinas.tempo.data.stats.TimeRange.ALL_TIME
-                     )
-                     _uiState.update { it.copy(artistPercentile = percentile) }
+                    publishArtistPercentile(details.personalPlayCount, generation)
                 }
 
                 // On-demand artist image: if missing, fetch it now (once per screen entry).
                 // refreshArtistImage() does the API lookup + reloads, so the observer isn't needed here.
-                if (!hasTriggeredImageRefresh
+                if (generation == artistLoadGeneration && !hasTriggeredImageRefresh
                     && details.artist.imageUrl.isNullOrBlank()
                     && details.personalPlayCount > 0) {
                     hasTriggeredImageRefresh = true
                     refreshArtistImage()
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: NoSuchElementException) {
+                if (generation != artistLoadGeneration) return@launch
                 Log.w(TAG, "Artist not found with ID: $artistId")
                 _uiState.update {
                     it.copy(
@@ -116,6 +124,7 @@ class ArtistDetailsViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
+                if (generation != artistLoadGeneration) return@launch
                 Log.e(TAG, "Failed to load artist details for ID $artistId", e)
                 _uiState.update {
                     it.copy(
@@ -129,17 +138,23 @@ class ArtistDetailsViewModel @Inject constructor(
 
     fun loadArtistByName(artistName: String) {
         if (artistName.isBlank()) return
-        if (currentArtistName == artistName && _uiState.value.artistDetails != null) return
+        if (currentArtistName == artistName &&
+            (artistLoadJob?.isActive == true || _uiState.value.artistDetails != null)
+        ) return
 
+        artistLoadJob?.cancel()
+        val generation = ++artistLoadGeneration
         currentArtistName = artistName
         currentArtistId = null
+        hasTriggeredImageRefresh = false
+        _uiState.update { it.beginArtistRequest() }
 
         Log.d(TAG, "Loading details for artist name: '$artistName'")
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+        artistLoadJob = viewModelScope.launch {
             try {
                 val details = statsRepository.getArtistDetailsByName(artistName)
+                if (generation != artistLoadGeneration) return@launch
 
                 if (details != null) {
                     Log.d(TAG, "Successfully loaded details for '$artistName': playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}")
@@ -157,13 +172,12 @@ class ArtistDetailsViewModel @Inject constructor(
 
                 // Fetch percentile if details loaded successfully
                 if (details != null && details.personalPlayCount > 0) {
-                     val percentile = statsRepository.getArtistRankPercentile(
-                         details.personalPlayCount,
-                         me.avinas.tempo.data.stats.TimeRange.ALL_TIME
-                     )
-                     _uiState.update { it.copy(artistPercentile = percentile) }
+                    publishArtistPercentile(details.personalPlayCount, generation)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
+                if (generation != artistLoadGeneration) return@launch
                 Log.e(TAG, "Failed to load artist details for '$artistName'", e)
                 _uiState.update {
                     it.copy(
@@ -172,6 +186,22 @@ class ArtistDetailsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun publishArtistPercentile(playCount: Int, generation: Long) {
+        try {
+            val percentile = statsRepository.getArtistRankPercentile(
+                playCount,
+                me.avinas.tempo.data.stats.TimeRange.ALL_TIME
+            )
+            if (generation == artistLoadGeneration) {
+                _uiState.update { it.copy(artistPercentile = percentile) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(TAG, "Could not load optional artist percentile", failure)
         }
     }
 
@@ -187,11 +217,14 @@ class ArtistDetailsViewModel @Inject constructor(
      * Used when refreshing after metadata updates from enrichment.
      */
     private suspend fun reloadArtistQuietly(artistId: Long) {
+        if (currentArtistId != artistId) return
+        val generation = artistLoadGeneration
         try {
             // Don't invalidate entire cache - enrichment already did that
             // Just fetch fresh data for this specific artist
             val details = statsRepository.getArtistDetails(artistId)
-            
+            if (generation != artistLoadGeneration) return
+
             Log.d(TAG, "Quietly reloaded artist $artistId: imageUrl=${details.artist.imageUrl}")
             
             _uiState.update {
@@ -203,15 +236,15 @@ class ArtistDetailsViewModel @Inject constructor(
             
             // Update percentile if needed
             if (details.personalPlayCount > 0) {
-                val percentile = statsRepository.getArtistRankPercentile(
-                    details.personalPlayCount,
-                    me.avinas.tempo.data.stats.TimeRange.ALL_TIME
-                )
-                _uiState.update { it.copy(artistPercentile = percentile) }
+                publishArtistPercentile(details.personalPlayCount, generation)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e(TAG, "Failed to quietly reload artist $artistId", e)
-            _uiState.update { it.copy(isRefreshingImage = false) }
+            if (generation == artistLoadGeneration) {
+                _uiState.update { it.copy(isRefreshingImage = false) }
+            }
         }
     }
 
@@ -221,6 +254,7 @@ class ArtistDetailsViewModel @Inject constructor(
      * the correct image for THIS artist, not a track's primary artist.
      */
     fun refreshArtistImage() {
+        val generation = artistLoadGeneration
         viewModelScope.launch {
             try {
                 val artistId = currentArtistId
@@ -235,6 +269,7 @@ class ArtistDetailsViewModel @Inject constructor(
 
                     // Reload artist details with the new image
                     val details = statsRepository.getArtistDetails(artistId)
+                    if (generation != artistLoadGeneration) return@launch
                     _uiState.update {
                         it.copy(
                             artistDetails = details,
@@ -242,9 +277,15 @@ class ArtistDetailsViewModel @Inject constructor(
                         )
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to refresh artist image", e)
-                _uiState.update { it.copy(error = "Failed to refresh artist image", isRefreshingImage = false) }
+                if (generation == artistLoadGeneration) {
+                    _uiState.update {
+                        it.copy(error = "Failed to refresh artist image", isRefreshingImage = false)
+                    }
+                }
             }
         }
     }
