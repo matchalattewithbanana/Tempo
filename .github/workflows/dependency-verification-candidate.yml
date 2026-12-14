@@ -8,14 +8,12 @@ on:
         description: Include dependencies resolved while validation tasks run
         type: boolean
         default: false
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/dependency-verification-candidate.yml'
-      - 'docs/development/DEPENDENCY_VERIFICATION.md'
-      - 'gradle/verification-metadata.xml'
-      - '.github/scripts/check_verification_candidate.py'
-      - '.github/scripts/test_verification_candidate.py'
+  # The caller applies the same five PR paths before invoking this workflow.
+  workflow_call:
+    inputs:
+      resolve-task-dependencies:
+        type: boolean
+        default: false
 
 permissions:
   contents: read

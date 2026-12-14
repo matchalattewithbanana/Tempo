@@ -99,3 +99,23 @@ retain API 35 only. Performance capture runs after the build when its paths
 change, and nightly as nonblocking evidence. No changes to the artifact-only
 platform job. First post-merge main run is required to verify cache population
 and API 26; a green PR alone cannot establish either.
+
+## Stable CI gate (proposed)
+
+Run [49224340718](https://github.com/matchalattewithbanana/Tempo/actions/runs/49224340718/job/151433098668)
+failed at Check Kotlin formatting with `Received status code 429 from server: Too Many Requests`.
+The platform matrix was skipped under a literal matrix-expression name. Separately,
+[49225839118](https://github.com/matchalattewithbanana/Tempo/actions/runs/49225839118/job/151437915750)
+failed at Resolve Android release dependencies for CycloneDX. Separate workflow
+statuses cannot be aggregated with a job's `needs` expression. CI now calls the
+lint baseline and supply-chain workflows, preserving the secret scan; the
+candidate workflow remains PR-path-selected by the caller and manually runnable.
+Supply-chain resolution starts after the build job instead of concurrently.
+The stable `CI gate` requires success from all unconditional blocking jobs and
+from path-relevant PR performance/candidate checks; skipped required jobs fail.
+Full SBOM and performance capture on main/nightly are advisory; PRs that touch
+their paths still require success. Main and nightly are driven by CI's schedule.
+No release workflows are included. An administrator must require only `CI gate`
+after it appears in a successful run; the integration cannot administer branch
+protection. Do not remove existing required checks before the replacement gate
+has been validated and configured.

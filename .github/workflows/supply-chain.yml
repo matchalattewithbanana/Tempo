@@ -1,12 +1,7 @@
 name: Supply chain checks
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  schedule:
-    - cron: '30 5 * * *'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -43,6 +38,8 @@ jobs:
         run: bash .github/scripts/sbom_required.sh
 
   sbom:
+    # Full inventory on main and nightly is advisory; a relevant PR must pass.
+    continue-on-error: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
     needs: secrets
     if: needs.secrets.outputs.sbom-required == 'true'
     runs-on: ubuntu-latest
