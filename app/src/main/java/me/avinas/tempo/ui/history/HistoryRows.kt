@@ -71,6 +71,7 @@ fun HistoryListItem(
     item: HistoryItem,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
     // type, deleteFromHistory
     onMarkContent: ((String, Boolean) -> Unit)? = null,
     // type, deleteFromHistory - artist level
@@ -80,7 +81,7 @@ fun HistoryListItem(
     val walkthroughController = me.avinas.tempo.ui.components.LocalWalkthroughController.current
     val haptics = LocalHapticFeedback.current
 
-    Box {
+    Box(modifier = modifier) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

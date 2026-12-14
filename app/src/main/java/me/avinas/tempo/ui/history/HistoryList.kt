@@ -486,10 +486,14 @@ fun HistoryListContent(
  * Info banner shown in SEPARATED mode to explain the two-section layout.
  */
 @Composable
-fun SeparatedModeInfoBanner(archiveTrackCount: Int, archiveTotalPlays: Long) {
+fun SeparatedModeInfoBanner(
+    archiveTrackCount: Int,
+    archiveTotalPlays: Long,
+    modifier: Modifier = Modifier
+) {
     val scheme = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = MaterialTheme.shapes.extraLarge,
@@ -538,10 +542,16 @@ fun SeparatedModeInfoBanner(archiveTrackCount: Int, archiveTotalPlays: Long) {
  * Section divider header for Recent Activity / Last.fm History sections.
  */
 @Composable
-fun SectionDividerHeader(title: String, subtitle: String, icon: ImageVector, iconTint: Color) {
+fun SectionDividerHeader(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    modifier: Modifier = Modifier
+) {
     val scheme = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -583,10 +593,10 @@ fun SectionDividerHeader(title: String, subtitle: String, icon: ImageVector, ico
  * Header for the archive section in history.
  */
 @Composable
-fun ArchiveSectionHeader(itemCount: Int, totalTracks: Int) {
+fun ArchiveSectionHeader(itemCount: Int, totalTracks: Int, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
