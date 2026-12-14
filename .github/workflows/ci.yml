@@ -60,6 +60,9 @@ jobs:
       - name: Test CI retry classification
         run: python3 .github/scripts/test_gradle_ci.py
 
+      - name: Test instrumentation result parsing
+        run: python3 .github/scripts/test_instrumentation_report.py
+
       - name: Check Kotlin formatting
         id: formatting
         env:
@@ -103,26 +106,6 @@ jobs:
 
       - name: Test schema publication guard
         run: python3 .github/scripts/test_check_room_schema.py
-      - name: Generate missing historical Room schema 59
-        shell: bash
-        run: |
-          set -euo pipefail
-          schema_dir=app/schemas/me.avinas.tempo.data.local.AppDatabase
-          if [ ! -f "$schema_dir/59.json" ]; then
-            historical="$RUNNER_TEMP/tempo-schema59"
-            git worktree add --detach "$historical" 7371c7b86d07b9cf9a3a1e727c263251ed4f91ec
-            # Apply only the shared plugin-classpath repair, never current entities or migrations.
-            cp build.gradle.kts "$historical/build.gradle.kts"
-            # The schema-59 DAO has the same missing required projection as current source.
-            cp app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt "$historical/app/src/main/java/me/avinas/tempo/data/local/dao/StatsExtendedArtistQueries.kt"
-            trap 'git worktree remove --force "$historical"' EXIT
-            (
-              cd "$historical"
-              chmod +x gradlew
-              ./gradlew :app:kspDebugKotlin --stacktrace --no-configuration-cache --no-build-cache
-            )
-            cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
-          fi
       - name: Generate current Room schema
         run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
@@ -189,11 +172,25 @@ jobs:
             app/build/test-results/
             app/build/reports/tests/
           if-no-files-found: warn
-      - name: Assemble Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Assemble debug and instrumentation APKs once
+        run: python3 .github/scripts/gradle_ci.py :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
-      - name: Compile instrumentation tests before emulator provisioning
-        run: ./gradlew :app:assembleDebugAndroidTest --stacktrace
+      - name: Stage instrumentation inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/instrumentation-apks"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/instrumentation-apks/app.apk"
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$RUNNER_TEMP/instrumentation-apks/tests.apk"
+          cd "$RUNNER_TEMP/instrumentation-apks"
+          sha256sum app.apk tests.apk > SHA256SUMS
+      - name: Retain instrumentation APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumentation-apks
+          path: ${{ runner.temp }}/instrumentation-apks/
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Compile the Baseline Profile and Macrobenchmark harness
         if: needs.performance-paths.outputs.changed == 'true'
@@ -211,69 +208,54 @@ jobs:
           if-no-files-found: warn
 
   android-platform-tests:
-    name: Android Platform Tests (API ${{ matrix.api }})
+    name: Android Platform Tests
     needs: build-and-test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 35]
+        api: ${{ fromJSON(github.event_name == 'pull_request' && '[35]' || '[26,35]') }}
     timeout-minutes: 30
 
     steps:
-      - name: Checkout code
+      - name: Checkout test runner scripts
         uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: gradle
+          persist-credentials: false
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Retrieve compiler-generated Room schemas
+      - name: Retrieve prebuilt instrumentation APKs
         uses: actions/download-artifact@v4
         with:
-          name: room-schema-exports
-          path: app/schemas/
+          name: instrumentation-apks
+          path: ${{ runner.temp }}/instrumentation-apks
+      - name: Check APK integrity
+        working-directory: ${{ runner.temp }}/instrumentation-apks
+        run: sha256sum -c SHA256SUMS
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run Android platform tests
+      - name: Run Android platform tests from APKs
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 .github/scripts/gradle_ci.py :app:connectedDebugAndroidTest --stacktrace
-      - name: Summarize Android test failures
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from xml.etree import ElementTree
-          for report in Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"):
-              for case in ElementTree.parse(report).iter("testcase"):
-                  for failure in (*case.findall("failure"), *case.findall("error")):
-                      print(f"{case.get('classname')}#{case.get('name')} ({failure.get('type', 'test failure')})")
-          PY
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim
+          script: bash .github/scripts/run_instrumentation.sh "$RUNNER_TEMP/instrumentation-apks" "$RUNNER_TEMP/instrumentation-results"
 
       - name: Retain platform test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-platform-reports-api-${{ matrix.api }}
-          path: |
-            app/build/reports/androidTests/
-            app/build/outputs/androidTest-results/
+          path: ${{ runner.temp }}/instrumentation-results/
           if-no-files-found: warn
+          retention-days: 7
 
   performance-fixture:
     name: Capture Baseline and Startup Profiles (API 35)

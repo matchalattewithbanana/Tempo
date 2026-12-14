@@ -1,5 +1,6 @@
 """Retry only dependency-resolution failures, never failed checks or assertions."""
 
+import random
 import re
 import subprocess
 import sys
@@ -14,7 +15,7 @@ RESOLUTION_FAILURE = re.compile(
 )
 NON_RETRYABLE = re.compile(
     r"format violations|There were \d+ lint error|ktlint\(standard:"
-    r"|There were failing tests|\btests? completed, \d+ failed"
+    r"|There were failing tests|\btests? completed, [1-9]\d* failed"
     r"|^e: |^.*AssertionError"
     r"|Dependency verification failed|checksum.*(?:mismatch|does not match)",
     re.IGNORECASE,
@@ -47,9 +48,16 @@ def main(args):
     code, evidence = run_gradle(args)
     if code == 0 or not should_retry(evidence):
         return code
-    print("Dependency resolution failed; retrying once after 15 seconds.", flush=True)
-    time.sleep(15)
-    code, _ = run_gradle([*args, "--refresh-dependencies"])
+
+    # Never invalidate cached metadata during a dependency outage. Stagger retries
+    # across concurrent jobs and keep both the count and delay bounded.
+    for backoff in (60, 120):
+        delay = backoff + random.randint(0, 15)
+        print(f"Dependency resolution failed; retrying after {delay} seconds.", flush=True)
+        time.sleep(delay)
+        code, evidence = run_gradle(args)
+        if code == 0 or not should_retry(evidence):
+            return code
     return code
 
 
