@@ -151,11 +151,18 @@ jobs:
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
       - name: Check the design system Compose stability budget
-        run: >-
-          python3 .github/scripts/check_compose_stability.py
-          --budget 1
-          --declarations core/designsystem/build/reports/compose/debug/*-composables.csv
-          core/designsystem/build/reports/compose/debug/*-module.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          reports=core/designsystem/build/reports/compose
+          mapfile -t declarations < <(find "$reports" -type f -name '*-composables.csv' -print)
+          if (( ${#declarations[@]} != 1 )); then
+            echo "Expected one Compose declarations CSV under $reports"
+            find "$reports" -type f -print
+            exit 1
+          fi
+          python3 .github/scripts/check_compose_stability.py --budget 1 \
+            --declarations "${declarations[0]}" "$reports"/debug/*-module.json
 
       - name: Retain design system Compose compiler reports
         if: always() && steps.compose-reports.outcome == 'success'
