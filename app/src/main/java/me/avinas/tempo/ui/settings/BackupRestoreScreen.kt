@@ -8,6 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -17,7 +23,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -359,12 +364,12 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { /* Cannot dismiss while in progress */ },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
-                    if (driveOperation == DriveOperationState.Restoring) "Restoring..."
-                    else if (progress.phase.contains("Import", ignoreCase = true)) "Importing..."
-                    else "Exporting...",
+                    if (driveOperation == DriveOperationState.Restoring) stringResource(R.string.restore_restoring)
+                    else if (progress.phase.contains("Import", ignoreCase = true)) stringResource(R.string.backup_ui_importing)
+                    else stringResource(R.string.backup_ui_exporting),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -376,6 +381,7 @@ fun BackupRestoreScreen(
                 ) {
                     Text(
                         text = progress.phase,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -391,7 +397,7 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "${progress.current}/${progress.total}",
+                            text = stringResource(R.string.backup_ui_progress_count, progress.current, progress.total),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -407,7 +413,7 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { viewModel.cancelImport() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text(stringResource(R.string.settings_import_options), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -445,7 +451,7 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { viewModel.cancelDriveRestore() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.tempo_restore_from_cloud), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
@@ -456,13 +462,13 @@ fun BackupRestoreScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Size: ${formatBytes(backup.sizeBytes)}",
+                        text = stringResource(R.string.backup_ui_size, formatBytes(backup.sizeBytes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (backup.appVersion != null) {
                         Text(
-                            text = "App version: ${backup.appVersion}",
+                            text = stringResource(R.string.backup_ui_version, backup.appVersion),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -505,13 +511,13 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = {
                     Text(
                         when (op) {
-                            DriveOperationState.SigningIn -> "Signing in..."
-                            DriveOperationState.Loading -> "Loading..."
-                            DriveOperationState.Restoring -> "Restoring..."
+                            DriveOperationState.SigningIn -> stringResource(R.string.backup_ui_signing_in)
+                            DriveOperationState.Loading -> stringResource(R.string.ui_loading)
+                            DriveOperationState.Restoring -> stringResource(R.string.restore_restoring)
                             else -> ""
                         },
                         color = MaterialTheme.colorScheme.onSurface,
@@ -533,7 +539,7 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = { Text(stringResource(R.string.tempo_uploading_to_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(
@@ -546,7 +552,7 @@ fun BackupRestoreScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.backup_ui_progress_percent, (op.progress.coerceIn(0f, 1f) * 100).toInt()), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 confirmButton = { }
@@ -556,7 +562,7 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = { Text(stringResource(R.string.tempo_downloading_from_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(
@@ -569,7 +575,7 @@ fun BackupRestoreScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.backup_ui_progress_percent, (op.progress.coerceIn(0f, 1f) * 100).toInt()), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 confirmButton = { }
@@ -579,8 +585,10 @@ fun BackupRestoreScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DataOverviewSection(uiState: BackupRestoreUiState) {
+    val reducedMotion = rememberReducedMotion()
     SettingsSectionHeader(stringResource(R.string.backup_restore_data_header))
     
     GlassCard(
@@ -590,12 +598,13 @@ private fun DataOverviewSection(uiState: BackupRestoreUiState) {
     ) {
         AnimatedVisibility(
             visible = !uiState.isLoading,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = if (reducedMotion) EnterTransition.None else fadeIn(),
+            exit = if (reducedMotion) ExitTransition.None else fadeOut()
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(TempoSpacing.medium)
             ) {
                 DataStatItem(Icons.Default.MusicNote, uiState.trackCount, stringResource(R.string.backup_restore_tracks_label))
                 DataStatItem(Icons.Default.Person, uiState.artistCount, stringResource(R.string.backup_restore_artists_label))

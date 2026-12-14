@@ -137,8 +137,6 @@
 9	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfileChallenges.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/profile/ProfilePrimitives.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackgroundProtectionScreen.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreLocal.kt
-6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SettingsDialogs.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SupportedAppsDialogs.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt

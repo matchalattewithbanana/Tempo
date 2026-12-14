@@ -20,7 +20,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
+import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -82,6 +83,27 @@ internal fun GoogleDriveSection(
     onDelete: (DriveBackupInfo) -> Unit,
     onRefreshBackups: () -> Unit
 ) {
+    val actionsEnabled = driveOperation == DriveOperationState.Idle
+    var pendingDelete by remember { mutableStateOf<DriveBackupInfo?>(null) }
+    pendingDelete?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.backup_ui_delete_title)) },
+            text = { Text(stringResource(R.string.backup_ui_delete_message, displayAbsoluteTimestamp(backup.createdAt))) },
+            confirmButton = {
+                TextButton(
+                    onClick = { pendingDelete = null; onDelete(backup) },
+                    enabled = actionsEnabled,
+                    modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+                ) { Text(stringResource(R.string.backup_ui_delete_confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }, modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
     SettingsSectionHeader(stringResource(R.string.backup_restore_google_drive_title))
     
     // Static tonal container: Drive state and backup history should not pay
@@ -98,7 +120,7 @@ internal fun GoogleDriveSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSignIn() }
+                        .clickable(enabled = actionsEnabled, role = Role.Button, onClick = onSignIn)
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -123,12 +145,12 @@ internal fun GoogleDriveSection(
                     
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Connect Google Account",
+                            text = stringResource(R.string.backup_ui_connect),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Back up your data to Google Drive",
+                            text = stringResource(R.string.backup_ui_connect_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -152,7 +174,7 @@ internal fun GoogleDriveSection(
                     if (googleAccount?.photoUrl != null) {
                         CachedAsyncImage(
                             imageUrl = googleAccount.photoUrl.toString(),
-                            contentDescription = "Profile",
+                            contentDescription = null,
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape),
@@ -177,7 +199,7 @@ internal fun GoogleDriveSection(
                     
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = googleAccount?.displayName ?: "Google Account",
+                            text = googleAccount?.displayName ?: stringResource(R.string.backup_ui_account),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -190,8 +212,8 @@ internal fun GoogleDriveSection(
                         )
                     }
                     
-                    TextButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Sign Out", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = onSignOut, enabled = actionsEnabled, modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)) {
+                        Text(stringResource(R.string.backup_ui_sign_out), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 
@@ -205,7 +227,7 @@ internal fun GoogleDriveSection(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Backup to Drive",
+                        text = stringResource(R.string.backup_ui_drive_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -256,7 +278,7 @@ internal fun GoogleDriveSection(
                 }
 
                 // Backup history
-                if (driveBackups.isNotEmpty()) {
+                run {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     
                     Row(
@@ -269,13 +291,14 @@ internal fun GoogleDriveSection(
                         Text(
                             text = stringResource(R.string.backup_restore_drive_history_count, driveBackups.size),
                             style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         
-                        IconButton(onClick = onRefreshBackups, modifier = Modifier.size(48.dp)) {
+                        IconButton(onClick = onRefreshBackups, enabled = actionsEnabled, modifier = Modifier.size(TempoSpacing.touchTarget)) {
                             Icon(
                                 Icons.Default.Refresh,
-                                contentDescription = "Refresh",
+                                contentDescription = stringResource(R.string.backup_ui_refresh),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -286,7 +309,8 @@ internal fun GoogleDriveSection(
                         DriveBackupItem(
                             backup = backup,
                             onRestore = { onRestore(backup) },
-                            onDelete = { onDelete(backup) }
+                            onDelete = { pendingDelete = backup },
+                            enabled = actionsEnabled
                         )
                     }
                 }
@@ -316,13 +340,13 @@ internal fun AutomaticBackupSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { intervalExpanded = true }
+                    .clickable(role = Role.Button) { intervalExpanded = true }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Auto-backup",
+                        text = stringResource(R.string.backup_ui_auto),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -373,10 +397,12 @@ internal fun AutomaticBackupSection(
 private fun DriveBackupItem(
     backup: DriveBackupInfo,
     onRestore: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -406,17 +432,17 @@ private fun DriveBackupItem(
         }
         
         Row {
-            IconButton(onClick = onRestore) {
+            IconButton(onClick = onRestore, enabled = enabled, modifier = Modifier.size(TempoSpacing.touchTarget)) {
                 Icon(
                     Icons.Default.CloudDownload,
-                    contentDescription = "Restore",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    contentDescription = stringResource(R.string.backup_ui_restore_item, displayAbsoluteTimestamp(backup.createdAt)),
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(TempoSpacing.touchTarget)) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.backup_ui_delete_item, displayAbsoluteTimestamp(backup.createdAt)),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

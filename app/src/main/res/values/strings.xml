@@ -2226,4 +2226,24 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="backup_ui_importing">Importing…</string>
+    <string name="backup_ui_exporting">Exporting…</string>
+    <string name="backup_ui_signing_in">Signing in…</string>
+    <string name="backup_ui_size">Size: %1$s</string>
+    <string name="backup_ui_version">App version: %1$s</string>
+    <string name="backup_ui_progress_count">%1$d/%2$d</string>
+    <string name="backup_ui_progress_percent">%1$d%%</string>
+    <string name="backup_ui_connect">Connect Google Account</string>
+    <string name="backup_ui_connect_desc">Back up your data to Google Drive</string>
+    <string name="backup_ui_account">Google Account</string>
+    <string name="backup_ui_sign_out">Sign out</string>
+    <string name="backup_ui_drive_title">Backup to Drive</string>
+    <string name="backup_ui_refresh">Refresh backups</string>
+    <string name="backup_ui_auto">Auto-backup</string>
+    <string name="backup_ui_restore_item">Restore backup from %1$s</string>
+    <string name="backup_ui_delete_item">Delete backup from %1$s</string>
+    <string name="backup_ui_delete_title">Delete cloud backup?</string>
+    <string name="backup_ui_delete_message">Delete the Google Drive backup from %1$s? This does not delete your current listening history.</string>
+    <string name="backup_ui_delete_confirm">Delete backup</string>
+    <string name="backup_ui_tips">• Google Drive backups are stored in your Drive account\n• Only the 5 most recent backups are kept\n• Album art from streaming services will be re-downloaded\n• Local album art is only included if toggled on</string>
 </resources>

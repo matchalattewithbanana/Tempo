@@ -1,0 +1,3 @@
+# P4: Backup and restore accessibility
+
+Localize backup headings, progress, metadata, Drive actions and backup tips. Keep refresh available even when the history is empty. Label restore/delete controls with the affected backup date; require explicit confirmation before deleting a Drive backup. Disable Drive actions while a Drive operation is active. Data overview wraps with larger fonts, respects reduced motion, and uses shared shapes. Existing conflict strategies and backup service operations are unchanged. Default English resources only; formatter, Android and accessibility validation pending. Raw rounded shapes 7→0.

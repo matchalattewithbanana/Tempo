@@ -18,7 +18,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -237,10 +236,7 @@ internal fun BackupTipsCard() {
                 )
             }
             Text(
-                "• Google Drive backups are stored in your Drive account\n" +
-                    "• Only the 5 most recent backups are kept\n" +
-                    "• Album art from streaming services will be re-downloaded\n" +
-                    "• Local album art is only included if toggled on",
+                stringResource(R.string.backup_ui_tips),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSecondaryContainer,
                 lineHeight = MaterialTheme.typography.bodySmall.lineHeight * 1.3,
@@ -259,7 +255,7 @@ internal fun DataStatItem(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)),
+                .background(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = MaterialTheme.shapes.medium),
             contentAlignment = Alignment.Center
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
