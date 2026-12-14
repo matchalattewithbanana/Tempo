@@ -13,3 +13,13 @@ changes. The initial two screenshots cover a single Settings group; full-screen,
 preset, font-scale and locale matrices remain to be added.
 
 The verified import in run [49140038392](https://github.com/matchalattewithbanana/Tempo/actions/runs/49140038392) retained the exact reviewed blobs in commit `20e94c4e39333e923380f9213fea756203d46f3d`. The temporary import workflow was removed.
+
+## Reference inventory
+
+The test reference directory contains `settings-about-light.png` and
+`settings-about-dark.png`. Both are rendered by `SettingsGroupScreenshotTest`.
+The repository tree at the P0 plan's starting revision (`0330f16`) contains
+no older image-based test references. The eight images under `Screenshots/`
+are app documentation images. `SpotlightShareSnapshotTest` and the backup and
+migration snapshot tests assert data behavior and continue to run in their
+existing suites.

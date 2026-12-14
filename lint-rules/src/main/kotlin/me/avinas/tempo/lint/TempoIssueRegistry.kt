@@ -11,7 +11,8 @@ class TempoIssueRegistry : IssueRegistry() {
     override val issues: List<Issue> = listOf(
         TempoUiLabelDetector.BLANK_DESCRIPTION,
         TempoUiLabelDetector.HARDCODED_LABEL,
-        TempoClickRoleDetector.MISSING_ROLE
+        TempoClickRoleDetector.MISSING_ROLE,
+        TempoIconSizeDetector.SMALL_ICON_BUTTON
     )
     override val vendor: Vendor = Vendor(
         vendorName = "Tempo",

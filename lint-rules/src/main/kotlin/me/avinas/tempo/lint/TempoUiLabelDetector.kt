@@ -9,17 +9,29 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.toUElementOfType
 
 class TempoUiLabelDetector :
     Detector(),
     SourceCodeScanner {
-    override fun getApplicableMethodNames(): List<String> = listOf("Icon", "Image", "Text")
+    override fun getApplicableMethodNames(): List<String> =
+        listOf("Icon", "Image", "Text") + iconButtonNames
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val owner = method.containingClass?.qualifiedName ?: return
-        val material = owner.startsWith("androidx.compose.material3.") ||
-            owner.startsWith("androidx.compose.material.")
+        val material = isMaterialMethod(method)
+        val packageName = context.uastFile?.packageName.orEmpty()
+        val sharedUi = packageName == DESIGN_PACKAGE ||
+            packageName.startsWith("$DESIGN_PACKAGE.")
+        if (method.name in iconButtonNames) {
+            if (material && sharedUi) checkStandaloneIconButton(context, node, method)
+            return
+        }
         val image = owner.startsWith("androidx.compose.foundation.")
         val parameterName = when (method.name) {
             "Icon" -> if (material) "contentDescription" else return
@@ -29,7 +41,6 @@ class TempoUiLabelDetector :
         }
         val argument = context.evaluator.computeArgumentMapping(node, method)
             .entries.firstOrNull { it.value.name == parameterName }?.key ?: return
-        // Null is meaningful for decorative icons. Never require a redundant spoken label.
         val value = argument.evaluate() as? String ?: return
         if (parameterName == "contentDescription" && value.isBlank()) {
             context.report(
@@ -42,9 +53,6 @@ class TempoUiLabelDetector :
         }
 
         // Start with the new design-system package rather than baseline all legacy copy.
-        val packageName = context.uastFile?.packageName.orEmpty()
-        val sharedUi = packageName == DESIGN_PACKAGE ||
-            packageName.startsWith("$DESIGN_PACKAGE.")
         if (sharedUi && value.any(Char::isLetter)) {
             context.report(
                 HARDCODED_LABEL,
@@ -55,17 +63,73 @@ class TempoUiLabelDetector :
         }
     }
 
+    private fun checkStandaloneIconButton(
+        context: JavaContext,
+        button: UCallExpression,
+        method: PsiMethod
+    ) {
+        val arguments = context.evaluator.computeArgumentMapping(button, method)
+        // An explicit modifier can supply the label through the button's semantics.
+        if (arguments.values.any { it.name == "modifier" }) return
+        val call = button.sourcePsi as? KtCallExpression ?: return
+        val content = call.lambdaArguments.singleOrNull()?.getLambdaExpression()
+            ?: call.valueArguments.firstNotNullOfOrNull { argument ->
+                if (argument.getArgumentName()?.asName?.asString() == "content") {
+                    argument.getArgumentExpression() as? KtLambdaExpression
+                } else {
+                    null
+                }
+            } ?: return
+        val wrappedStatement = content.bodyExpression?.statements?.singleOrNull() ?: return
+        val statement = KtPsiUtil.deparenthesize(wrappedStatement) ?: return
+        val iconCall = if (statement is KtDotQualifiedExpression) {
+            statement.selectorExpression
+        } else {
+            statement
+        }
+        val icon = iconCall?.toUElementOfType<UCallExpression>() ?: return
+        val iconMethod = icon.resolve() ?: return
+        if (iconMethod.name != "Icon" || !isMaterialMethod(iconMethod)) return
+        val description = context.evaluator.computeArgumentMapping(icon, iconMethod)
+            .entries.firstOrNull { it.value.name == "contentDescription" }?.key ?: return
+        if (description.asSourceString() != "null") return
+
+        context.report(
+            BLANK_DESCRIPTION,
+            description,
+            context.getLocation(description),
+            "Give this icon button a localized accessibility label."
+        )
+    }
+
+    private fun isMaterialMethod(method: PsiMethod): Boolean {
+        val owner = method.containingClass?.qualifiedName ?: return false
+        return owner.startsWith("androidx.compose.material3.") ||
+            owner.startsWith("androidx.compose.material.")
+    }
+
     companion object {
+        private val iconButtonNames = setOf(
+            "IconButton",
+            "FilledIconButton",
+            "FilledTonalIconButton",
+            "OutlinedIconButton",
+            "IconToggleButton",
+            "FilledIconToggleButton",
+            "FilledTonalIconToggleButton",
+            "OutlinedIconToggleButton"
+        )
+
         private const val DESIGN_PACKAGE = "me.avinas.tempo.designsystem"
         private val implementation =
             Implementation(TempoUiLabelDetector::class.java, Scope.JAVA_FILE_SCOPE)
 
         val BLANK_DESCRIPTION: Issue = Issue.create(
             id = "TempoBlankDescription",
-            briefDescription = "Blank image accessibility label",
+            briefDescription = "Missing or blank image accessibility label",
             explanation =
-            "An empty or whitespace-only label is ambiguous. Use a useful localized " +
-                "description for informative imagery or null when the image is decorative.",
+            "An informative image or standalone icon action needs a useful localized name. " +
+                "Use null for decorative imagery or when its action already supplies a name.",
             category = Category.A11Y,
             priority = 6,
             severity = Severity.ERROR,
