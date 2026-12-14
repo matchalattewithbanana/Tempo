@@ -32,6 +32,7 @@ class TempoIconSizeDetectorTest : LintDetectorTest() {
         fun Modifier.size(size: Dp): Modifier = this
         fun Modifier.size(width: Dp, height: Dp): Modifier = this
         fun Modifier.requiredWidth(width: Dp): Modifier = this
+        fun Modifier.padding(all: Dp): Modifier = this
         """
     ).indented()
 
@@ -65,6 +66,29 @@ class TempoIconSizeDetectorTest : LintDetectorTest() {
                 """
             ).indented()
         ).run().expectErrorCount(3)
+    }
+
+    fun testSmallButtonOverridesBeforeOtherModifiersAreRejected() {
+        lint().files(
+            modifier,
+            dp,
+            layout,
+            material,
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.foundation.layout.*
+                import androidx.compose.material3.IconButton
+                import androidx.compose.ui.Modifier
+                import androidx.compose.ui.unit.dp
+                fun render() {
+                    IconButton({}, Modifier.size(24.dp).padding(4.dp)) {}
+                    IconButton({}, Modifier.padding(4.dp).requiredWidth(40.dp).padding(2.dp)) {}
+                    IconButton({}, Modifier.size(48.dp).padding(4.dp)) {}
+                }
+                """
+            ).indented()
+        ).run().expectErrorCount(2)
     }
 
     fun testDefaultAndDecorativeIconSizesAreAllowed() {
