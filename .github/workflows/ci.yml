@@ -259,7 +259,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: python3 .github/scripts/gradle_ci.py :app:connectedDebugAndroidTest --stacktrace
       - name: Summarize Android test failures
         if: failure()
         run: |
