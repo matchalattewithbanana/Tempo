@@ -1,70 +1,89 @@
 package me.avinas.tempo.ui.home.components
 
-import me.avinas.tempo.ui.util.observableLocale
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoActionPriority
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.tempoSemanticColors
+import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TelemetryMiniCell
 import me.avinas.tempo.ui.components.TrendLine
-import me.avinas.tempo.ui.theme.*
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
+import me.avinas.tempo.ui.effects.tempoTiltSurface
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.InsightMood
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoErrorDeep
+import me.avinas.tempo.ui.theme.TempoInfo
+import me.avinas.tempo.ui.theme.TempoSky
 import me.avinas.tempo.ui.theme.premiumClickable
-import androidx.compose.foundation.border
 
 @Composable
 fun HeroCard(
@@ -95,13 +114,13 @@ fun HeroCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.75f)),
+        border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.75f))
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
             Text(
                 text = stringResource(R.string.stats_period_listening_time),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -112,7 +131,9 @@ fun HeroCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = scrubbingTimeMs?.let { me.avinas.tempo.ui.stats.displayStatsDuration(it) } ?: listeningTime,
+                    text = scrubbingTimeMs?.let {
+                        me.avinas.tempo.ui.stats.displayStatsDuration(it)
+                    } ?: listeningTime,
                     style = MaterialTheme.typography.displayMediumEmphasized,
                     color = appearancePalette.onSurface
                 )
@@ -136,10 +157,10 @@ fun HeroCard(
                 Text(
                     text = stringResource(
                         R.string.home_listening_period_change,
-                        if (change > 0) "+$change%" else "$change%",
+                        if (change > 0) "+$change%" else "$change%"
                     ),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -225,7 +246,12 @@ fun HeroCard(
                     }
                 }
                 if (dailyLabels.isNotEmpty() && trendData.size == dailyLabels.size) {
-                    TrendValues(dailyLabels, trendDurationsMs, selectedRange, selectedIndex ?: 0) { selectedIndex = it }
+                    TrendValues(
+                        dailyLabels,
+                        trendDurationsMs,
+                        selectedRange,
+                        selectedIndex ?: 0
+                    ) { selectedIndex = it }
                 }
             }
             if (selectedRange == TimeRange.TODAY || selectedRange == TimeRange.THIS_WEEK) {
@@ -239,45 +265,57 @@ fun HeroCard(
     }
 }
 
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrendValues(labels: List<String>, points: List<Long>, range: TimeRange, selectedIndex: Int, select: (Int) -> Unit) {
+private fun TrendValues(
+    labels: List<String>,
+    points: List<Long>,
+    range: TimeRange,
+    selectedIndex: Int,
+    select: (Int) -> Unit
+) {
     var expanded by rememberSaveable(range) { mutableStateOf(false) }
 
-
-    TextButton(onClick = { expanded = !expanded }) {
-        Text(stringResource(if (expanded) R.string.home_trend_hide_values else R.string.home_trend_show_values))
-    }
+    TempoActionButton(
+        label = stringResource(
+            if (expanded) R.string.home_trend_hide_values else R.string.home_trend_show_values
+        ),
+        onClick = { expanded = !expanded },
+        priority = TempoActionPriority.TERTIARY,
+        modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+    )
     if (expanded) {
         val index = selectedIndex.coerceIn(labels.indices)
         Text(
-            text = stringResource(R.string.home_trend_formatted_value, labels[index], me.avinas.tempo.ui.stats.displayStatsDuration(points[index])),
+            text = stringResource(
+                R.string.home_trend_formatted_value,
+                labels[index],
+                me.avinas.tempo.ui.stats.displayStatsDuration(points[index])
+            ),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyLarge,
             color = LocalTempoPalette.current.onSurface
         )
         if (labels.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { select(index - 1) }, enabled = index > 0) {
-                    Text(stringResource(R.string.home_trend_previous))
-                }
-                TextButton(onClick = { select(index + 1) }, enabled = index < labels.lastIndex) {
-                    Text(stringResource(R.string.how_it_works_next))
-                }
+                TempoActionButton(
+                    label = stringResource(R.string.home_trend_previous),
+                    onClick = { select(index - 1) },
+                    enabled = index > 0,
+                    priority = TempoActionPriority.TERTIARY,
+                    modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+                )
+                TempoActionButton(
+                    label = stringResource(R.string.how_it_works_next),
+                    onClick = { select(index + 1) },
+                    enabled = index < labels.lastIndex,
+                    priority = TempoActionPriority.TERTIARY,
+                    modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
+                )
             }
         }
     }
 }
-
-private val SpotlightStoryGradient = listOf(
-    TempoPrimary,       // Electric Teal
-    Color(0xFF06B6D4),  // Bright Cyan
-    Color(0xFF8B5CF6),  // Vivid Violet
-    Color(0xFFEC4899),  // Neon Rose
-    Color(0xFFF59E0B),  // Warm Amber
-    TempoPrimary        // Loop back to teal
-)
 
 @Composable
 private fun SpotlightRing(
@@ -311,8 +349,18 @@ private fun ActiveSpotlightRing(
     val storyAccessibilityLabel = stringResource(R.string.spotlight_view_story)
     // Spotlight's story indicator does not need permanent GPU animation.
 
-    val sweepGradientBrush = remember {
-        Brush.sweepGradient(SpotlightStoryGradient)
+    val scheme = MaterialTheme.colorScheme
+    val semantic = tempoSemanticColors
+    val storyGradient = listOf(
+        appearancePalette.accent,
+        semantic.info,
+        scheme.secondary,
+        scheme.tertiary,
+        semantic.warning,
+        appearancePalette.accent
+    )
+    val sweepGradientBrush = remember(storyGradient) {
+        Brush.sweepGradient(storyGradient)
     }
 
     Box(
@@ -334,7 +382,7 @@ private fun ActiveSpotlightRing(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         appearancePalette.accent.copy(alpha = 0.13f),
-                        Color(0xFF8B5CF6).copy(alpha = 0.04f),
+                        scheme.tertiary.copy(alpha = 0.04f),
                         Color.Transparent
                     ),
                     radius = size.minDimension / 2f
@@ -348,7 +396,7 @@ private fun ActiveSpotlightRing(
                 brush = sweepGradientBrush,
                 style = Stroke(width = outerStroke),
                 radius = ringRadius,
-                center = center,
+                center = center
             )
         }
 
@@ -422,10 +470,7 @@ private fun ViewedSpotlightRing(
 }
 
 @Composable
-private fun SpotlightAvatarContent(
-    albumArtUrl: String?,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightAvatarContent(albumArtUrl: String?, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Box(
         modifier = modifier
@@ -476,7 +521,7 @@ fun SpotlightStoryCard(
     albumArtUrl: String? = null,
     storyAvailable: Boolean = true,
     storyViewed: Boolean = false,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = me.avinas.tempo.ui.components.appearanceCardShape()
@@ -487,8 +532,8 @@ fun SpotlightStoryCard(
             listOf(
                 colors.primary.copy(alpha = 0.15f),
                 colors.secondary.copy(alpha = 0.07f),
-                colors.tertiary.copy(alpha = 0.10f),
-            ),
+                colors.tertiary.copy(alpha = 0.10f)
+            )
         )
     }
     Box(
@@ -498,35 +543,35 @@ fun SpotlightStoryCard(
             .background(tint)
             .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), shape)
             .premiumClickable(onClick = onClick, pressedScale = 0.98f)
-            .padding(horizontal = 18.dp, vertical = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             if (storyAvailable) {
                 SpotlightRing(
                     albumArtUrl = albumArtUrl,
                     viewed = storyViewed,
-                    onClick = onRingClick,
+                    onClick = onRingClick
                 )
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = stringResource(R.string.home_spotlight_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = colors.onSurface,
-                    maxLines = 2,
+                    maxLines = 2
                 )
                 Text(
                     text = stringResource(R.string.home_spotlight_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 2
                 )
             }
             // A static Material polygon is distinctive without a looping
@@ -535,13 +580,13 @@ fun SpotlightStoryCard(
                 modifier = Modifier.size(42.dp),
                 shape = MaterialShapes.Cookie9Sided.toShape(),
                 color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
+                contentColor = colors.onPrimaryContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -558,7 +603,7 @@ private data class WeekDigestSpec(
     val value: String,
     val icon: ImageVector,
     val tone: me.avinas.tempo.ui.components.TempoTileTone,
-    val imageUrl: String? = null,
+    val imageUrl: String? = null
 )
 
 /** The weekly digest is an actual visual recap, not four generic black cards. */
@@ -570,7 +615,7 @@ fun WeekInReviewGrid(
     topTrackImage: String?,
     totalHours: String,
     newDiscoveries: Int,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val tiles = listOf(
         WeekDigestSpec(
@@ -578,42 +623,42 @@ fun WeekInReviewGrid(
             topArtistName ?: "—",
             Icons.Rounded.Person,
             me.avinas.tempo.ui.components.TempoTileTone.ROSE,
-            topArtistImage,
+            topArtistImage
         ),
         WeekDigestSpec(
             stringResource(R.string.home_listen_time),
             totalHours,
             Icons.Default.Timer,
-            me.avinas.tempo.ui.components.TempoTileTone.SKY,
+            me.avinas.tempo.ui.components.TempoTileTone.SKY
         ),
         WeekDigestSpec(
             stringResource(R.string.desktop_stats_top_track),
             topTrackName ?: "—",
             Icons.Rounded.MusicNote,
             me.avinas.tempo.ui.components.TempoTileTone.LILAC,
-            topTrackImage,
+            topTrackImage
         ),
         WeekDigestSpec(
             stringResource(R.string.home_new_finds),
             newDiscoveries.toString(),
             Icons.Default.Explore,
-            me.avinas.tempo.ui.components.TempoTileTone.AQUA,
-        ),
+            me.avinas.tempo.ui.components.TempoTileTone.AQUA
+        )
     )
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = stringResource(R.string.home_week_review),
             style = MaterialTheme.typography.titleLargeEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = weekDigestColumns(
                 maxWidth.value,
-                androidx.compose.ui.platform.LocalDensity.current.fontScale,
+                androidx.compose.ui.platform.LocalDensity.current.fontScale
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (columns == 2) {
@@ -640,24 +685,24 @@ private fun WeekDigestTile(spec: WeekDigestSpec, modifier: Modifier) {
         modifier = modifier.heightIn(min = 160.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = swatch.container,
-        contentColor = swatch.foreground,
+        contentColor = swatch.foreground
     ) {
         Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)) {
             Box(
                 Modifier.align(Alignment.BottomEnd)
                     .offset(x = 27.dp, y = 34.dp)
                     .size(95.dp)
-                    .background(swatch.foreground.copy(alpha = 0.06f), swatch.shape),
+                    .background(swatch.foreground.copy(alpha = 0.06f), swatch.shape)
             )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     shape = swatch.shape,
                     color = swatch.iconContainer,
                     contentColor = swatch.foreground,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (!spec.imageUrl.isNullOrBlank()) {
@@ -665,10 +710,14 @@ private fun WeekDigestTile(spec: WeekDigestSpec, modifier: Modifier) {
                                 imageUrl = spec.imageUrl,
                                 contentDescription = null,
                                 modifier = Modifier.fillMaxSize().clip(swatch.shape),
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Crop
                             )
                         } else {
-                            Icon(spec.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                            Icon(
+                                spec.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                     }
                 }
@@ -676,14 +725,14 @@ private fun WeekDigestTile(spec: WeekDigestSpec, modifier: Modifier) {
                     text = spec.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = swatch.foreground.copy(alpha = 0.80f),
-                    maxLines = 2,
+                    maxLines = 2
                 )
                 Text(
                     text = spec.value,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = swatch.foreground,
                     maxLines = 3,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         }
@@ -703,7 +752,7 @@ fun DiscoverySection(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp)
         )
-        
+
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
@@ -713,7 +762,7 @@ fun DiscoverySection(
             val newArtists = discoveryStats?.newArtistsCount ?: 0
             val newTracks = discoveryStats?.newTracksCount ?: 0
             val varietyScore = ((discoveryStats?.varietyScore ?: 0.0) * 10).toInt()
-            
+
             DiscoveryCard(
                 title = stringResource(R.string.home_found_artists, newArtists),
                 subtitle = stringResource(R.string.home_expand_horizon),
@@ -721,7 +770,7 @@ fun DiscoverySection(
                 color = TempoSky,
                 backgroundColor = TempoInfo.copy(alpha = 0.2f)
             )
-            
+
             DiscoveryCard(
                 title = stringResource(R.string.home_discovered_tracks, newTracks),
                 subtitle = stringResource(R.string.home_fresh_beats),
@@ -729,7 +778,7 @@ fun DiscoverySection(
                 color = TempoError,
                 backgroundColor = TempoErrorDeep.copy(alpha = 0.2f)
             )
-            
+
             DiscoveryCard(
                 title = stringResource(R.string.home_variety_score, varietyScore),
                 subtitle = stringResource(R.string.home_how_unique),
@@ -753,7 +802,7 @@ fun DiscoveryCard(
         modifier = Modifier.width(208.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp)
@@ -776,9 +825,9 @@ fun DiscoveryCard(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -795,10 +844,7 @@ fun DiscoveryCard(
 }
 
 @Composable
-fun HabitInsights(
-    insights: List<HabitInsightData>,
-    modifier: Modifier = Modifier
-) {
+fun HabitInsights(insights: List<HabitInsightData>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.home_habits_title),
@@ -807,7 +853,7 @@ fun HabitInsights(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
         )
-        
+
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -815,7 +861,7 @@ fun HabitInsights(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -834,9 +880,9 @@ fun HabitInsights(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        
+
                         Spacer(modifier = Modifier.width(16.dp))
-                        
+
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = insight.title,

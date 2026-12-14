@@ -36,7 +36,6 @@
 1	raw-hex-color	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
 11	raw-hex-color	java/me/avinas/tempo/ui/details/ArtistDetailsIdentity.kt
 1	raw-hex-color	java/me/avinas/tempo/ui/history/HistoryRows.kt
-5	raw-hex-color	java/me/avinas/tempo/ui/home/components/HomeComponents.kt
 3	raw-hex-color	java/me/avinas/tempo/ui/home/components/TodaysOverviewSheet.kt
 1	raw-hex-color	java/me/avinas/tempo/ui/musicolet/MusicoletImportScreen.kt
 14	raw-hex-color	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
@@ -113,7 +112,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightBehaviorVisualizers.kt
 22	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeatureVisualizers.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeed.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/QuickStatsRow.kt
 8	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/RateAppBottomSheet.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysListenWidget.kt
 9	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewMetrics.kt
