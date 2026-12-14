@@ -148,7 +148,6 @@
 4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightDiscoveryCards.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightLoyaltyCards.kt
 11	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightMomentumCards.kt
-3	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightScreen.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryAchievementPages.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryConclusionPage.kt
 9	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/SpotlightStoryDiscoveryPages.kt

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.components.*
 import me.avinas.tempo.ui.navigation.Screen
@@ -140,6 +140,30 @@ fun SpotlightScreen(
                         periodLabel = periodLabel,
                         onNavigateBack = { navController.popBackStack() }
                     )
+                },
+                bottomBar = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        TimePeriodSelector(
+                            selectedRange = uiState.selectedTimeRange,
+                            onRangeSelected = viewModel::onTimeRangeSelected,
+                            availableRanges = listOf(
+                                TimeRange.THIS_WEEK,
+                                TimeRange.THIS_MONTH,
+                                TimeRange.THIS_YEAR,
+                                TimeRange.ALL_TIME
+                            ),
+                            modifier = Modifier
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .padding(horizontal = TempoSpacing.large)
+                                .padding(
+                                    top = TempoSpacing.small,
+                                    bottom = TempoSpacing.large
+                                )
+                        )
+                    }
                 }
             ) { paddingValues ->
                 when {
@@ -168,7 +192,10 @@ fun SpotlightScreen(
                                 .padding(paddingValues)
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
+                            contentPadding = PaddingValues(
+                                top = TempoSpacing.tiny,
+                                bottom = TempoSpacing.large
+                            )
                         ) {
                             // Spotlight Story Hero Card
                             item(key = "story_hero") {
@@ -198,7 +225,8 @@ fun SpotlightScreen(
                             // Generative Visual Cards Feed
                             items(
                                 items = uiState.cards,
-                                key = { card -> card.id }
+                                key = { card -> card.id },
+                                contentType = { card -> card::class }
                             ) { card ->
                                 AnimatedVisibility(
                                     visible = true,
@@ -252,18 +280,6 @@ fun SpotlightScreen(
                     }
                 }
             }
-
-            // Floating Time Period Selector
-            TimePeriodSelector(
-                selectedRange = uiState.selectedTimeRange,
-                onRangeSelected = viewModel::onTimeRangeSelected,
-                availableRanges = listOf(TimeRange.THIS_WEEK, TimeRange.THIS_MONTH, TimeRange.THIS_YEAR, TimeRange.ALL_TIME),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 20.dp)
-                    .padding(horizontal = 32.dp)
-            )
 
             // Fullscreen Story Overlay
             // Trigger analytics once when story playback starts.
@@ -381,9 +397,9 @@ private fun SpotlightTopBar(
         // Active Period Pill Chip
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
+                .clip(CircleShape)
                 .background(GlassFrostMedium)
-                .border(0.8.dp, GlassBorderSoft, RoundedCornerShape(999.dp))
+                .border(0.8.dp, GlassBorderSoft, CircleShape)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -443,7 +459,7 @@ fun SpotlightStoryHeroCard(
             // The irregular shape belongs to this decorative glyph, never to
             // the text container; artwork keeps a predictable crop.
             val avatarShape = if (!leadArtUrl.isNullOrBlank() && !isLocked) {
-                RoundedCornerShape(16.dp)
+                MaterialTheme.shapes.medium
             } else {
                 MaterialShapes.Cookie9Sided.toShape()
             }

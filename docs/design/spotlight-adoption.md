@@ -1,0 +1,3 @@
+# Spotlight adoption — preparation
+
+Place the period selector in Scaffold's bottomBar so its actual measured height (including navigation insets and wrapped rows) determines content clearance instead of a fixed 120dp guess. Preserve Week/Month/Year/All, story overlays and loading/empty behavior. The selector has an opaque theme surface rather than floating above the feed. Use a circular period pill and appearance-aware artwork corners. Lazy feed content types reflect card types. Raw shape calls 3→0; remaining shared card migration and second distinct ratchet still pending. Compilation, large-font/inset verification and formatting pending.
