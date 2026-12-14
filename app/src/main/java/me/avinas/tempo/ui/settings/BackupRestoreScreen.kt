@@ -17,7 +17,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -359,7 +358,7 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { /* Cannot dismiss while in progress */ },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
                     if (driveOperation == DriveOperationState.Restoring) "Restoring..."
@@ -407,7 +406,7 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { viewModel.cancelImport() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text(stringResource(R.string.settings_import_options), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -445,7 +444,7 @@ fun BackupRestoreScreen(
         AlertDialog(
             onDismissRequest = { viewModel.cancelDriveRestore() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.tempo_restore_from_cloud), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
             text = {
@@ -505,7 +504,7 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = {
                     Text(
                         when (op) {
@@ -533,7 +532,7 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = { Text(stringResource(R.string.tempo_uploading_to_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(
@@ -556,7 +555,7 @@ fun BackupRestoreScreen(
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = { Text(stringResource(R.string.tempo_downloading_from_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                 text = {
                     Column(

@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
@@ -20,7 +21,6 @@ import me.avinas.tempo.R
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoSettingsGroup
 import me.avinas.tempo.utils.OemBackgroundHelper
 
@@ -119,7 +119,7 @@ internal fun TrackingSettingsSection(
                         onClick = { onNavigate(SettingsDestination.SUPPORTED_APPS) },
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_pause_tracking_low_battery),
                         subtitle = if (uiState.pauseTrackingOnLowBattery) {
                             stringResource(R.string.settings_pause_tracking_power_aware_desc, batteryLevel)
@@ -154,14 +154,14 @@ internal fun TrackingSettingsSection(
             SettingsSectionHeader(stringResource(R.string.settings_content_filtering))
             TempoSettingsGroup {
                 Column {
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_filter_podcasts),
                         subtitle = stringResource(R.string.settings_filter_podcasts_desc),
                         checked = uiState.filterPodcasts,
                         onCheckedChange = viewModel::toggleFilterPodcasts,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_filter_audiobooks),
                         subtitle = stringResource(R.string.settings_filter_audiobooks_desc),
                         checked = uiState.filterAudiobooks,
@@ -175,7 +175,7 @@ internal fun TrackingSettingsSection(
         item(key = SettingsGroup.TRACKING_STATISTICS.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_advanced_stats))
             TempoSettingsGroup {
-                SettingsSwitch(
+                TempoSwitchRow(
                     title = stringResource(R.string.settings_extended_audio),
                     subtitle = stringResource(R.string.settings_extended_audio_desc),
                     checked = uiState.extendedAudioAnalysisEnabled,

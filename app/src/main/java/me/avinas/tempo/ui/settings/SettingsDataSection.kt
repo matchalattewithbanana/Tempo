@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import me.avinas.tempo.data.drive.BackupSettings
 import me.avinas.tempo.data.drive.BackupStatus
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoSettingsGroup
 
 @Composable
@@ -73,7 +73,7 @@ internal fun DataSettingsSection(
             SettingsSectionHeader(stringResource(R.string.settings_import_history))
             TempoSettingsGroup {
                 Column {
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_smart_merge),
                         subtitle = stringResource(R.string.settings_smart_merge_desc),
                         checked = uiState.mergeAlternateVersions,
@@ -140,7 +140,7 @@ internal fun DataSettingsSection(
                 SettingsSectionHeader(stringResource(R.string.settings_privacy_controls))
                 TempoSettingsGroup {
                     Column {
-                        SettingsSwitch(
+                        TempoSwitchRow(
                             title = stringResource(R.string.settings_analytics_toggle),
                             subtitle = stringResource(R.string.settings_analytics_toggle_desc),
                             checked = uiState.analyticsEnabled,

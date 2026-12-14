@@ -2,6 +2,7 @@
 
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +19,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -51,7 +51,6 @@ import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.theme.*
@@ -93,7 +92,7 @@ internal fun LocalBackupSection(
                 onClick = onChooseAutoBackupFolder,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingsSwitch(
+            TempoSwitchRow(
                 title = stringResource(R.string.backup_restore_include_local_images),
                 subtitle = if (uiState.localImageCount > 0) {
                     stringResource(
@@ -259,7 +258,7 @@ internal fun DataStatItem(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)),
+                .background(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = MaterialTheme.shapes.medium),
             contentAlignment = Alignment.Center
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))

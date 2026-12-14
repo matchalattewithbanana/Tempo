@@ -58,28 +58,28 @@ fun TempoActionButton(
             Text(text = label)
         }
     }
-    val actionModifier = modifier.sizeIn(
+    val actionModifier = Modifier.sizeIn(
         minWidth = TempoSpacing.touchTarget,
         minHeight = TempoSpacing.touchTarget
-    )
+    ).then(modifier)
     when (priority) {
         TempoActionPriority.PRIMARY -> Button(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }
         )
         TempoActionPriority.SECONDARY -> FilledTonalButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }
         )
         TempoActionPriority.TERTIARY -> OutlinedButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = actionModifier,
             enabled = available,
             shape = MaterialTheme.shapes.large,
             content = { content() }
@@ -99,10 +99,10 @@ fun TempoIconAction(
     require(label.isNotBlank()) { "A standalone icon action requires a localized label." }
     IconButton(
         onClick = onClick,
-        modifier = modifier.sizeIn(
+        modifier = Modifier.sizeIn(
             minWidth = TempoSpacing.touchTarget,
             minHeight = TempoSpacing.touchTarget
-        ),
+        ).then(modifier),
         enabled = enabled
     ) {
         Icon(imageVector = icon, contentDescription = label)

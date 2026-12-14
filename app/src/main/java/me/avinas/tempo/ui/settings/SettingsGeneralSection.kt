@@ -1,5 +1,10 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoActionPriority
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,11 +23,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +39,6 @@ import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoSettingsGroup
 
 @Composable
@@ -59,7 +61,7 @@ internal fun GeneralSettingsSection(
         item(key = SettingsGroup.GENERAL_PROFILE.itemKey) {
             if (!profileOnly) SettingsSectionHeader(stringResource(R.string.settings_profile))
             TempoSettingsGroup {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(TempoSpacing.large)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -117,7 +119,7 @@ internal fun GeneralSettingsSection(
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(TempoSpacing.large))
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -138,28 +140,23 @@ internal fun GeneralSettingsSection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = onEditName) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.settings_update_name),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        TempoIconAction(
+                            icon = Icons.Default.Edit,
+                            label = stringResource(R.string.settings_update_name),
+                            onClick = onEditName,
+                        )
                     }
                     if (!uiState.profileImagePath.isNullOrBlank()) {
-                        TextButton(
+                        TempoActionButton(
+                            label = stringResource(R.string.settings_remove_photo),
                             onClick = viewModel::removeProfileImage,
                             modifier = Modifier.align(Alignment.End),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_remove_photo),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                            priority = TempoActionPriority.TERTIARY,
+                        )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TempoSpacing.large))
         }
 
         if (profileOnly) return@SettingsSectionList
@@ -173,21 +170,21 @@ internal fun GeneralSettingsSection(
                     onClick = onSelectLanguage,
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(TempoSpacing.section))
         }
 
         item(key = SettingsGroup.GENERAL_NOTIFICATIONS.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_notifications))
             TempoSettingsGroup {
                 Column {
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_daily_summary),
                         subtitle = stringResource(R.string.settings_daily_summary_desc),
                         checked = uiState.dailySummaryEnabled,
                         onCheckedChange = viewModel::toggleDailySummary,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_weekly_recap),
                         subtitle = stringResource(R.string.settings_weekly_recap_desc),
                         checked = uiState.weeklyRecapEnabled,
@@ -195,14 +192,14 @@ internal fun GeneralSettingsSection(
                     )
                     if (uiState.isGamificationEnabled) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsSwitch(
+                        TempoSwitchRow(
                             title = stringResource(R.string.settings_daily_challenges),
                             subtitle = stringResource(R.string.settings_daily_challenges_desc),
                             checked = uiState.dailyChallengesEnabled,
                             onCheckedChange = viewModel::toggleDailyChallenges,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsSwitch(
+                        TempoSwitchRow(
                             title = stringResource(R.string.settings_achievements),
                             subtitle = stringResource(R.string.settings_achievements_desc),
                             checked = uiState.achievementsEnabled,
@@ -211,21 +208,21 @@ internal fun GeneralSettingsSection(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(TempoSpacing.section))
         }
 
         item(key = SettingsGroup.GENERAL_PROGRESS.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_listening_goals))
             TempoSettingsGroup {
                 Column {
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_enable_gamification),
                         subtitle = stringResource(R.string.settings_enable_gamification_desc),
                         checked = uiState.isGamificationEnabled,
                         onCheckedChange = viewModel::toggleGamificationEnabled,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_hide_streaks),
                         subtitle = stringResource(R.string.settings_hide_streaks_desc),
                         checked = uiState.hideStreaks,
@@ -233,7 +230,7 @@ internal fun GeneralSettingsSection(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TempoSpacing.large))
         }
     }
 }

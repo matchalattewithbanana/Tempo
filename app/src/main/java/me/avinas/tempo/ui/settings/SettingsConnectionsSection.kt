@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,6 @@ import me.avinas.tempo.R
 import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoSettingsGroup
 import me.avinas.tempo.worker.SpotifyPollingWorker
 
@@ -159,7 +159,7 @@ internal fun ConnectionsSettingsSection(
                     // Local Spotify playback broadcasts do not require a Spotify API
                     // login, and must remain configurable even while disconnected.
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
+                    TempoSwitchRow(
                         title = stringResource(R.string.settings_spotify_device_broadcasts),
                         subtitle = stringResource(R.string.settings_spotify_device_broadcasts_desc),
                         checked = spotifyBroadcastEnabled,
@@ -171,7 +171,7 @@ internal fun ConnectionsSettingsSection(
 
                     if (spotifyConnected) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsSwitch(
+                        TempoSwitchRow(
                             title = stringResource(
                                 R.string.settings_spotify_history_verification,
                             ),

@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.designsystem.TempoCard
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -28,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -102,54 +104,42 @@ fun YourDataScreen(
     }
 
     if (confirmSessionExport) {
-        AlertDialog(
-            onDismissRequest = { confirmSessionExport = false },
-            title = { Text(stringResource(R.string.session_recovery_export)) },
-            text = { Text(stringResource(R.string.session_recovery_export_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSessionExport = false
-                    exportRecovery.launch("tempo-session-recovery.json")
-                }) { Text(stringResource(R.string.session_recovery_export)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.session_recovery_export),
+            message = stringResource(R.string.session_recovery_export_confirmation),
+            confirmLabel = stringResource(R.string.session_recovery_export),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmSessionExport = false
+                exportRecovery.launch("tempo-session-recovery.json")
             },
-            dismissButton = {
-                TextButton(onClick = { confirmSessionExport = false }) { Text(stringResource(R.string.settings_cancel)) }
-            },
+            onDismiss = { confirmSessionExport = false },
         )
     }
     if (confirmSessionDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmSessionDiscard = false },
-            title = { Text(stringResource(R.string.session_recovery_discard)) },
-            text = { Text(stringResource(R.string.session_recovery_discard_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSessionDiscard = false
-                    viewModel.discardSessionRecovery()
-                }) { Text(stringResource(R.string.session_recovery_discard)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.session_recovery_discard),
+            message = stringResource(R.string.session_recovery_discard_confirmation),
+            confirmLabel = stringResource(R.string.session_recovery_discard),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmSessionDiscard = false
+                viewModel.discardSessionRecovery()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmSessionDiscard = false }) { Text(stringResource(R.string.settings_cancel)) }
-            },
+            onDismiss = { confirmSessionDiscard = false },
         )
     }
-
     if (confirmRecoveryDiscard && uiState.recoveryRequired) {
-        AlertDialog(
-            onDismissRequest = { confirmRecoveryDiscard = false },
-            title = { Text(stringResource(R.string.offline_queue_discard)) },
-            text = { Text(stringResource(R.string.offline_queue_discard_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRecoveryDiscard = false
-                    viewModel.discardRecoveryData()
-                }) { Text(stringResource(R.string.offline_queue_discard)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.offline_queue_discard),
+            message = stringResource(R.string.offline_queue_discard_confirmation),
+            confirmLabel = stringResource(R.string.offline_queue_discard),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmRecoveryDiscard = false
+                viewModel.discardRecoveryData()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmRecoveryDiscard = false }) {
-                    Text(stringResource(R.string.settings_cancel))
-                }
-            },
+            onDismiss = { confirmRecoveryDiscard = false },
         )
     }
 
@@ -195,8 +185,11 @@ fun YourDataScreen(
                 )
 
                 if (uiState.recoveryRequired) {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TempoCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(TempoSpacing.large),
+                            verticalArrangement = Arrangement.spacedBy(TempoSpacing.small),
+                        ) {
                             Text(
                                 stringResource(R.string.offline_queue_recovery_title),
                                 style = MaterialTheme.typography.titleMedium,
@@ -214,8 +207,11 @@ fun YourDataScreen(
                 }
 
                 if ((uiState.quarantinedSessionCount ?: 0) > 0 || uiState.sessionRecoveryResult != null) {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TempoCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(TempoSpacing.large),
+                            verticalArrangement = Arrangement.spacedBy(TempoSpacing.small),
+                        ) {
                             Text(stringResource(R.string.session_recovery_title), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.session_recovery_description, uiState.quarantinedSessionCount ?: 0))
                             uiState.sessionRecoveryResult?.let { success ->

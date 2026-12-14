@@ -2226,4 +2226,8 @@
     <string name="a11y_dismiss_restore_note">Dismiss restore reminder</string>
     <string name="a11y_skip_rate_value">Skip rate: %1$d%%</string>
     <string name="a11y_completion_rate_value">Completion rate: %1$d%%</string>
+    <string name="settings_search_options_only">Individual settings only</string>
+    <string name="settings_background_help_link">More help on dontkillmyapp.com</string>
+    <string name="settings_background_open">Open</string>
+    <string name="settings_backup_sign_out">Sign out</string>
 </resources>

@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoModalSheet
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.util.displayDurationUnits
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -32,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -497,7 +499,7 @@ internal fun ContentOverrideItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -554,17 +556,14 @@ internal fun AddAppDialog(
         }
     }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    TempoModalSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(TempoDialogShape.shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, GlassBorderSoft, TempoDialogShape.shape)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .padding(TempoSpacing.section)
         ) {
-            Column(modifier = Modifier.animateContentSize()) {
+            Column {
                 Text(
                     text = stringResource(R.string.supported_apps_add),
                     style = MaterialTheme.typography.titleLarge,
@@ -574,46 +573,12 @@ internal fun AddAppDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(GlassFrostSoft)
-                ) {
-                    TextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.Transparent),
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.tempo_search_installed_apps),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painterResource(R.drawable.material_symbol_search),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            disabledContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = MaterialTheme.colorScheme.primary,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                TempoSearchField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    label = stringResource(R.string.tempo_search_installed_apps),
+                    clearLabel = stringResource(R.string.stats_search_clear),
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -628,9 +593,10 @@ internal fun AddAppDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onAddApp(packageName, displayName) }
-                                .padding(8.dp),
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable(role = Role.Button) { onAddApp(packageName, displayName) }
+                                .heightIn(min = TempoSpacing.touchTarget)
+                                .padding(TempoSpacing.small),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AppIcon(

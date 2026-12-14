@@ -1,6 +1,13 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoFilterChip
+import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,17 +19,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.ui.components.TempoSettingsDestination
 import me.avinas.tempo.ui.components.TempoSettingsBento
@@ -57,35 +59,31 @@ internal fun SettingsOverview(
 ) {
     Column(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                label = { Text(stringResource(R.string.settings_search_label)) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null) },
-                trailingIcon = if (query.isBlank()) {
-                    null
-                } else {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.stats_search_clear),
-                            )
-                        }
-                    }
-                },
-                shape = MaterialTheme.shapes.extraLarge,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            TempoSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                label = stringResource(R.string.settings_search_label),
+                clearLabel = stringResource(R.string.stats_search_clear),
                 modifier = Modifier
                     .widthIn(max = 960.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
             )
         }
 
+        var optionsOnly by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(query.isBlank()) {
+            if (query.isBlank()) optionsOnly = false
+        }
+        if (query.isNotBlank()) {
+            TempoFilterChip(
+                label = stringResource(R.string.settings_search_options_only),
+                selected = optionsOnly,
+                onSelectedChange = { optionsOnly = it },
+                modifier = Modifier.padding(horizontal = TempoSpacing.large),
+            )
+        }
         val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        val directMatches = if (tokens.isEmpty()) {
+        val directMatches = if (tokens.isEmpty() || optionsOnly) {
             emptyList()
         } else {
             SettingsDestination.entries.filter { it.isAvailableOnDevice(isXiaomiDevice) }.map { destination ->
@@ -101,7 +99,7 @@ internal fun SettingsOverview(
                 }
             }
         }
-        val sectionMatches = if (tokens.isEmpty()) {
+        val sectionMatches = if (tokens.isEmpty() || optionsOnly) {
             emptyList()
         } else {
             SettingsSection.browseOrder.map { section ->
@@ -151,7 +149,7 @@ internal fun SettingsOverview(
                 modifier = Modifier
                     .widthIn(max = 960.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
             ) {
                 if (tokens.isEmpty()) {
                     item(key = "settings-destinations") {
@@ -207,7 +205,7 @@ internal fun SettingsOverview(
                         item(key = "settings-search-empty") {
                             Text(
                                 text = stringResource(R.string.settings_search_empty),
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier.padding(TempoSpacing.large),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

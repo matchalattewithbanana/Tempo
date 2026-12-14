@@ -191,7 +191,7 @@ internal fun GoogleDriveSection(
                     }
                     
                     TextButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Sign Out", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.settings_backup_sign_out), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 

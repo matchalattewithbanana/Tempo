@@ -1,11 +1,12 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoActionPriority
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -161,7 +162,7 @@ fun BackgroundProtectionScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = TempoError.copy(alpha = 0.2f)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -267,21 +268,13 @@ fun BackgroundProtectionScreen(
                 Spacer(modifier = Modifier.height(24.dp))
                 
                 // Help Link
-                OutlinedButton(
+                TempoActionButton(
+                    label = stringResource(R.string.settings_background_help_link),
                     onClick = { OemBackgroundHelper.openDontKillMyAppPage(context) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("More help on dontkillmyapp.com")
-                }
+                    priority = TempoActionPriority.TERTIARY,
+                    leadingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                )
                 
                 Spacer(modifier = Modifier.height(32.dp))
             }
@@ -311,7 +304,7 @@ private fun SettingsStep(
                 .size(32.dp)
                 .background(
                     color = if (isCompleted) TempoSuccess else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = androidx.compose.foundation.shape.CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -362,14 +355,11 @@ private fun SettingsStep(
         
         // Open button
         if (showOpenButton && onClick != null) {
-            TextButton(
+            TempoActionButton(
+                label = stringResource(R.string.settings_background_open),
                 onClick = onClick,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text("Open")
-            }
+                priority = TempoActionPriority.TERTIARY,
+            )
         }
     }
 }

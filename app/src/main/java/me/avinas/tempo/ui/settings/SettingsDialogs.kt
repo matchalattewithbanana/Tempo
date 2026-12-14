@@ -1,5 +1,10 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
+import me.avinas.tempo.designsystem.TempoTextField
+import me.avinas.tempo.designsystem.TempoCircularProgress
+import me.avinas.tempo.designsystem.TempoLinearProgress
+import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.foundation.selection.selectableGroup
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
@@ -15,12 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -53,10 +55,8 @@ import me.avinas.tempo.ui.components.TempoDialogDangerButton
 import me.avinas.tempo.ui.components.TempoDialogIcon
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogTextField
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
-import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoSurfaceDialog
 import me.avinas.tempo.ui.theme.TextTertiary
@@ -83,6 +83,7 @@ internal fun SettingsDialogs(
     resetInProgress: Boolean,
     viewModel: SettingsViewModel,
 ) {
+    val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
     var historyBackupConfirmed by rememberSaveable(activeDialog) { mutableStateOf(false) }
     var tempName by rememberSaveable(activeDialog, uiState.userName) {
         mutableStateOf(uiState.userName)
@@ -100,7 +101,7 @@ internal fun SettingsDialogs(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (historyQuality.isLoading) {
-                            CircularProgressIndicator()
+                            TempoCircularProgress(reduceMotion = reduceMotion)
                             Text(stringResource(R.string.settings_history_audit_checking))
                         } else if (hasHistoryError) {
                             Text(stringResource(R.string.error_generic))
@@ -148,7 +149,7 @@ internal fun SettingsDialogs(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
+                                        .heightIn(min = TempoSpacing.touchTarget)
                                         .toggleable(
                                             value = historyBackupConfirmed,
                                             role = Role.Checkbox,
@@ -215,17 +216,18 @@ internal fun SettingsDialogs(
                         tint = MaterialTheme.colorScheme.primary,
                         size = 48,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.large))
                     TempoDialogTitle(text = stringResource(R.string.settings_update_name))
                     Spacer(modifier = Modifier.height(6.dp))
                     TempoDialogBody(text = stringResource(R.string.settings_name_dialog_body))
                     Spacer(modifier = Modifier.height(20.dp))
-                    TempoDialogTextField(
+                    TempoTextField(
+                        modifier = Modifier.fillMaxWidth(),
                         value = tempName,
                         onValueChange = { tempName = it },
                         label = stringResource(R.string.settings_display_name),
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.section))
                     TempoDialogButtonRow(
                         primaryText = stringResource(R.string.settings_save),
                         onPrimary = {
@@ -246,7 +248,7 @@ internal fun SettingsDialogs(
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = {
                     Text(
                         stringResource(R.string.settings_select_language),
@@ -265,13 +267,13 @@ internal fun SettingsDialogs(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(MaterialTheme.shapes.medium)
                                     .selectable(
                                         selected = currentLocale == langTag,
                                         onClick = selectLanguage,
                                         role = Role.RadioButton,
                                     )
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = TempoSpacing.touchTarget)
                                     .padding(vertical = 12.dp, horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -282,7 +284,7 @@ internal fun SettingsDialogs(
                                         selectedColor = MaterialTheme.colorScheme.primary,
                                     ),
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(TempoSpacing.medium))
                                 Text(
                                     text = langName,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -305,7 +307,7 @@ internal fun SettingsDialogs(
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 title = {
                     Text(
                         stringResource(R.string.settings_cover_source_title),
@@ -325,7 +327,7 @@ internal fun SettingsDialogs(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(MaterialTheme.shapes.medium)
                                     .selectable(
                                         selected = source == uiState.preferredCoverSource,
                                         onClick = {
@@ -334,7 +336,7 @@ internal fun SettingsDialogs(
                                         },
                                         role = Role.RadioButton,
                                     )
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = TempoSpacing.touchTarget)
                                     .padding(vertical = 10.dp, horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -345,7 +347,7 @@ internal fun SettingsDialogs(
                                         selectedColor = MaterialTheme.colorScheme.primary,
                                     ),
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(TempoSpacing.medium))
                                 Text(
                                     name,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -378,11 +380,11 @@ internal fun SettingsDialogs(
                         tint = TempoError,
                         size = 48,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.large))
                     TempoDialogTitle(text = stringResource(R.string.settings_clear_data_title))
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.small))
                     TempoDialogBody(text = stringResource(R.string.settings_clear_data_msg))
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.section))
                     TempoDialogDangerButton(
                         text = stringResource(
                             if (resetInProgress) {
@@ -412,7 +414,7 @@ internal fun SettingsDialogs(
         AlertDialog(
             onDismissRequest = {},
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
                     stringResource(R.string.settings_processing),
@@ -431,22 +433,23 @@ internal fun SettingsDialogs(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(TempoSpacing.large))
                     if (progress.isIndeterminate) {
-                        CircularProgressIndicator(
+                        TempoCircularProgress(
+                            reduceMotion = reduceMotion,
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp,
                         )
                     } else {
-                        LinearProgressIndicator(
+                        TempoLinearProgress(
+                            reduceMotion = reduceMotion,
                             progress = { progress.percentage.coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(4.dp)),
+                                .clip(MaterialTheme.shapes.extraSmall),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = GlassFrostSoft,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(TempoSpacing.small))
                         Text(
                             text = "${progress.current}%",
                             style = MaterialTheme.typography.bodySmall,
@@ -463,7 +466,7 @@ internal fun SettingsDialogs(
         AlertDialog(
             onDismissRequest = viewModel::cancelImport,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
                     stringResource(R.string.settings_import_options),

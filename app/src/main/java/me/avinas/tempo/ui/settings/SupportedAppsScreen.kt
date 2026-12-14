@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.settings
 
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
 import androidx.compose.ui.res.painterResource
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
@@ -42,7 +45,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -54,8 +56,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -145,14 +145,18 @@ fun SupportedAppsScreen(
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back), tint = MaterialTheme.colorScheme.onSurface)
-                    }
+                    TempoIconAction(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        label = stringResource(R.string.settings_back),
+                        onClick = onNavigateBack,
+                    )
                 },
                 actions = {
-                    IconButton(onClick = { showAddAppDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add App", tint = MaterialTheme.colorScheme.onSurface)
-                    }
+                    TempoIconAction(
+                        icon = Icons.Default.Add,
+                        label = stringResource(R.string.supported_apps_add),
+                        onClick = { showAddAppDialog = true },
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
@@ -171,42 +175,13 @@ fun SupportedAppsScreen(
             ) {
                 // Persistent, native Material search avoids rebuilding a nested
                 // glass card every keystroke. Search results update off-main.
-                Surface(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    TextField(
-                        value = searchQuery,
-                        onValueChange = viewModel::setSearchQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        placeholder = {
-                            Text("Search apps on this device…",
-                                style = MaterialTheme.typography.bodyLarge)
-                        },
-                        leadingIcon = {
-                            Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null)
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
-                                }
-                            }
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge,
-                    )
-                }
+                TempoSearchField(
+                    query = searchQuery,
+                    onQueryChange = viewModel::setSearchQuery,
+                    label = stringResource(R.string.tempo_search_installed_apps),
+                    clearLabel = stringResource(R.string.stats_search_clear),
+                    modifier = Modifier.padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.small),
+                )
                 // Only a narrow indicator changes while text is being filtered;
                 // never replace the entire list with a spinner on each keystroke.
                 Box(Modifier.fillMaxWidth().height(3.dp)) {
