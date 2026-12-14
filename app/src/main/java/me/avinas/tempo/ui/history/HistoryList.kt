@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import java.util.Locale
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.HistoryItem
@@ -71,6 +70,7 @@ import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.theme.TempoError
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -255,7 +255,8 @@ fun HistoryListContent(
                 item(key = "history_load_error") {
                     me.avinas.tempo.ui.components.LoadErrorNotice(
                         stringResource(
-                            if (allEmpty) R.string.history_load_failed else R.string.listen_refresh_failed
+                            if (allEmpty) R.string.history_load_failed
+                            else R.string.listen_refresh_failed
                         ),
                         onRetryLoad
                     )

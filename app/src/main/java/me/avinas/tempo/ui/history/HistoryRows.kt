@@ -197,7 +197,9 @@ fun HistoryListItem(
                                     .clip(MaterialTheme.shapes.extraSmall)
                                     .background(badgeColor.copy(alpha = 0.10f))
                                     .border(
-                                        0.8.dp, badgeColor.copy(alpha = 0.35f), MaterialTheme.shapes.extraSmall
+                                        0.8.dp,
+                                        badgeColor.copy(alpha = 0.35f),
+                                        MaterialTheme.shapes.extraSmall
                                     )
                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
