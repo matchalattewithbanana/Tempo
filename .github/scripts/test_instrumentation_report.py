@@ -38,6 +38,22 @@ class InstrumentationReportTest(unittest.TestCase):
             with self.subTest(raw=raw, status=status):
                 self.assertTrue(report(raw, status)[1])
 
+    def test_required_and_excluded_test_selection(self):
+        raw = event(1) + event(0) + FINAL
+        self.assertFalse(report(raw, 0, required=["ExampleTest#example"], excluded=["ExampleTest#other"])[1])
+        self.assertTrue(report(raw, 0, required=["ExampleTest#other"])[1])
+        self.assertTrue(report(raw, 0, excluded=["ExampleTest#example"])[1])
+
+    def test_required_test_cannot_be_skipped(self):
+        self.assertTrue(report(event(-3) + FINAL, 0, required=["ExampleTest#example"])[1])
+
+    def test_quarantine_selection_is_exact(self):
+        raw = event(1) + event(0) + FINAL
+        self.assertFalse(report(raw, 0, only="ExampleTest#example")[1])
+        self.assertTrue(report(raw, 0, only="ExampleTest#other")[1])
+        extra = event(1, total=2) + event(0, total=2) + event(1, "other", 2, 2) + event(0, "other", 2, 2) + FINAL
+        self.assertTrue(report(extra, 0, only="ExampleTest#example")[1])
+
     def test_incomplete_suite(self):
         self.assertTrue(report(event(1, total=2) + event(0, total=2) + FINAL, 0)[1])
 

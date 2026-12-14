@@ -1,11 +1,12 @@
 """Convert Android's raw instrumentation protocol to JUnit XML; fail closed."""
 
+import argparse
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
 
-def report(raw, transport_status):
+def report(raw, transport_status, *, required=(), excluded=(), only=None):
     suite = ET.Element("testsuite", name="android.instrumentation")
     fields = {}
     active = None
@@ -84,6 +85,19 @@ def report(raw, transport_status):
         problems.append("Missing or incomplete test results")
     if "FAILURES!!!" in raw and not any(case.find("failure") is not None or case.find("error") is not None for case in suite):
         problems.append("Runner reported failures without individual results")
+    identities = {f"{case.get('classname')}#{case.get('name')}" for case in suite}
+    completed = {
+        f"{case.get('classname')}#{case.get('name')}"
+        for case in suite if case.find("skipped") is None
+    }
+    for identity in required:
+        if identity not in completed:
+            problems.append(f"Required test did not execute: {identity}")
+    for identity in excluded:
+        if identity in identities:
+            problems.append(f"Excluded test unexpectedly executed: {identity}")
+    if only is not None and identities != {only}:
+        problems.append("Unexpected test selection in quarantined run")
     if problems:
         case = ET.SubElement(suite, "testcase", classname="ci.instrumentation", name="runner")
         ET.SubElement(case, "error", message="; ".join(dict.fromkeys(problems)))
@@ -95,10 +109,23 @@ def report(raw, transport_status):
 
 
 def main():
-    raw, destination, transport = sys.argv[1:]
-    suite, failed = report(Path(raw).read_text(encoding="utf-8", errors="replace"), int(transport))
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("raw", type=Path)
+    cli.add_argument("destination", type=Path)
+    cli.add_argument("transport", type=int)
+    cli.add_argument("--require", action="append", default=[])
+    cli.add_argument("--exclude", action="append", default=[])
+    cli.add_argument("--only")
+    args = cli.parse_args()
+    suite, failed = report(
+        args.raw.read_text(encoding="utf-8", errors="replace"),
+        args.transport,
+        required=args.require,
+        excluded=args.exclude,
+        only=args.only,
+    )
     ET.indent(suite)
-    ET.ElementTree(suite).write(destination, encoding="utf-8", xml_declaration=True)
+    ET.ElementTree(suite).write(args.destination, encoding="utf-8", xml_declaration=True)
     # Keep potentially sensitive stack traces in retained CI diagnostics, not logs.
     print("Instrumentation:", ", ".join(f"{key}={suite.get(key)}" for key in ("tests", "failures", "errors", "skipped")))
     for case in suite:

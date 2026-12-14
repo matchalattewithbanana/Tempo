@@ -8,9 +8,9 @@ release, beta, stable or build-apk workflows during stabilization.
 
 | Evidence (CI run / step) | Failure signature and cause | Fix / workaround |
 | --- | --- | --- |
-| [49224340718](https://github.com/matchalattewithbanana/Tempo/actions/runs/49224340718/job/151433098668), Check Kotlin formatting | HTTP 429 for ktlint-cli 1.7.1, including the forced refresh. No formatting check ran. | #156 introduces bounded transport backoff and jitter. Remove all forced refreshes from retries, warm main's cache and reduce concurrent resolution before rerunning. |
+| [49224340718](https://github.com/matchalattewithbanana/Tempo/actions/runs/49224340718/job/151433098668), Check Kotlin formatting | HTTP 429 for ktlint-cli 1.7.1, including the forced refresh. No formatting check ran. | #156's retry-only approach was insufficient; supersede it with bounded backoff plus jitter without forced refresh and artifact-only platform tests. |
 | [49215730062](https://github.com/matchalattewithbanana/Tempo/actions/runs/49215730062/job/151412417297), Run Android platform tests (API 26) | Could not resolve LeakCanary 2.14 POM; Maven throttling before instrumentation. | Build both APKs once in the build job; download, verify hashes, install and instrument them on the emulator. No Gradle in the emulator test job. |
-| [49215730306](https://github.com/matchalattewithbanana/Tempo/actions/runs/49215730306/job/151411571753) and [49212960818](https://github.com/matchalattewithbanana/Tempo/actions/runs/49212960818/job/151411536594), Run Android platform tests (API 35) | ProfileModalTest.backDismissesOnlyTheTopModal failed at initial window focus; reports show attached=true, shown=true, focused=false. Root cause is not proven. | #155 prepares the device before activity launch. Collect logcat, window state, screenshot and test XML if it fails. If another verified attempt fails, quarantine with a linked issue and retain independent host-side assertions and emulator smoke coverage. |
+| [49215730306](https://github.com/matchalattewithbanana/Tempo/actions/runs/49215730306/job/151411571753) and [49212960818](https://github.com/matchalattewithbanana/Tempo/actions/runs/49212960818/job/151411536594), Run Android platform tests (API 35) | ProfileModalTest.backDismissesOnlyTheTopModal failed at initial window focus; reports show attached=true, shown=true, focused=false. Root cause is not proven. | #155 failed again; quarantine exactly the system-back method (issue #159) and retain host dialog-callback assertions and an emulator smoke test. |
 | [49220056767](https://github.com/matchalattewithbanana/Tempo/actions/runs/49220056767/job/151419431298), Check Kotlin formatting | Actual Spotless violations in ProfileModalTest (import order and wrapping). | Apply the generated patch; fixed by `7f68a04` in #155. Do not bypass Spotless. |
 | [49213322997](https://github.com/matchalattewithbanana/Tempo/actions/runs/49213322997), design-system Compose budget | Module aggregate counted anonymous restartable bodies as well as named declarations. | Keep the gate; review #153 after stabilization rather than disabling it. |
 
@@ -43,12 +43,27 @@ configuration and packages committed Room schemas in the test APK. Schema 59
 is already committed (blob `020c3cc2d72d2c5b26e8a5415031b5701c8bc300`);
 do not rebuild an old worktree. The current schema export and guard remain.
 
+### Follow-up evidence (December 14, 2026)
+
+- [49224904688 / 151442481115](https://github.com/matchalattewithbanana/Tempo/actions/runs/49224904688/job/151442481115):
+  API 26 failed resolving LeakCanary 2.14; the forced refresh then failed to
+  resolve KSP 2.3.6. API 35 and build/lint passed. #156 was closed without merging.
+- [49224374369 / 151438763577](https://github.com/matchalattewithbanana/Tempo/actions/runs/49224374369/job/151438763577):
+  artifact 16723173904, ProfileModalTest timed out at the initial window focus
+  precondition; logcat: `attached=true, shown=true, focused=false, owner=unknown, locked=false`.
+  #155 was closed. [Issue #159](https://github.com/matchalattewithbanana/Tempo/issues/159)
+  tracks quarantine. The host test exercises actual dialog callbacks, not native
+  OS focus ownership; the quarantined device test retains the system Back check.
+- Retry policy: all classified dependency-resolution failures use 60 and 120
+  second delays plus jitter, at most two retries, without forced refresh.
+  Genuine test, formatting, compiler, lint and verification failures are not retried.
+
 Both APKs and SHA-256 checksums are retained for three days. The platform test
 job validates checksums, waits for boot, wakes the device, dismisses keyguard,
 disables animations and installs both APKs. It calls AndroidJUnitRunner via adb
 rather than Gradle. The raw instrumentation protocol is parsed into JUnit XML;
 missing results, incomplete runs, runner failures, adb failures and assertions
-fail the job. Reports and failure diagnostics have a seven-day retention.
+fail the job. The blocking suite excludes only the linked flaky method and explicitly requires the replacement smoke test. The exact quarantined method runs separately, with independent nonblocking diagnostics. Reports and failure diagnostics have a seven-day retention.
 Diagnostics come from a synthetic CI emulator, not users' listening data;
 review them before sharing.
 

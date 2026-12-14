@@ -23,6 +23,29 @@ class ProfileModalTest {
     val compose = createComposeRule()
 
     @Test
+    fun modalOpensAndClosesWithContentAction() {
+        val open = mutableStateOf(false)
+        compose.setContent {
+            Button(onClick = { open.value = true }) {
+                Text("Open details")
+            }
+            if (open.value) {
+                ProfileModal("Badge details", onDismiss = { open.value = false }) {
+                    Button(onClick = { open.value = false }) {
+                        Text("Close details")
+                    }
+                }
+            }
+        }
+
+        compose.onNodeWithText("Open details").performClick()
+        compose.onNodeWithText("Close details").assertExists().performClick()
+        compose.onNodeWithText("Close details").assertDoesNotExist()
+        compose.onNodeWithText("Open details").assertExists()
+    }
+
+    // CI issue #159: this real window-focus regression runs as nonblocking evidence.
+    @Test
     fun backDismissesOnlyTheTopModal() {
         val detailOpen = mutableStateOf(false)
         val shareOpen = mutableStateOf(false)

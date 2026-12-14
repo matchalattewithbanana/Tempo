@@ -3,15 +3,22 @@
 set -euo pipefail
 apks="${1:?APK directory required}"
 results="${2:?result directory required}"
-mkdir -p "$results"
+mkdir -p "$results/blocking"
+quarantined='me.avinas.tempo.ui.ProfileModalTest#backDismissesOnlyTheTopModal'
+smoke='me.avinas.tempo.ui.ProfileModalTest#modalOpensAndClosesWithContentAction'
+
+capture_diagnostics() {
+    local destination="$1"
+    mkdir -p "$destination"
+    timeout 20 adb logcat -d -t 5000 > "$destination/logcat.txt" 2>&1 || true
+    timeout 20 adb shell dumpsys window > "$destination/window.txt" 2>&1 || true
+    timeout 20 adb exec-out screencap -p > "$destination/screen.png" 2>/dev/null || true
+}
 
 diagnostics() {
     local status=$?
     if (( status != 0 )); then
-        # Capture while the emulator runner still owns the device.
-        timeout 20 adb logcat -d -t 5000 > "$results/logcat.txt" 2>&1 || true
-        timeout 20 adb shell dumpsys window > "$results/window.txt" 2>&1 || true
-        timeout 20 adb exec-out screencap -p > "$results/screen.png" 2>/dev/null || true
+        capture_diagnostics "$results/blocking"
     fi
     exit "$status"
 }
@@ -41,12 +48,27 @@ adb install -r -t "$apks/tests.apk"
 adb shell pm list instrumentation | tr -d '\r' | grep -Fx \
     'instrumentation:me.avinas.tempo.test/androidx.test.runner.AndroidJUnitRunner (target=me.avinas.tempo)'
 
-# ADB may exit zero even when JUnit fails. Parse the protocol as well.
-set +e
-timeout 20m adb shell am instrument -w -r \
-    me.avinas.tempo.test/androidx.test.runner.AndroidJUnitRunner \
-    > "$results/instrumentation.txt" 2>&1
-status=$?
-set -e
-python3 .github/scripts/instrumentation_report.py \
-    "$results/instrumentation.txt" "$results/TEST-instrumentation.xml" "$status"
+# ADB can exit zero on JUnit failure. Check both its exit status and the protocol.
+run_suite() {
+    local destination="$1" filter="$2" selection="$3"
+    shift 3
+    local status=0
+    mkdir -p "$destination" || return 1
+    timeout 20m adb shell am instrument -w -r -e "$filter" "$selection" \
+        me.avinas.tempo.test/androidx.test.runner.AndroidJUnitRunner \
+        > "$destination/instrumentation.txt" 2>&1 || status=$?
+    python3 .github/scripts/instrumentation_report.py \
+        "$destination/instrumentation.txt" "$destination/TEST-instrumentation.xml" "$status" "$@"
+}
+
+# Issue #159: exclude precisely the proven flaky method, not its entire test class.
+run_suite "$results/blocking" notClass "$quarantined" --require "$smoke" --exclude "$quarantined"
+
+# Keep the exact flaky method executing, with independent nonblocking evidence.
+# Never downgrade any failure from the blocking suite above.
+if ! run_suite "$results/quarantine" class "$quarantined" --require "$quarantined" --only "$quarantined"; then
+    capture_diagnostics "$results/quarantine"
+    echo "::warning::Quarantined ProfileModalTest failed; inspect diagnostics and issue #159."
+else
+    echo "Quarantined ProfileModalTest passed; quarantine remains until issue #159 is resolved."
+fi
