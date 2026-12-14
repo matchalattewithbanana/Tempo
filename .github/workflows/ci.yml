@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.performance-paths.outputs.changed }}
+      dependency-changed: ${{ steps.dependency-paths.outputs.changed }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -42,6 +43,33 @@ jobs:
             git cat-file -e "${PR_BASE}^{commit}"
             if git diff --quiet "$PR_BASE" HEAD -- \
               baselineprofile app/src/androidTest/java/me/avinas/tempo/performance; then
+              :
+            else
+              status=$?
+              if [[ "$status" != 1 ]]; then
+                exit "$status"
+              fi
+              changed=true
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Detect dependency verification candidate changes
+        id: dependency-paths
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed=false
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git cat-file -e "${PR_BASE}^{commit}"
+            if git diff --quiet "$PR_BASE" HEAD -- \
+              .github/workflows/dependency-verification-candidate.yml \
+              docs/development/DEPENDENCY_VERIFICATION.md \
+              gradle/verification-metadata.xml \
+              .github/scripts/check_verification_candidate.py \
+              .github/scripts/test_verification_candidate.py; then
               :
             else
               status=$?
@@ -319,7 +347,7 @@ jobs:
     name: Capture Baseline and Startup Profiles (API 35)
     needs: [performance-paths, build-and-test]
     if: needs.performance-paths.outputs.changed == 'true'
-    continue-on-error: ${{ github.event_name == 'schedule' }}
+    continue-on-error: ${{ github.event_name == 'schedule' || github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -402,3 +430,70 @@ jobs:
       - name: Run extension smoke checks
         working-directory: browser-extension
         run: npm run smoke
+
+  # Keep the same checks, but make their outcomes available to one required gate.
+  lint-baseline:
+    uses: ./.github/workflows/lint-baseline.yml
+
+  supply-chain:
+    needs: build-and-test
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/supply-chain.yml
+
+  dependency-candidate:
+    needs: [performance-paths, build-and-test, supply-chain]
+    if: github.event_name == 'pull_request' && needs.performance-paths.outputs.dependency-changed == 'true'
+    uses: ./.github/workflows/dependency-verification-candidate.yml
+    with:
+      resolve-task-dependencies: true
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs:
+      - performance-paths
+      - build-and-test
+      - android-platform-tests
+      - browser-extension-validation
+      - lint-baseline
+      - supply-chain
+      - dependency-candidate
+      - performance-fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all blocking outcomes
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          jobs = json.loads(os.environ["NEEDS_JSON"])
+          event = os.environ["EVENT"]
+          required = {
+              "performance-paths", "build-and-test", "android-platform-tests",
+              "browser-extension-validation", "lint-baseline", "supply-chain",
+          }
+          outputs = jobs["performance-paths"].get("outputs", {})
+          if event == "pull_request":
+              if outputs.get("changed") == "true":
+                  required.add("performance-fixture")
+              if outputs.get("dependency-changed") == "true":
+                  required.add("dependency-candidate")
+          if event == "workflow_dispatch" and outputs.get("changed") == "true":
+              required.add("performance-fixture")
+          failed = []
+          for name, job in sorted(jobs.items()):
+              result = job["result"]
+              blocking = name in required
+              print(f"{name}: {result} ({'blocking' if blocking else 'optional'})")
+              if blocking and result != "success":
+                  failed.append(name)
+          if failed:
+              print("Blocking jobs did not succeed: " + ", ".join(failed), file=sys.stderr)
+              sys.exit(1)
+          PY
