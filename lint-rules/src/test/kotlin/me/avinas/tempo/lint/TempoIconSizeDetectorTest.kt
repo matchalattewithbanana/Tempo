@@ -46,7 +46,10 @@ class TempoIconSizeDetectorTest : LintDetectorTest() {
 
     fun testSmallButtonOverridesAreRejected() {
         lint().files(
-            modifier, dp, layout, material,
+            modifier,
+            dp,
+            layout,
+            material,
             kotlin(
                 """
                 package me.avinas.tempo.designsystem
@@ -66,7 +69,10 @@ class TempoIconSizeDetectorTest : LintDetectorTest() {
 
     fun testDefaultAndDecorativeIconSizesAreAllowed() {
         lint().files(
-            modifier, dp, layout, material,
+            modifier,
+            dp,
+            layout,
+            material,
             kotlin(
                 """
                 package me.avinas.tempo.designsystem
@@ -87,7 +93,10 @@ class TempoIconSizeDetectorTest : LintDetectorTest() {
 
     fun testLegacyCallsAreNotReported() {
         lint().files(
-            modifier, dp, layout, material,
+            modifier,
+            dp,
+            layout,
+            material,
             kotlin(
                 """
                 package me.avinas.tempo.ui.legacy

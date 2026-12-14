@@ -16,8 +16,13 @@ class TempoIconSizeDetector :
     Detector(),
     SourceCodeScanner {
     override fun getApplicableMethodNames(): List<String> = listOf(
-        "IconButton", "FilledIconButton", "FilledTonalIconButton", "OutlinedIconButton",
-        "IconToggleButton", "FilledIconToggleButton", "FilledTonalIconToggleButton",
+        "IconButton",
+        "FilledIconButton",
+        "FilledTonalIconButton",
+        "OutlinedIconButton",
+        "IconToggleButton",
+        "FilledIconToggleButton",
+        "FilledTonalIconToggleButton",
         "OutlinedIconToggleButton"
     )
 
@@ -25,7 +30,9 @@ class TempoIconSizeDetector :
         val owner = method.containingClass?.qualifiedName ?: return
         if (!owner.startsWith("androidx.compose.material3.") &&
             !owner.startsWith("androidx.compose.material.")
-        ) return
+        ) {
+            return
+        }
 
         val packageName = context.uastFile?.packageName.orEmpty()
         if (packageName != DESIGN_PACKAGE && !packageName.startsWith("$DESIGN_PACKAGE.")) return
@@ -61,7 +68,12 @@ class TempoIconSizeDetector :
         private const val DESIGN_PACKAGE = "me.avinas.tempo.designsystem"
         private const val MINIMUM_DP = 48.0
         private val SIZE_METHODS = setOf(
-            "size", "requiredSize", "width", "height", "requiredWidth", "requiredHeight"
+            "size",
+            "requiredSize",
+            "width",
+            "height",
+            "requiredWidth",
+            "requiredHeight"
         )
         private val DP_LITERAL = Regex(
             """(?:\w+\s*=\s*)?([0-9]+(?:\.[0-9]+)?)[fF]?\s*\.\s*dp"""
