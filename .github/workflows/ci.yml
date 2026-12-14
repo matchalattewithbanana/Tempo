@@ -59,6 +59,8 @@ jobs:
 
       - name: Test CI retry classification
         run: python3 .github/scripts/test_gradle_ci.py
+      - name: Test Compose stability reporting
+        run: python3 .github/scripts/test_check_compose_stability.py
 
       - name: Check Kotlin formatting
         id: formatting
@@ -124,6 +126,7 @@ jobs:
             cp "$historical/$schema_dir/59.json" "$schema_dir/59.json"
           fi
       - name: Generate current Room schema
+        id: compose-reports
         run: python3 .github/scripts/gradle_ci.py :app:kspDebugKotlin :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true --stacktrace --no-configuration-cache --no-build-cache
       - name: Check generated schema presence
         run: |
@@ -148,10 +151,14 @@ jobs:
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
       - name: Check the design system Compose stability budget
-        run: python3 .github/scripts/check_compose_stability.py --budget 1 core/designsystem/build/reports/compose/debug/*-module.json
+        run: >-
+          python3 .github/scripts/check_compose_stability.py
+          --budget 1
+          --declarations core/designsystem/build/reports/compose/debug/*-composables.csv
+          core/designsystem/build/reports/compose/debug/*-module.json
 
       - name: Retain design system Compose compiler reports
-        if: success()
+        if: always() && steps.compose-reports.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: design-system-compose-compiler-reports
