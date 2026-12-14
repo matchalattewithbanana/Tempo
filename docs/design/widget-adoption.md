@@ -1,0 +1,3 @@
+# Widget adoption — preparation
+
+Weekly artist cards choose white text only over successfully decoded artwork with a dark overlay; absent/failed artwork uses launcher theme foregrounds. Weekly labels reuse localized resources. Weekly and mix charts share seven-day parsing with finite, nonnegative values and stable weekday positions. History refresh skips scheduling with no placed widgets; final removal cancels immediate as well as history/periodic work. Zero-byte artwork cache files are invalidated. Existing Glance theme and update cadence remain intact. Three pure chart tests added; Android launcher rendering, worker behavior and formatting pending. Raw widget theme colors are intentional light/dark palette definitions and are not moved merely to improve the baseline.

@@ -37,7 +37,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import me.avinas.tempo.R
-import me.avinas.tempo.widget.theme.TempoWidgetColors
 import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetNavigation
@@ -117,13 +116,12 @@ class TempoAppWidget : GlanceAppWidget() {
 
     @Composable
     private fun MediumWidgetContent(prefs: Preferences, availableHeight: androidx.compose.ui.unit.Dp) {
-        val chartDataStr = prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_CHART_DATA)] ?: ""
         val totalTime = prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_TIME_LABEL)]
             ?: prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_TIME)]?.toLongOrNull()
                 ?.let { widgetListeningTime(LocalContext.current, it) } ?: "—"
-        val chartData = if (chartDataStr.isNotEmpty()) {
-            chartDataStr.split(",").map { it.toFloatOrNull() ?: 0f }
-        } else emptyList()
+        val chartData = parseWidgetWeek(
+            prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_CHART_DATA)]
+        )
 
         Row(
             modifier = GlanceModifier.fillMaxSize(),
@@ -135,7 +133,7 @@ class TempoAppWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                  Text(
-                    text = "Weekly",
+                    text = LocalContext.current.getString(R.string.widget_weekly_listening),
                     style = TextStyle(
                         color = GlanceTheme.colors.onSurfaceVariant,
                         fontSize = 12.sp
@@ -150,7 +148,7 @@ class TempoAppWidget : GlanceAppWidget() {
                     )
                 )
                 Text(
-                     text = "This Week",
+                     text = LocalContext.current.getString(R.string.stats_share_period_this_week),
                      style = TextStyle(
                          color = GlanceTheme.colors.primary,
                          fontSize = 12.sp
@@ -190,13 +188,26 @@ class TempoAppWidget : GlanceAppWidget() {
                 ?.let { widgetListeningTime(LocalContext.current, it) } ?: "—"
         val context = LocalContext.current
         val plays = prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_PLAYS)]?.toIntOrNull()
-        val topArtist = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_NAME)] ?: "No Data"
+        val topArtist = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_NAME)]
+            ?: context.getString(R.string.widget_no_listening)
         val artistImagePath = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_IMAGE)]
+        val safeBitmap = artistImagePath?.let {
+            me.avinas.tempo.widget.utils.BitmapGenerator.decodeBitmapSafe(it, 512)
+        }
+        val artistLabelColor = if (safeBitmap != null) {
+            ColorProvider(Color.White)
+        } else {
+            GlanceTheme.colors.onSurfaceVariant
+        }
+        val artistNameColor = if (safeBitmap != null) {
+            ColorProvider(Color.White)
+        } else {
+            GlanceTheme.colors.onSurface
+        }
         
-        val chartDataStr = prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_CHART_DATA)] ?: ""
-        val chartData = if (chartDataStr.isNotEmpty()) {
-            chartDataStr.split(",").map { it.toFloatOrNull() ?: 0f }
-        } else emptyList()
+        val chartData = parseWidgetWeek(
+            prefs[stringPreferencesKey(WidgetHub.PREF_WEEKLY_CHART_DATA)]
+        )
 
         Column(modifier = GlanceModifier.fillMaxSize()) {
             // Header
@@ -205,7 +216,7 @@ class TempoAppWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                  Column(modifier = GlanceModifier.defaultWeight()) {
-                     Text("This Week's Listening", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp))
+                     Text(context.getString(R.string.widget_weekly_listening), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp))
                      Text(totalTime, style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 28.sp, fontWeight = FontWeight.Bold))
                  }
                  
@@ -230,21 +241,18 @@ class TempoAppWidget : GlanceAppWidget() {
                  contentAlignment = Alignment.CenterStart
             ) {
                 // Background Image (if avail)
-                 if (artistImagePath != null) {
-                     val safeBitmap = me.avinas.tempo.widget.utils.BitmapGenerator.decodeBitmapSafe(artistImagePath, 512)
-                     if (safeBitmap != null) {
-                         Image(
-                             provider = ImageProvider(safeBitmap),
-                             contentDescription = null,
-                             contentScale = androidx.glance.layout.ContentScale.Crop,
-                             modifier = GlanceModifier.fillMaxSize().cornerRadius(12.dp)
-                         )
-                     }
+                 if (safeBitmap != null) {
+                     Image(
+                         provider = ImageProvider(safeBitmap),
+                         contentDescription = null,
+                         contentScale = androidx.glance.layout.ContentScale.Crop,
+                         modifier = GlanceModifier.fillMaxSize().cornerRadius(12.dp)
+                     )
                      // Dark overlay for text readability
                      Box(
                          modifier = GlanceModifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.5f))
+                            .background(Color.Black.copy(alpha = 0.65f))
                             .cornerRadius(12.dp)
                      ) {}
                  }
@@ -255,12 +263,16 @@ class TempoAppWidget : GlanceAppWidget() {
                  ) {
                      Column {
                          Text(
-                             "Top Artist",
-                             style = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.7f)), fontSize = 11.sp)
+                             context.getString(R.string.widget_artist_title),
+                             style = TextStyle(color = artistLabelColor, fontSize = 11.sp)
                          )
                          Text(
                              topArtist,
-                             style = TextStyle(color = ColorProvider(Color.White), fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                             style = TextStyle(
+                                 color = artistNameColor,
+                                 fontSize = 16.sp,
+                                 fontWeight = FontWeight.Bold
+                             ),
                              maxLines = 1
                          )
                      }
@@ -271,7 +283,7 @@ class TempoAppWidget : GlanceAppWidget() {
             
             // Chart at bottom
             if (chartData.any { it > 0f }) {
-                Text("This Week", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
+                Text(context.getString(R.string.stats_share_period_this_week), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().height(60.dp)) {
                      BarChart(data = chartData, maxHeight = 60.dp, modifier = GlanceModifier.fillMaxSize())

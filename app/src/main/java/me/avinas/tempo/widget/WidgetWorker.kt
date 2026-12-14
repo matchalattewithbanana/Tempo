@@ -215,7 +215,7 @@ class WidgetWorker @AssistedInject constructor(
     private suspend fun cacheArtwork(url: String, fileName: String): String? = withContext(Dispatchers.IO) {
         val file = File(context.filesDir, fileName)
         val cache = context.getSharedPreferences("widget_image_cache", Context.MODE_PRIVATE)
-        if (file.exists() && cache.getString(fileName, null) == url) return@withContext file.absolutePath
+        if (file.isFile && file.length() > 0L && cache.getString(fileName, null) == url) return@withContext file.absolutePath
 
         try {
             val request = ImageRequest.Builder(context).data(url).size(512, 512).allowHardware(false).build()

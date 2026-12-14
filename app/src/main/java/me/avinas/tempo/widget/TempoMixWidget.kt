@@ -59,10 +59,9 @@ class TempoMixWidget : GlanceAppWidget() {
                 
                 val mixTitle = context.getString(R.string.stats_share_period_this_week)
                 val subtitle = context.getString(R.string.widget_weekly_daily_time)
-                val chartDataStr = prefs[stringPreferencesKey(WidgetHub.PREF_MIX_CHART_DATA)] ?: ""
-                val chartData = if (chartDataStr.isNotEmpty()) {
-                    chartDataStr.split(",").mapNotNull { it.toFloatOrNull() }
-                } else emptyList()
+                val chartData = parseWidgetWeek(
+                    prefs[stringPreferencesKey(WidgetHub.PREF_MIX_CHART_DATA)]
+                )
                 
                 // Get widget size
                 val size = LocalSize.current

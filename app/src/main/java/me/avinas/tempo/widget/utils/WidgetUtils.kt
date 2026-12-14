@@ -103,6 +103,7 @@ internal object WidgetNavigation {
 }
 
 internal fun scheduleWidgetUpdateAfterHistoryChange(context: Context) {
+    if (placedWidgets(context).isEmpty()) return
     val work = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
         .setInputData(workDataOf(WidgetWorker.ALLOW_UNCHANGED_SKIP to true))
         .setInitialDelay(30, TimeUnit.SECONDS)
@@ -158,6 +159,7 @@ fun cancelPeriodicWidgetUpdateIfUnused(context: Context) {
     WorkManager.getInstance(context).apply {
         cancelUniqueWork(PERIODIC_WORK_NAME)
         cancelUniqueWork(HISTORY_WORK_NAME)
+        cancelUniqueWork(IMMEDIATE_WORK_NAME)
     }
 }
 
