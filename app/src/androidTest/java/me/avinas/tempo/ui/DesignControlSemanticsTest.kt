@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.designsystem.TempoActionButton
+import me.avinas.tempo.designsystem.TempoActionPriority
 import me.avinas.tempo.designsystem.TempoFilterChip
 import me.avinas.tempo.designsystem.TempoIconAction
 import me.avinas.tempo.designsystem.TempoSwitchRow
@@ -101,6 +104,28 @@ class DesignControlSemanticsTest {
             "$label touch height was ${bounds.height}px, expected at least ${minimum}px",
             bounds.height >= minimum
         )
+    }
+
+    @Test
+    fun actionPrioritiesReserveMinimumLayoutWithoutMaterialMinimum() {
+        compose.setContent {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Column {
+                    TempoActionPriority.entries.forEach { priority ->
+                        TempoActionButton(
+                            label = priority.name,
+                            onClick = {},
+                            priority = priority
+                        )
+                    }
+                }
+            }
+        }
+        TempoActionPriority.entries.forEach { priority ->
+            compose.onNode(hasText(priority.name) and hasClickAction())
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
     }
 
     @Test
