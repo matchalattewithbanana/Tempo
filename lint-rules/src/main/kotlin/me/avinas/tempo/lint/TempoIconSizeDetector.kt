@@ -75,6 +75,7 @@ class TempoIconSizeDetector :
                 val receiver = expression.receiver
                 if (receiver != null) yieldAll(modifierCalls(receiver))
             }
+            else -> Unit
         }
     }
 
