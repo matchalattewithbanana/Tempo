@@ -177,7 +177,7 @@ class HistoryViewModel @Inject constructor(
         _uiState.update { it.copy(
             isRefreshing = true,
             searchPending = false,
-            isLoading = it.rawItems.isEmpty() && it.lastFmItems.isEmpty() && it.archiveItems.isEmpty(),
+            isLoading = it.hasNoHistoryRows(),
         ) }
         try {
             fetchHistoryForRefresh(generation)
@@ -233,6 +233,7 @@ class HistoryViewModel @Inject constructor(
                     groupedItems = groupHistoryItems(window.items),
                     isLoading = false,
                     isLoadingMore = false,
+                    isLoadingMoreLastFm = separated,
                     loadFailed = false,
                     pageFailed = false,
                     page = window.lastPage,
@@ -274,7 +275,9 @@ class HistoryViewModel @Inject constructor(
             Log.e(TAG, "Error during pull-to-refresh", e)
             if (generation == loadGeneration) {
                 _uiState.update {
-                    if (loadingLastFm) it.copy(isLoading = false, lastFmFailedPage = 0)
+                    if (loadingLastFm) {
+                        it.copy(isLoading = false, isLoadingMoreLastFm = false, lastFmFailedPage = 0)
+                    }
                     else it.copy(isLoading = false, isLoadingMore = false, loadFailed = true)
                 }
             }
@@ -285,27 +288,12 @@ class HistoryViewModel @Inject constructor(
         if (_uiState.value.searchQuery == query) return
         searchJob?.cancel()
         invalidateHistoryLoads()
-        _uiState.update { it.copy(searchQuery = query, searchPending = true) }
+        _uiState.update {
+            it.copy(searchQuery = query).beginHistoryRequest(searchPending = true)
+        }
         searchJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(500) // Debounce
-            _uiState.update { it.copy(
-                searchPending = false,
-                page = 0,
-                rawItems = emptyList(),
-                groupedItems = emptyMap(),
-                loadFailed = false,
-                pageFailed = false,
-                lastFmFailedPage = null,
-                // Reset Last.fm section too
-                lastFmItems = emptyList(),
-                lastFmGroupedItems = emptyMap(),
-                lastFmPage = 0,
-                hasMoreLastFm = true,
-                archiveItems = emptyList(),
-                hasMoreArchive = false,
-                archiveLoadFailed = false,
-                isLoading = true
-            ) }
+            if (query.isNotBlank()) kotlinx.coroutines.delay(500)
+            _uiState.update { it.copy(searchPending = false) }
             loadHistory()
         }
     }
@@ -314,26 +302,10 @@ class HistoryViewModel @Inject constructor(
         searchJob?.cancel()
         // Deliberate (the filter sheet was applied), unlike the per-keystroke search callback.
         tracker.track(FeatureFirstUsed(TempoFeature.HISTORY_FILTER))
-        _uiState.update { it.copy(
-            rangeDays = rangeDays,
-            searchPending = false,
-            showSkips = showSkips,
-            page = 0,
-            rawItems = emptyList(),
-            groupedItems = emptyMap(),
-            loadFailed = false,
-            pageFailed = false,
-            lastFmFailedPage = null,
-            // Reset Last.fm section too
-            lastFmItems = emptyList(),
-            lastFmGroupedItems = emptyMap(),
-            lastFmPage = 0,
-            hasMoreLastFm = true,
-            archiveItems = emptyList(),
-                hasMoreArchive = false,
-                archiveLoadFailed = false,
-            isLoading = true
-        ) }
+        invalidateHistoryLoads()
+        _uiState.update {
+            it.copy(rangeDays = rangeDays, showSkips = showSkips).beginHistoryRequest()
+        }
         loadHistory()
     }
     
@@ -345,25 +317,8 @@ class HistoryViewModel @Inject constructor(
         if (_uiState.value.viewMode == mode) return
         searchJob?.cancel()
         
-        _uiState.update { it.copy(
-            viewMode = mode,
-            searchPending = false,
-            page = 0,
-            rawItems = emptyList(),
-            groupedItems = emptyMap(),
-            loadFailed = false,
-            pageFailed = false,
-            lastFmFailedPage = null,
-            // Reset Last.fm section too
-            lastFmItems = emptyList(),
-            lastFmGroupedItems = emptyMap(),
-            lastFmPage = 0,
-            hasMoreLastFm = true,
-            archiveItems = emptyList(),
-                hasMoreArchive = false,
-                archiveLoadFailed = false,
-            isLoading = true
-        ) }
+        invalidateHistoryLoads()
+        _uiState.update { it.copy(viewMode = mode).beginHistoryRequest() }
         loadHistory()
     }
 
@@ -404,7 +359,10 @@ class HistoryViewModel @Inject constructor(
         if (!isLoadMore) invalidateHistoryLoads()
         val generation = loadGeneration
         val read = readStamp()
-        if (!isLoadMore) loadGroupedArchive(isLoadMore = false)
+        if (!isLoadMore) {
+            _uiState.update { it.copy(isLoading = it.hasNoHistoryRows()) }
+            loadGroupedArchive(isLoadMore = false)
+        }
         historyLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value
@@ -446,6 +404,7 @@ class HistoryViewModel @Inject constructor(
                             groupedItems = grouped,
                             isLoading = false,
                             isLoadingMore = false,
+                            isLoadingMoreLastFm = !isLoadMore || state.isLoadingMoreLastFm,
                             loadFailed = false,
                             pageFailed = false,
                             page = page,
@@ -521,6 +480,7 @@ class HistoryViewModel @Inject constructor(
     private fun loadLastFmHistory(isLoadMore: Boolean = false) {
         archiveLoadJob?.cancel()
         val generation = loadGeneration
+        _uiState.update { it.copy(isLoadingMoreLastFm = true) }
         archiveLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value

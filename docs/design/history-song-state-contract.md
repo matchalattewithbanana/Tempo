@@ -1,0 +1,3 @@
+# P2: History and song detail request boundaries
+
+History replacement requests immediately clear all three windows and stale failures, with only query execution debounced. Blank searches reload immediately. Initial Last.fm loading is marked before recent results publish; the empty state must not briefly appear while imported history is still loading. Refresh failures clear the imported loading flag. Song details retain loaded content during explicit reload, clear outdated errors on success, propagate coroutine cancellation and isolate optional enrichment failures from primary data loading. New regression test covers replacement state. Preparation branch; Android compilation, formatting and UI checks pending. No database, release or CI policy changes.

@@ -124,7 +124,9 @@ class SongDetailsViewModel @Inject constructor(
     private fun loadTrackDetails(quiet: Boolean = false) {
         val currentGeneration = ++trackDetailsLoadGeneration
         viewModelScope.launch {
-            if (!quiet) _uiState.update { it.copy(isLoading = true) }
+            if (!quiet) {
+                _uiState.update { it.copy(isLoading = it.trackDetails == null, error = null) }
+            }
             try {
                 // Fetch stats and metadata queries concurrently.
                 lateinit var details: TrackDetails
@@ -210,6 +212,7 @@ class SongDetailsViewModel @Inject constructor(
                 _uiState.update { 
                     it.copy(
                         isLoading = false,
+                        error = null,
                         trackDetails = details,
                         listeningHistory = history,
                         moodSummary = moodSummary,
@@ -235,9 +238,17 @@ class SongDetailsViewModel @Inject constructor(
                     && (details.track.albumArtUrl.isNullOrBlank() || enrichedMetadata?.enrichmentStatus == EnrichmentStatus.PENDING)
                     && enrichedMetadata?.enrichmentStatus != EnrichmentStatus.ENRICHED) {
                     hasTriggeredOnDemandEnrichment = true
-                    enrichedMetadataRepository.markForReEnrichment(trackId)
-                    EnrichmentWorker.enqueueImmediate(context, trackId)
+                    try {
+                        enrichedMetadataRepository.markForReEnrichment(trackId)
+                        EnrichmentWorker.enqueueImmediate(context, trackId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        android.util.Log.w("SongDetailsViewModel", "Optional enrichment failed", failure)
+                    }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 if (currentGeneration != trackDetailsLoadGeneration) return@launch
                 _uiState.update { 
