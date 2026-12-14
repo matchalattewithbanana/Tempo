@@ -3,6 +3,11 @@ name: Dependency verification candidate
 # Bootstrap/review only: do not publish a generated trust list automatically.
 on:
   workflow_dispatch:
+    inputs:
+      resolve-task-dependencies:
+        description: Include dependencies resolved while validation tasks run
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -22,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -32,7 +38,13 @@ jobs:
       - name: Isolate Gradle user home
         run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/verification-gradle-home" >> "$GITHUB_ENV"
       - name: Generate candidate checksums without assembling an APK
-        run: bash ./gradlew --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
+        run: python3 .github/scripts/gradle_ci.py --write-verification-metadata sha256 help --dry-run --no-configuration-cache --stacktrace
+      - name: Generate candidate with validation task dependencies
+        if: github.event_name == 'pull_request' || inputs.resolve-task-dependencies
+        run: >-
+          python3 .github/scripts/gradle_ci.py --write-verification-metadata sha256 --no-configuration-cache --stacktrace
+          qualityCheck :app:compileDebugUnitTestKotlin :app:lintDebug :core:designsystem:lintDebug
+          :app:assembleDebugAndroidTest :baselineprofile:assemble
       - name: Check candidate structure and record provenance
         shell: bash
         run: |
@@ -45,6 +57,17 @@ jobs:
           cd "$RUNNER_TEMP/tempo-verification-review"
           printf 'commit=%s\nworkflow_run=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > provenance.txt
           sha256sum verification-metadata.dryrun.xml >> provenance.txt
+      - name: Inventory validation task checksums
+        if: github.event_name == 'pull_request' || inputs.resolve-task-dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          review="$RUNNER_TEMP/tempo-verification-review"
+          cp gradle/verification-metadata.xml "$review/verification-metadata.task-review.xml"
+          python3 .github/scripts/check_verification_candidate.py \
+            "$review/verification-metadata.task-review.xml" --inventory "$review/task-checksums.tsv"
+          cd "$review"
+          sha256sum verification-metadata.task-review.xml >> provenance.txt
       - uses: actions/upload-artifact@v4
         with:
           name: tempo-dependency-verification-candidate
