@@ -28,7 +28,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -60,7 +59,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -72,6 +71,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material.icons.filled.Pause
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -88,6 +88,7 @@ fun SpotlightStoryScreen(
     val pagerState = rememberPagerState(pageCount = { storyPages.size })
     val coroutineScope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
+    val overlayEffects = TempoMotion.effects<Float>()
     val currentProgress = remember { Animatable(0f) }
     var userPaused by rememberSaveable { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
@@ -114,7 +115,7 @@ fun SpotlightStoryScreen(
     // Audio Controller
     val context = LocalContext.current
     val audioController = remember { SpotlightAudioController(context = context, scope = coroutineScope) }
-    val isMuted by audioController.isMuted.collectAsState()
+    val isMuted by audioController.isMuted.collectAsStateWithLifecycle()
     
     DisposableEffect(audioController) {
         onDispose { audioController.release() }
@@ -427,16 +428,16 @@ fun SpotlightStoryScreen(
         // Visual indicator shown during hold-to-pause
         AnimatedVisibility(
             visible = holding && !reducedMotion,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(200)),
+            enter = fadeIn(animationSpec = overlayEffects),
+            exit = fadeOut(animationSpec = overlayEffects),
             modifier = Modifier
                 .align(Alignment.Center)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
-                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Icon(
@@ -492,14 +493,14 @@ fun SpotlightStoryScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(Color.White.copy(alpha = trackAlpha))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(progress)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(MaterialTheme.shapes.extraSmall)
                                 .background(Color.White)
                         )
                     }
@@ -561,7 +562,7 @@ fun SpotlightStoryScreen(
                     containerColor = Color.White.copy(alpha = 0.2f),
                     contentColor = Color.White
                 ),
-                shape = RoundedCornerShape(50),
+                shape = CircleShape,
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
                 modifier = Modifier.height(56.dp)

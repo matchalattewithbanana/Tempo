@@ -2,12 +2,10 @@ package me.avinas.tempo.ui.spotlight
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -86,6 +84,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -228,15 +228,17 @@ fun EnterAnimation(
         content()
     } else {
         var visible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
+        val effects = TempoMotion.effects<Float>()
+        val spatial = TempoMotion.spatial<IntOffset>()
+        LaunchedEffect(delay) {
             kotlinx.coroutines.delay((delay + 50).toLong())
             visible = true
         }
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(animationSpec = tween(450)) +
+            enter = fadeIn(animationSpec = effects) +
                     slideInVertically(
-                        animationSpec = tween(450, easing = FastOutSlowInEasing),
+                        animationSpec = spatial,
                         initialOffsetY = { 40 }
                     )
         ) {

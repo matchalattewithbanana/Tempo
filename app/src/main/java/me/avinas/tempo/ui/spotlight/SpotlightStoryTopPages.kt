@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -121,15 +122,15 @@ import androidx.compose.ui.text.font.FontStyle
 @Composable
 fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
     val skipEntryMotion = skipStoryEntryMotion()
-    val animatedMinutes = remember { Animatable(0f) }
+    val countSpec = TempoMotion.effects<Float>()
+    val animatedMinutes = remember { Animatable(if (skipEntryMotion) page.totalMinutes.toFloat() else 0f) }
     LaunchedEffect(page.totalMinutes, skipEntryMotion) {
         if (skipEntryMotion) {
             animatedMinutes.snapTo(page.totalMinutes.toFloat())
         } else {
-            delay(500)
             animatedMinutes.animateTo(
                 targetValue = page.totalMinutes.toFloat(),
-                animationSpec = tween(durationMillis = 2000, easing = FastOutSlowInEasing)
+                animationSpec = countSpec
             )
         }
     }
@@ -191,7 +192,7 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
                         else -> dimens.textDisplay
                     }
                     Text(
-                        text = String.format(java.util.Locale.US, "%,d", animatedMinutes.value.toInt()),
+                        text = if (skipEntryMotion) finalMinutesText else String.format(java.util.Locale.US, "%,d", animatedMinutes.value.toInt()),
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontSize = numberFontSize,
                             fontWeight = FontWeight.Black,

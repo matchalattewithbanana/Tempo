@@ -1,6 +1,9 @@
 package me.avinas.tempo.ui.spotlight
 
 import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.ui.components.LocalInCaptureContext
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
@@ -24,20 +27,22 @@ fun SpotlightStoryBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // Animate colors for smooth transitions between pages
+    val staticBackground = rememberReducedMotion() || LocalInCaptureContext.current
+    val colorSpec = if (staticBackground) snap<Color>() else TempoMotion.effects<Color>()
+    // Animate colors for smooth transitions between pages.
     val animatedPrimary by animateColorAsState(
         targetValue = primaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "primaryColor"
     )
     val animatedSecondary by animateColorAsState(
         targetValue = secondaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "secondaryColor"
     )
     val animatedTertiary by animateColorAsState(
         targetValue = tertiaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "tertiaryColor"
     )
 
@@ -92,29 +97,29 @@ fun SpotlightStoryBackground(
             // Top-left blob (Primary) - Drifting
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(animatedPrimary.copy(alpha = 0.3f), Color.Transparent),
-                    center = Offset(driftP_X, driftP_Y),
+                    colors = listOf((if (staticBackground) primaryColor else animatedPrimary).copy(alpha = 0.3f), Color.Transparent),
+                    center = Offset(if (staticBackground) 0f else driftP_X, if (staticBackground) 0f else driftP_Y),
                     radius = width * 0.8f
                 ),
-                center = Offset(driftP_X, driftP_Y),
+                center = Offset(if (staticBackground) 0f else driftP_X, if (staticBackground) 0f else driftP_Y),
                 radius = width * 0.8f
             )
             
             // Bottom-right blob (Secondary) - Drifting
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(animatedSecondary.copy(alpha = 0.2f), Color.Transparent),
-                    center = Offset(width + driftS_X, height + driftS_Y),
+                    colors = listOf((if (staticBackground) secondaryColor else animatedSecondary).copy(alpha = 0.2f), Color.Transparent),
+                    center = Offset(width + if (staticBackground) 0f else driftS_X, height + if (staticBackground) 0f else driftS_Y),
                     radius = width * 0.9f
                 ),
-                center = Offset(width + driftS_X, height + driftS_Y),
+                center = Offset(width + if (staticBackground) 0f else driftS_X, height + if (staticBackground) 0f else driftS_Y),
                 radius = width * 0.9f
             )
             
             // Center blob (Tertiary) - Static Anchor
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(animatedTertiary.copy(alpha = 0.15f), Color.Transparent),
+                    colors = listOf((if (staticBackground) tertiaryColor else animatedTertiary).copy(alpha = 0.15f), Color.Transparent),
                     center = Offset(width * 0.3f, height * 0.4f),
                     radius = width * 0.6f
                 ),
