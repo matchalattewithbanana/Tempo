@@ -11,11 +11,14 @@ the ordinary qualityCheck also runs its JVM detector tests.
   strings directly passed to Material Text or Icon / Foundation Image in the
   new design-system package. Use localized caller parameters or resources.
 
-Both are error-severity rules. The second is deliberately scoped to new shared
-components, not retroactively applied to all legacy UI copy. Neither detector
-proves that an icon-only control with a null description has a labelled parent,
+- **TempoMissingClickRole:** reject omitted and literal-null roles on resolved
+  Foundation clickable/combinedClickable calls in the shared design system.
+
+All are error-severity rules. The hardcoded-label and click-role rules are scoped
+to shared components until a measured legacy baseline is established. These detectors do not
+prove that an icon-only control with a null description has a labelled parent,
 or that a control meets touch-size or contrast requirements. Instrumented
 semantics tests and further lint rules are needed for those requirements.
 
-Run `./gradlew :lint-rules:test :app:lintDebug`. Lint API design reference:
+Run `./gradlew :lint-rules:test :app:lintDebug :core:designsystem:lintDebug`. Lint API design reference:
 https://googlesamples.github.io/android-custom-lint-rules/api-guide.html
