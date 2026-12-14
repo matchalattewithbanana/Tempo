@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui
 
+import android.app.KeyguardManager
+import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.view.View
 import androidx.compose.material3.Button
@@ -13,14 +16,31 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import java.util.concurrent.atomic.AtomicReference
 import me.avinas.tempo.ui.profile.ProfileModal
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.Test
 
 class ProfileModalTest {
+    private val compose = createComposeRule()
+
+    private val foregroundDevice = object : ExternalResource() {
+        override fun before() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val device = UiDevice.getInstance(instrumentation)
+            // Prepare the device before the Compose activity is launched. A
+            // previous test or an idle emulator may leave the display locked.
+            device.wakeUp()
+            shell("wm dismiss-keyguard")
+            device.waitForIdle()
+        }
+    }
+
     @get:Rule
-    val compose = createComposeRule()
+    val rules: RuleChain = RuleChain.outerRule(foregroundDevice).around(compose)
 
     @Test
     fun backDismissesOnlyTheTopModal() {
@@ -87,19 +107,39 @@ class ProfileModalTest {
                 "attached=${current?.isAttachedToWindow}, " +
                     "shown=${current?.isShown}, focused=${current?.hasWindowFocus()}"
             }
-            Log.e("ProfileModalTest", "$label window did not gain focus: $state")
+            // Report only focus ownership and lock state, never a full dumpsys
+            // or a window title (which could contain user information).
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val keyguard = instrumentation.targetContext.getSystemService(
+                Context.KEYGUARD_SERVICE
+            ) as KeyguardManager
+            val focused = shell("dumpsys window windows").lineSequence()
+                .firstOrNull { it.trimStart().startsWith("mCurrentFocus=") }
+            val owner = when {
+                focused == null -> "unknown"
+                focused.contains("mCurrentFocus=null") -> "none"
+                focused.contains(instrumentation.targetContext.packageName + "/") -> "target"
+                else -> "other"
+            }
+            Log.e(
+                "ProfileModalTest",
+                "$label window did not gain focus: $state, owner=$owner, " +
+                    "locked=${keyguard.isKeyguardLocked}"
+            )
             throw failure
         }
     }
 
     private fun pressSystemBack() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
         compose.waitForIdle()
-        val output = instrumentation.uiAutomation.executeShellCommand(
-            "input keyevent KEYCODE_BACK"
-        )
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+        shell("input keyevent KEYCODE_BACK")
         compose.waitForIdle()
+    }
+
+    private fun shell(command: String): String {
+        val output = InstrumentationRegistry.getInstrumentation()
+            .uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use { it.readText() }
     }
 
     private fun awaitDismissed(text: String) {
