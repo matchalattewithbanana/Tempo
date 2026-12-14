@@ -112,7 +112,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightBehaviorVisualizers.kt
 22	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeatureVisualizers.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/InsightFeed.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/QuickStatsRow.kt
 8	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/RateAppBottomSheet.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysListenWidget.kt
 9	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewMetrics.kt

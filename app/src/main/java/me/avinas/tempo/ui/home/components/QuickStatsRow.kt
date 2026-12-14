@@ -1,11 +1,18 @@
 package me.avinas.tempo.ui.home.components
 
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
@@ -17,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,10 +32,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
+
 /* QuickStatsRow — two figures, shared baseline */
 @Composable
 fun QuickStatsRow(
@@ -44,7 +57,7 @@ fun QuickStatsRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium),
         verticalAlignment = Alignment.Top
     ) {
         // Top Artist Editorial Card
@@ -76,7 +89,7 @@ fun QuickStatsRow(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(TempoSpacing.medium))
 
                 // Circular Artist Avatar
                 Box(
@@ -121,7 +134,11 @@ fun QuickStatsRow(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 val artistSubtitle = if (topArtistPlayCount != null && topArtistPlayCount > 0) {
-                    "$topArtistPlayCount plays"
+                    pluralStringResource(
+                        R.plurals.widget_play_count,
+                        topArtistPlayCount,
+                        topArtistPlayCount
+                    )
                 } else {
                     stringResource(R.string.details_rank_most_played)
                 }
@@ -166,15 +183,15 @@ fun QuickStatsRow(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(TempoSpacing.medium))
 
                 // Rounded Track Art
                 Box(
                     modifier = Modifier
                         .size(62.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
                 ) {
                     CachedAsyncImage(
                         imageUrl = topTrackImage,
@@ -213,7 +230,11 @@ fun QuickStatsRow(
                 val trackSubtitle = if (!topTrackArtist.isNullOrBlank()) {
                     topTrackArtist
                 } else if (topTrackPlayCount != null && topTrackPlayCount > 0) {
-                    "$topTrackPlayCount plays"
+                    pluralStringResource(
+                        R.plurals.widget_play_count,
+                        topTrackPlayCount,
+                        topTrackPlayCount
+                    )
                 } else {
                     stringResource(R.string.home_on_repeat)
                 }
