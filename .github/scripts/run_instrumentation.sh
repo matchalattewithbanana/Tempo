@@ -50,11 +50,11 @@ adb shell pm list instrumentation | tr -d '\r' | grep -Fx \
 
 # ADB can exit zero on JUnit failure. Check both its exit status and the protocol.
 run_suite() {
-    local destination="$1" filter="$2" selection="$3"
-    shift 3
+    local destination="$1" filter="$2" selection="$3" limit="$4"
+    shift 4
     local status=0
     mkdir -p "$destination" || return 1
-    timeout 20m adb shell am instrument -w -r -e "$filter" "$selection" \
+    timeout "$limit" adb shell am instrument -w -r -e "$filter" "$selection" \
         me.avinas.tempo.test/androidx.test.runner.AndroidJUnitRunner \
         > "$destination/instrumentation.txt" 2>&1 || status=$?
     python3 .github/scripts/instrumentation_report.py \
@@ -62,11 +62,11 @@ run_suite() {
 }
 
 # Issue #159: exclude precisely the proven flaky method, not its entire test class.
-run_suite "$results/blocking" notClass "$quarantined" --require "$smoke" --exclude "$quarantined"
+run_suite "$results/blocking" notClass "$quarantined" 20m --require "$smoke" --exclude "$quarantined"
 
 # Keep the exact flaky method executing, with independent nonblocking evidence.
 # Never downgrade any failure from the blocking suite above.
-if ! run_suite "$results/quarantine" class "$quarantined" --require "$quarantined" --only "$quarantined"; then
+if ! run_suite "$results/quarantine" class "$quarantined" 2m --require "$quarantined" --only "$quarantined"; then
     capture_diagnostics "$results/quarantine"
     echo "::warning::Quarantined ProfileModalTest failed; inspect diagnostics and issue #159."
 else
