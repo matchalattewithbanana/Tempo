@@ -8,39 +8,87 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoFilterChip
+import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.connectedChoiceColumns
 import me.avinas.tempo.ui.components.shouldUseFilterChips
 import me.avinas.tempo.ui.theme.AppFontFamily
@@ -50,7 +98,7 @@ import me.avinas.tempo.ui.theme.DisplayFontFamily
 internal fun AppearanceSection(
     title: Int,
     initiallyExpanded: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
     val expandedLabel = stringResource(R.string.appearance_section_expanded)
@@ -58,18 +106,18 @@ internal fun AppearanceSection(
     val chevronDegrees by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "appearance_section_chevron",
+        label = "appearance_section_chevron"
     )
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (expanded) colors.surfaceContainerHigh else colors.surfaceContainerLow,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "appearance_section_tonal",
+        label = "appearance_section_tonal"
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = container,
+        color = container
     ) {
         Column {
             Row(
@@ -81,34 +129,35 @@ internal fun AppearanceSection(
                     .heightIn(min = 60.dp)
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    stringResource(title), modifier = Modifier.weight(1f).semantics { heading() },
+                    stringResource(title),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = colors.onSurface,
+                    color = colors.onSurface
                 )
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
                     tint = colors.onSurfaceVariant,
-                    modifier = Modifier.graphicsLayer { rotationZ = chevronDegrees },
+                    modifier = Modifier.graphicsLayer { rotationZ = chevronDegrees }
                 )
             }
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
                 ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
                 exit = shrinkVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
-                ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
+                ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
             ) {
                 Column {
                     HorizontalDivider(color = colors.outlineVariant)
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) { content() }
                 }
             }
@@ -118,29 +167,18 @@ internal fun AppearanceSection(
 
 /** The whole Settings-style row is one switch target, including its label. */
 @Composable
-internal fun SettingToggle(label: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val labelText = stringResource(label)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onChange,
-            )
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            labelText,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
-    }
+internal fun SettingToggle(
+    label: Int,
+    checked: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    TempoSwitchRow(
+        title = stringResource(label),
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onChange
+    )
 }
 
 /**
@@ -156,38 +194,29 @@ internal fun <T> ChoiceRow(
     selected: T,
     enabled: Boolean,
     text: (T) -> Int,
-    onSelect: (T) -> Unit,
+    onSelect: (T) -> Unit
 ) {
     if (options.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(label),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (shouldUseFilterChips(options.size)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 options.forEach { option ->
                     val isChosen = selected == option
-                    FilterChip(
+                    TempoFilterChip(
+                        label = stringResource(text(option)),
                         selected = isChosen,
                         enabled = enabled,
-                        onClick = { if (!isChosen) onSelect(option) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        label = {
-                            Text(
-                                stringResource(text(option)),
-                                style = if (isChosen) MaterialTheme.typography.labelLargeEmphasized
-                                    else MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                        leadingIcon = if (isChosen) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        } else null,
+                        onSelectedChange = { if (it) onSelect(option) },
+                        modifier = Modifier.heightIn(min = TempoSpacing.touchTarget)
                     )
                 }
             }
@@ -196,13 +225,15 @@ internal fun <T> ChoiceRow(
                 val columns = connectedChoiceColumns(
                     widthDp = maxWidth.value.toInt(),
                     fontScale = LocalDensity.current.fontScale,
-                    optionCount = options.size,
+                    optionCount = options.size
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     options.chunked(columns).forEach { group ->
                         Row(
                             modifier = Modifier.fillMaxWidth().selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween
+                            )
                         ) {
                             group.forEachIndexed { index, option ->
                                 val isChosen = selected == option
@@ -214,28 +245,36 @@ internal fun <T> ChoiceRow(
                                         group.size == 1 -> ToggleButtonShapes(
                                             shape = ToggleButtonDefaults.shape,
                                             pressedShape = ToggleButtonDefaults.pressedShape,
-                                            checkedShape = ToggleButtonDefaults.checkedShape,
+                                            checkedShape = ToggleButtonDefaults.checkedShape
                                         )
-                                        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        index == group.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        index == 0 ->
+                                            ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        index == group.lastIndex ->
+                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
                                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                     },
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp)
                                         .semantics {
                                             role = Role.RadioButton
                                             this.selected = isChosen
-                                        },
+                                        }
                                 ) {
                                     if (isChosen) {
-                                        Icon(Icons.Default.Check, contentDescription = null,
-                                            modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                         Spacer(Modifier.width(4.dp))
                                     }
                                     Text(
                                         stringResource(text(option)),
-                                        style = if (isChosen) MaterialTheme.typography.labelLargeEmphasized
-                                            else MaterialTheme.typography.labelLarge,
-                                        maxLines = 2,
+                                        style = if (isChosen) {
+                                            MaterialTheme.typography.labelLargeEmphasized
+                                        } else {
+                                            MaterialTheme.typography.labelLarge
+                                        },
+                                        maxLines = 2
                                     )
                                 }
                             }
@@ -258,7 +297,7 @@ internal fun HomeSectionOrderRow(
     moveDownLabel: String,
     onVisibleChange: (Boolean) -> Unit,
     onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+    onMoveDown: () -> Unit
 ) {
     val density = LocalDensity.current
     var dragDistance by remember(sectionName) { mutableFloatStateOf(0f) }
@@ -280,7 +319,7 @@ internal fun HomeSectionOrderRow(
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
             modifier = Modifier.weight(1f)
@@ -288,17 +327,17 @@ internal fun HomeSectionOrderRow(
                     value = visible,
                     enabled = enabled,
                     role = Role.Checkbox,
-                    onValueChange = onVisibleChange,
+                    onValueChange = onVisibleChange
                 )
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Checkbox(checked = visible, enabled = enabled, onCheckedChange = null)
             Text(
                 sectionName,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         Icon(
@@ -310,17 +349,23 @@ internal fun HomeSectionOrderRow(
                     state = dragState,
                     orientation = Orientation.Vertical,
                     enabled = enabled && (canMoveUp || canMoveDown),
-                    onDragStopped = { dragDistance = 0f },
+                    onDragStopped = { dragDistance = 0f }
                 )
                 .padding(12.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp) {
-            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "$moveUpLabel: $sectionName")
-        }
-        IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown) {
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "$moveDownLabel: $sectionName")
-        }
+        TempoIconAction(
+            icon = Icons.Default.KeyboardArrowUp,
+            label = "$moveUpLabel: $sectionName",
+            onClick = onMoveUp,
+            enabled = enabled && canMoveUp
+        )
+        TempoIconAction(
+            icon = Icons.Default.KeyboardArrowDown,
+            label = "$moveDownLabel: $sectionName",
+            onClick = onMoveDown,
+            enabled = enabled && canMoveDown
+        )
     }
 }
 
@@ -340,11 +385,14 @@ internal fun AppearancePresetCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tone: AppearanceTone = AppearanceTone.DARK,
-    enabled: Boolean = true,
+    enabled: Boolean = true
 ) {
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val palette = remember(preset, tone, systemDark) {
-        AppearancePaletteResolver.resolve(AppearanceSettings(preset = preset, tone = tone), systemDark)
+        AppearancePaletteResolver.resolve(
+            AppearanceSettings(preset = preset, tone = tone),
+            systemDark
+        )
     }
     // A selection border is sufficient feedback. Resizing/morphing the
     // preview cards on tap caused layout shifts and abrupt visual flashes.
@@ -394,12 +442,12 @@ internal fun AppearancePresetCard(
     val selectedContainer by animateColorAsState(
         targetValue = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "appearancePresetSelectionContainer",
+        label = "appearancePresetSelectionContainer"
     )
     val selectedForeground by animateColorAsState(
         targetValue = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "appearancePresetSelectionForeground",
+        label = "appearancePresetSelectionForeground"
     )
     Surface(
         onClick = onClick,
@@ -411,11 +459,11 @@ internal fun AppearancePresetCard(
             },
         shape = shape,
         color = selectedContainer,
-        contentColor = selectedForeground,
+        contentColor = selectedForeground
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             // Compact real-theme miniature. Preset browsing stays visual without
             // turning expansion into a full-screen wall of oversized cards.
@@ -424,28 +472,28 @@ internal fun AppearancePresetCard(
                     .clip(previewInnerShape)
                     .background(
                         Brush.verticalGradient(
-                            listOf(palette.topBackground, palette.background),
-                        ),
-                    ),
+                            listOf(palette.topBackground, palette.background)
+                        )
+                    )
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Box(
                             Modifier.size(28.dp)
                                 .clip(MaterialShapes.Cookie9Sided.toShape())
                                 .background(palette.accent),
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "♫",
                                 color = palette.onAccent,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium
                             )
                         }
                         Text(
@@ -453,40 +501,40 @@ internal fun AppearancePresetCard(
                             color = palette.onSurface,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .background(palette.surface)
                             .padding(horizontal = 7.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
                             stringResource(R.string.stats_period_listening_time),
                             color = palette.mutedText,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 "9h 49m",
                                 color = palette.onSurface,
-                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                style = MaterialTheme.typography.titleSmallEmphasized
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 listOf(palette.accent, palette.surfaceSunken, palette.onSurface)
                                     .forEach { swatch ->
                                         Box(
                                             Modifier.size(11.dp)
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(swatch),
+                                                .clip(MaterialTheme.shapes.extraSmall)
+                                                .background(swatch)
                                         )
                                     }
                             }
@@ -498,13 +546,13 @@ internal fun AppearancePresetCard(
                         modifier = Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp),
                         shape = CircleShape,
                         color = if (selected) palette.accent else scheme.surfaceContainerHighest,
-                        contentColor = if (selected) palette.onAccent else scheme.onSurface,
+                        contentColor = if (selected) palette.onAccent else scheme.onSurface
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
@@ -519,7 +567,7 @@ internal fun AppearancePresetCard(
                     MaterialTheme.typography.titleSmall
                 },
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 description,
@@ -530,19 +578,19 @@ internal fun AppearancePresetCard(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
- 
+
 @Composable
 internal fun FontStyleCard(
     style: AppearanceFontStyle,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    enabled: Boolean = true
 ) {
     val shape = MaterialTheme.shapes.large
     val scheme = MaterialTheme.colorScheme
@@ -564,32 +612,43 @@ internal fun FontStyleCard(
             .border(
                 if (selected) 2.dp else 1.dp,
                 if (selected) scheme.primary else scheme.outlineVariant,
-                shape,
+                shape
             )
             .selectable(
                 selected = selected,
                 enabled = enabled,
                 role = Role.RadioButton,
-                onClick = onClick,
+                onClick = onClick
             )
             .heightIn(min = 48.dp)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Aa", fontFamily = family,
+        Text(
+            "Aa",
+            fontFamily = family,
             color = if (selected) scheme.primary else scheme.onSurface,
             style = MaterialTheme.typography.titleLarge,
-            maxLines = 1)
+            maxLines = 1
+        )
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = scheme.onSurface,
-                style = if (selected) MaterialTheme.typography.labelMediumEmphasized
-                    else MaterialTheme.typography.labelMedium)
-            if (selected) Text(
-                stringResource(R.string.appearance_font_selected),
-                color = scheme.primary,
-                style = MaterialTheme.typography.labelSmall,
+            Text(
+                label,
+                color = scheme.onSurface,
+                style = if (selected) {
+                    MaterialTheme.typography.labelMediumEmphasized
+                } else {
+                    MaterialTheme.typography.labelMedium
+                }
             )
+            if (selected) {
+                Text(
+                    stringResource(R.string.appearance_font_selected),
+                    color = scheme.primary,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }
@@ -600,7 +659,7 @@ internal val AccentSwatches = listOf(
     "8056C7" to R.string.appearance_color_violet,
     "B94B70" to R.string.appearance_color_rose,
     "B37629" to R.string.appearance_color_amber,
-    "608E37" to R.string.appearance_color_green,
+    "608E37" to R.string.appearance_color_green
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -610,7 +669,7 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
     Column {
         FlowRow(
             modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AccentSwatches.forEach { (hex, label) ->
                 FilterChip(
@@ -618,16 +677,23 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                     enabled = enabled,
                     onClick = { onSelect(hex) },
                     leadingIcon = {
-                        Box(Modifier.size(16.dp).clip(RoundedCornerShape(50)).background(Color(0xFF000000L or hex.toLong(16))))
+                        Box(
+                            Modifier.size(TempoSpacing.large)
+                                .clip(CircleShape)
+                                .background(Color(android.graphics.Color.parseColor("#$hex")))
+                        )
                     },
-                    label = { Text(stringResource(label)) },
+                    label = { Text(stringResource(label)) }
                 )
             }
         }
         OutlinedButton(enabled = enabled, onClick = { showPicker = true }) {
             Text(stringResource(R.string.appearance_custom_hex, selected?.let { "#$it" } ?: ""))
         }
-        Text(stringResource(R.string.appearance_accent_contrast), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.appearance_accent_contrast),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
     if (showPicker) {
         var input by rememberSaveable { mutableStateOf(selected?.let { "#$it" }.orEmpty()) }
@@ -643,7 +709,9 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                     label = { Text(stringResource(R.string.appearance_hex_label)) },
                     supportingText = { Text("#008E77") },
                     isError = input.isNotBlank() && hex == null,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters
+                    )
                 )
             },
             confirmButton = {
@@ -653,12 +721,13 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                 }) { Text(stringResource(R.string.appearance_choose_color)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.appearance_cancel)) }
-            },
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.appearance_cancel))
+                }
+            }
         )
     }
 }
-
 
 internal fun appearancePeriodLabel(period: AppearanceStatsRange): Int = when (period) {
     AppearanceStatsRange.TODAY -> R.string.stats_share_period_today
