@@ -26,7 +26,10 @@ fun TempoTextField(
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
     enabled: Boolean = true,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = Int.MAX_VALUE,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
     OutlinedTextField(
         value = value,
@@ -35,6 +38,9 @@ fun TempoTextField(
         label = { Text(label) },
         enabled = enabled,
         singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = keyboardOptions,
         isError = errorMessage != null,
         supportingText = if (errorMessage == null) {
             null
