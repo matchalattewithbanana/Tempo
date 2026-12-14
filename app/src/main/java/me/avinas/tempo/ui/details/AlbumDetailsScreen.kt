@@ -125,6 +125,7 @@ fun AlbumDetailsScreen(
             albumDetails = albumDetails,
             isEditMode = uiState.isEditMode,
             refreshError = uiState.error,
+            isRefreshing = uiState.isRefreshing,
             onRetry = viewModel::refresh,
             onNavigateBack = onNavigateBack,
             onNavigateToSong = onNavigateToSong,
@@ -249,6 +250,7 @@ private fun AlbumDetailsContent(
     albumDetails: AlbumDetails,
     isEditMode: Boolean,
     refreshError: Int?,
+    isRefreshing: Boolean,
     onRetry: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToSong: (Long) -> Unit,
@@ -398,6 +400,15 @@ private fun AlbumDetailsContent(
                         )
                     )
             )
+
+            if (isRefreshing) {
+                me.avinas.tempo.ui.components.TempoLinearLoadingIndicator(
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 56.dp)
+                        .fillMaxWidth(),
+                )
+            }
 
             if (refreshError != null) {
                 Box(

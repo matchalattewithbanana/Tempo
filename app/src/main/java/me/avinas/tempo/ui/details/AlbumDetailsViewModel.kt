@@ -59,7 +59,7 @@ class AlbumDetailsViewModel @Inject constructor(
     private fun loadAlbumDetails() {
         detailsJob?.cancel()
         detailsJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = it.albumDetails == null, error = null) }
+            _uiState.update { it.beginAlbumLoad() }
             try {
                 val details = statsRepository.getAlbumDetails(albumId)
                 currentCoroutineContext().ensureActive()
@@ -71,6 +71,8 @@ class AlbumDetailsViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        isRefreshing = false,
+                        error = null,
                         albumDetails = deduplicatedDetails
                     )
                 }
@@ -84,13 +86,14 @@ class AlbumDetailsViewModel @Inject constructor(
                         failure is NoSuchElementException -> R.string.album_not_found
                         else -> R.string.error_generic
                     }
-                    it.copy(isLoading = false, error = message)
+                    it.copy(isLoading = false, isRefreshing = false, error = message)
                 }
             }
         }
     }
 
     fun refresh() {
+        if (detailsJob?.isActive == true) return
         loadAlbumDetails()
     }
 
@@ -189,7 +192,7 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun openAddDialog() {
-        if (_uiState.value.membershipBusy) return
+        if (_uiState.value.membershipBusy || _uiState.value.addDialogVisible) return
         _uiState.update { it.copy(addDialogVisible = true) }
         searchCandidates("")
     }
@@ -213,11 +216,17 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun onAddQueryChange(query: String) {
-        if (!_uiState.value.membershipBusy && _uiState.value.addQuery != query) searchCandidates(query)
+        val state = _uiState.value
+        if (state.addDialogVisible && !state.membershipBusy && state.addQuery != query) {
+            searchCandidates(query)
+        }
     }
 
     fun retryAddSearch() {
-        if (_uiState.value.addSearchFailed) searchCandidates(_uiState.value.addQuery, debounce = false)
+        val state = _uiState.value
+        if (state.addDialogVisible && !state.membershipBusy && state.addSearchFailed) {
+            searchCandidates(state.addQuery, debounce = false)
+        }
     }
 
     private fun searchCandidates(query: String, debounce: Boolean = true) {
@@ -314,6 +323,7 @@ data class AlbumDetailsUiState(
     val metadataMessage: Int? = null,
     val membershipError: Int? = null,
     val membershipBusy: Boolean = false,
+    val isRefreshing: Boolean = false,
 ) {
     val metadataBusy: Boolean get() = metadataLookingUp || metadataSaving
 }

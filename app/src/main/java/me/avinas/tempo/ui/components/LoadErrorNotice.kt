@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
@@ -23,11 +24,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSpacing
 
-/** Unified error state for Home, Stats and History. Focusable native action
- * and Material error-container contrast work in both Light and OLED themes. */
+/** Shared non-blocking failure notice with a localized, accessible retry action. */
 @Composable
-internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
+internal fun LoadErrorNotice(message: String, onRetry: () -> Unit, retryEnabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -51,6 +52,11 @@ internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(
                     onClick = onRetry,
+                    enabled = retryEnabled,
+                    modifier = Modifier.sizeIn(
+                        minWidth = TempoSpacing.touchTarget,
+                        minHeight = TempoSpacing.touchTarget
+                    ),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = colors.onErrorContainer,
                         contentColor = colors.errorContainer,
