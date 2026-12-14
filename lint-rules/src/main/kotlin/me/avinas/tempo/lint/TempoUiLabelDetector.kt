@@ -69,7 +69,10 @@ class TempoUiLabelDetector :
         }
     }
 
-    private fun isSingleIconInButtonWithoutModifier(context: JavaContext, icon: UCallExpression): Boolean {
+    private fun isSingleIconInButtonWithoutModifier(
+        context: JavaContext,
+        icon: UCallExpression
+    ): Boolean {
         val statement = icon.uastParent as? UReturnExpression ?: icon
         val body = statement.uastParent as? UBlockExpression ?: return false
         if (body.expressions.size != 1) return false
@@ -84,7 +87,8 @@ class TempoUiLabelDetector :
         if (method.name !in iconButtonNames || !material) return false
 
         // An explicit modifier can supply the label through the button's semantics.
-        return context.evaluator.computeArgumentMapping(button, method).values.none { it.name == "modifier" }
+        val arguments = context.evaluator.computeArgumentMapping(button, method)
+        return arguments.values.none { it.name == "modifier" }
     }
 
     companion object {
