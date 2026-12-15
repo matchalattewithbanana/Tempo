@@ -274,8 +274,8 @@ jobs:
           if-no-files-found: warn
 
   auto-format-draft:
-    # Reuse the existing formatter artifact; never change the required gate.
-    needs: build-and-test
+    # Push only after the gate finishes; otherwise the head can move during secret scanning.
+    needs: [build-and-test, ci-gate]
     if: ${{ !cancelled() && needs.build-and-test.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner }}
     runs-on: ubuntu-latest
     permissions:
