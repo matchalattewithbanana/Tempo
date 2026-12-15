@@ -1,0 +1,25 @@
+# CodeQL advanced setup
+
+This repository uses the checked-in advanced CodeQL workflow, separate from the existing required CI gate. It scans pull requests against main, every push to main, weekly (Monday 03:37 UTC), and on manual dispatch. It never publishes APKs or invokes release workflows.
+
+## Coverage and build
+
+- Java/Kotlin: manual traced debug compilation of the app and design-system module with JDK 21. Cached compiler outputs and incremental compilation are disabled; no signing or API secrets are injected.
+- JavaScript/TypeScript: source extraction, including the browser extension.
+- GitHub Actions: workflow security analysis.
+- All three languages use the security-extended suite, with stable per-language analysis categories. Independent matrix jobs do not cancel one another on failure.
+
+## Activation and verification
+
+The owner has switched the repository from default to advanced setup. Initial run 49600703688 began while default setup was enabled; JavaScript and Actions analysis reached SARIF upload but GitHub rejected the upload due to the default/advanced conflict. Revalidate with a new run. Do not switch back to default setup, since it blocks advanced uploads.
+
+Check all three jobs and the repository Security / Code scanning tool status after the first successful main scan. Verify Kotlin file coverage and extraction diagnostics; a successful upload alone is not proof of full coverage or zero vulnerabilities. Debug compilation does not guarantee coverage of release-only code or tests.
+
+## Triage
+
+Review new alerts by severity, reachability and data exposure. Fix confirmed findings in small PRs. Document false positives with evidence rather than suppressing entire rules. Keep CodeQL independent of the required CI gate until runtime and coverage are verified and the owner explicitly approves any gate change.
+
+References:
+- https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning
+- https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages
+- https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options
