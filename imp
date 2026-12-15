@@ -1,0 +1,148 @@
+# Tempo — Professional-grade platform pass
+Repo: matchalattewithbanana/Tempo, branch main (HEAD 0330f16 or newer), DB schema 63.
+Direction (owner decision): keep and extend the full product scope. Do NOT remove features. The goal is that every
+part of Tempo feels professionally built: consistent, accessible, fast, reliable, documented, and protected by
+automated gates so quality cannot silently regress.
+
+## Definition of "professional" (acceptance criteria for the whole effort)
+1. One design system: no raw colors, shapes, motion specs, type sizes or spacing literals in feature code (enforced).
+2. Every screen implements Loading, Empty, Error, Offline/Permission and Partial states through shared scaffolds.
+3. All top-level screens pass screenshot tests: light/dark x >=3 presets x font scale 1.0/1.5/2.0 x en + pseudo-locale.
+4. Accessibility: TalkBack-clean, contrast verified for every palette x tone, touch targets >=48dp, no color-only state.
+5. Performance budgets enforced in CI: cold start, Home/History/Stats scroll jank, navigation transition time.
+6. Architecture rules enforced (module/layer boundaries, forbidden APIs); no file >1500 lines, no composable >250.
+7. Data safety: migration policy, golden backup fixtures for every format version, importer fuzz tests.
+8. Release engineering: reproducible, traceable, size-budgeted, with generated changelog and runbooks.
+9. Docs: architecture, ADRs, design-system catalog, runbooks; root of the repo is clean.
+
+## Rules
+- Phases in order; one PR per work item; small commits. State validation level honestly (JVM / Robolectric /
+  instrumented / full Gradle / not run). Code PRs run ci.yml; docs-only commits may use [skip ci].
+- Never trigger beta/stable release or build-apk workflows. No version bump or release.
+- No Room schema change (v64+) without explicit owner sign-off in the PR; if one is needed, ship it alone with
+  Migration, exported schema, MigrationTest and backup round-trip.
+- Never lose user data; when uncertain, preserve. Respect `reduceMotion`. Strings in strings.xml.
+- Verify each finding in current code before editing; log items that no longer reproduce.
+- Ratchet, don't big-bang: new rules start with a baseline file that only shrinks; each PR must not grow it.
+
+## P0 — Guardrails first (so everything after is enforced)
+1. Add spotless + ktlint (use the existing .editorconfig) and detekt (with Compose rules). Baseline existing
+   violations; CI fails on new ones. Add a `./gradlew qualityCheck` aggregate task and document it.
+2. Add Renovate or Dependabot for Gradle + GitHub Actions + npm (browser-extension). Enable Gradle dependency
+   verification (`verification-metadata.xml`) and a secret scan + license/SBOM (CycloneDX) job.
+3. Add a screenshot-test framework (Roborazzi or Paparazzi) in CI; migrate the 17 custom snapshot tests.
+4. Debug-only diagnostics: StrictMode (thread + vm policies), LeakCanary, JankStats, Compose compiler
+   metrics/reports with a stability budget published as a CI artifact.
+5. Architecture tests (Konsist): ui must not import data.local.dao; no Context in ViewModel fields; no
+   `GlobalScope`; no raw `Color(0x`/`RoundedCornerShape(`/`tween(` outside the design-system package; no
+   `collectAsState()` (require lifecycle variant). Start with a baseline and burn it down.
+6. Custom Android lint/detekt rules for: hardcoded Text literals, missing contentDescription on clickable icons,
+   IconButton size overrides below 48dp, `.clickable` without role.
+7. Burn down `lint-baseline.xml` (report counts per rule; reduce each PR).
+8. Repo hygiene: delete stub CONTRIBUTION.md, move M3_EXPRESSIVE_MIGRATION.md into docs/, untrack
+   `browser-extension/dist/`, add CODEOWNERS, expand the PR template (a11y, i18n, perf, screenshots, schema).
+
+## P1 — Tempo Design System (module `:core:designsystem`, then adopt everywhere)
+1. Create the module with tokens: color roles (+ semantic: success/warning/info/hero/scrim/onHero), shapes (map
+   AppearanceShape), motion (spatial vs effects specs from `motionScheme`), type scale (add labelTiny, bundle a
+   display serif + Cyrillic-capable companion), spacing, elevation, iconography (one symbol family/weight).
+2. Component library: TempoCard (Flat/Tonal/Elevated/Hero), TempoButton set, ConnectedButtonGroup, TempoChip,
+   TempoListItem (SegmentedListItem), TempoSwitch (thumb icons + semantic haptics), TempoTextField (persistent
+   label), TempoDialog/TempoSheet scaffolds (replaces 28 AlertDialog + 28 Dialog), TempoSearchBar
+   (AppBarWithSearch), TempoProgress (wavy/flat via ExpressiveProgress), TempoBadge, TempoStatBlock, NumberRoll
+   (count-up digits), ArtworkImage (shared-element ready, morphable).
+3. Consolidate duplicates: 56 `*Card` composables -> variants of the above; 5 share cards -> one parametric
+   ShareCard template; 9 `Dashboard*Card` -> one InsightCard.
+4. Debug-only "Design System Gallery" screen: every component x states x presets x tones x font scales.
+5. Enforce tokens via the P0 rules; migrate by feature package, one PR each (settings, home, stats, history,
+   details, profile, onboarding, spotlight, widgets). Targets: Color(0x 805->~0 outside designsystem,
+   RoundedCornerShape 463->~0, tween 81->0, inline fontSize 201->0.
+6. Fix open UI findings as part of adoption: Appearance clipped explainer and "+/-" glyphs, Apply caption logic,
+   WelcomeScreen/restore white-on-light, flat Now Playing bar, Spotlight 120.dp inset, HistoryList keys, duplicate
+   streak warning, About external-link icons, settings icon family, Stats sort affordance.
+
+## P2 — State and flow UX contract
+1. Define `UiState<T>` (Loading/Content/Empty/Error/Offline/PermissionNeeded/Partial) + shared scaffolds with
+   skeletons shaped like the content, retry actions, and a central error-copy catalog (localized, human tone).
+2. Apply to Home, Stats, History, Details, Profile, Spotlight, every Import flow and Backup/Restore.
+3. One import wizard UI (provider picker -> source -> preview -> confirm -> progress -> result/report) reused by
+   all 7 import routes; keep provider services. One restore flow used by onboarding and Settings.
+4. Onboarding as a guided checklist (welcome, privacy, permissions, optional: restore/Spotify/battery) with
+   progress, skip, and resume; "Finish setup" card on Home.
+5. Undo/confirm patterns (snackbar undo for destructive actions), consistent pull-to-refresh and empty-state art.
+
+## P3 — Motion, interaction and Material 3 Expressive
+Extend docs/MATERIAL3_EXPRESSIVE_ROADMAP.md (do not duplicate). Write `docs/design/MOTION.md` (spatial vs effects,
+durations, choreography, reduced-motion fallbacks, haptic map). Implement: shared-element artwork transitions
+(SharedTransitionLayout), fade-through between primary tabs, Morph Now Playing artwork + MaterialShapes avatars,
+carousels (multi-browse for artists/albums, centered hero for Spotlight), connected ToggleButton time-range group,
+floating toolbar + FAB menu in the Spotlight editor, wavy progress while playing, predictive-back polish, semantic
+haptics (ToggleOn/Off, SegmentTick). Remove stale @OptIn(ExperimentalMaterial3ExpressiveApi) where stable.
+
+## P4 — Accessibility, localization, content design
+1. Automated contrast test across every AppearancePreset x tone (fail < 4.5:1 body, < 3:1 large/UI); fix tokens.
+2. Compose accessibility checks in instrumented tests; TalkBack traversal order tests for main screens; role/label
+   helper (`Modifier.tempoClickable`); semantics for data Canvas; no color-only state.
+3. Localization: translation-key coverage report as a CI artifact, pseudo-locale (en-XA, en-XB) screenshots,
+   plurals/ICU audit, locale-aware formatters (single formatter module), RTL smoke tests (supportsRtl, mirrored
+   icons, no TextAlign.Left/Right), Cyrillic/Hungarian glyph tests, Indic fallback check. Do not machine-translate
+   silently; produce missing-key lists per locale and a glossary.
+4. Content design: `docs/design/VOICE_AND_TONE.md` + copy deck for errors, empty states, import messages; remove
+   hardcoded strings (74 Text literals) and enum-name leaks permanently.
+5. Dynamic type to 200%: no clipped text (fix `maxLines` clips), min text token ~11sp.
+
+## P5 — Performance engineering
+1. Generate and commit the baseline profile + startup profile; wire regeneration into the release workflow.
+2. Macrobenchmarks: cold/warm start, Home/History/Stats scroll (frame timing), Song details navigation, Spotlight
+   story playback, import of a 100k-event fixture. Store results; fail CI on >10% regression (nightly job).
+3. Compose: fix remaining non-lifecycle collection (32), key every lazy list, defer animation reads to draw phase,
+   remember derived work, review the 34 infinite animations for visibility-gating.
+4. Database: EXPLAIN QUERY PLAN CI script for critical queries (incl. Phase 37 15-minute candidate window);
+   hybrid/FTS search plan; index review with evidence. Add query-count/time assertions in tests.
+5. Size budget: APK/AAB analyzer diff on every PR; R8 rules narrowed with release smoke tests.
+
+## P6 — Architecture and modularization (staged, behavior-preserving)
+Introduce `build-logic` convention plugins, then extract modules in this order, each its own PR with a green build and
+no behavior change: `:core:designsystem` -> `:core:model` -> `:core:database` (Room, migrations, schemas) ->
+`:core:data` (repositories) -> `:core:common` (formatters, time, result types) -> `:sync:desktop`/`:sync:imports` ->
+`:feature:home|stats|history|details|profile|spotlight|settings|onboarding`. Enforce the module graph with a
+dependency guard. Split mega-files along seams: AppDatabase (migrations into per-version files),
+MusicTrackingService, LastFmImportService, RoomStatsRepository, generateStory, and every composable >250 lines.
+Add ADRs for each major decision. Track build-time gains.
+
+## P7 — Data safety and correctness
+1. Migration policy ADR: define a supported-upgrade floor with owner sign-off, then retire older migrations and
+   tests; keep a migration test for every supported hop and a golden-database fixture per schema version.
+2. Backup/restore: spec the wire format, keep golden fixtures for every backup version (v1..v14), forward/backward
+   compatibility tests, corruption tests, size/streaming limits, and idempotent restore tests.
+3. Importer hardening: fuzz/property tests for malformed JSON/CSV/XLSX/ZIP, zip-bomb and path-traversal guards,
+   huge-file memory limits, cancellation and resume tests, deterministic import reports.
+4. Reconciliation: keep the randomized scenario suite in CI; add DST/time-zone/clock-skew cases; document the
+   state machine with a diagram.
+5. DB integrity check + repair tool and an exportable (redacted) Diagnostics bundle.
+
+## P8 — Reliability, observability, security (local-first, privacy-preserving)
+1. Logging facade with levels, tags and automatic redaction (tokens, emails, file paths); no logs of secrets.
+2. Local crash/ANR capture surfaced in Diagnostics (opt-in share), WorkManager "Background activity" screen
+   (26 workers: schedule, last run, outcome), tracking health score with actionable fixes.
+3. Local feature-flag system with a debug override screen for staged rollout of new surfaces.
+4. Threat model doc; review desktop-sync pairing (TLS/auth), extension permissions (`http://*:8765/*`), updater
+   signature verification and REQUEST_INSTALL_PACKAGES vs distribution policy, permissions rationale screens,
+   network security config, ZIP/URI handling. Add security tests for each.
+
+## P9 — Release engineering
+Reproducible builds, SemVer + conventional commits -> generated Changelog.md and release notes, signed-artifact
+verification, mapping-file retention, staged rollout checklist, crash-rate gate (play-crash-rate.yml), nightly
+benchmark/quality job, release runbook and rollback runbook. Do not run releases as part of this work.
+
+## P10 — Documentation
+`docs/ARCHITECTURE.md` (module graph, tracking pipeline, reconciliation state machine, backup flow, data model ERD
+generated from schema JSON), `docs/adr/*`, design-system catalog site (use docmd config), runbooks (release, migration,
+incident), consolidated CONTRIBUTING, `docs/QUALITY_SCORECARD.md` auto-generated by a script (lint-baseline count,
+literal counts, coverage, benchmark numbers, i18n coverage, contrast results, APK size).
+
+## P11 — Fresh audit and report
+Re-run a full audit (UI, a11y, perf, data safety, security, i18n, docs) on the whole repo, compare to the scorecard
+baseline, list new findings by severity with file:line and evidence, fix low-risk items, and list the rest.
+Report in the project's phase format: commits, files changed, validation table with levels, remaining priorities,
+limitations, and whether any CI workflow, APK build, schema change or release ran.
