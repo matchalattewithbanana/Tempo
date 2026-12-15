@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.foundation.selection.selectableGroup
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -47,6 +46,7 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportProgress
 import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
@@ -66,7 +66,7 @@ internal enum class SettingsDialog {
     EDIT_NAME,
     LANGUAGE,
     COVER_SOURCE,
-    CLEAR_DATA,
+    CLEAR_DATA
 }
 
 @Composable
@@ -81,7 +81,7 @@ internal fun SettingsDialogs(
     importExportProgress: ImportExportProgress?,
     conflictDialogUri: Uri?,
     resetInProgress: Boolean,
-    viewModel: SettingsViewModel,
+    viewModel: SettingsViewModel
 ) {
     var historyBackupConfirmed by rememberSaveable(activeDialog) { mutableStateOf(false) }
     var tempName by rememberSaveable(activeDialog, uiState.userName) {
@@ -97,7 +97,7 @@ internal fun SettingsDialogs(
                 text = {
                     Column(
                         modifier = Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (historyQuality.isLoading) {
                             CircularProgressIndicator()
@@ -109,41 +109,47 @@ internal fun SettingsDialogs(
                                 stringResource(
                                     R.string.settings_history_audit_estimate_counts,
                                     historyQuality.apiEstimatedCount,
-                                    historyQuality.reconstructedCount,
-                                ),
+                                    historyQuality.reconstructedCount
+                                )
                             )
                             Text(stringResource(R.string.settings_history_audit_api_explanation))
                             Text(
                                 stringResource(
                                     R.string.settings_history_audit_duplicate_explanation,
-                                    historyQuality.exactDuplicateCount,
-                                ),
+                                    historyQuality.exactDuplicateCount
+                                )
                             )
                             historyQuality.repairedDuplicatesCount?.let { removed ->
                                 Text(
                                     pluralStringResource(
                                         R.plurals.settings_history_audit_duplicates_removed,
                                         removed,
-                                        removed,
-                                    ),
+                                        removed
+                                    )
                                 )
                             }
                             if (historyQuality.reconstructedCount > 0) {
-                                Text(stringResource(R.string.settings_history_audit_reconstructed_explanation))
+                                Text(
+                                    stringResource(
+                                        R.string.settings_history_audit_reconstructed_explanation
+                                    )
+                                )
                             }
                             historyQuality.repairedCount?.let { repaired ->
                                 Text(
                                     pluralStringResource(
                                         R.plurals.settings_history_audit_estimates_corrected,
                                         repaired,
-                                        repaired,
-                                    ),
+                                        repaired
+                                    )
                                 )
                             }
                             val canCorrectEstimates =
-                                historyQuality.apiEstimatedCount > 0 && historyQuality.repairedCount == null
+                                historyQuality.apiEstimatedCount > 0 &&
+                                    historyQuality.repairedCount == null
                             val canRemoveDuplicates =
-                                historyQuality.exactDuplicateCount > 0 && historyQuality.repairedDuplicatesCount == null
+                                historyQuality.exactDuplicateCount > 0 &&
+                                    historyQuality.repairedDuplicatesCount == null
                             if (canCorrectEstimates || canRemoveDuplicates) {
                                 Row(
                                     modifier = Modifier
@@ -152,16 +158,20 @@ internal fun SettingsDialogs(
                                         .toggleable(
                                             value = historyBackupConfirmed,
                                             role = Role.Checkbox,
-                                            onValueChange = { historyBackupConfirmed = it },
+                                            onValueChange = { historyBackupConfirmed = it }
                                         ),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Checkbox(
                                         checked = historyBackupConfirmed,
-                                        onCheckedChange = null,
+                                        onCheckedChange = null
                                     )
-                                    Text(stringResource(R.string.settings_history_audit_backup_confirmation))
+                                    Text(
+                                        stringResource(
+                                            R.string.settings_history_audit_backup_confirmation
+                                        )
+                                    )
                                 }
                             }
                             if (canCorrectEstimates) {
@@ -172,8 +182,14 @@ internal fun SettingsDialogs(
                                             historyBackupConfirmed = false
                                             viewModel.repairHistoryAfterBackupConfirmation()
                                         }
-                                    },
-                                ) { Text(stringResource(R.string.settings_history_audit_correct_estimates)) }
+                                    }
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            R.string.settings_history_audit_correct_estimates
+                                        )
+                                    )
+                                }
                             }
                             if (canRemoveDuplicates) {
                                 TextButton(
@@ -183,8 +199,14 @@ internal fun SettingsDialogs(
                                             historyBackupConfirmed = false
                                             viewModel.repairExactDuplicatesAfterBackupConfirmation()
                                         }
-                                    },
-                                ) { Text(stringResource(R.string.settings_history_audit_remove_duplicates)) }
+                                    }
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            R.string.settings_history_audit_remove_duplicates
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
@@ -200,10 +222,10 @@ internal fun SettingsDialogs(
                             onClick = {
                                 historyBackupConfirmed = false
                                 viewModel.scanHistoryQuality()
-                            },
+                            }
                         ) { Text(stringResource(R.string.common_retry)) }
                     }
-                },
+                }
             )
         }
 
@@ -213,7 +235,7 @@ internal fun SettingsDialogs(
                     TempoDialogIcon(
                         icon = TempoIcons.Edit,
                         tint = MaterialTheme.colorScheme.primary,
-                        size = 48,
+                        size = 48
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     TempoDialogTitle(text = stringResource(R.string.settings_update_name))
@@ -223,7 +245,7 @@ internal fun SettingsDialogs(
                     TempoDialogTextField(
                         value = tempName,
                         onValueChange = { tempName = it },
-                        label = stringResource(R.string.settings_display_name),
+                        label = stringResource(R.string.settings_display_name)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     TempoDialogButtonRow(
@@ -236,7 +258,7 @@ internal fun SettingsDialogs(
                         },
                         secondaryText = stringResource(R.string.settings_cancel),
                         onSecondary = onDismissLocalDialog,
-                        primaryEnabled = tempName.isNotBlank(),
+                        primaryEnabled = tempName.isNotBlank()
                     )
                 }
             }
@@ -246,16 +268,18 @@ internal fun SettingsDialogs(
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = TempoShapes.radius24,
                 title = {
                     Text(
                         stringResource(R.string.settings_select_language),
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()
+                    ) {
                         languages.forEach { (langTag, langName) ->
                             val selectLanguage: () -> Unit = {
                                 val localeList = LocaleListCompat.forLanguageTags(langTag)
@@ -265,28 +289,28 @@ internal fun SettingsDialogs(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(TempoShapes.radius8)
                                     .selectable(
                                         selected = currentLocale == langTag,
                                         onClick = selectLanguage,
-                                        role = Role.RadioButton,
+                                        role = Role.RadioButton
                                     )
                                     .heightIn(min = 48.dp)
                                     .padding(vertical = 12.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(
                                     selected = currentLocale == langTag,
                                     onClick = null,
                                     colors = RadioButtonDefaults.colors(
-                                        selectedColor = MaterialTheme.colorScheme.primary,
-                                    ),
+                                        selectedColor = MaterialTheme.colorScheme.primary
+                                    )
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = langName,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -295,9 +319,12 @@ internal fun SettingsDialogs(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = onDismissLocalDialog) {
-                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                },
+                }
             )
         }
 
@@ -305,51 +332,53 @@ internal fun SettingsDialogs(
             AlertDialog(
                 onDismissRequest = onDismissLocalDialog,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp),
+                shape = TempoShapes.radius24,
                 title = {
                     Text(
                         stringResource(R.string.settings_cover_source_title),
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()
+                    ) {
                         Text(
                             stringResource(R.string.settings_cover_source_description),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         coverSourceOptions.forEach { (source, name) ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(TempoShapes.radius8)
                                     .selectable(
                                         selected = source == uiState.preferredCoverSource,
                                         onClick = {
                                             viewModel.setPreferredCoverSource(source)
                                             onDismissLocalDialog()
                                         },
-                                        role = Role.RadioButton,
+                                        role = Role.RadioButton
                                     )
                                     .heightIn(min = 48.dp)
                                     .padding(vertical = 10.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(
                                     selected = source == uiState.preferredCoverSource,
                                     onClick = null,
                                     colors = RadioButtonDefaults.colors(
-                                        selectedColor = MaterialTheme.colorScheme.primary,
-                                    ),
+                                        selectedColor = MaterialTheme.colorScheme.primary
+                                    )
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -358,9 +387,12 @@ internal fun SettingsDialogs(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = onDismissLocalDialog) {
-                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                },
+                }
             )
         }
 
@@ -369,14 +401,14 @@ internal fun SettingsDialogs(
                 onDismissRequest = { if (!resetInProgress) onDismissLocalDialog() },
                 properties = DialogProperties(
                     dismissOnBackPress = !resetInProgress,
-                    dismissOnClickOutside = !resetInProgress,
-                ),
+                    dismissOnClickOutside = !resetInProgress
+                )
             ) {
                 TempoDialogSurface {
                     TempoDialogIcon(
                         icon = TempoIcons.Trash,
                         tint = TempoError,
-                        size = 48,
+                        size = 48
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     TempoDialogTitle(text = stringResource(R.string.settings_clear_data_title))
@@ -389,17 +421,17 @@ internal fun SettingsDialogs(
                                 R.string.settings_clear_data_requesting
                             } else {
                                 R.string.settings_clear_everything
-                            },
+                            }
                         ),
                         enabled = !resetInProgress,
                         onClick = viewModel::clearAllData,
-                        icon = TempoIcons.Trash,
+                        icon = TempoIcons.Trash
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     TempoDialogSecondaryButton(
                         text = stringResource(R.string.settings_cancel),
                         enabled = !resetInProgress,
-                        onClick = onDismissLocalDialog,
+                        onClick = onDismissLocalDialog
                     )
                 }
             }
@@ -412,50 +444,50 @@ internal fun SettingsDialogs(
         AlertDialog(
             onDismissRequest = {},
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = TempoShapes.radius24,
             title = {
                 Text(
                     stringResource(R.string.settings_processing),
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = progress.phase,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     if (progress.isIndeterminate) {
                         CircularProgressIndicator(
                             color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 2.dp,
+                            strokeWidth = 2.dp
                         )
                     } else {
                         LinearProgressIndicator(
                             progress = { progress.percentage.coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(4.dp)),
+                                .clip(TempoShapes.radius4),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = GlassFrostSoft,
+                            trackColor = GlassFrostSoft
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "${progress.current}%",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             },
-            confirmButton = {},
+            confirmButton = {}
         )
     }
 
@@ -463,46 +495,49 @@ internal fun SettingsDialogs(
         AlertDialog(
             onDismissRequest = viewModel::cancelImport,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            shape = TempoShapes.radius24,
             title = {
                 Text(
                     stringResource(R.string.settings_import_options),
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             },
             text = {
                 Text(
                     stringResource(R.string.settings_import_conflict_msg),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
                 TextButton(
-                    onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) },
+                    onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
                 ) {
                     Text(
                         stringResource(R.string.settings_replace_existing),
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             },
             dismissButton = {
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = viewModel::cancelImport) {
-                        Text(stringResource(R.string.settings_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     TextButton(
-                        onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+                        onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
                     ) {
                         Text(
                             stringResource(R.string.settings_skip_duplicates),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-            },
+            }
         )
     }
 }

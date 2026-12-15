@@ -51,7 +51,6 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/clay/ClaySurface.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/ArtistShareCard.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/components/BadgeShareCard.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/components/CoachMark.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/GlassCard.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/LiveNowPlayingCard.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/MilestoneShareCard.kt
@@ -60,7 +59,7 @@
 4	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
-3	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkPaired.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
@@ -110,7 +109,6 @@
 2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackgroundProtectionScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreLocal.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
-7	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SettingsDialogs.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SupportedAppsDialogs.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt

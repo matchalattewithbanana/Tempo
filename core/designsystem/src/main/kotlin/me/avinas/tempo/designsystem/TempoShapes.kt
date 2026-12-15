@@ -15,6 +15,14 @@ enum class TempoCornerStyle { SOFT, MODERATE, SHARP }
  * Dense controls still use the smaller component-specific slots.
  */
 object TempoShapes {
+    // Fixed geometry for formerly literal radii; resolve() remains appearance-adaptive.
+    val radius4 = RoundedCornerShape(4.dp)
+    val radius8 = RoundedCornerShape(8.dp)
+    val radius12 = RoundedCornerShape(12.dp)
+    val radius16 = RoundedCornerShape(16.dp)
+    val radius24 = RoundedCornerShape(24.dp)
+    val pill = RoundedCornerShape(50)
+
     fun resolve(choice: TempoCornerStyle): Shapes = when (choice) {
         TempoCornerStyle.SOFT ->
             Shapes(
