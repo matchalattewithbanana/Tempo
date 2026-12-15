@@ -25,13 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import me.avinas.tempo.data.remote.spotify.SpotifyAudioFeatures
 import me.avinas.tempo.designsystem.TempoShapes
-import kotlin.math.roundToInt
 
 /**
  * UI components for displaying Spotify audio features.
- * 
+ *
  * These components are used throughout the app to show advanced
  * stats when the user has connected their Spotify account.
  */
@@ -40,10 +40,7 @@ import kotlin.math.roundToInt
  * Card showing a summary of audio features for a track.
  */
 @Composable
-fun AudioFeaturesSummaryCard(
-    audioFeatures: SpotifyAudioFeatures,
-    modifier: Modifier = Modifier
-) {
+fun AudioFeaturesSummaryCard(audioFeatures: SpotifyAudioFeatures, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = TempoShapes.radius16,
@@ -60,9 +57,9 @@ fun AudioFeaturesSummaryCard(
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Main features row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -84,24 +81,24 @@ fun AudioFeaturesSummaryCard(
                     color = Color(0xFF9C27B0)
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Additional features
             AudioFeatureRow("Tempo", "${audioFeatures.tempo.roundToInt()} BPM")
             Spacer(modifier = Modifier.height(8.dp))
             AudioFeatureRow("Key", "${audioFeatures.keyName} ${audioFeatures.modeName}")
-            
+
             if (audioFeatures.isLikelyAcoustic) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AudioFeatureTag("Acoustic")
             }
-            
+
             if (audioFeatures.isLikelyInstrumental) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AudioFeatureTag("Instrumental")
             }
-            
+
             if (audioFeatures.isLikelyLive) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AudioFeatureTag("Live Recording")
@@ -114,12 +111,7 @@ fun AudioFeaturesSummaryCard(
  * Circular progress indicator for audio features.
  */
 @Composable
-fun AudioFeatureCircle(
-    label: String,
-    value: Float,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
+fun AudioFeatureCircle(label: String, value: Float, color: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -139,9 +131,9 @@ fun AudioFeatureCircle(
                 color = color
             )
         }
-        
+
         Spacer(modifier = Modifier.height(4.dp))
-        
+
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -154,10 +146,7 @@ fun AudioFeatureCircle(
  * Row for displaying a labeled audio feature.
  */
 @Composable
-private fun AudioFeatureRow(
-    label: String,
-    value: String
-) {
+private fun AudioFeatureRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -215,7 +204,7 @@ data class AggregatedAudioFeatures(
     val moodPercentage: Int get() = (averageValence * 100).roundToInt()
     val danceabilityPercentage: Int get() = (averageDanceability * 100).roundToInt()
     val acousticnessPercentage: Int get() = (averageAcousticness * 100).roundToInt()
-    
+
     val moodDescription: String
         get() = when {
             averageValence >= 0.7 -> "Happy & Upbeat"
@@ -223,7 +212,7 @@ data class AggregatedAudioFeatures(
             averageValence >= 0.3 -> "Balanced"
             else -> "Mellow & Introspective"
         }
-    
+
     val energyDescription: String
         get() = when {
             averageEnergy >= 0.7 -> "High Energy"
@@ -258,17 +247,17 @@ fun PeriodAudioStatsCard(
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            
+
             Spacer(modifier = Modifier.height(4.dp))
-            
+
             Text(
                 text = "Based on ${stats.trackCount} tracks with audio analysis",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
-            
+
             Spacer(modifier = Modifier.height(20.dp))
-            
+
             // Energy stat
             StatWithBar(
                 label = "Energy Level",
@@ -276,9 +265,9 @@ fun PeriodAudioStatsCard(
                 percentage = stats.energyPercentage,
                 color = Color(0xFFFF9800)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Mood stat
             StatWithBar(
                 label = "Overall Mood",
@@ -286,9 +275,9 @@ fun PeriodAudioStatsCard(
                 percentage = stats.moodPercentage,
                 color = Color(0xFFE91E63)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Danceability stat
             StatWithBar(
                 label = "Danceability",
@@ -296,9 +285,9 @@ fun PeriodAudioStatsCard(
                 percentage = stats.danceabilityPercentage,
                 color = Color(0xFF9C27B0)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Tempo
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -325,12 +314,7 @@ fun PeriodAudioStatsCard(
  * Stat with a progress bar.
  */
 @Composable
-private fun StatWithBar(
-    label: String,
-    description: String,
-    percentage: Int,
-    color: Color
-) {
+private fun StatWithBar(label: String, description: String, percentage: Int, color: Color) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -359,9 +343,9 @@ private fun StatWithBar(
                 color = color
             )
         }
-        
+
         Spacer(modifier = Modifier.height(8.dp))
-        
+
         // Progress bar
         Box(
             modifier = Modifier
@@ -385,12 +369,7 @@ private fun StatWithBar(
  * Insight card showing interesting patterns from audio analysis.
  */
 @Composable
-fun AudioInsightCard(
-    title: String,
-    insight: String,
-    emoji: String,
-    modifier: Modifier = Modifier
-) {
+fun AudioInsightCard(title: String, insight: String, emoji: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         shape = TempoShapes.radius16,
@@ -405,9 +384,9 @@ fun AudioInsightCard(
                 text = emoji,
                 fontSize = 32.sp
             )
-            
+
             Spacer(modifier = Modifier.width(12.dp))
-            
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
