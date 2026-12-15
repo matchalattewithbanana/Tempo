@@ -254,8 +254,12 @@ private fun GrooveDivider() {
  * to the dark stage, and `onClick` makes the preview openable.
  */
 @Composable
-fun MockupStage(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+fun MockupStage(
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Box(
                 Modifier.size(280.dp).background(
