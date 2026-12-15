@@ -15,8 +15,10 @@ class TempoArchitectureTest {
         val cases = listOf(
             "infiniteRepeatable(tween(1000))" to 1,
             "infiniteRepeatable(animation = tween(1000), repeatMode = RepeatMode.Reverse)" to 1,
-            ("androidx.compose.animation.core.infiniteRepeatable(" +
-                "animation = androidx.compose.animation.core.tween(1000))") to 1,
+            (
+                "androidx.compose.animation.core.infiniteRepeatable(" +
+                    "animation = androidx.compose.animation.core.tween(1000))"
+                ) to 1,
             "repeatForever(animation = ease(1000))" to 1,
             "fadeIn(tween(250)); infiniteRepeatable(tween(1000)); fadeOut(tween(180))" to 1,
             "infiniteRepeatable(other(tween(1000)))" to 0,
@@ -95,7 +97,11 @@ private fun collectArchitectureFindings(
                     }
                 }
             }
-            addAll(forbiddenCalls(file, allowDesignTokens = isDesignSystem, path = path).map { "$it\t$path" })
+            addAll(
+                forbiddenCalls(file, allowDesignTokens = isDesignSystem, path = path).map {
+                    "$it\t$path"
+                }
+            )
         }
     }
 }
@@ -104,7 +110,14 @@ private const val UI = "me.avinas.tempo.ui"
 private const val DAO_PACKAGE = "me.avinas.tempo.data.local.dao"
 
 private val checkedApis =
-    setOf("GlobalScope", "collectAsState", "RoundedCornerShape", "tween", "Color", "infiniteRepeatable")
+    setOf(
+        "GlobalScope",
+        "collectAsState",
+        "RoundedCornerShape",
+        "tween",
+        "Color",
+        "infiniteRepeatable"
+    )
 
 // Exact files containing authored palettes, not a blanket UI package exemption.
 private val fixedPaletteFiles = setOf(
