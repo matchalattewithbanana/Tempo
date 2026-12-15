@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.onboarding
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -50,13 +51,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.annotation.DrawableRes
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.cos
+import kotlin.math.sin
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.clay.ClayTokens
@@ -66,8 +68,6 @@ import me.avinas.tempo.ui.theme.TempoCyan
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.premiumClickable
 import me.avinas.tempo.ui.theme.rememberReducedMotion
-import kotlin.math.cos
-import kotlin.math.sin
 
 // ──────────────────────────────────────────────────────────────
 // Full-clay onboarding mockups — pure Compose, zero image assets.
@@ -99,18 +99,18 @@ private val LightFaint = Color(0xFF757A7A)
 private fun LightMockCard(content: @Composable () -> Unit) {
     Column(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .clay(
-                    background = LightCard,
-                    cornerRadius = 28.dp,
-                    outset = Color.Black.copy(alpha = 0.45f),
-                    outsetElevation = 14.dp,
-                    // Shallow inset: wide card, so even the default depth
-                    // would band — keep the blur to the edges.
-                    rimFraction = 0.015f,
-                ).clip(RoundedCornerShape(28.dp))
-                .padding(vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .clay(
+                background = LightCard,
+                cornerRadius = 28.dp,
+                outset = Color.Black.copy(alpha = 0.45f),
+                outsetElevation = 14.dp,
+                // Shallow inset: wide card, so even the default depth
+                // would band — keep the blur to the edges.
+                rimFraction = 0.015f
+            ).clip(RoundedCornerShape(28.dp))
+            .padding(vertical = 8.dp)
     ) {
         content()
     }
@@ -121,22 +121,19 @@ private val TempoIconBg = Color(0xFF0E7C6B)
 /** Flat brand tile: real mark on its brand color, plain rounded clip like the
  *  system list — icons stay unmolded. */
 @Composable
-private fun MockBrandTile(
-    @DrawableRes markRes: Int,
-    brand: Color,
-) {
+private fun MockBrandTile(@DrawableRes markRes: Int, brand: Color) {
     androidx.compose.foundation.layout.Box(
         modifier =
-            Modifier
-                .size(34.dp)
-                .background(brand, TempoShapes.radius12)
-                .clip(TempoShapes.radius12),
-        contentAlignment = Alignment.Center,
+        Modifier
+            .size(34.dp)
+            .background(brand, TempoShapes.radius12)
+            .clip(TempoShapes.radius12),
+        contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = markRes),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -147,13 +144,13 @@ private fun MockBrandTile(
 private fun MockTempoIcon() {
     androidx.compose.foundation.layout.Box(
         modifier = Modifier.size(34.dp).clip(TempoShapes.radius12),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = R.mipmap.ic_launcher_foreground),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().scale(1.5f),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Fit
         )
     }
 }
@@ -175,7 +172,7 @@ private fun rememberDemoSwitch(): Boolean {
         0f,
         1f,
         infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "demoFrac",
+        label = "demoFrac"
     )
     return frac > 0.5f
 }
@@ -193,14 +190,12 @@ private fun rememberGuidePulseState(): State<Float> {
         0.3f,
         0.75f,
         infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "pulse",
+        label = "pulse"
     )
 }
 
 @Composable
-private fun TempoSwitch(
-    checked: Boolean,
-) {
+private fun TempoSwitch(checked: Boolean) {
     // Clay toggle: the TRACK is the one molded lump; the knob sits on
     // its face so it stays flat paint (a halo there would print a seam
     // ring across the track). Knob = white disc + bottom-end shade
@@ -208,34 +203,34 @@ private fun TempoSwitch(
     val track = if (checked) TempoPrimary else Color(0xFFDDE3E3)
     androidx.compose.foundation.layout.Box(
         modifier =
-            Modifier
-                .size(width = 46.dp, height = 28.dp)
-                .clay(
-                    background = track,
-                    cornerRadius = 14.dp,
-                    outsetElevation = 3.dp,
-                    rimFraction = 0.10f,
-                ).clip(RoundedCornerShape(14.dp)),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        Modifier
+            .size(width = 46.dp, height = 28.dp)
+            .clay(
+                background = track,
+                cornerRadius = 14.dp,
+                outsetElevation = 3.dp,
+                rimFraction = 0.10f
+            ).clip(RoundedCornerShape(14.dp)),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
     ) {
         androidx.compose.foundation.layout.Box(
             modifier =
-                Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-            contentAlignment = Alignment.BottomEnd,
+            Modifier
+                .padding(horizontal = 3.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+            contentAlignment = Alignment.BottomEnd
         ) {
             // Shaded crescent bottom-end — light pools top-left, so the
             // roundness reads from the shade opposite. Sells the puff.
             androidx.compose.foundation.layout.Box(
                 modifier =
-                    Modifier
-                        .padding(end = 4.dp, bottom = 3.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFB9C2C2).copy(alpha = 0.55f)),
+                Modifier
+                    .padding(end = 4.dp, bottom = 3.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFB9C2C2).copy(alpha = 0.55f))
             )
         }
     }
@@ -246,10 +241,10 @@ private fun TempoSwitch(
 private fun GrooveDivider() {
     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().height(1.dp).background(LightDivider),
+            Modifier.fillMaxWidth().height(1.dp).background(LightDivider)
         )
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().height(1.dp).background(LightCard),
+            Modifier.fillMaxWidth().height(1.dp).background(LightCard)
         )
     }
 }
@@ -259,23 +254,28 @@ private fun GrooveDivider() {
  * to the dark stage, and `onClick` makes the preview openable.
  */
 @Composable
-fun MockupStage(
-    onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
+fun MockupStage(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Box(
                 Modifier.size(280.dp).background(
                     brush =
-                        Brush.radialGradient(
-                            colors = listOf(TempoPrimary.copy(alpha = 0.13f), Color.Transparent),
-                        ),
-                    shape = CircleShape,
-                ),
+                    Brush.radialGradient(
+                        colors = listOf(TempoPrimary.copy(alpha = 0.13f), Color.Transparent)
+                    ),
+                    shape = CircleShape
+                )
             )
             androidx.compose.foundation.layout.Box(
-                Modifier.then(if (onClick != null) Modifier.premiumClickable(onClick) else Modifier),
+                Modifier.then(
+                    if (onClick !=
+                        null
+                    ) {
+                        Modifier.premiumClickable(onClick)
+                    } else {
+                        Modifier
+                    }
+                )
             ) {
                 content()
             }
@@ -295,20 +295,25 @@ fun NotificationAccessMockup(modifier: Modifier = Modifier) {
             // fill + carved top hairline, content painted flat on top.
             Column(
                 modifier =
-                    Modifier
-                        .padding(horizontal = 12.dp)
-                        .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(LightSearchBg),
+                Modifier
+                    .padding(horizontal = 12.dp)
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(LightSearchBg)
             ) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxWidth().height(1.dp).background(LightDivider),
+                    Modifier.fillMaxWidth().height(1.dp).background(LightDivider)
                 )
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = LightFaint, modifier = Modifier.size(15.dp))
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = LightFaint,
+                        modifier = Modifier.size(15.dp)
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text("Search settings", color = LightFaint, fontSize = 11.5.sp)
                 }
@@ -318,23 +323,28 @@ fun NotificationAccessMockup(modifier: Modifier = Modifier) {
                 color = LightTitle,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
             )
             // ★ Guided target — no container: same flat row as the rest,
             // guidance comes from the animated toggle + status line below.
             Row(
                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 MockTempoIcon()
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Tempo", color = LightTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Tempo",
+                        color = LightTitle,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(
                         if (tempoOn) "Allowed" else "Tap to allow",
                         color = if (tempoOn) Color(0xFF0E7C6B) else LightFaint,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Medium
                     )
                 }
                 TempoSwitch(checked = tempoOn)
@@ -342,11 +352,11 @@ fun NotificationAccessMockup(modifier: Modifier = Modifier) {
             GrooveDivider()
             listOf(
                 Triple("Spotify", R.drawable.ic_spotify_mark, Color(0xFF1DB954)),
-                Triple("YouTube Music", R.drawable.ic_ytmusic_mark, Color(0xFFE53935)),
+                Triple("YouTube Music", R.drawable.ic_ytmusic_mark, Color(0xFFE53935))
             ).forEach { (name, markRes, brand) ->
                 Row(
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     MockBrandTile(markRes, brand)
                     Spacer(Modifier.width(10.dp))
@@ -361,20 +371,20 @@ fun NotificationAccessMockup(modifier: Modifier = Modifier) {
         }
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(TempoPrimary.copy(alpha = if (tempoOn) 0.9f else 0.4f)),
+                    .background(TempoPrimary.copy(alpha = if (tempoOn) 0.9f else 0.4f))
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 "Find Tempo → turn it on → tap Allow",
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -392,21 +402,26 @@ fun BatteryUsageMockup(modifier: Modifier = Modifier) {
         // molded in clay, same content.
         Column(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clay(
-                        background = LightCard,
-                        cornerRadius = 28.dp,
-                        outset = Color.Black.copy(alpha = 0.35f),
-                        outsetElevation = 8.dp,
-                        rimFraction = 0.015f,
-                    ).clip(RoundedCornerShape(28.dp))
-                    .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp),
+            Modifier
+                .fillMaxWidth()
+                .clay(
+                    background = LightCard,
+                    cornerRadius = 28.dp,
+                    outset = Color.Black.copy(alpha = 0.35f),
+                    outsetElevation = 8.dp,
+                    rimFraction = 0.015f
+                ).clip(RoundedCornerShape(28.dp))
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MockTempoIcon()
                 Spacer(Modifier.width(10.dp))
-                Text("Tempo", color = LightTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Tempo",
+                    color = LightTitle,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Spacer(Modifier.height(10.dp))
             Text(
@@ -414,24 +429,27 @@ fun BatteryUsageMockup(modifier: Modifier = Modifier) {
                 color = LightTitle,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                lineHeight = 18.sp,
+                lineHeight = 18.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "Tempo tracks music while your screen is off. Battery use varies by device.",
                 color = LightBody,
                 fontSize = 12.sp,
-                lineHeight = 17.sp,
+                lineHeight = 17.sp
             )
             Spacer(Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Spacer(Modifier.weight(1f))
                 Text(
                     "Don't allow",
                     color = LightFaint,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 // ★ Guided target — puffy clay pill on its own pulse halo.
@@ -441,7 +459,7 @@ fun BatteryUsageMockup(modifier: Modifier = Modifier) {
         }
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GuidePulseDot(pulseState)
             Spacer(Modifier.width(8.dp))
@@ -449,7 +467,7 @@ fun BatteryUsageMockup(modifier: Modifier = Modifier) {
                 "Tap Allow in the dialog",
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -466,20 +484,20 @@ private fun AllowPill(pulse: State<Float>) {
         fontSize = 12.5.sp,
         fontWeight = FontWeight.Bold,
         modifier =
-            Modifier
-                .drawBehind {
-                    drawRoundRect(
-                        color = TempoIconBg.copy(alpha = p * 0.30f),
-                        topLeft = Offset(-6f, -4f),
-                        size = Size(size.width + 12f, size.height + 8f),
-                        cornerRadius = CornerRadius(size.height / 2f + 4f, size.height / 2f + 4f),
-                    )
-                }.clay(
-                    background = TempoIconBg.copy(alpha = 0.55f + p * 0.45f),
-                    cornerRadius = 20.dp,
-                    outsetElevation = 6.dp,
-                ).clip(CircleShape)
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+        Modifier
+            .drawBehind {
+                drawRoundRect(
+                    color = TempoIconBg.copy(alpha = p * 0.30f),
+                    topLeft = Offset(-6f, -4f),
+                    size = Size(size.width + 12f, size.height + 8f),
+                    cornerRadius = CornerRadius(size.height / 2f + 4f, size.height / 2f + 4f)
+                )
+            }.clay(
+                background = TempoIconBg.copy(alpha = 0.55f + p * 0.45f),
+                cornerRadius = 20.dp,
+                outsetElevation = 6.dp
+            ).clip(CircleShape)
+            .padding(horizontal = 18.dp, vertical = 8.dp)
     )
 }
 
@@ -487,7 +505,7 @@ private fun AllowPill(pulse: State<Float>) {
 private fun GuidePulseDot(pulse: State<Float>) {
     val p = pulse.value
     androidx.compose.foundation.layout.Box(
-        Modifier.size(7.dp).clip(CircleShape).background(TempoPrimary.copy(alpha = p + 0.25f)),
+        Modifier.size(7.dp).clip(CircleShape).background(TempoPrimary.copy(alpha = p + 0.25f))
     )
 }
 
@@ -499,32 +517,52 @@ private fun GuidePulseDot(pulse: State<Float>) {
 fun TempoProductMockup(modifier: Modifier = Modifier) {
     Column(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .shadow(
-                    14.dp,
-                    RoundedCornerShape(22.dp),
-                    ambientColor = Color.Black.copy(alpha = 0.45f),
-                    spotColor = Color.Black.copy(alpha = 0.45f),
-                ).clip(RoundedCornerShape(22.dp))
-                .background(Color(0xFF121414))
-                .padding(14.dp),
+        modifier
+            .fillMaxWidth()
+            .shadow(
+                14.dp,
+                RoundedCornerShape(22.dp),
+                ambientColor = Color.Black.copy(alpha = 0.45f),
+                spotColor = Color.Black.copy(alpha = 0.45f)
+            ).clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF121414))
+            .padding(14.dp)
     ) {
-        Text("Your week in music", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Your week in music",
+            color = Color.White,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold
+        )
         Text("12h 40m · 214 plays", color = MockTextDim, fontSize = 10.5.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Top artist" to "Tame Impala", "Top song" to "Borderline", "Streak" to "6 days").forEach { (k, v) ->
+            listOf(
+                "Top artist" to "Tame Impala",
+                "Top song" to "Borderline",
+                "Streak" to "6 days"
+            ).forEach { (k, v) ->
                 Column(
                     Modifier
                         .weight(1f)
                         .clip(TempoShapes.radius12)
                         .background(MockRowBg)
-                        .padding(9.dp),
+                        .padding(9.dp)
                 ) {
-                    Text(k.uppercase(), color = MockTextFaint, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        k.uppercase(),
+                        color = MockTextFaint,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(2.dp))
-                    Text(v, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(
+                        v,
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -536,7 +574,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
                 .background(MockRowBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             listOf(0.38f, 0.62f, 0.5f, 0.82f, 0.58f, 1f, 0.72f).forEachIndexed { i, f ->
                 val barBackground =
@@ -550,7 +588,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
                         .width(15.dp)
                         .height((52 * f).dp)
                         .clip(RoundedCornerShape(5.dp))
-                        .then(barBackground),
+                        .then(barBackground)
                 )
             }
         }
@@ -561,20 +599,34 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
                 .clip(TempoShapes.radius12)
                 .background(MockRowBg)
                 .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(9.dp))
-                    .background(Brush.linearGradient(listOf(TempoPrimary.copy(alpha = 0.85f), TempoCyan.copy(alpha = 0.7f)))),
-                contentAlignment = Alignment.Center,
+                    .background(
+                        Brush.linearGradient(
+                            listOf(TempoPrimary.copy(alpha = 0.85f), TempoCyan.copy(alpha = 0.7f))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color(0xFF0A0E0E), modifier = Modifier.size(17.dp))
+                Icon(
+                    Icons.Default.MusicNote,
+                    contentDescription = null,
+                    tint = Color(0xFF0A0E0E),
+                    modifier = Modifier.size(17.dp)
+                )
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Midnight Drive", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Midnight Drive",
+                    color = Color.White,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text("Glass Animals", color = MockTextDim, fontSize = 10.sp)
                 Spacer(Modifier.height(5.dp))
                 androidx.compose.foundation.layout.Box(
@@ -582,14 +634,14 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.14f)),
+                        .background(Color.White.copy(alpha = 0.14f))
                 ) {
                     androidx.compose.foundation.layout.Box(
                         Modifier
                             .fillMaxWidth(0.62f)
                             .height(3.dp)
                             .clip(CircleShape)
-                            .background(TempoPrimary),
+                            .background(TempoPrimary)
                     )
                 }
             }
@@ -618,7 +670,7 @@ private enum class NoteKind {
     Beamed16, // ♬
     Sharp, // ♯
     Flat, // ♭
-    Natural, // ♮
+    Natural // ♮
 }
 
 private data class OrbitNote(
@@ -628,7 +680,7 @@ private data class OrbitNote(
     val kind: NoteKind,
     // Per-note radial factor: breaks the perfect-circle read so the loop
     // hugs the non-circular head, while staying round overall (not oval).
-    val radiusScale: Float,
+    val radiusScale: Float
 )
 
 // Sizes measured against welcomemusicalnote.png reference (note heights
@@ -646,30 +698,55 @@ private val WelcomeOrbitNotes =
         OrbitNote(160f, 7.dp, 0.52f, NoteKind.Quarter, 0.98f),
         OrbitNote(214f, 7.dp, 0.55f, NoteKind.Flat, 1.04f),
         OrbitNote(268f, 7.5.dp, 0.58f, NoteKind.Beamed16, 0.95f),
-        OrbitNote(322f, 7.dp, 0.55f, NoteKind.Natural, 1.01f),
+        OrbitNote(322f, 7.dp, 0.55f, NoteKind.Natural, 1.01f)
     )
 
 // Unit-space note (1 unit = head width): caller wraps in scale(sPx).
 // The eighth-note flag path is remembered once per kind at the call
 // site, so steady-state frames allocate nothing.
-private fun DrawScope.drawOrbitNoteUnit(
-    center: Offset,
-    color: Color,
-    kind: NoteKind,
-    flag: Path,
-) {
+private fun DrawScope.drawOrbitNoteUnit(center: Offset, color: Color, kind: NoteKind, flag: Path) {
     // Accidentals have no head/stem — line-built in the same unit space.
     // All primitives, no allocation per frame.
     when (kind) {
         NoteKind.Sharp -> {
-            drawLine(color, center + Offset(-0.25f, 0.1f), center + Offset(-0.25f, -2.3f), strokeWidth = 0.18f, cap = StrokeCap.Round)
-            drawLine(color, center + Offset(0.35f, -0.1f), center + Offset(0.35f, -2.5f), strokeWidth = 0.18f, cap = StrokeCap.Round)
-            drawLine(color, center + Offset(-0.65f, -0.7f), center + Offset(0.75f, -1.0f), strokeWidth = 0.34f, cap = StrokeCap.Butt)
-            drawLine(color, center + Offset(-0.65f, -1.5f), center + Offset(0.75f, -1.8f), strokeWidth = 0.34f, cap = StrokeCap.Butt)
+            drawLine(
+                color,
+                center + Offset(-0.25f, 0.1f),
+                center + Offset(-0.25f, -2.3f),
+                strokeWidth = 0.18f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color,
+                center + Offset(0.35f, -0.1f),
+                center + Offset(0.35f, -2.5f),
+                strokeWidth = 0.18f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color,
+                center + Offset(-0.65f, -0.7f),
+                center + Offset(0.75f, -1.0f),
+                strokeWidth = 0.34f,
+                cap = StrokeCap.Butt
+            )
+            drawLine(
+                color,
+                center + Offset(-0.65f, -1.5f),
+                center + Offset(0.75f, -1.8f),
+                strokeWidth = 0.34f,
+                cap = StrokeCap.Butt
+            )
             return
         }
         NoteKind.Flat -> {
-            drawLine(color, center + Offset(-0.3f, 0.3f), center + Offset(-0.3f, -2.2f), strokeWidth = 0.18f, cap = StrokeCap.Round)
+            drawLine(
+                color,
+                center + Offset(-0.3f, 0.3f),
+                center + Offset(-0.3f, -2.2f),
+                strokeWidth = 0.18f,
+                cap = StrokeCap.Round
+            )
             drawArc(
                 color,
                 startAngle = -90f,
@@ -677,15 +754,39 @@ private fun DrawScope.drawOrbitNoteUnit(
                 useCenter = false,
                 topLeft = center + Offset(-0.3f, -0.7f),
                 size = Size(0.9f, 1.0f),
-                style = Stroke(width = 0.2f, cap = StrokeCap.Round),
+                style = Stroke(width = 0.2f, cap = StrokeCap.Round)
             )
             return
         }
         NoteKind.Natural -> {
-            drawLine(color, center + Offset(-0.3f, 0.3f), center + Offset(-0.3f, -1.7f), strokeWidth = 0.18f, cap = StrokeCap.Round)
-            drawLine(color, center + Offset(0.3f, -0.5f), center + Offset(0.3f, -2.3f), strokeWidth = 0.18f, cap = StrokeCap.Round)
-            drawLine(color, center + Offset(-0.3f, -0.85f), center + Offset(0.3f, -0.85f), strokeWidth = 0.3f, cap = StrokeCap.Butt)
-            drawLine(color, center + Offset(-0.3f, -1.45f), center + Offset(0.3f, -1.45f), strokeWidth = 0.3f, cap = StrokeCap.Butt)
+            drawLine(
+                color,
+                center + Offset(-0.3f, 0.3f),
+                center + Offset(-0.3f, -1.7f),
+                strokeWidth = 0.18f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color,
+                center + Offset(0.3f, -0.5f),
+                center + Offset(0.3f, -2.3f),
+                strokeWidth = 0.18f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color,
+                center + Offset(-0.3f, -0.85f),
+                center + Offset(0.3f, -0.85f),
+                strokeWidth = 0.3f,
+                cap = StrokeCap.Butt
+            )
+            drawLine(
+                color,
+                center + Offset(-0.3f, -1.45f),
+                center + Offset(0.3f, -1.45f),
+                strokeWidth = 0.3f,
+                cap = StrokeCap.Butt
+            )
             return
         }
         else -> Unit
@@ -706,7 +807,7 @@ private fun DrawScope.drawOrbitNoteUnit(
                 second + Offset(0.38f, -0.1f),
                 stemTop2,
                 strokeWidth = 0.18f,
-                cap = StrokeCap.Round,
+                cap = StrokeCap.Round
             )
             drawLine(color, stemTop, stemTop2, strokeWidth = 0.45f, cap = StrokeCap.Butt)
             // ponytail: ♬ reuses the ♫ block, one extra beam line.
@@ -716,7 +817,7 @@ private fun DrawScope.drawOrbitNoteUnit(
                     stemTop + Offset(0f, 0.55f),
                     stemTop2 + Offset(0f, 0.55f),
                     strokeWidth = 0.35f,
-                    cap = StrokeCap.Butt,
+                    cap = StrokeCap.Butt
                 )
             }
         }
@@ -727,12 +828,7 @@ private fun DrawScope.drawOrbitNoteUnit(
 // Static decorative notes. The canvas covers only the orbit square to keep
 // overdraw bounded without running a frame clock.
 @Composable
-private fun OrbitNotesCanvas(
-    cx: Dp,
-    cy: Dp,
-    radius: Dp,
-    modifier: Modifier = Modifier,
-) {
+private fun OrbitNotesCanvas(cx: Dp, cy: Dp, radius: Dp, modifier: Modifier = Modifier) {
     // Decorative orbit is intentionally static. The Welcome screen already has
     // one foreground hero transition; continuous background rotation added
     // attention cost without communicating state or interaction.
@@ -759,7 +855,7 @@ private fun OrbitNotesCanvas(
                 origin +
                     Offset(
                         rr * cos(rad).toFloat(),
-                        rr * sin(rad).toFloat(),
+                        rr * sin(rad).toFloat()
                     )
             rotate(deg.toFloat() + 90f, center) {
                 scale(note.size.toPx(), note.size.toPx(), center) {
@@ -805,7 +901,7 @@ fun WelcomeBackdrop(modifier: Modifier = Modifier) {
             painter = painterResource(id = R.drawable.welcome_hero),
             contentDescription = null,
             modifier = Modifier.offset(x = offX, y = offY).size(width = imgW, height = imgH),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Fit
         )
     }
 }
