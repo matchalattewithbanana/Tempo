@@ -90,11 +90,15 @@ internal data class Tuple6<A, B, C, D, E, F>(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LastFmImportScreen(onNavigateBack: () -> Unit, viewModel: LastFmViewModel = hiltViewModel()) {
+fun LastFmImportScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: LastFmViewModel = hiltViewModel()
+) {
     val uiState by viewModel.uiState.collectAsState()
     val importProgress by viewModel.importProgress.collectAsState()
 
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
                 TopAppBar(
