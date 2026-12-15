@@ -53,10 +53,9 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/components/BadgeShareCard.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/GlassCard.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/LiveNowPlayingCard.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/components/MilestoneShareCard.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/SharePreviewDialog.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/components/ShareTheme.kt
-4	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
+1	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
