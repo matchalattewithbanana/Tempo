@@ -70,8 +70,6 @@
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsListening.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistDetailsScreen.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistMergeSearchDialog.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistRenameDialog.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/details/ArtistSplitDialog.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/details/CoverArtPickerSheet.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/details/MergeSearchDialog.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/details/SongDetailsAcoustic.kt
