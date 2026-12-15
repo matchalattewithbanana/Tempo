@@ -56,11 +56,6 @@ import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.ui.theme.TempoDarkBackground
-import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
@@ -68,6 +63,12 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 
 // In-memory LRU cache for CPU-rendered backdrops (fluted glass, ascii art)
 // Avoids redundant computations across preview and capture view, and speeds up theme toggles.
@@ -104,7 +105,7 @@ enum class ShareBackdropStyle {
     SUN_WASH,
 
     /** Grainy gradient: warm mesh blobs over the base gradient with film grain. */
-    GRAIN_GRADIENT,
+    GRAIN_GRADIENT
 }
 
 /**
@@ -130,7 +131,7 @@ data class ShareThemePalette(
     // Shape language — surfaces, thumbnails, and rank badges follow the theme;
     // winner rings (hero/podium avatars) stay circular by design.
     val cardShape: RoundedCornerShape = RoundedCornerShape(20.dp),
-    val thumbShape: RoundedCornerShape = RoundedCornerShape(8.dp),
+    val thumbShape: RoundedCornerShape = TempoShapes.radius8,
     val badgeShape: Shape = CircleShape,
     // Layout text system — lets a theme restyle the typography of every card,
     // not just its backdrop. Null means "use the card's default": only themes
@@ -138,46 +139,80 @@ data class ShareThemePalette(
     // tracked labels) change the type, so the other themes stay pixel-identical.
     val headlineWeight: FontWeight? = null,
     val labelWeight: FontWeight? = null,
-    val labelTracking: TextUnit? = null,
+    val labelTracking: TextUnit? = null
 ) {
     // Tone-derived slots so every layout stays readable on light and dark themes.
     val textPrimary: Color get() = if (isDark) Color.White else Color(0xFF241C10)
-    val textSecondary: Color get() = if (isDark) Color.White.copy(alpha = 0.6f) else Color(0xFF241C10).copy(alpha = 0.62f)
+    val textSecondary: Color get() = if (isDark) {
+        Color.White.copy(
+            alpha = 0.6f
+        )
+    } else {
+        Color(0xFF241C10).copy(alpha = 0.62f)
+    }
 
     // High-emphasis text; also used where semantic colors (fan badges, stat
     // icons) would lack contrast on a light backdrop.
     val textStrong: Color get() = if (isDark) Color.White else Color(0xFF241C10)
-    val surface: Color get() = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
-    val surfaceStrong: Color get() = if (isDark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.5f)
-    val divider: Color get() = if (isDark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.12f)
+    val surface: Color get() = if (isDark) {
+        Color.White.copy(
+            alpha = 0.08f
+        )
+    } else {
+        Color.Black.copy(alpha = 0.05f)
+    }
+    val surfaceStrong: Color get() = if (isDark) {
+        Color.Black.copy(
+            alpha = 0.4f
+        )
+    } else {
+        Color.White.copy(alpha = 0.5f)
+    }
+    val divider: Color get() = if (isDark) {
+        Color.White.copy(
+            alpha = 0.15f
+        )
+    } else {
+        Color.Black.copy(alpha = 0.12f)
+    }
     val cellBackground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF0E6D2)
     val cellPlaceholder: Color get() = if (isDark) Color(0xFF2A2A2A) else Color(0xFFE6D7BC)
-    val branding: Color get() = if (isDark) Color.White.copy(alpha = 0.7f) else Color(0xFF241C10).copy(alpha = 0.55f)
-    val heroGlow: Color get() = if (isDark) Color.White.copy(alpha = 0.25f) else Color(0xFFB45309).copy(alpha = 0.2f)
+    val branding: Color get() = if (isDark) {
+        Color.White.copy(
+            alpha = 0.7f
+        )
+    } else {
+        Color(0xFF241C10).copy(alpha = 0.55f)
+    }
+    val heroGlow: Color get() = if (isDark) {
+        Color.White.copy(
+            alpha = 0.25f
+        )
+    } else {
+        Color(0xFFB45309).copy(alpha = 0.2f)
+    }
 }
 
-enum class ShareTheme(
-    val palette: ShareThemePalette,
-) {
+enum class ShareTheme(val palette: ShareThemePalette) {
     // The photo theme: blurred artwork under corner glow orbs. The only theme
     // whose backdrop is the listener's own art as a plain blurred photo.
     MIDNIGHT(
         ShareThemePalette(
             gradient = listOf(TempoDarkBackground, Color(0xFF1E1B4B), Color(0xFF312E81)),
             overlay =
-                listOf(
-                    Color.Black.copy(alpha = 0.55f),
-                    Color(0xFF0F0F12).copy(alpha = 0.8f),
-                    Color(0xFF0D0D10).copy(alpha = 0.95f),
-                ),
+            listOf(
+                Color.Black.copy(alpha = 0.55f),
+                Color(0xFF0F0F12).copy(alpha = 0.8f),
+                Color(0xFF0D0D10).copy(alpha = 0.95f)
+            ),
             accent = Color(0xFFFBBF24),
             glowTop = Color(0xFFA855F7),
             glowBottom = Color(0xFFEC4899),
             rank1Tint = Color(0xFFF59E0B),
             backdrop = ShareBackdropStyle.PHOTO_GLOW,
             decorationAlpha = 0.4f,
-            usesArtwork = true,
-        ),
+            usesArtwork = true
+        )
     ),
 
     // Fluted glass: the listener's own artwork refracted through vertical
@@ -188,11 +223,11 @@ enum class ShareTheme(
         ShareThemePalette(
             gradient = listOf(Color(0xFF0B0D14), Color(0xFF1A1330), Color(0xFF0F0B18)),
             overlay =
-                listOf(
-                    Color.Black.copy(alpha = 0.38f),
-                    Color(0xFF0F0C1A).copy(alpha = 0.56f),
-                    Color(0xFF0A0812).copy(alpha = 0.84f),
-                ),
+            listOf(
+                Color.Black.copy(alpha = 0.38f),
+                Color(0xFF0F0C1A).copy(alpha = 0.56f),
+                Color(0xFF0A0812).copy(alpha = 0.84f)
+            ),
             accent = Color(0xFFBAE6FD),
             glowTop = Color(0xFF67E8F9),
             glowBottom = Color(0xFFE879F9),
@@ -200,9 +235,9 @@ enum class ShareTheme(
             backdrop = ShareBackdropStyle.FLUTED_GLASS,
             decorationAlpha = 1f,
             usesArtwork = true,
-            cardShape = RoundedCornerShape(24.dp),
-            thumbShape = RoundedCornerShape(14.dp),
-        ),
+            cardShape = TempoShapes.radius24,
+            thumbShape = RoundedCornerShape(14.dp)
+        )
     ),
 
     // Terminal: the #1 item's cover art converted into true ASCII art
@@ -212,11 +247,11 @@ enum class ShareTheme(
         ShareThemePalette(
             gradient = listOf(Color(0xFF040704), Color(0xFF08120A), Color(0xFF050A06)),
             overlay =
-                listOf(
-                    Color.Black.copy(alpha = 0.30f),
-                    Color.Black.copy(alpha = 0.42f),
-                    Color(0xFF020503).copy(alpha = 0.75f),
-                ),
+            listOf(
+                Color.Black.copy(alpha = 0.30f),
+                Color.Black.copy(alpha = 0.42f),
+                Color(0xFF020503).copy(alpha = 0.75f)
+            ),
             accent = Color(0xFF4ADE80),
             glowTop = Color(0xFF22C55E),
             glowBottom = Color(0xFF86EFAC),
@@ -224,10 +259,10 @@ enum class ShareTheme(
             backdrop = ShareBackdropStyle.ASCII_ARTWORK,
             decorationAlpha = 1f,
             usesArtwork = true,
-            cardShape = RoundedCornerShape(4.dp),
-            thumbShape = RoundedCornerShape(4.dp),
-            badgeShape = RoundedCornerShape(4.dp),
-        ),
+            cardShape = TempoShapes.radius4,
+            thumbShape = TempoShapes.radius4,
+            badgeShape = TempoShapes.radius4
+        )
     ),
 
     // Minimum: the editorial monochrome field, extended into the type system —
@@ -236,11 +271,11 @@ enum class ShareTheme(
         ShareThemePalette(
             gradient = listOf(Color(0xFF161616), Color(0xFF0E0E0E), Color(0xFF1A1A1A)),
             overlay =
-                listOf(
-                    Color.Black.copy(alpha = 0.5f),
-                    Color(0xFF111111).copy(alpha = 0.8f),
-                    Color(0xFF0A0A0A).copy(alpha = 0.95f),
-                ),
+            listOf(
+                Color.Black.copy(alpha = 0.5f),
+                Color(0xFF111111).copy(alpha = 0.8f),
+                Color(0xFF0A0A0A).copy(alpha = 0.95f)
+            ),
             accent = Color(0xFFE5E7EB),
             glowTop = Color(0xFF9CA3AF),
             glowBottom = Color(0xFFD1D5DB),
@@ -252,8 +287,8 @@ enum class ShareTheme(
             badgeShape = RoundedCornerShape(3.dp),
             headlineWeight = FontWeight.Light,
             labelWeight = FontWeight.Normal,
-            labelTracking = 2.4.sp,
-        ),
+            labelTracking = 2.4.sp
+        )
     ),
 
     // Morning paper: warm cream under a visible sun disc.
@@ -261,11 +296,11 @@ enum class ShareTheme(
         ShareThemePalette(
             gradient = listOf(Color(0xFFFDF6EC), Color(0xFFFDE68A), Color(0xFFFDBA74)),
             overlay =
-                listOf(
-                    Color.White.copy(alpha = 0.62f),
-                    Color(0xFFFFFBEB).copy(alpha = 0.85f),
-                    Color(0xFFFFF7ED).copy(alpha = 0.95f),
-                ),
+            listOf(
+                Color.White.copy(alpha = 0.62f),
+                Color(0xFFFFFBEB).copy(alpha = 0.85f),
+                Color(0xFFFFF7ED).copy(alpha = 0.95f)
+            ),
             accent = Color(0xFFB45309),
             glowTop = Color(0xFFF59E0B),
             glowBottom = Color(0xFFFB923C),
@@ -273,9 +308,9 @@ enum class ShareTheme(
             isDark = false,
             backdrop = ShareBackdropStyle.SUN_WASH,
             decorationAlpha = 1f,
-            cardShape = RoundedCornerShape(12.dp),
-            thumbShape = RoundedCornerShape(6.dp),
-        ),
+            cardShape = TempoShapes.radius12,
+            thumbShape = RoundedCornerShape(6.dp)
+        )
     ),
 
     // Grain: warm ember mesh with film grain — the only theme that ignores
@@ -284,22 +319,22 @@ enum class ShareTheme(
         ShareThemePalette(
             gradient = listOf(Color(0xFF1B0B1E), Color(0xFF4A1230), Color(0xFF0D0A12)),
             overlay =
-                listOf(
-                    Color.Black.copy(alpha = 0.22f),
-                    Color(0xFF1B0B1E).copy(alpha = 0.42f),
-                    Color(0xFF0D0A12).copy(alpha = 0.68f),
-                ),
+            listOf(
+                Color.Black.copy(alpha = 0.22f),
+                Color(0xFF1B0B1E).copy(alpha = 0.42f),
+                Color(0xFF0D0A12).copy(alpha = 0.68f)
+            ),
             accent = Color(0xFFFBBF24),
             glowTop = Color(0xFFFB7185),
             glowBottom = Color(0xFFF59E0B),
             rank1Tint = Color(0xFFFBBF24),
             backdrop = ShareBackdropStyle.GRAIN_GRADIENT,
             decorationAlpha = 1f,
-            cardShape = RoundedCornerShape(16.dp),
+            cardShape = TempoShapes.radius16,
             thumbShape = RoundedCornerShape(10.dp),
-            badgeShape = RoundedCornerShape(8.dp),
-        ),
-    ),
+            badgeShape = TempoShapes.radius8
+        )
+    )
 }
 
 /**
@@ -315,10 +350,7 @@ enum class ShareTheme(
 internal val ShareBlurRadius = 64.dp
 
 @Composable
-internal fun ShareBlurBase(
-    imageUrl: String?,
-    modifier: Modifier = Modifier,
-) {
+internal fun ShareBlurBase(imageUrl: String?, modifier: Modifier = Modifier) {
     if (imageUrl.isNullOrBlank()) return
     Box(modifier = modifier.fillMaxSize().clipToBounds()) {
         CachedAsyncImage(
@@ -326,12 +358,12 @@ internal fun ShareBlurBase(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(scaleX = 1.1f, scaleY = 1.1f),
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer(scaleX = 1.1f, scaleY = 1.1f),
             targetSizeDp = 240,
             allowHardware = false,
-            blurRadius = ShareBlurRadius,
+            blurRadius = ShareBlurRadius
         )
     }
 }
@@ -347,7 +379,7 @@ fun ShareThemeDecorations(
     palette: ShareThemePalette,
     imageUrl: String? = null,
     backdropBitmap: Bitmap? = null,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize().clipToBounds()) {
         when (palette.backdrop) {
@@ -358,7 +390,7 @@ fun ShareThemeDecorations(
                     x = 50.dp,
                     y = (-50).dp,
                     size = 300.dp,
-                    color = palette.glowTop.copy(alpha = palette.decorationAlpha),
+                    color = palette.glowTop.copy(alpha = palette.decorationAlpha)
                 )
                 GlowOrb(
                     this,
@@ -366,7 +398,7 @@ fun ShareThemeDecorations(
                     x = (-50).dp,
                     y = 50.dp,
                     size = 300.dp,
-                    color = palette.glowBottom.copy(alpha = palette.decorationAlpha),
+                    color = palette.glowBottom.copy(alpha = palette.decorationAlpha)
                 )
             }
 
@@ -388,7 +420,7 @@ fun ShareThemeDecorations(
                     FlutedGlassBackdrop(
                         palette = palette,
                         imageUrl = imageUrl,
-                        sourceBitmap = backdropBitmap,
+                        sourceBitmap = backdropBitmap
                     )
                 }
             }
@@ -410,24 +442,30 @@ fun ShareThemeDecorations(
                     // Hard vignette pulling the corners to black.
                     drawRect(
                         brush =
-                            Brush.radialGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f * palette.decorationAlpha)),
-                                center = center,
-                                radius = maxOf(w, h) * 0.72f,
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(
+                                    alpha =
+                                    0.6f * palette.decorationAlpha
+                                )
                             ),
+                            center = center,
+                            radius = maxOf(w, h) * 0.72f
+                        )
                     )
                     // Two thin offset rings — the editorial mark.
                     drawCircle(
                         color = Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
                         radius = w * 0.42f,
                         center = Offset(w * 0.84f, h * 0.14f),
-                        style = Stroke(width = w * 0.004f),
+                        style = Stroke(width = w * 0.004f)
                     )
                     drawCircle(
                         color = Color.White.copy(alpha = 0.06f * palette.decorationAlpha),
                         radius = w * 0.30f,
                         center = Offset(w * 0.08f, h * 0.92f),
-                        style = Stroke(width = w * 0.003f),
+                        style = Stroke(width = w * 0.003f)
                     )
                 }
             }
@@ -440,29 +478,40 @@ fun ShareThemeDecorations(
                     // Halo.
                     drawCircle(
                         brush =
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        Color(0xFFFFF7E0).copy(alpha = 0.75f * palette.decorationAlpha),
-                                        palette.glowTop.copy(alpha = 0.30f * palette.decorationAlpha),
-                                        Color.Transparent,
-                                    ),
-                                center = sunCenter,
-                                radius = w * 0.62f,
+                        Brush.radialGradient(
+                            colors =
+                            listOf(
+                                Color(0xFFFFF7E0).copy(
+                                    alpha =
+                                    0.75f * palette.decorationAlpha
+                                ),
+                                palette.glowTop.copy(
+                                    alpha = 0.30f * palette.decorationAlpha
+                                ),
+                                Color.Transparent
                             ),
+                            center = sunCenter,
+                            radius = w * 0.62f
+                        ),
                         radius = w * 0.62f,
-                        center = sunCenter,
+                        center = sunCenter
                     )
                     // Warmth pooling at the bottom edge.
                     drawCircle(
                         brush =
-                            Brush.radialGradient(
-                                colors = listOf(palette.glowBottom.copy(alpha = 0.22f * palette.decorationAlpha), Color.Transparent),
-                                center = Offset(w * 0.1f, h * 1.02f),
-                                radius = w * 0.55f,
+                        Brush.radialGradient(
+                            colors = listOf(
+                                palette.glowBottom.copy(
+                                    alpha =
+                                    0.22f * palette.decorationAlpha
+                                ),
+                                Color.Transparent
                             ),
+                            center = Offset(w * 0.1f, h * 1.02f),
+                            radius = w * 0.55f
+                        ),
                         radius = w * 0.55f,
-                        center = Offset(w * 0.1f, h * 1.02f),
+                        center = Offset(w * 0.1f, h * 1.02f)
                     )
                 }
             }
@@ -519,7 +568,7 @@ internal val ASCII_BAYER_4X4 =
         intArrayOf(0, 8, 2, 10),
         intArrayOf(12, 4, 14, 6),
         intArrayOf(3, 11, 1, 9),
-        intArrayOf(15, 7, 13, 5),
+        intArrayOf(15, 7, 13, 5)
     )
 
 /**
@@ -536,7 +585,7 @@ internal class AsciiArtGrid(
     /** Per-cell brightness after the contrast curve, 0..1 — drives alpha. */
     val brightness: FloatArray,
     /** Per-cell glyph colour (opaque ARGB), sampled from the artwork. */
-    val colors: IntArray,
+    val colors: IntArray
 )
 
 /**
@@ -546,10 +595,7 @@ internal class AsciiArtGrid(
  * blur + glyph effect + readability overlay + finish grain.
  */
 @Composable
-private fun AsciiArtworkBackdrop(
-    palette: ShareThemePalette,
-    imageUrl: String,
-) {
+private fun AsciiArtworkBackdrop(palette: ShareThemePalette, imageUrl: String) {
     // 9:16 until the first layout reports the real card aspect; the backdrop is
     // rebuilt only if the aspect actually differs.
     var aspect by remember { mutableStateOf(9f / 16f) }
@@ -562,14 +608,14 @@ private fun AsciiArtworkBackdrop(
     }
     Box(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .onSizeChanged { size ->
-                    if (size.width > 0 && size.height > 0) {
-                        val measured = size.width.toFloat() / size.height
-                        if (measured != aspect) aspect = measured
-                    }
-                }.clipToBounds(),
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size ->
+                if (size.width > 0 && size.height > 0) {
+                    val measured = size.width.toFloat() / size.height
+                    if (measured != aspect) aspect = measured
+                }
+            }.clipToBounds()
     ) {
         // Shared blur base under the glyphs — one blur system, effect on top.
         ShareBlurBase(imageUrl = imageUrl)
@@ -582,7 +628,7 @@ private fun AsciiArtworkBackdrop(
                     image = art.asImageBitmap(),
                     dstOffset = IntOffset.Zero,
                     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                    filterQuality = FilterQuality.Medium,
+                    filterQuality = FilterQuality.Medium
                 )
             } else {
                 drawAsciiWaveField(palette)
@@ -591,9 +637,9 @@ private fun AsciiArtworkBackdrop(
         // Readability overlay above the glyph art.
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(brush = Brush.verticalGradient(palette.overlay)),
+            Modifier
+                .fillMaxSize()
+                .background(brush = Brush.verticalGradient(palette.overlay))
         )
     }
 }
@@ -611,7 +657,7 @@ private fun AsciiArtworkBackdrop(
 private fun FlutedGlassBackdrop(
     palette: ShareThemePalette,
     imageUrl: String? = null,
-    sourceBitmap: Bitmap? = null,
+    sourceBitmap: Bitmap? = null
 ) {
     // 9:16 until the first layout reports the real card aspect; the texture is
     // rebuilt only if the aspect actually differs.
@@ -644,14 +690,14 @@ private fun FlutedGlassBackdrop(
     }
     Box(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .onSizeChanged { size ->
-                    if (size.width > 0 && size.height > 0) {
-                        val measured = size.width.toFloat() / size.height
-                        if (measured != aspect) aspect = measured
-                    }
-                }.clipToBounds(),
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size ->
+                if (size.width > 0 && size.height > 0) {
+                    val measured = size.width.toFloat() / size.height
+                    if (measured != aspect) aspect = measured
+                }
+            }.clipToBounds()
     ) {
         // Shared blur base under the glass — one blur system, effect on top.
         // No-op when only a badge sourceBitmap is provided (no artwork URL).
@@ -665,7 +711,7 @@ private fun FlutedGlassBackdrop(
                     image = art.asImageBitmap(),
                     dstOffset = IntOffset.Zero,
                     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                    filterQuality = FilterQuality.Medium,
+                    filterQuality = FilterQuality.Medium
                 )
             } else {
                 drawGlassFluidPools(palette)
@@ -674,9 +720,9 @@ private fun FlutedGlassBackdrop(
         // Readability overlay above the glass.
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(brush = Brush.verticalGradient(palette.overlay)),
+            Modifier
+                .fillMaxSize()
+                .background(brush = Brush.verticalGradient(palette.overlay))
         )
     }
 }
@@ -688,7 +734,7 @@ private fun FlutedGlassBackdrop(
 private suspend fun buildFlutedGlassBitmap(
     context: Context,
     imageUrl: String,
-    aspect: Float,
+    aspect: Float
 ): Bitmap? {
     val cacheKey = "fluted:$imageUrl:$aspect"
     backdropBitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
@@ -797,7 +843,7 @@ internal fun blurBoxPass(
     w: Int,
     h: Int,
     radius: Int,
-    horizontal: Boolean,
+    horizontal: Boolean
 ): IntArray {
     val out = IntArray(src.size)
     val lines = if (horizontal) h else w
@@ -833,20 +879,11 @@ internal fun blurBoxPass(
     return out
 }
 
-private fun blurIndex(
-    line: Int,
-    i: Int,
-    w: Int,
-    horizontal: Boolean,
-): Int = if (horizontal) line * w + i else i * w + line
+private fun blurIndex(line: Int, i: Int, w: Int, horizontal: Boolean): Int =
+    if (horizontal) line * w + i else i * w + line
 
 /** Horizontal bilinear sample with edge clamping. */
-private fun sampleFlutedColumn(
-    src: IntArray,
-    w: Int,
-    xf: Float,
-    y: Int,
-): Int {
+private fun sampleFlutedColumn(src: IntArray, w: Int, xf: Float, y: Int): Int {
     val x0 = xf.toInt()
     val f = (xf - x0).coerceIn(0f, 1f)
     val xa = x0.coerceIn(0, w - 1)
