@@ -1,13 +1,28 @@
 package me.avinas.tempo.ui.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,8 +31,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import me.avinas.tempo.data.local.entities.Artist
-import me.avinas.tempo.ui.components.*
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TextQuaternary
 
 /**
  * Dialog for renaming an artist with merge detection for split artist fragments.
@@ -33,7 +57,8 @@ fun ArtistRenameDialog(
     onDetectSplits: (String) -> Unit,
     onConfirmRenameAndMerge: (String, List<Long>) -> Unit,
     onConfirmRenameOnly: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     var newName by remember { mutableStateOf(currentName) }
@@ -54,7 +79,7 @@ fun ArtistRenameDialog(
     }
 
     Dialog(onDismissRequest = { if (!isRenaming) onDismiss() }) {
-        TempoDialogSurface {
+        TempoDialogSurface(modifier = modifier) {
             if (!showMergeConfirmation) {
                 // Step 1: Name input
                 TempoDialogIcon(
@@ -70,7 +95,8 @@ fun ArtistRenameDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 TempoDialogBody(
-                    text = "If this artist was incorrectly split, enter the full name and we'll merge the data."
+                    text = "If this artist was incorrectly split, enter the full name " +
+                        "and we'll merge the data."
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -90,7 +116,7 @@ fun ArtistRenameDialog(
                         focusedLabelColor = appearancePalette.accent
                     ),
                     enabled = !isDetecting && !isRenaming,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = TempoShapes.radius12
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -117,7 +143,8 @@ fun ArtistRenameDialog(
                         },
                         secondaryText = "Cancel",
                         onSecondary = onDismiss,
-                        primaryEnabled = newName.trim().isNotBlank() && newName.trim() != currentName
+                        primaryEnabled =
+                        newName.trim().isNotBlank() && newName.trim() != currentName
                     )
                 }
             } else {
@@ -146,7 +173,7 @@ fun ArtistRenameDialog(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(TempoShapes.radius8)
                                 .background(appearancePalette.surfaceSunken)
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
