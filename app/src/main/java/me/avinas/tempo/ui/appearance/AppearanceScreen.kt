@@ -106,6 +106,7 @@ private val DraftSaver = Saver<AppearanceSettings, String>(
 @Composable
 fun AppearanceScreen(
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateToLogoPicker: () -> Unit = {},
     viewModel: AppearanceViewModel = hiltViewModel()
 ) {
@@ -116,7 +117,7 @@ fun AppearanceScreen(
     val saved = loaded
     val context = LocalContext.current
     if (saved == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             TempoCircularProgress(reduceMotion = true)
             TempoIconAction(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
@@ -211,6 +212,7 @@ fun AppearanceScreen(
     }
 
     Scaffold(
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
