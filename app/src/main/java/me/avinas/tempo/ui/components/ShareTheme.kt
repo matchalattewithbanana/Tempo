@@ -59,6 +59,7 @@ import coil3.request.allowHardware
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 import kotlin.math.abs
@@ -130,7 +131,7 @@ data class ShareThemePalette(
     // Shape language — surfaces, thumbnails, and rank badges follow the theme;
     // winner rings (hero/podium avatars) stay circular by design.
     val cardShape: RoundedCornerShape = RoundedCornerShape(20.dp),
-    val thumbShape: RoundedCornerShape = RoundedCornerShape(8.dp),
+    val thumbShape: RoundedCornerShape = TempoShapes.radius8,
     val badgeShape: Shape = CircleShape,
     // Layout text system — lets a theme restyle the typography of every card,
     // not just its backdrop. Null means "use the card's default": only themes
@@ -200,7 +201,7 @@ enum class ShareTheme(
             backdrop = ShareBackdropStyle.FLUTED_GLASS,
             decorationAlpha = 1f,
             usesArtwork = true,
-            cardShape = RoundedCornerShape(24.dp),
+            cardShape = TempoShapes.radius24,
             thumbShape = RoundedCornerShape(14.dp),
         ),
     ),
@@ -224,9 +225,9 @@ enum class ShareTheme(
             backdrop = ShareBackdropStyle.ASCII_ARTWORK,
             decorationAlpha = 1f,
             usesArtwork = true,
-            cardShape = RoundedCornerShape(4.dp),
-            thumbShape = RoundedCornerShape(4.dp),
-            badgeShape = RoundedCornerShape(4.dp),
+            cardShape = TempoShapes.radius4,
+            thumbShape = TempoShapes.radius4,
+            badgeShape = TempoShapes.radius4,
         ),
     ),
 
@@ -273,7 +274,7 @@ enum class ShareTheme(
             isDark = false,
             backdrop = ShareBackdropStyle.SUN_WASH,
             decorationAlpha = 1f,
-            cardShape = RoundedCornerShape(12.dp),
+            cardShape = TempoShapes.radius12,
             thumbShape = RoundedCornerShape(6.dp),
         ),
     ),
@@ -295,9 +296,9 @@ enum class ShareTheme(
             rank1Tint = Color(0xFFFBBF24),
             backdrop = ShareBackdropStyle.GRAIN_GRADIENT,
             decorationAlpha = 1f,
-            cardShape = RoundedCornerShape(16.dp),
+            cardShape = TempoShapes.radius16,
             thumbShape = RoundedCornerShape(10.dp),
-            badgeShape = RoundedCornerShape(8.dp),
+            badgeShape = TempoShapes.radius8,
         ),
     ),
 }

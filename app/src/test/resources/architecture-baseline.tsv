@@ -55,7 +55,7 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/LiveNowPlayingCard.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/MilestoneShareCard.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/SharePreviewDialog.kt
-15	raw-rounded-shape	java/me/avinas/tempo/ui/components/ShareTheme.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/components/ShareTheme.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/components/SongShareCard.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
@@ -94,7 +94,7 @@
 1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportSelection.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/navigation/TempoBottomNavigation.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
-13	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
+7	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/PrivacyExplainerScreen.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreLastFm.kt
 4	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/RestoreProviderImports.kt

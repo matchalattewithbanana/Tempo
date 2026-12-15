@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.clay.ClayTokens
 import me.avinas.tempo.ui.clay.clay
 import me.avinas.tempo.ui.clay.mix
@@ -128,8 +129,8 @@ private fun MockBrandTile(
         modifier =
             Modifier
                 .size(34.dp)
-                .background(brand, RoundedCornerShape(12.dp))
-                .clip(RoundedCornerShape(12.dp)),
+                .background(brand, TempoShapes.radius12)
+                .clip(TempoShapes.radius12),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -145,7 +146,7 @@ private fun MockBrandTile(
 @Composable
 private fun MockTempoIcon() {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)),
+        modifier = Modifier.size(34.dp).clip(TempoShapes.radius12),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -517,7 +518,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(TempoShapes.radius12)
                         .background(MockRowBg)
                         .padding(9.dp),
                 ) {
@@ -531,7 +532,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(TempoShapes.radius12)
                 .background(MockRowBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.Bottom,
@@ -557,7 +558,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(TempoShapes.radius12)
                 .background(MockRowBg)
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
