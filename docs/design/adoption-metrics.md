@@ -20,3 +20,9 @@ Motion correction removes 19 direct `infiniteRepeatable(tween(...))` animation a
 - Keep a maximum of two open PRs, one queued; aim for <=250 changed lines per new PR, with same-branch corrections and verified goldens/diffs.
 - Run `./gradlew spotlessApply detekt :app:compileDebugKotlin` locally where possible; otherwise use draft formatter and existing CI. No additional gates.
 - Report actual before/after counters, CI IDs and screenshot diffs per PR.
+
+## Validation record
+
+- CI 49516476855: Spotless check failed; the existing draft formatter successfully committed the corrected Kotlin source (`c6dfdc7`). Credential scan passed. No architecture-test result was produced.
+- Bot-triggered CI 49516829879 requires approval and did not validate the corrected head. This documentation commit requests normal PR validation without changing the gate or bypassing approval.
+- The ten lexer fixtures and exact TSV comparison must pass in the existing JVM test suite before merge. No production UI changed.
