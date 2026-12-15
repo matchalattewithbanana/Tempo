@@ -1,18 +1,14 @@
 name: CodeQL
 
-# Separate, non-blocking pilot: never publishes an APK or invokes release CI.
+# Advanced scanning, independent of the required CI gate; never publishes an APK.
 on:
   workflow_dispatch:
   schedule:
     - cron: '37 3 * * 1'
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/codeql.yml'
   pull_request:
     branches: [main]
-    paths:
-      - '.github/workflows/codeql.yml'
 
 permissions:
   contents: read
@@ -25,7 +21,7 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
       actions: read
@@ -64,6 +60,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
 
       # Kotlin must actually compile under the extractor. Do not reuse
       # cached compiler outputs, run release tasks or inject signing/API secrets.
