@@ -106,7 +106,6 @@
 2	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackgroundProtectionScreen.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreLocal.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/settings/BackupRestoreScreen.kt
-3	raw-rounded-shape	java/me/avinas/tempo/ui/settings/SupportedAppsDialogs.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/AudioFeaturesComponents.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifyLoginScreen.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/spotify/SpotifySettingsSection.kt

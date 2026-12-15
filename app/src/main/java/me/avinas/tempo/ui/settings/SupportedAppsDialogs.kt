@@ -1,14 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.util.displayDurationUnits
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.painterResource
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -31,9 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -56,8 +51,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -68,23 +61,26 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
@@ -94,11 +90,14 @@ import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.DurationMode
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.SettingsSectionHeader
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDialogShape
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
@@ -110,6 +109,7 @@ import me.avinas.tempo.ui.theme.TextPrimary
 import me.avinas.tempo.ui.theme.TextQuaternary
 import me.avinas.tempo.ui.theme.TextSecondary
 import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.util.displayDurationUnits
 
 @Composable
 internal fun MinimumPlayDurationDialog(
@@ -117,7 +117,9 @@ internal fun MinimumPlayDurationDialog(
     onDismiss: () -> Unit,
     onSave: (Long) -> Unit
 ) {
-    var secondsText by rememberSaveable(initialMs) { mutableStateOf((initialMs / 1000L).toString()) }
+    var secondsText by rememberSaveable(initialMs) {
+        mutableStateOf((initialMs / 1000L).toString())
+    }
     val seconds = secondsText.toLongOrNull()
     val isValid = seconds != null && seconds in 1L..600L
 
@@ -162,10 +164,23 @@ internal fun DefaultMaxDurationDialog(
 ) {
     var noLimit by rememberSaveable(initialMs) { mutableStateOf(initialMs == null) }
     var minutesText by rememberSaveable(initialMs) {
-        mutableStateOf(((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 60_000L).toString())
+        mutableStateOf(
+            (
+                (initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) /
+                    60_000L
+                ).toString()
+        )
     }
     var secondsText by rememberSaveable(initialMs) {
-        mutableStateOf((((initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) / 1000L) % 60L).toString())
+        mutableStateOf(
+            (
+                (
+                    (initialMs ?: TrackingRulesPreferences.DEFAULT_MAX_MUSIC_DURATION_MS) /
+                        1000L
+                    ) %
+                    60L
+                ).toString()
+        )
     }
 
     val customMs = durationFieldsToMs(minutesText, secondsText)
@@ -182,7 +197,10 @@ internal fun DefaultMaxDurationDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .toggleable(value = noLimit, role = Role.Switch, onValueChange = { noLimit = it })
+                        .toggleable(value = noLimit, role = Role.Switch, onValueChange = {
+                            noLimit =
+                                it
+                        })
                         .heightIn(min = 48.dp)
                         .padding(vertical = 4.dp)
                 ) {
@@ -252,7 +270,10 @@ internal fun AppDurationDialog(
                     DurationModeRow(
                         selected = mode == DurationMode.GLOBAL,
                         title = stringResource(R.string.tracking_use_global_limit),
-                        subtitle = trackingRules.defaultMaxMusicDurationMs?.let { displayDurationUnits(it) }
+                        subtitle =
+                        trackingRules.defaultMaxMusicDurationMs?.let {
+                            displayDurationUnits(it)
+                        }
                             ?: stringResource(R.string.tracking_no_limit),
                         onClick = { mode = DurationMode.GLOBAL }
                     )
@@ -487,17 +508,14 @@ internal fun ContentOverridesDialog(
 }
 
 @Composable
-internal fun ContentOverrideItem(
-    rule: ManualContentMark,
-    onDelete: () -> Unit
-) {
+internal fun ContentOverrideItem(rule: ManualContentMark, onDelete: () -> Unit) {
     val isAlwaysMusic = rule.contentType == AppPreferenceViewModel.CONTENT_TYPE_ALWAYS_MUSIC
     val anyTitle = stringResource(R.string.tracking_any_title)
     val anyArtist = stringResource(R.string.tracking_any_artist)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(TempoShapes.radius8)
             .background(GlassFrostSoft)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -510,7 +528,11 @@ internal fun ContentOverrideItem(
                     stringResource(R.string.tracking_video_non_music)
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isAlwaysMusic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isAlwaysMusic) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
             Text(
                 buildString {
@@ -545,11 +567,14 @@ internal fun AddAppDialog(
     val filteredApps = remember(searchQuery, installedApps) {
         val apps = installedApps.orEmpty()
         val tokens = searchQuery.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (tokens.isEmpty()) apps.take(30)
-        else apps.filter { app ->
-            tokens.all { token ->
-                app.packageName.contains(token, ignoreCase = true) ||
-                    app.displayName.contains(token, ignoreCase = true)
+        if (tokens.isEmpty()) {
+            apps.take(30)
+        } else {
+            apps.filter { app ->
+                tokens.all { token ->
+                    app.packageName.contains(token, ignoreCase = true) ||
+                        app.displayName.contains(token, ignoreCase = true)
+                }
             }
         }
     }
@@ -577,7 +602,7 @@ internal fun AddAppDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(TempoShapes.radius12)
                         .background(GlassFrostSoft)
                 ) {
                     TextField(
@@ -597,7 +622,7 @@ internal fun AddAppDialog(
                             Icon(
                                 painterResource(R.drawable.material_symbol_search),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         colors = TextFieldDefaults.colors(
@@ -628,7 +653,7 @@ internal fun AddAppDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(TempoShapes.radius8)
                                 .clickable { onAddApp(packageName, displayName) }
                                 .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -704,7 +729,10 @@ internal fun AddAppDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.appearance_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -725,22 +753,21 @@ internal fun durationFieldsToMs(minutesText: String, secondsText: String): Long?
 internal fun appDurationSummary(
     trackingRules: TrackingRulesPreferences,
     packageName: String
-): String {
-    return when (trackingRules.getAppDurationMode(packageName)) {
-        DurationMode.GLOBAL -> {
-            val global = trackingRules.defaultMaxMusicDurationMs
-            stringResource(
-                R.string.tracking_music_limit_global,
-                global?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_no_limit)
-            )
-        }
-        DurationMode.NO_LIMIT -> stringResource(R.string.tracking_music_limit_no_limit)
-        DurationMode.CUSTOM -> {
-            val custom = trackingRules.getAppCustomMaxMusicDurationMs(packageName)
-            stringResource(
-                R.string.tracking_music_limit_custom,
-                custom?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_global)
-            )
-        }
+): String = when (trackingRules.getAppDurationMode(packageName)) {
+    DurationMode.GLOBAL -> {
+        val global = trackingRules.defaultMaxMusicDurationMs
+        stringResource(
+            R.string.tracking_music_limit_global,
+            global?.let { displayDurationUnits(it) }
+                ?: stringResource(R.string.tracking_no_limit)
+        )
+    }
+    DurationMode.NO_LIMIT -> stringResource(R.string.tracking_music_limit_no_limit)
+    DurationMode.CUSTOM -> {
+        val custom = trackingRules.getAppCustomMaxMusicDurationMs(packageName)
+        stringResource(
+            R.string.tracking_music_limit_custom,
+            custom?.let { displayDurationUnits(it) } ?: stringResource(R.string.tracking_global)
+        )
     }
 }
