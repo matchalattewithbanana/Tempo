@@ -11,6 +11,29 @@ import org.junit.Test
 
 class TempoArchitectureTest {
     @Test
+    fun decorativeInfiniteTweenDetection() {
+        val cases = listOf(
+            "infiniteRepeatable(tween(1000))" to 1,
+            "infiniteRepeatable(animation = tween(1000), repeatMode = RepeatMode.Reverse)" to 1,
+            (
+                "androidx.compose.animation.core.infiniteRepeatable(" +
+                    "animation = androidx.compose.animation.core.tween(1000))"
+                ) to 1,
+            "repeatForever(animation = ease(1000))" to 1,
+            "fadeIn(tween(250)); infiniteRepeatable(tween(1000)); fadeOut(tween(180))" to 1,
+            "infiniteRepeatable(other(tween(1000)))" to 0,
+            "// infiniteRepeatable(tween(1000))\nfadeIn(tween(250))" to 0,
+            "\"infiniteRepeatable(tween(1000))\"" to 0,
+            "infiniteRepeatable(animation = tween<Float>(1000))" to 1,
+            "infiniteRepeatable(animation = tween(1000)); infiniteRepeatable(tween(2000))" to 2
+        )
+        val aliases = mapOf("repeatForever" to "infiniteRepeatable", "ease" to "tween")
+        for ((source, expected) in cases) {
+            assertTrue(source, directInfiniteTweens(kotlinTokens(source), aliases).size == expected)
+        }
+    }
+
+    @Test
     fun productionCodeDoesNotAddArchitectureViolations() {
         val baseline = checkNotNull(javaClass.getResourceAsStream("/architecture-baseline.tsv"))
             .bufferedReader().useLines { lines ->
@@ -74,7 +97,11 @@ private fun collectArchitectureFindings(
                     }
                 }
             }
-            addAll(forbiddenCalls(file, allowDesignTokens = isDesignSystem).map { "$it\t$path" })
+            addAll(
+                forbiddenCalls(file, allowDesignTokens = isDesignSystem, path = path).map {
+                    "$it\t$path"
+                }
+            )
         }
     }
 }
@@ -83,24 +110,52 @@ private const val UI = "me.avinas.tempo.ui"
 private const val DAO_PACKAGE = "me.avinas.tempo.data.local.dao"
 
 private val checkedApis =
-    setOf("GlobalScope", "collectAsState", "RoundedCornerShape", "tween", "Color")
+    setOf(
+        "GlobalScope",
+        "collectAsState",
+        "RoundedCornerShape",
+        "tween",
+        "Color",
+        "infiniteRepeatable"
+    )
 
-private fun forbiddenCalls(file: KoFileDeclaration, allowDesignTokens: Boolean): List<String> {
+// Exact files containing authored palettes, not a blanket UI package exemption.
+private val fixedPaletteFiles = setOf(
+    "appearance/AppearancePalette.kt",
+    "theme/Color.kt",
+    "components/ArtistShareCard.kt",
+    "components/BadgeShareCard.kt",
+    "components/ShareTheme.kt",
+    "components/ShareThemeRendering.kt",
+    "components/SongShareCard.kt",
+    "stats/StatsShareCard.kt",
+    "spotlight/SpotlightCards.kt",
+    "spotlight/SpotlightDiscoveryCards.kt",
+    "spotlight/SpotlightLoyaltyCards.kt",
+    "spotlight/SpotlightMomentumCards.kt",
+    "spotlight/SpotlightStoryAchievementPages.kt",
+    "spotlight/SpotlightStoryConclusionPage.kt",
+    "spotlight/SpotlightStoryDiscoveryPages.kt",
+    "spotlight/SpotlightStoryIdentityPages.kt",
+    "spotlight/SpotlightStoryScreen.kt",
+    "spotlight/SpotlightStorySessionPages.kt",
+    "spotlight/SpotlightStoryTopPages.kt",
+    "spotlight/canvas/BackgroundPickerSheet.kt",
+    "spotlight/canvas/CanvasCardItem.kt",
+    "spotlight/canvas/ShareCanvasScreen.kt"
+).map { "java/me/avinas/tempo/ui/$it" }.toSet()
+
+private fun forbiddenCalls(
+    file: KoFileDeclaration,
+    allowDesignTokens: Boolean,
+    path: String
+): List<String> {
     val aliases = file.imports.mapNotNull { imported ->
         imported.alias?.name?.let { it to imported.name.substringAfterLast('.') }
     }.filter { (_, api) -> api in checkedApis }.toMap()
 
-    // The lexer keeps comments and plain strings from being mistaken for executable calls.
-    val lexer = KotlinLexer()
-    lexer.start(file.text)
-    val tokens = buildList {
-        while (lexer.tokenType != null) {
-            if (!KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(lexer.tokenType)) {
-                add(lexer.tokenText)
-            }
-            lexer.advance()
-        }
-    }
+    val tokens = kotlinTokens(file.text)
+    val infiniteTweens = directInfiniteTweens(tokens, aliases)
     return buildList {
         for (index in tokens.indices) {
             val token = tokens[index]
@@ -112,8 +167,8 @@ private fun forbiddenCalls(file: KoFileDeclaration, allowDesignTokens: Boolean):
                 api == "collectAsState" -> add("non-lifecycle-state-collection")
                 allowDesignTokens -> Unit
                 api == "RoundedCornerShape" -> add("raw-rounded-shape")
-                api == "tween" -> add("raw-tween-motion")
-                api == "Color" -> {
+                api == "tween" && index !in infiniteTweens -> add("raw-tween-motion")
+                api == "Color" && path !in fixedPaletteFiles -> {
                     if (tokens.getOrNull(index + 2)?.startsWith("0x", ignoreCase = true) == true) {
                         add("raw-hex-color")
                     }
@@ -122,3 +177,37 @@ private fun forbiddenCalls(file: KoFileDeclaration, allowDesignTokens: Boolean):
         }
     }
 }
+
+// The lexer keeps comments and plain strings from being mistaken for executable calls.
+private fun kotlinTokens(source: String): List<String> {
+    val lexer = KotlinLexer()
+    lexer.start(source)
+    return buildList {
+        while (lexer.tokenType != null) {
+            if (!KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(lexer.tokenType)) {
+                add(lexer.tokenText)
+            }
+            lexer.advance()
+        }
+    }
+}
+
+/** Only exempt the direct animation argument of an infinite repeat, not unrelated nested tweens. */
+private fun directInfiniteTweens(tokens: List<String>, aliases: Map<String, String>): Set<Int> =
+    tokens.indices.mapNotNull { index ->
+        val api = aliases[tokens[index]] ?: tokens[index]
+        if (api != "infiniteRepeatable" || tokens.getOrNull(index + 1) != "(") {
+            return@mapNotNull null
+        }
+        var argument = index + 2
+        if (tokens.getOrNull(argument) == "animation" && tokens.getOrNull(argument + 1) == "=") {
+            argument += 2
+        }
+        while (tokens.getOrNull(argument + 1) == ".") {
+            argument += 2
+        }
+        val name = tokens.getOrNull(argument) ?: return@mapNotNull null
+        argument.takeIf {
+            (aliases[name] ?: name) == "tween" && tokens.getOrNull(it + 1) in listOf("(", "<")
+        }
+    }.toSet()
