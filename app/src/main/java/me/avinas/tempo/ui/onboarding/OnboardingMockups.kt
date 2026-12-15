@@ -609,7 +609,7 @@ fun TempoProductMockup(modifier: Modifier = Modifier) {
 // ponytail: one infinite angle drives every note; positions are pure trig.
 
 // welcome.png is 941×1672.
-private const val WelcomeArtAspect = 941f / 1672f
+private const val WELCOME_ART_ASPECT = 941f / 1672f
 
 private enum class NoteKind {
     Quarter, // ♩
@@ -779,12 +779,12 @@ fun WelcomeBackdrop(modifier: Modifier = Modifier) {
         // Cached: pure function of the constraints, not the frame angle.
         val dims =
             remember(maxWidth, maxHeight) {
-                if (maxWidth / maxHeight < WelcomeArtAspect) {
+                if (maxWidth / maxHeight < WELCOME_ART_ASPECT) {
                     val w = maxWidth
-                    w to w / WelcomeArtAspect
+                    w to w / WELCOME_ART_ASPECT
                 } else {
                     val h = maxHeight
-                    (h * WelcomeArtAspect) to h
+                    (h * WELCOME_ART_ASPECT) to h
                 }
             }
         val (imgW, imgH) = dims
