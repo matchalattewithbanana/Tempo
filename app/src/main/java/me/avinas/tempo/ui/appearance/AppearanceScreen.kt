@@ -496,8 +496,14 @@ fun AppearanceScreen(
                     AppearanceDensity.entries,
                     draft.density,
                     !busy,
-                    { if (it == AppearanceDensity.COMPACT) R.string.appearance_compact else
-                        R.string.appearance_comfortable }) { draft = draft.copy(density = it) }
+                    {
+                        if (it == AppearanceDensity.COMPACT) {
+                            R.string.appearance_compact
+                        } else {
+                            R.string.appearance_comfortable
+                        }
+                    }
+                ) { draft = draft.copy(density = it) }
                 ChoiceRow(
                     R.string.appearance_corners,
                     AppearanceShape.entries,
@@ -522,8 +528,14 @@ fun AppearanceScreen(
                     AppearanceSurface.entries,
                     draft.surface,
                     !busy,
-                    { if (it == AppearanceSurface.SOLID) R.string.appearance_solid else
-                        R.string.appearance_satin }) { draft = draft.copy(surface = it) }
+                    {
+                        if (it == AppearanceSurface.SOLID) {
+                            R.string.appearance_solid
+                        } else {
+                            R.string.appearance_satin
+                        }
+                    }
+                ) { draft = draft.copy(surface = it) }
                 SettingToggle(
                     R.string.appearance_reduce_motion,
                     draft.reduceMotion,
@@ -550,12 +562,9 @@ fun AppearanceScreen(
                 ChoiceRow(
                     R.string.appearance_navigation_style,
                     AppearanceNavigationStyle.entries,
-                    draft.navigationStyle, !busy,
-                    { when (it) {
-                        AppearanceNavigationStyle.BAR -> R.string.appearance_short_bar
-                        AppearanceNavigationStyle.FLOATING -> R.string.appearance_floating_dock
-                        AppearanceNavigationStyle.EXPRESSIVE -> R.string.appearance_expressive_dock
-                    } }
+                    draft.navigationStyle,
+                    !busy,
+                    ::navigationStyleLabel
                 ) { draft = draft.copy(navigationStyle = it) }
                 SettingToggle(
                     R.string.appearance_navigation_labels,
@@ -571,10 +580,18 @@ fun AppearanceScreen(
                 ) {
                     draft = draft.copy(ambientAnimation = it)
                 }
-                SettingToggle(R.string.appearance_sensor_tilt, draft.sensorTilt, !busy) {
+                SettingToggle(
+                    R.string.appearance_sensor_tilt,
+                    draft.sensorTilt,
+                    !busy
+                ) {
                     draft = draft.copy(sensorTilt = it)
                 }
-                SettingToggle(R.string.appearance_list_motion, draft.listEntranceMotion, !busy) {
+                SettingToggle(
+                    R.string.appearance_list_motion,
+                    draft.listEntranceMotion,
+                    !busy
+                ) {
                     draft = draft.copy(listEntranceMotion = it)
                 }
                 ChoiceRow(
@@ -657,8 +674,10 @@ fun AppearanceScreen(
                     )
                 }
                 TextButton(
-                    enabled = !busy && (draft.homeOrder != AppearanceHomeSection.entries.toList() ||
-                        draft.hiddenHomeSections.isNotEmpty()),
+                    enabled = !busy && (
+                        draft.homeOrder != AppearanceHomeSection.entries.toList() ||
+                            draft.hiddenHomeSections.isNotEmpty()
+                        ),
                     onClick = {
                         draft = draft.copy(
                             homeOrder = AppearanceHomeSection.entries.toList(),
@@ -718,7 +737,9 @@ fun AppearanceScreen(
                     ChoiceRow(
                         R.string.stats_duration_precision,
                         AppearanceDurationPrecision.entries,
-                        draft.statsDurationPrecision, !busy, ::statsDurationPrecisionLabel
+                        draft.statsDurationPrecision,
+                        !busy,
+                        ::statsDurationPrecisionLabel
                     ) { draft = draft.copy(statsDurationPrecision = it) }
                     Text(stringResource(R.string.stats_duration_decimal_note),
                         style = MaterialTheme.typography.bodySmall,
@@ -726,12 +747,22 @@ fun AppearanceScreen(
                 }
                 ChoiceRow(
                     R.string.stats_summary_count, AppearanceStatsSummary.entries,
-                    draft.statsSummary, !busy && draft.showStatsSummary, ::statsSummaryLabel
+                    draft.statsSummary,
+                    !busy && draft.showStatsSummary,
+                    ::statsSummaryLabel
                 ) { draft = draft.copy(statsSummary = it) }
-                SettingToggle(R.string.appearance_stats_summary, draft.showStatsSummary, !busy) {
+                SettingToggle(
+                    R.string.appearance_stats_summary,
+                    draft.showStatsSummary,
+                    !busy
+                ) {
                     draft = draft.copy(showStatsSummary = it)
                 }
-                SettingToggle(R.string.appearance_stats_artwork, draft.showStatsArtwork, !busy) {
+                SettingToggle(
+                    R.string.appearance_stats_artwork,
+                    draft.showStatsArtwork,
+                    !busy
+                ) {
                     draft = draft.copy(showStatsArtwork = it)
                 }
                 SettingToggle(
@@ -874,4 +905,10 @@ fun AppearanceScreen(
             }
         }
     }
+}
+
+private fun navigationStyleLabel(style: AppearanceNavigationStyle): Int = when (style) {
+    AppearanceNavigationStyle.BAR -> R.string.appearance_short_bar
+    AppearanceNavigationStyle.FLOATING -> R.string.appearance_floating_dock
+    AppearanceNavigationStyle.EXPRESSIVE -> R.string.appearance_expressive_dock
 }
