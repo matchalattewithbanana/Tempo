@@ -90,8 +90,6 @@
 7	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewRankings.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/home/components/TodaysOverviewSheet.kt
 6	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportCompletion.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportScreen.kt
-1	raw-rounded-shape	java/me/avinas/tempo/ui/lastfm/LastFmImportSelection.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/navigation/TempoBottomNavigation.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingFooter.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/onboarding/OnboardingMockups.kt

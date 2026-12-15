@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.lastfm
 
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -63,11 +61,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import me.avinas.tempo.R
-import me.avinas.tempo.ui.util.lastFmTierLabel
-import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.ui.theme.*
 import java.text.NumberFormat
+import me.avinas.tempo.R
+import me.avinas.tempo.data.lastfm.LastFmImportService
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.theme.GlassBorderMedium
+import me.avinas.tempo.ui.theme.LastFmRed
+import me.avinas.tempo.ui.util.lastFmTierLabel
+import me.avinas.tempo.ui.util.observableLocale
 
 /**
  * Helper data class for destructuring in ImportProgressContent
@@ -76,7 +77,7 @@ import java.text.NumberFormat
 internal fun TierSelectionContent(
     discovery: LastFmImportService.DiscoveryResult,
     onSelectTier: (LastFmImportService.TierConfig) -> Unit,
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
@@ -84,36 +85,36 @@ internal fun TierSelectionContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header with account info
         item {
             GlassCard(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.lastfm_tier_welcome, discovery.username),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         StatItem(
                             label = stringResource(R.string.lastfm_tier_total_scrobbles),
-                            value = numberFormat.format(discovery.totalScrobbles),
+                            value = numberFormat.format(discovery.totalScrobbles)
                         )
                         StatItem(
                             label = stringResource(R.string.lastfm_tier_top_tracks),
-                            value = numberFormat.format(discovery.topTracksCount),
+                            value = numberFormat.format(discovery.topTracksCount)
                         )
                     }
 
@@ -122,19 +123,22 @@ internal fun TierSelectionContent(
                     val recommendedTier = stringResource(lastFmTierLabel("STANDARD"))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             Icons.Default.Info,
                             contentDescription = null,
                             tint = LastFmRed,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.lastfm_recommended_tier, recommendedTier),
+                            text = stringResource(
+                                R.string.lastfm_recommended_tier,
+                                recommendedTier
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = LastFmRed,
+                            color = LastFmRed
                         )
                     }
                 }
@@ -148,7 +152,7 @@ internal fun TierSelectionContent(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
 
@@ -158,7 +162,7 @@ internal fun TierSelectionContent(
                 tier = LastFmImportService.Companion.Tiers.QUICK,
                 isRecommended = false,
                 totalScrobbles = discovery.totalScrobbles,
-                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.QUICK) },
+                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.QUICK) }
             )
         }
 
@@ -167,7 +171,7 @@ internal fun TierSelectionContent(
                 tier = LastFmImportService.Companion.Tiers.STANDARD,
                 isRecommended = true, // Standard is recommended for most users
                 totalScrobbles = discovery.totalScrobbles,
-                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.STANDARD) },
+                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.STANDARD) }
             )
         }
 
@@ -176,7 +180,7 @@ internal fun TierSelectionContent(
                 tier = LastFmImportService.Companion.Tiers.DEEP,
                 isRecommended = false,
                 totalScrobbles = discovery.totalScrobbles,
-                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.DEEP) },
+                onClick = { onSelectTier(LastFmImportService.Companion.Tiers.DEEP) }
             )
         }
 
@@ -187,7 +191,7 @@ internal fun TierSelectionContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
 
@@ -195,11 +199,11 @@ internal fun TierSelectionContent(
         item {
             TextButton(
                 onClick = onBack,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = stringResource(R.string.lastfm_tier_different_account),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -211,16 +215,24 @@ private fun TierCard(
     tier: LastFmImportService.TierConfig,
     isRecommended: Boolean,
     totalScrobbles: Long,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
     val description = when (tier.name) {
         "QUICK" -> stringResource(R.string.lastfm_tier_quick_description, tier.recentMonths)
-        "STANDARD" -> stringResource(R.string.lastfm_tier_standard_description, tier.recentMonths,
-            numberFormat.format(tier.topTracksCount), tier.estimatedCoverage)
-        "DEEP" -> stringResource(R.string.lastfm_tier_deep_description, tier.recentMonths,
-            numberFormat.format(tier.topTracksCount), tier.estimatedCoverage)
+        "STANDARD" -> stringResource(
+            R.string.lastfm_tier_standard_description,
+            tier.recentMonths,
+            numberFormat.format(tier.topTracksCount),
+            tier.estimatedCoverage
+        )
+        "DEEP" -> stringResource(
+            R.string.lastfm_tier_deep_description,
+            tier.recentMonths,
+            numberFormat.format(tier.topTracksCount),
+            tier.estimatedCoverage
+        )
         else -> stringResource(R.string.lastfm_tier_other)
     }
 
@@ -234,18 +246,18 @@ private fun TierCard(
 
     GlassCard(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-        isHighlighted = isRecommended,
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        isHighlighted = isRecommended
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = icon, style = MaterialTheme.typography.titleLarge)
@@ -254,22 +266,22 @@ private fun TierCard(
                         text = stringResource(lastFmTierLabel(tier.name)),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
                 if (isRecommended) {
                     Box(
                         modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(LastFmRed.copy(alpha = 0.3f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        Modifier
+                            .clip(TempoShapes.radius12)
+                            .background(LastFmRed.copy(alpha = 0.3f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.lastfm_recommended),
                             style = MaterialTheme.typography.labelSmall,
-                            color = LastFmRed,
+                            color = LastFmRed
                         )
                     }
                 }
@@ -280,7 +292,7 @@ private fun TierCard(
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -289,7 +301,7 @@ private fun TierCard(
 @Composable
 internal fun ImportProgressContent(
     progress: LastFmImportService.ImportProgress,
-    onCancel: () -> Unit,
+    onCancel: () -> Unit
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
@@ -298,9 +310,24 @@ internal fun ImportProgressContent(
     val (progressPercent, phase, message, eventsCreated, archived, total) =
         when (progress) {
             is LastFmImportService.ImportProgress.Importing -> {
-                val percent = if (progress.total > 0) ((progress.current * 100) / progress.total).toInt() else 0
-                val msg = "Processing ${numberFormat.format(progress.current)} of ${numberFormat.format(progress.total)}"
-                Tuple6(percent, progress.phase, msg, progress.eventsCreated, progress.archived, progress.total)
+                val percent = if (progress.total >
+                    0
+                ) {
+                    ((progress.current * 100) / progress.total).toInt()
+                } else {
+                    0
+                }
+                val msg = "Processing ${numberFormat.format(
+                    progress.current
+                )} of ${numberFormat.format(progress.total)}"
+                Tuple6(
+                    percent,
+                    progress.phase,
+                    msg,
+                    progress.eventsCreated,
+                    progress.archived,
+                    progress.total
+                )
             }
 
             is LastFmImportService.ImportProgress.Discovering -> {
@@ -318,35 +345,35 @@ internal fun ImportProgressContent(
 
     val animatedProgress by animateFloatAsState(
         targetValue = (progressPercent.toFloat() / 100f).coerceIn(0f, 1f),
-        label = "progress",
+        label = "progress"
     )
 
     Column(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(24.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         // Progress indicator
         Box(
             modifier = Modifier.size(120.dp),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
                 progress = { animatedProgress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize(),
                 color = LastFmRed,
                 trackColor = GlassBorderMedium,
-                strokeWidth = 8.dp,
+                strokeWidth = 8.dp
             )
 
             Text(
                 text = "$progressPercent%",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -356,7 +383,7 @@ internal fun ImportProgressContent(
             text = phase,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -365,33 +392,33 @@ internal fun ImportProgressContent(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         // Stats during import
         GlassCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 StatItem(
                     label = "Events",
-                    value = numberFormat.format(eventsCreated),
+                    value = numberFormat.format(eventsCreated)
                 )
                 StatItem(
                     label = "Archived",
-                    value = numberFormat.format(archived),
+                    value = numberFormat.format(archived)
                 )
                 StatItem(
                     label = "Total",
-                    value = numberFormat.format(total),
+                    value = numberFormat.format(total)
                 )
             }
         }
@@ -403,14 +430,13 @@ internal fun ImportProgressContent(
             Icon(
                 Icons.Default.Close,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Cancel Import",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
-
