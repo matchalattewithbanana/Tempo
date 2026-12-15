@@ -40,12 +40,11 @@ fun rememberReducedMotion(): Boolean {
     val view = LocalView.current
     val owner = LocalLifecycleOwner.current
     val userReduced = LocalTempoAppearance.current.reduceMotion
-    fun systemReduced(): Boolean =
-        android.provider.Settings.Global.getFloat(
-            view.context.contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) == 0f
+    fun systemReduced(): Boolean = android.provider.Settings.Global.getFloat(
+        view.context.contentResolver,
+        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f
+    ) == 0f
     var systemReducedMotion by remember(view) { mutableStateOf(systemReduced()) }
     DisposableEffect(owner, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -93,39 +92,41 @@ fun Modifier.innerShadow(
     }
 }
 
-fun Modifier.premiumClickable(
-    onClick: () -> Unit,
-    pressedScale: Float = 0.98f
-): Modifier = composed {
-    val interactionSource = remember {
-        androidx.compose.foundation.interaction.MutableInteractionSource()
-    }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val reducedMotion = rememberReducedMotion()
-    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (reducedMotion) 1f else when {
-            isPressed -> pressedScale
-            isFocused -> 1.015f
-            else -> 1f
-        },
-        animationSpec = if (reducedMotion) snap() else spatial,
-        label = "premium_click_scale"
-    )
-
-    this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+fun Modifier.premiumClickable(onClick: () -> Unit, pressedScale: Float = 0.98f): Modifier =
+    composed {
+        val interactionSource = remember {
+            androidx.compose.foundation.interaction.MutableInteractionSource()
         }
-        .clickable(
-            interactionSource = interactionSource,
-            indication = ripple(),
-            onClick = onClick
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val isFocused by interactionSource.collectIsFocusedAsState()
+        val reducedMotion = rememberReducedMotion()
+        val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+
+        val scale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (reducedMotion) {
+                1f
+            } else {
+                when {
+                    isPressed -> pressedScale
+                    isFocused -> 1.015f
+                    else -> 1f
+                }
+            },
+            animationSpec = if (reducedMotion) snap() else spatial,
+            label = "premium_click_scale"
         )
-}
+
+        this
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
+    }
 
 fun Modifier.glassBlur(
     radius: Dp = 16.dp,
@@ -133,23 +134,22 @@ fun Modifier.glassBlur(
 ): Modifier = composed {
     val policy = LocalAppearanceRuntimePolicy.current
     this.clip(shape)
-    .then(
-        if (!policy.solidSurfaces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.graphicsLayer {
-                val blurRadius = radius.toPx()
-                if (blurRadius > 0) {
-                    renderEffect = android.graphics.RenderEffect
-                        .createBlurEffect(
-                            blurRadius,
-                            blurRadius,
-                            android.graphics.Shader.TileMode.CLAMP
-                        )
-                        .asComposeRenderEffect()
+        .then(
+            if (!policy.solidSurfaces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.graphicsLayer {
+                    val blurRadius = radius.toPx()
+                    if (blurRadius > 0) {
+                        renderEffect = android.graphics.RenderEffect
+                            .createBlurEffect(
+                                blurRadius,
+                                blurRadius,
+                                android.graphics.Shader.TileMode.CLAMP
+                            )
+                            .asComposeRenderEffect()
+                    }
                 }
+            } else {
+                Modifier
             }
-        } else {
-            Modifier
-        }
-    )
-
+        )
 }
