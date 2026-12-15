@@ -510,7 +510,11 @@ internal fun ContentOverrideItem(
                     stringResource(R.string.tracking_video_non_music)
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isAlwaysMusic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isAlwaysMusic) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
             Text(
                 buildString {
