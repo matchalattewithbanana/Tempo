@@ -136,7 +136,6 @@
 4	raw-rounded-shape	java/me/avinas/tempo/ui/spotlight/canvas/ShareCanvasScreen.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/stats/AlbumPosterEditor.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/stats/AnalyticsSection.kt
-4	raw-rounded-shape	java/me/avinas/tempo/ui/stats/StatsShareCard.kt
 5	raw-rounded-shape	java/me/avinas/tempo/ui/stats/StatsShareDialog.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/theme/Modifiers.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/youtube/TakeoutTutorial.kt
