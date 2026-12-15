@@ -138,7 +138,9 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         shell: bash
         run: |
-          ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}" || true
+          set -euo pipefail
+          ./gradlew spotlessApply -Ptempo.formatBase="${PR_BASE:-origin/main}"
+          ./gradlew spotlessCheck -Ptempo.formatBase="${PR_BASE:-origin/main}"
           git diff --binary -- '*.kt' '*.kts' > "$RUNNER_TEMP/tempo-formatting.patch"
 
       - name: Retain formatting patch
@@ -270,6 +272,62 @@ jobs:
           name: android-lint-reports
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: warn
+
+  auto-format-draft:
+    # Reuse the existing formatter artifact; never change the required gate.
+    needs: build-and-test
+    if: ${{ !cancelled() && needs.build-and-test.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Download verified formatter patch
+        id: patch
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: kotlin-formatting-patch
+          path: ${{ runner.temp }}/formatter
+      - name: Checkout exact draft head
+        if: steps.patch.outcome == 'success'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Commit formatter output to existing draft branch
+        if: steps.patch.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.TEMPO_FORMATTER_TOKEN || github.token }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PATCH: ${{ runner.temp }}/formatter/tempo-formatting.patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_BRANCH" != main ]]
+          git check-ref-format "refs/heads/$HEAD_BRANCH"
+          [[ -s "$PATCH" ]] || exit 0
+          # Skip stale runs and PRs no longer in draft. No force pushes.
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.head.sha, .head.ref, .draft, .state] | @tsv')
+          expected=$(printf '%s\t%s\ttrue\topen' "$HEAD_SHA" "$HEAD_BRANCH")
+          [[ "$current" == "$expected" ]] || exit 0
+          git apply --check "$PATCH"
+          git apply --index "$PATCH"
+          python3 - <<'PY'
+          import subprocess
+          paths = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).split(b"\0")
+          assert all(not p or (p.endswith((b".kt", b".kts")) and not p.startswith(b".github/")) for p in paths)
+          PY
+          git diff --cached --quiet && exit 0
+          git config user.name "tempo-format[bot]"
+          git config user.email "tempo-format[bot]@users.noreply.github.com"
+          git -c core.hooksPath=/dev/null commit -m "style: apply Spotless to draft PR"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$HEAD_BRANCH"
+          echo "Formatter commit pushed; the normal PR gate must pass on this new head." >> "$GITHUB_STEP_SUMMARY"
+          echo "If using the default GITHUB_TOKEN, a maintainer push may be needed to trigger PR CI." >> "$GITHUB_STEP_SUMMARY"
 
   android-platform-tests:
     name: Android Platform Tests
