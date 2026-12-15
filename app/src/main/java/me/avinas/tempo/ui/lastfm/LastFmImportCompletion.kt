@@ -1,9 +1,5 @@
 package me.avinas.tempo.ui.lastfm
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -61,6 +57,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +67,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.avinas.tempo.R
 import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.theme.GlassBorderMedium
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.LastFmRed
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoPop
+import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.ui.theme.TextQuaternary
+import me.avinas.tempo.ui.util.observableLocale
 import java.text.NumberFormat
 
 /**
@@ -209,7 +216,7 @@ internal fun ImportCompletionContent(
                 Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = TempoShapes.radius12,
         ) {
             Text(
                 text = "Done",
@@ -301,8 +308,12 @@ internal fun ConnectedContent(
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         IconButton(onClick = onClearError, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.a11y_dismiss_error),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.a11y_dismiss_error),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -321,7 +332,9 @@ internal fun ConnectedContent(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Sync pulls your latest scrobbles since the last import. It does not run in real time — use the button below to fetch recent plays immediately.",
+                        text = "Sync pulls your latest scrobbles since the last import. " +
+                            "It does not run in real time — use the button below " +
+                            "to fetch recent plays immediately.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -346,7 +359,7 @@ internal fun ConnectedContent(
                             Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = TempoShapes.radius12,
                     ) {
                         if (isSyncing) {
                             CircularProgressIndicator(
@@ -386,7 +399,7 @@ internal fun ConnectedContent(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(TempoShapes.radius8)
                                     .clickable { onSetFrequency(value) }
                                     .background(
                                         if (syncFrequency == value) {
@@ -516,7 +529,7 @@ internal fun GlassCard(
             CardDefaults.cardColors(
                 containerColor = backgroundColor,
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = TempoShapes.radius16,
         border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
     ) {
         content()
