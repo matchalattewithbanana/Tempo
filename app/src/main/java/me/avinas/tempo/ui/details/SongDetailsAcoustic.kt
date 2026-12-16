@@ -1,10 +1,54 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import me.avinas.tempo.R
+import me.avinas.tempo.data.repository.TrackAudioFeatures
+import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.Kicker
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -14,160 +58,31 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
 
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Timeline
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.palette.graphics.Palette
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.avinas.tempo.R
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.data.repository.TrackAudioFeatures
-import me.avinas.tempo.data.stats.DailyListening
-import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
-import me.avinas.tempo.data.stats.TrackDetails
-import me.avinas.tempo.data.stats.TrackEngagement
-import me.avinas.tempo.ui.components.AlbumArtImage
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.SongShareCard
-import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
-
 @Composable
 fun AcousticDNASpecSheet(
     audioFeatures: TrackAudioFeatures?,
     moodSummary: TagBasedMoodAnalyzer.MoodSummary?,
     tint: Color = LocalTempoPalette.current.accent,
     sectionNumber: String = "03",
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.QuietGlass,
         accentColor = tint,
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 SectionCatalogKicker(
                     number = sectionNumber,
-                    label = stringResource(R.string.details_audio_features_title),
+                    label = stringResource(R.string.details_audio_features_title)
                 )
                 Text(
                     text = when {
@@ -177,7 +92,7 @@ fun AcousticDNASpecSheet(
                     },
                     style = CaptionSmall,
                     color = appearancePalette.mutedText,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Medium
                 )
             }
 
@@ -191,7 +106,7 @@ fun AcousticDNASpecSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Tempo / BPM readout
                     if (bpm != null) {
@@ -207,7 +122,7 @@ fun AcousticDNASpecSheet(
                             primaryValue = "$bpm BPM",
                             sublabel = tempoDesc,
                             tint = tint,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
@@ -233,7 +148,7 @@ fun AcousticDNASpecSheet(
                             primaryValue = keyName,
                             sublabel = keyDesc,
                             tint = tint,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -249,40 +164,86 @@ fun AcousticDNASpecSheet(
                     }
 
                     val valenceDesc = when {
-                        audioFeatures.valence >= 0.7f -> stringResource(R.string.details_valence_high)
-                        audioFeatures.valence >= 0.45f -> stringResource(R.string.details_valence_mid)
+                        audioFeatures.valence >= 0.7f -> {
+                            stringResource(R.string.details_valence_high)
+                        }
+                        audioFeatures.valence >= 0.45f -> {
+                            stringResource(R.string.details_valence_mid)
+                        }
                         else -> stringResource(R.string.details_valence_low)
                     }
 
                     val danceDesc = when {
-                        audioFeatures.danceability >= 0.75f -> stringResource(R.string.details_dance_high)
-                        audioFeatures.danceability >= 0.5f -> stringResource(R.string.details_dance_mid)
+                        audioFeatures.danceability >= 0.75f -> {
+                            stringResource(R.string.details_dance_high)
+                        }
+                        audioFeatures.danceability >= 0.5f -> {
+                            stringResource(R.string.details_dance_mid)
+                        }
                         else -> stringResource(R.string.details_dance_low)
                     }
 
                     val acousticDesc = when {
-                        audioFeatures.acousticness >= 0.6f -> stringResource(R.string.details_acoustic_high)
-                        audioFeatures.acousticness >= 0.3f -> stringResource(R.string.details_acoustic_mid)
+                        audioFeatures.acousticness >= 0.6f -> {
+                            stringResource(R.string.details_acoustic_high)
+                        }
+                        audioFeatures.acousticness >= 0.3f -> {
+                            stringResource(R.string.details_acoustic_mid)
+                        }
                         else -> stringResource(R.string.details_acoustic_low)
                     }
 
                     // One accent (the artwork tint), staggered reveal
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        AcousticSpecMeter(label = stringResource(R.string.details_energy_label), humanDesc = energyDesc, fraction = audioFeatures.energy, tint = tint, delayMs = 0)
-                        AcousticSpecMeter(label = stringResource(R.string.details_mood_label), humanDesc = valenceDesc, fraction = audioFeatures.valence, tint = tint, delayMs = 70)
-                        AcousticSpecMeter(label = stringResource(R.string.details_danceability_label), humanDesc = danceDesc, fraction = audioFeatures.danceability, tint = tint, delayMs = 140)
-                        AcousticSpecMeter(label = stringResource(R.string.details_acoustic_label), humanDesc = acousticDesc, fraction = audioFeatures.acousticness, tint = tint, delayMs = 210)
+                        AcousticSpecMeter(
+                            label = stringResource(R.string.details_energy_label),
+                            humanDesc = energyDesc,
+                            fraction = audioFeatures.energy,
+                            tint = tint,
+                            delayMs = 0
+                        )
+                        AcousticSpecMeter(
+                            label = stringResource(R.string.details_mood_label),
+                            humanDesc = valenceDesc,
+                            fraction = audioFeatures.valence,
+                            tint = tint,
+                            delayMs = 70
+                        )
+                        AcousticSpecMeter(
+                            label = stringResource(R.string.details_danceability_label),
+                            humanDesc = danceDesc,
+                            fraction = audioFeatures.danceability,
+                            tint = tint,
+                            delayMs = 140
+                        )
+                        AcousticSpecMeter(
+                            label = stringResource(R.string.details_acoustic_label),
+                            humanDesc = acousticDesc,
+                            fraction = audioFeatures.acousticness,
+                            tint = tint,
+                            delayMs = 210
+                        )
                     }
                 }
 
                 // Audio feature badges
                 val dynamicBadges = mutableListOf<String>()
                 if (audioFeatures != null) {
-                    if (audioFeatures.energy >= 0.75f) dynamicBadges.add(stringResource(R.string.details_badge_intensity))
-                    if (audioFeatures.danceability >= 0.75f) dynamicBadges.add(stringResource(R.string.details_badge_club))
-                    if (audioFeatures.valence <= 0.35f) dynamicBadges.add(stringResource(R.string.details_badge_nocturnal))
-                    if (audioFeatures.acousticness >= 0.60f) dynamicBadges.add(stringResource(R.string.details_badge_organic))
-                    if (audioFeatures.tempo >= 130) dynamicBadges.add(stringResource(R.string.details_badge_fast))
+                    if (audioFeatures.energy >= 0.75f) {
+                        dynamicBadges.add(stringResource(R.string.details_badge_intensity))
+                    }
+                    if (audioFeatures.danceability >= 0.75f) {
+                        dynamicBadges.add(stringResource(R.string.details_badge_club))
+                    }
+                    if (audioFeatures.valence <= 0.35f) {
+                        dynamicBadges.add(stringResource(R.string.details_badge_nocturnal))
+                    }
+                    if (audioFeatures.acousticness >= 0.60f) {
+                        dynamicBadges.add(stringResource(R.string.details_badge_organic))
+                    }
+                    if (audioFeatures.tempo >= 130) {
+                        dynamicBadges.add(stringResource(R.string.details_badge_fast))
+                    }
                 }
 
                 val moodTags = moodSummary?.moodTags.orEmpty()
@@ -293,7 +254,7 @@ fun AcousticDNASpecSheet(
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         combinedBadges.forEach { tag ->
                             MoodTagPill(tag = tag)
@@ -312,12 +273,12 @@ private fun AcousticHeaderMetric(
     primaryValue: String,
     sublabel: String,
     tint: Color,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.padding(horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -332,7 +293,7 @@ private fun AcousticHeaderMetric(
             Text(
                 text = label.uppercase(observableLocale()),
                 style = KickerSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -340,18 +301,18 @@ private fun AcousticHeaderMetric(
             text = primaryValue,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = DisplayFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             ),
             color = appearancePalette.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = sublabel,
             style = CaptionSmall,
             color = appearancePalette.mutedText,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -363,6 +324,7 @@ private fun AcousticSpecMeter(
     fraction: Float,
     tint: Color,
     delayMs: Int = 0,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val percent = (fraction * 100).roundToInt().coerceIn(0, 100)
@@ -370,31 +332,31 @@ private fun AcousticSpecMeter(
     val animatedPercent = percent
     val animatedFraction = fraction.coerceIn(0f, 1f)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = label,
                     style = Kicker,
-                    color = appearancePalette.onSurface,
+                    color = appearancePalette.onSurface
                 )
                 Text(
                     text = "· $humanDesc",
                     style = CaptionSmall,
-                    color = appearancePalette.mutedText,
+                    color = appearancePalette.mutedText
                 )
             }
             Text(
                 text = "$animatedPercent%",
                 style = Kicker,
-                color = tint,
+                color = tint
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -409,7 +371,7 @@ private fun AcousticSpecMeter(
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = size.height,
-                cap = StrokeCap.Round,
+                cap = StrokeCap.Round
             )
             // Filled bar
             if (animatedFraction > 0f) {
@@ -418,7 +380,7 @@ private fun AcousticSpecMeter(
                     start = Offset(0f, size.height / 2f),
                     end = Offset(size.width * animatedFraction.coerceIn(0f, 1f), size.height / 2f),
                     strokeWidth = size.height,
-                    cap = StrokeCap.Round,
+                    cap = StrokeCap.Round
                 )
             }
         }
@@ -426,18 +388,18 @@ private fun AcousticSpecMeter(
 }
 
 @Composable
-private fun MoodTagPill(tag: String) {
+private fun MoodTagPill(tag: String, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Box(
-        modifier = Modifier
-            .background(GlassFrostMedium, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier = modifier
+            .background(GlassFrostMedium, MaterialTheme.shapes.medium)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(
             text = tag,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = appearancePalette.mutedText,
+            color = appearancePalette.mutedText
         )
     }
 }

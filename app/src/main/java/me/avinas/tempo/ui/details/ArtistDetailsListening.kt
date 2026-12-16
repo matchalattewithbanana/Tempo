@@ -1,11 +1,66 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.ArtistDetails
+import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.LocalHideStreaks
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · ArtistDetails · Listening Profile.
  * Mirrors the SongDetails editorial system:
@@ -16,83 +71,15 @@ import me.avinas.tempo.ui.effects.tempoListMotion
  * - Zero emojis, 100% vector icons
  */
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import me.avinas.tempo.R
-import me.avinas.tempo.data.stats.ArtistDetails
-import me.avinas.tempo.data.stats.TopAlbum
-import me.avinas.tempo.data.stats.TopTrack
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.LocalHideStreaks
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.ArtistShareCard
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
 @Composable
-fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTempoPalette.current.accent) {
+fun ListeningJourneySection(
+    artistDetails: ArtistDetails,
+    tint: Color = LocalTempoPalette.current.accent,
+    modifier: Modifier = Modifier
+) {
     val appearancePalette = LocalTempoPalette.current
-    val firstListen = artistDetails.firstListenedDate ?: artistDetails.firstDiscovery?.firstListenTimestamp
+    val firstListen = artistDetails.firstListenedDate
+        ?: artistDetails.firstDiscovery?.firstListenTimestamp
     val lastListen = artistDetails.lastListenedDate
     // "N days in a row with this artist" is still a streak, so it goes with the rest of them.
     val hideStreaks = LocalHideStreaks.current
@@ -102,14 +89,17 @@ fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTem
             OdysseyMilestone(
                 icon = Icons.Rounded.AutoAwesome,
                 title = stringResource(R.string.details_first_listen),
-                value = formatRibbonDate(firstListen),
+                value = formatRibbonDate(firstListen)
             )
         },
         artistDetails.listeningStreakDays.takeIf { it > 1 && !hideStreaks }?.let {
             OdysseyMilestone(
                 icon = Icons.Rounded.LocalFireDepartment,
                 title = stringResource(R.string.artist_streak_short),
-                value = stringResource(R.string.details_trends_days, artistDetails.listeningStreakDays),
+                value = stringResource(
+                    R.string.details_trends_days,
+                    artistDetails.listeningStreakDays
+                )
             )
         },
         artistDetails.peakListeningHour?.let {
@@ -117,16 +107,16 @@ fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTem
             OdysseyMilestone(
                 icon = if (isDay) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
                 title = stringResource(R.string.details_peak_hour),
-                value = artistDetails.peakHourFormatted,
+                value = artistDetails.peakHourFormatted
             )
         },
         lastListen?.let {
             OdysseyMilestone(
                 icon = Icons.Rounded.Headphones,
                 title = stringResource(R.string.details_last_listen),
-                value = formatRibbonDate(lastListen),
+                value = formatRibbonDate(lastListen)
             )
-        },
+        }
     )
     if (milestones.isEmpty()) return
 
@@ -138,14 +128,14 @@ fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTem
             title = appearancePalette.mutedText,
             value = appearancePalette.onSurface,
             icon = appearancePalette.mutedText,
-            divider = appearancePalette.border.copy(alpha = 0.45f),
+            divider = appearancePalette.border.copy(alpha = 0.45f)
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         SectionCatalogKicker(
             number = "01",
-            label = stringResource(R.string.details_timeline_title),
+            label = stringResource(R.string.details_timeline_title)
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -153,7 +143,7 @@ fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTem
         // Horizontal connecting milestone line
         TimeFlowRibbon(
             stationCount = milestones.size,
-            ink = ink,
+            ink = ink
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -163,7 +153,7 @@ fun ListeningJourneySection(artistDetails: ArtistDetails, tint: Color = LocalTem
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 8.dp),
+                        .padding(end = 8.dp)
                 ) {
                     FlatMilestoneRow(milestone = milestone, ink = ink)
                 }
@@ -181,21 +171,22 @@ fun TopSongsPanel(
     songs: List<TopTrack>,
     onNavigateToSong: (Long) -> Unit,
     accent: Color = LocalTempoPalette.current.accent,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     if (songs.isEmpty()) return
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         SectionCatalogKicker(
             number = "02",
-            label = stringResource(R.string.details_top_songs),
+            label = stringResource(R.string.details_top_songs)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.largeIncreased,
             variant = GlassCardVariant.QuietGlass,
             accentColor = accent,
             contentPadding = PaddingValues(0.dp)
@@ -212,7 +203,7 @@ fun TopSongsPanel(
                         Text(
                             text = "${index + 1}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DisplayFontFamily,
+                                fontFamily = DisplayFontFamily
                             ),
                             fontWeight = FontWeight.Bold,
                             color = accent,
@@ -254,15 +245,16 @@ fun TopSongsPanel(
                             Text(
                                 text = "${song.playCount}",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = DisplayFontFamily,
+                                    fontFamily = DisplayFontFamily
                                 ),
                                 fontWeight = FontWeight.Bold,
                                 color = appearancePalette.onSurface
                             )
                             Text(
-                                text = stringResource(R.string.details_plays).uppercase(observableLocale()),
+                                text = stringResource(R.string.details_plays)
+                                    .uppercase(observableLocale()),
                                 style = CaptionSmall,
-                                color = appearancePalette.mutedText,
+                                color = appearancePalette.mutedText
                             )
                         }
 
@@ -296,10 +288,14 @@ fun TopSongsPanel(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-fun TopAlbumCard(album: TopAlbum, accent: Color = LocalTempoPalette.current.accent) {
+fun TopAlbumCard(
+    album: TopAlbum,
+    accent: Color = LocalTempoPalette.current.accent,
+    modifier: Modifier = Modifier
+) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(140.dp)
             .padding(bottom = 8.dp)
     ) {
@@ -311,11 +307,15 @@ fun TopAlbumCard(album: TopAlbum, accent: Color = LocalTempoPalette.current.acce
                     elevation = 10.dp,
                     shape = RoundedCornerShape(14.dp),
                     ambientColor = appearancePalette.surfaceSunken.copy(alpha = 0.30f),
-                    spotColor = accent.copy(alpha = 0.18f),
+                    spotColor = accent.copy(alpha = 0.18f)
                 )
                 .clip(RoundedCornerShape(14.dp))
                 .background(appearancePalette.surfaceSunken)
-                .border(0.8.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                .border(
+                    0.8.dp,
+                    appearancePalette.border.copy(alpha = 0.45f),
+                    RoundedCornerShape(14.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
             if (album.albumArtUrl.isNullOrBlank()) {
@@ -392,24 +392,24 @@ fun formatListeningTime(millis: Long): String {
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun ArtistDetailsFooter() {
+internal fun ArtistDetailsFooter(modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .width(36.dp)
                 .height(1.dp)
-                .background(appearancePalette.border.copy(alpha = 0.45f)),
+                .background(appearancePalette.border.copy(alpha = 0.45f))
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.details_footer).uppercase(observableLocale()),
             style = KickerSmall,
             color = appearancePalette.mutedText,
-            letterSpacing = 2.sp,
+            letterSpacing = 2.sp
         )
     }
 }
