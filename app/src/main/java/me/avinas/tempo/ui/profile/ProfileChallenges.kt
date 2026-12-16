@@ -1,40 +1,58 @@
-package me.avinas.tempo.ui.profile
-import me.avinas.tempo.ui.util.observableLocale
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
-import androidx.compose.animation.core.*
+package me.avinas.tempo.ui.profile
+
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import me.avinas.tempo.R
-import me.avinas.tempo.data.local.entities.DailyChallenge
-import me.avinas.tempo.ui.components.TempoEmblem
-import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
+import me.avinas.tempo.R
+import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.TempoEmblem
+import me.avinas.tempo.ui.components.TempoEmblemStyle
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoSuccessDeep
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.util.observableLocale
 
 // Challenge titles generated before the custom icon set landed carry a leading emoji.
 // Persisted rows survive until the next daily refresh, so drop it at render time rather
@@ -99,14 +117,12 @@ private fun getChallengeIcon(challenge: DailyChallenge): Int {
     }
 }
 
-private fun getDifficultyColor(difficulty: String): Color =
-    when (difficulty) {
-        "EASY" -> TempoSuccessDeep
-        "MEDIUM" -> TempoWarning
-        "HARD" -> TempoError
-        else -> Color.Gray
-    }
-
+private fun getDifficultyColor(difficulty: String): Color = when (difficulty) {
+    "EASY" -> TempoSuccessDeep
+    "MEDIUM" -> TempoWarning
+    "HARD" -> TempoError
+    else -> Color.Gray
+}
 
 // ──────────────────────────────────────────────────────────────
 // Daily Challenges (Quests) Section
@@ -116,7 +132,7 @@ internal fun LazyListScope.challengesSection(
     challenges: List<DailyChallenge>,
     totalXpAvailable: Int,
     contentModifier: Modifier,
-    onShareChallenge: (DailyChallenge) -> Unit,
+    onShareChallenge: (DailyChallenge) -> Unit
 ) {
     val completedCount = challenges.count { it.isCompleted }
     item(key = "challenges_header") {
@@ -139,13 +155,17 @@ internal fun LazyListScope.challengesSection(
             EditorialSectionHeader(
                 title = stringResource(R.string.profile_challenges),
                 subtitle = "$completedCount of ${challenges.size} complete · $resetLabel",
-                trailing = { XpChip(xp = totalXpAvailable) },
+                trailing = { XpChip(xp = totalXpAvailable) }
             )
             Spacer(modifier = Modifier.height(14.dp))
             ProgressTrack(
-                progress = if (challenges.isEmpty()) 0f else completedCount.toFloat() / challenges.size,
+                progress = if (challenges.isEmpty()) {
+                    0f
+                } else {
+                    completedCount.toFloat() / challenges.size
+                },
                 modifier = Modifier.fillMaxWidth(),
-                color = LocalTempoPalette.current.accent,
+                color = LocalTempoPalette.current.accent
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -154,7 +174,10 @@ internal fun LazyListScope.challengesSection(
         Column(modifier = contentModifier) {
             ChallengeCard(challenge = challenge)
             if (challenge.isCompleted) {
-                TextButton(onClick = { onShareChallenge(challenge) }, modifier = Modifier.align(Alignment.End)) {
+                TextButton(
+                    onClick = { onShareChallenge(challenge) },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
                     Text(stringResource(R.string.share_challenge))
                 }
             }
@@ -172,89 +195,97 @@ internal fun EmptyChallengesState(modifier: Modifier = Modifier) {
         shape = me.avinas.tempo.ui.components.appearanceCardShape(),
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(28.dp),
+        contentPadding = PaddingValues(28.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TempoEmblem(
                 icon = Icons.Rounded.Schedule,
                 size = 76.dp,
-                style = TempoEmblemStyle.MEMORY,
+                style = TempoEmblemStyle.MEMORY
             )
             Text(
                 text = "Nothing queued yet",
                 style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "Pull to refresh or continue listening — new daily quests will appear here.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
 @Composable
-private fun ChallengePercentText(
-    progress: Float,
-    accent: Color,
-) {
+private fun ChallengePercentText(progress: Float, accent: Color, modifier: Modifier = Modifier) {
     Text(
+        modifier = modifier,
         text = "${(progress * 100).toInt()}%",
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
-        color = profileTextColor(accent),
+        color = profileTextColor(accent)
     )
 }
 
 @Composable
-private fun ChallengeCard(challenge: DailyChallenge) {
+private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     val isCompleted = challenge.isCompleted
     val accent = if (isCompleted) TempoSuccessDeep else getDifficultyColor(challenge.difficulty)
-    val difficultySurface = accent.copy(alpha = 0.12f).compositeOver(appearancePalette.surfaceSunken)
-    val rewardSurface = (if (isCompleted) TempoSuccessDeep.copy(alpha = 0.12f) else TempoWarning.copy(alpha = 0.10f))
+    val difficultySurface = accent.copy(alpha = 0.12f)
+        .compositeOver(appearancePalette.surfaceSunken)
+    val rewardColor = if (isCompleted) TempoSuccessDeep else TempoWarning
+    val rewardSurface = rewardColor.copy(alpha = if (isCompleted) 0.12f else 0.10f)
         .compositeOver(appearancePalette.surfaceSunken)
     val animatedProgress by animateFloatAsState(
         targetValue = challenge.progressFraction,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "challengeProgress",
+        label = "challengeProgress"
     )
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.Obsidian,
-        borderColor = if (isCompleted) TempoSuccessDeep.copy(alpha = 0.25f) else appearancePalette.border.copy(alpha = 0.45f),
+        borderColor = if (isCompleted) {
+            TempoSuccessDeep.copy(alpha = 0.25f)
+        } else {
+            appearancePalette.border.copy(alpha = 0.45f)
+        },
         borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(18.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Top metadata row: Difficulty tag, category label, and XP reward pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(difficultySurface)
-                                .border(0.8.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .background(difficultySurface)
+                            .border(
+                                0.8.dp,
+                                accent.copy(alpha = 0.30f),
+                                MaterialTheme.shapes.small
+                            )
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = challenge.difficulty.uppercase(observableLocale()),
@@ -262,13 +293,13 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                             fontWeight = FontWeight.Bold,
                             color = profileTextColor(accent, difficultySurface),
                             letterSpacing = 0.8.sp,
-                            fontSize = MaterialTheme.typography.labelSmall.fontSize,
+                            fontSize = MaterialTheme.typography.labelSmall.fontSize
                         )
                     }
                     Text(
                         text = "·",
                         style = MaterialTheme.typography.labelSmall,
-                        color = appearancePalette.mutedText,
+                        color = appearancePalette.mutedText
                     )
                     Text(
                         text = challenge.category.replace("_", " ").uppercase(observableLocale()),
@@ -276,35 +307,35 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                         fontWeight = FontWeight.Medium,
                         color = appearancePalette.mutedText,
                         letterSpacing = 0.8.sp,
-                        fontSize = MaterialTheme.typography.labelSmall.fontSize,
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize
                     )
                 }
 
                 Row(
                     modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(rewardSurface)
-                            .border(
-                                0.8.dp,
-                                if (isCompleted) TempoSuccessDeep.copy(alpha = 0.30f) else TempoWarning.copy(alpha = 0.25f),
-                                RoundedCornerShape(8.dp),
-                            ).padding(horizontal = 8.dp, vertical = 3.dp),
+                    Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .background(rewardSurface)
+                        .border(
+                            0.8.dp,
+                            rewardColor.copy(alpha = if (isCompleted) 0.30f else 0.25f),
+                            MaterialTheme.shapes.small
+                        ).padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = profileIndicatorColor(if (isCompleted) TempoSuccessDeep else TempoWarning, rewardSurface),
-                        modifier = Modifier.size(11.dp),
+                        tint = profileIndicatorColor(rewardColor, rewardSurface),
+                        modifier = Modifier.size(11.dp)
                     )
                     Text(
                         text = "+${challenge.xpReward} XP",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = profileTextColor(if (isCompleted) TempoSuccessDeep else TempoWarning, rewardSurface),
-                        letterSpacing = 0.4.sp,
+                        color = profileTextColor(rewardColor, rewardSurface),
+                        letterSpacing = 0.4.sp
                     )
                 }
             }
@@ -313,39 +344,43 @@ private fun ChallengeCard(challenge: DailyChallenge) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier =
-                        Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(appearancePalette.surfaceSunken)
-                            .border(0.8.dp, accent.copy(alpha = if (isCompleted) 0.40f else 0.20f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center,
+                    Modifier
+                        .size(44.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(appearancePalette.surfaceSunken)
+                        .border(
+                            0.8.dp,
+                            accent.copy(alpha = if (isCompleted) 0.40f else 0.20f),
+                            MaterialTheme.shapes.medium
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(getChallengeIcon(challenge)),
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = challenge.title.withoutLeadingEmoji(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = appearancePalette.onSurface,
+                        color = appearancePalette.onSurface
                     )
                     Text(
                         text = challenge.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText,
-                        lineHeight = 18.sp,
+                        lineHeight = 18.sp
                     )
                 }
             }
@@ -355,20 +390,24 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                height = 5.dp,
+                height = 5.dp
             )
 
             // Bottom row: numeric progress & status/action
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "${challenge.currentProgress} / ${challenge.targetValue}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isCompleted) profileTextColor(TempoSuccessDeep) else appearancePalette.mutedText,
+                    color = if (isCompleted) {
+                        profileTextColor(TempoSuccessDeep)
+                    } else {
+                        appearancePalette.mutedText
+                    }
                 )
 
                 if (isCompleted) {
@@ -376,23 +415,27 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(TempoSuccessDeep.copy(alpha = 0.12f))
-                                .border(0.8.dp, TempoSuccessDeep.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                        Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .background(TempoSuccessDeep.copy(alpha = 0.12f))
+                            .border(
+                                0.8.dp,
+                                TempoSuccessDeep.copy(alpha = 0.25f),
+                                MaterialTheme.shapes.small
+                            )
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = TempoSuccessDeep,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = "Completed",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = profileTextColor(TempoSuccessDeep),
+                            color = profileTextColor(TempoSuccessDeep)
                         )
                     }
                 } else {
@@ -402,4 +445,3 @@ private fun ChallengeCard(challenge: DailyChallenge) {
         }
     }
 }
-

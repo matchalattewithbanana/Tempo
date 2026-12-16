@@ -1,10 +1,54 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTextField
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -14,136 +58,6 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
 
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Timeline
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.palette.graphics.Palette
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.avinas.tempo.R
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.data.repository.TrackAudioFeatures
-import me.avinas.tempo.data.stats.DailyListening
-import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
-import me.avinas.tempo.data.stats.TrackDetails
-import me.avinas.tempo.data.stats.TrackEngagement
-import me.avinas.tempo.ui.components.AlbumArtImage
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.SongShareCard
-import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
-
 @Composable
 internal fun EditTitleDialog(
     currentTitle: String,
@@ -152,6 +66,7 @@ internal fun EditTitleDialog(
     onClearWarnings: () -> Unit,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     var titleText by remember { mutableStateOf(currentTitle) }
@@ -160,7 +75,7 @@ internal fun EditTitleDialog(
     val canSave = trimmed.isNotEmpty() && !isUnchanged && !isSaving
 
     Dialog(onDismissRequest = { if (!isSaving) onDismiss() }) {
-        TempoDialogSurface {
+        TempoDialogSurface(modifier = modifier) {
             TempoDialogIcon(
                 icon = TempoIcons.Edit,
                 tint = appearancePalette.accent,
@@ -169,7 +84,9 @@ internal fun EditTitleDialog(
             Spacer(modifier = Modifier.height(16.dp))
             TempoDialogTitle(text = stringResource(R.string.details_edit_title_dialog_title))
             Spacer(modifier = Modifier.height(6.dp))
-            TempoDialogBody(text = "Adjust the track title to fix scrobble typos or match your library.")
+            TempoDialogBody(
+                text = "Adjust the track title to fix scrobble typos or match your library."
+            )
             Spacer(modifier = Modifier.height(20.dp))
 
             TempoDialogTextField(
@@ -199,7 +116,10 @@ internal fun EditTitleDialog(
                         .height(48.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = appearancePalette.accent)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = appearancePalette.accent
+                    )
                 }
             } else {
                 TempoDialogButtonRow(
@@ -221,10 +141,11 @@ internal fun MergeConfirmDialog(
     error: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = { if (!isMerging) onDismiss() }) {
-        TempoDialogSurface {
+        TempoDialogSurface(modifier = modifier) {
             TempoDialogIcon(
                 icon = TempoIcons.MergeStreams,
                 tint = appearancePalette.accent,
@@ -250,7 +171,7 @@ internal fun MergeConfirmDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoError,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -263,7 +184,10 @@ internal fun MergeConfirmDialog(
                         .height(48.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = appearancePalette.accent)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = appearancePalette.accent
+                    )
                 }
             } else {
                 TempoDialogButtonRow(
@@ -283,10 +207,11 @@ internal fun DeleteSongConfirmDialog(
     isDeleting: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = { if (!isDeleting) onDismiss() }) {
-        TempoDialogSurface {
+        TempoDialogSurface(modifier = modifier) {
             TempoDialogIcon(
                 icon = TempoIcons.Trash,
                 tint = TempoError,
@@ -301,9 +226,9 @@ internal fun DeleteSongConfirmDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(TempoError.copy(alpha = 0.08f))
-                    .border(0.5.dp, TempoError.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                    .border(0.5.dp, TempoError.copy(alpha = 0.25f), MaterialTheme.shapes.medium)
                     .padding(12.dp)
             ) {
                 Column {
@@ -315,7 +240,10 @@ internal fun DeleteSongConfirmDialog(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "• ${stringResource(R.string.details_delete_song_bullet_history, trackDetails.playCount)}",
+                        text = "• " + stringResource(
+                            R.string.details_delete_song_bullet_history,
+                            trackDetails.playCount
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )
@@ -359,24 +287,24 @@ internal fun DeleteSongConfirmDialog(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun SongDetailsFooter() {
+internal fun SongDetailsFooter(modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .width(36.dp)
                 .height(1.dp)
-                .background(appearancePalette.border.copy(alpha = 0.45f)),
+                .background(appearancePalette.border.copy(alpha = 0.45f))
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.details_footer).uppercase(observableLocale()),
             style = KickerSmall,
             color = appearancePalette.mutedText,
-            letterSpacing = 2.sp,
+            letterSpacing = 2.sp
         )
     }
 }
@@ -406,13 +334,11 @@ internal fun formatChartDate(isoDate: String): String {
     }
 }
 
-internal fun parseIsoToTimestamp(isoDate: String): Long {
-    return try {
-        val localDate = java.time.LocalDate.parse(isoDate.take(10))
-        localDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    } catch (_: Exception) {
-        System.currentTimeMillis()
-    }
+internal fun parseIsoToTimestamp(isoDate: String): Long = try {
+    val localDate = java.time.LocalDate.parse(isoDate.take(10))
+    localDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+} catch (_: Exception) {
+    System.currentTimeMillis()
 }
 
 fun formatReleaseDate(dateString: String?): String? {
@@ -447,5 +373,5 @@ internal fun conditionedAccent(color: Color): Color {
 @Composable
 internal fun rememberDominantColor(trackDetails: TrackDetails): Color = rememberArtworkAccent(
     trackDetails.track.albumArtUrl,
-    trackDetails.localBackupArtUrl,
+    trackDetails.localBackupArtUrl
 )
