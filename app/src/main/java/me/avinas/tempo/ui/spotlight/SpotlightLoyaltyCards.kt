@@ -59,26 +59,26 @@ fun DashboardArtistLoyaltyCard(
                 .fillMaxWidth()
                 .height(240.dp)
         ) {
-             // 1. Warm "Listening Room" Background
+            // 1. Warm "Listening Room" Background
             Canvas(modifier = Modifier.fillMaxSize()) {
-                 drawRect(
-                     brush = Brush.verticalGradient(
-                         // Dark Amber/Wood tone
-                             colors = listOf(Color(0xFF2C1E18), Color(0xFF0F0A08))
-                     )
-                 )
-                 // "Dust" particles
-                 val random = Random(123)
-                 for(i in 0..50) {
-                     drawCircle(
-                         color = Color(0xFFFCD34D).copy(alpha = 0.1f),
-                         radius = random.nextFloat() * 2.dp.toPx(),
-                         center = Offset(
-                             random.nextFloat() * size.width,
-                             random.nextFloat() * size.height
-                             )
-                     )
-                 }
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        // Dark Amber/Wood tone
+                        colors = listOf(Color(0xFF2C1E18), Color(0xFF0F0A08))
+                    )
+                )
+                // "Dust" particles
+                val random = Random(123)
+                for (i in 0..50) {
+                    drawCircle(
+                        color = Color(0xFFFCD34D).copy(alpha = 0.1f),
+                        radius = random.nextFloat() * 2.dp.toPx(),
+                        center = Offset(
+                            random.nextFloat() * size.width,
+                            random.nextFloat() * size.height
+                        )
+                    )
+                }
             }
 
             // 2. Vinyl Stack Visualization
@@ -88,42 +88,42 @@ fun DashboardArtistLoyaltyCard(
                     .padding(start = 24.dp, bottom = 24.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
-                 // Stack of records
-                 // We draw multiple "spines" of records
-                 val stackCount = (data.uniqueTrackCount / 2).coerceIn(3, 15)
+                // Stack of records
+                // We draw multiple "spines" of records
+                val stackCount = (data.uniqueTrackCount / 2).coerceIn(3, 15)
 
-                 Column(verticalArrangement = Arrangement.spacedBy((-12).dp)) {
-                     repeat(stackCount) { index ->
-                         val isTop = index == stackCount - 1
-                         val width = 180.dp + (index * 2).dp // Slight variation
-                         val color = if (isTop) {
-                             Color(0xFF1DB954)
-                             } else {
-                             Color.White.copy(alpha = 0.1f + (index * 0.05f))
-                             }
+                Column(verticalArrangement = Arrangement.spacedBy((-12).dp)) {
+                    repeat(stackCount) { index ->
+                        val isTop = index == stackCount - 1
+                        val width = 180.dp + (index * 2).dp // Slight variation
+                        val color = if (isTop) {
+                            Color(0xFF1DB954)
+                        } else {
+                            Color.White.copy(alpha = 0.1f + (index * 0.05f))
+                        }
 
-                         Box(
-                             modifier = Modifier
-                                 .width(width)
-                                 .height(24.dp)
-                                 // Rotated slightly for chaotic stack look
-                                 .rotate(if (index % 2 == 0) -1f else 1f)
-                                 .clip(RoundedCornerShape(2.dp))
-                                 .background(
-                                     brush = Brush.horizontalGradient(
-                                         0.0f to Color(0xFF121212),
-                                         0.1f to color.copy(alpha=0.5f), // Spine highlight
-                                         0.9f to Color(0xFF121212)
-                                     )
-                                 )
-                                 .border(
-                                     0.5.dp,
-                                     Color.White.copy(alpha = 0.2f),
-                                     RoundedCornerShape(2.dp)
-                                     )
-                         )
-                     }
-                 }
+                        Box(
+                            modifier = Modifier
+                                .width(width)
+                                .height(24.dp)
+                                // Rotated slightly for chaotic stack look
+                                .rotate(if (index % 2 == 0) -1f else 1f)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    brush = Brush.horizontalGradient(
+                                        0.0f to Color(0xFF121212),
+                                        0.1f to color.copy(alpha = 0.5f), // Spine highlight
+                                        0.9f to Color(0xFF121212)
+                                    )
+                                )
+                                .border(
+                                    0.5.dp,
+                                    Color.White.copy(alpha = 0.2f),
+                                    RoundedCornerShape(2.dp)
+                                )
+                        )
+                    }
+                }
             }
 
             // 3. Info Content (Right Side)
@@ -153,7 +153,7 @@ fun DashboardArtistLoyaltyCard(
                 Text(
                     text = "UNIQUE TRACKS",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFFCD34D).copy(alpha=0.7f),
+                    color = Color(0xFFFCD34D).copy(alpha = 0.7f),
                     letterSpacing = 1.sp
                 )
 
@@ -163,7 +163,7 @@ fun DashboardArtistLoyaltyCard(
                     text = "You don't just play the hits. " +
                         "You explored ${data.artistName}'s entire catalog.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha=0.8f),
+                    color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.End,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
@@ -193,75 +193,75 @@ fun DashboardDiscoveryCard(
                 .height(240.dp)
         ) {
             // 1. Event Horizon Visualization
-             Canvas(modifier = Modifier.fillMaxSize()) {
-                 val centerX = size.width * 0.5f
-                 val centerY = size.height * 0.6f
-                 val maxRadius = size.width * 0.8f
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val centerX = size.width * 0.5f
+                val centerY = size.height * 0.6f
+                val maxRadius = size.width * 0.8f
 
-                 // Core accent mapped to discovery type
-                 val coreColor = when(data.discoveryType) {
-                     "The Explorer" -> Color(0xFF8B5CF6) // Violet (New)
-                     "The Time Traveler" -> Color(0xFFF59E0B) // Amber (Old/Gold)
-                     else -> Color(0xFF06B6D4) // Cyan (Balanced)
-                 }
+                // Core accent mapped to discovery type
+                val coreColor = when (data.discoveryType) {
+                    "The Explorer" -> Color(0xFF8B5CF6) // Violet (New)
+                    "The Time Traveler" -> Color(0xFFF59E0B) // Amber (Old/Gold)
+                    else -> Color(0xFF06B6D4) // Cyan (Balanced)
+                }
 
-                 // A. Accretion Disk (Swirling gradients)
-                 withTransform({
-                     translate(centerX, centerY)
-                     scale(1f, 0.4f) // Flatten perspective
-                     rotate(degrees = 20f, pivot = Offset.Zero) // Tilt
-                 }) {
-                     // Outer Glow
-                     drawCircle(
-                         brush = Brush.radialGradient(
-                             colors = listOf(coreColor.copy(alpha=0.6f), Color.Transparent),
-                             radius = maxRadius
-                         ),
-                         radius = maxRadius
-                     )
+                // A. Accretion Disk (Swirling gradients)
+                withTransform({
+                    translate(centerX, centerY)
+                    scale(1f, 0.4f) // Flatten perspective
+                    rotate(degrees = 20f, pivot = Offset.Zero) // Tilt
+                }) {
+                    // Outer Glow
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(coreColor.copy(alpha = 0.6f), Color.Transparent),
+                            radius = maxRadius
+                        ),
+                        radius = maxRadius
+                    )
 
-                     // The Ring System (Representation of Repeats vs New)
-                     val ringWidth = 40.dp.toPx()
-                     drawCircle(
-                         brush = Brush.sweepGradient(
-                             colors = listOf(
-                                 coreColor,
-                                 Color.White,
-                                 coreColor.copy(alpha=0.5f),
-                                 coreColor
-                             )
-                         ),
-                         radius = maxRadius * 0.6f,
-                         style = Stroke(width = ringWidth)
-                     )
+                    // The Ring System (Representation of Repeats vs New)
+                    val ringWidth = 40.dp.toPx()
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            colors = listOf(
+                                coreColor,
+                                Color.White,
+                                coreColor.copy(alpha = 0.5f),
+                                coreColor
+                            )
+                        ),
+                        radius = maxRadius * 0.6f,
+                        style = Stroke(width = ringWidth)
+                    )
 
-                     // Gaps/Debris in ring based on Variety score
-                     if (data.varietyScore > 50) {
-                         drawCircle(
-                            color = Color.Black.copy(alpha=0.3f),
+                    // Gaps/Debris in ring based on Variety score
+                    if (data.varietyScore > 50) {
+                        drawCircle(
+                            color = Color.Black.copy(alpha = 0.3f),
                             radius = maxRadius * 0.6f,
                             style = Stroke(
                                 width = 2.dp.toPx(),
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 20f), 0f)
-                                )
-                         )
-                     }
-                 }
+                            )
+                        )
+                    }
+                }
 
-                 // B. The Singularity (Black Hole Center) - Pure Black
-                 drawCircle(
-                     color = Color.Black,
-                     radius = maxRadius * 0.25f,
-                     center = Offset(centerX, centerY)
-                 )
+                // B. The Singularity (Black Hole Center) - Pure Black
+                drawCircle(
+                    color = Color.Black,
+                    radius = maxRadius * 0.25f,
+                    center = Offset(centerX, centerY)
+                )
 
-                 // C. Photon Ring (Thin bright border around black hole)
-                 drawCircle(
-                     color = Color.White.copy(alpha=0.8f),
-                     radius = maxRadius * 0.255f,
-                     center = Offset(centerX, centerY),
-                     style = Stroke(width = 2.dp.toPx())
-                 )
+                // C. Photon Ring (Thin bright border around black hole)
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.8f),
+                    radius = maxRadius * 0.255f,
+                    center = Offset(centerX, centerY),
+                    style = Stroke(width = 2.dp.toPx())
+                )
             }
 
             // 2. Info Overlay
@@ -270,7 +270,7 @@ fun DashboardDiscoveryCard(
                     .fillMaxSize()
                     .padding(24.dp)
             ) {
-                 DashboardHeader(
+                DashboardHeader(
                     title = "THE HORIZON",
                     icon = Icons.Filled.AllInclusive, // Infinity symbol
                     iconColor = Color.White,
@@ -286,7 +286,7 @@ fun DashboardDiscoveryCard(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Column {
-                         Text(
+                        Text(
                             text = "${data.newContentPercentage}%",
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold,
@@ -295,7 +295,7 @@ fun DashboardDiscoveryCard(
                         Text(
                             text = "NEW DISCOVERIES",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha=0.7f),
+                            color = Color.White.copy(alpha = 0.7f),
                             letterSpacing = 1.sp
                         )
                     }
@@ -305,21 +305,21 @@ fun DashboardDiscoveryCard(
                             text = data.discoveryType.uppercase(),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = when(data.discoveryType) {
-                                 "The Explorer" -> Color(0xFFA78BFA)
-                                 "The Time Traveler" -> Color(0xFFFBD38D)
-                                 else -> Color(0xFF67E8F9)
+                            color = when (data.discoveryType) {
+                                "The Explorer" -> Color(0xFFA78BFA)
+                                "The Time Traveler" -> Color(0xFFFBD38D)
+                                else -> Color(0xFF67E8F9)
                             }
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (data.topNewArtist != null) {
                                 "Top find: ${data.topNewArtist}"
-                                } else {
+                            } else {
                                 "Expanding horizons"
-                                },
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha=0.5f),
+                            color = Color.White.copy(alpha = 0.5f),
                             fontSize = 10.sp
                         )
                     }

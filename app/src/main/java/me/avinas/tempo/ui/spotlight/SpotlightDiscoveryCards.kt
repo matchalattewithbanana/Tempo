@@ -120,7 +120,7 @@ fun DashboardWeekendWarriorCard(
                 // 3D Isometric Visualization
                 Canvas(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)
-                    ) {
+                ) {
                     val centerX = size.width / 2
                     val bottomY = size.height - 20.dp.toPx()
                     val maxBarHeight = size.height * 0.6f
@@ -169,7 +169,7 @@ fun DashboardWeekendWarriorCard(
                             lineTo(x + w, y)
                             close()
                         }
-                         drawPath(path = sidePath, color = sideColor)
+                        drawPath(path = sidePath, color = sideColor)
                     }
 
                     // 1. Weekday Structure (Left, Concrete/Teal)
@@ -185,7 +185,7 @@ fun DashboardWeekendWarriorCard(
                     )
 
                     // 2. Weekend Structure (Right, Vibrant/Rose)
-                     drawIsoBox(
+                    drawIsoBox(
                         x = centerX + 20.dp.toPx(),
                         y = bottomY,
                         w = barWidth,
@@ -203,7 +203,7 @@ fun DashboardWeekendWarriorCard(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "${data.weekdayAverage}",
                             style = MaterialTheme.typography.headlineSmall,
@@ -219,7 +219,7 @@ fun DashboardWeekendWarriorCard(
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                         Text(
+                        Text(
                             text = "${data.weekendAverage}",
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
@@ -272,7 +272,7 @@ fun DashboardForgottenFavoriteCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(110.dp)
                 ) {
-                   if (data.albumArtUrl != null) {
+                    if (data.albumArtUrl != null) {
                         // Simulate fragments without a custom jagged clipping shape.
                         // Instead, we overlay the cracks firmly.
                         CachedAsyncImage(
@@ -284,57 +284,57 @@ fun DashboardForgottenFavoriteCard(
                                 .alpha(0.7f), // Faded memory
                             contentScale = ContentScale.Crop
                         )
-                   }
+                    }
 
-                   // Gold Cracks Overlay (Jagged / Randomness)
-                   Canvas(modifier = Modifier.size(110.dp)) {
-                       val path = Path().apply {
-                           // Jagged "Lightning" shape for realistic ceramic crack
-                           moveTo(0f, size.height * 0.4f)
-                           lineTo(size.width * 0.2f, size.height * 0.3f)
-                           lineTo(size.width * 0.35f, size.height * 0.5f)
-                           lineTo(size.width * 0.5f, size.height * 0.45f)
-                           lineTo(size.width * 0.65f, size.height * 0.6f)
-                           lineTo(size.width * 0.8f, size.height * 0.5f)
-                           lineTo(size.width, size.height * 0.65f)
-                       }
+                    // Gold Cracks Overlay (Jagged / Randomness)
+                    Canvas(modifier = Modifier.size(110.dp)) {
+                        val path = Path().apply {
+                            // Jagged "Lightning" shape for realistic ceramic crack
+                            moveTo(0f, size.height * 0.4f)
+                            lineTo(size.width * 0.2f, size.height * 0.3f)
+                            lineTo(size.width * 0.35f, size.height * 0.5f)
+                            lineTo(size.width * 0.5f, size.height * 0.45f)
+                            lineTo(size.width * 0.65f, size.height * 0.6f)
+                            lineTo(size.width * 0.8f, size.height * 0.5f)
+                            lineTo(size.width, size.height * 0.65f)
+                        }
 
-                       // Glow (Luminescence)
-                       drawPath(
-                           path = path,
-                           color = GoldenAmber.copy(alpha = 0.4f),
-                           style = Stroke(
-                               width = 6.dp.toPx(),
-                               cap = StrokeCap.Round,
-                               join = StrokeJoin.Round
-                           )
-                       )
+                        // Glow (Luminescence)
+                        drawPath(
+                            path = path,
+                            color = GoldenAmber.copy(alpha = 0.4f),
+                            style = Stroke(
+                                width = 6.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+                        )
 
-                       // The Gold Fill
-                       drawPath(
-                           path = path,
-                           brush = Brush.linearGradient(
-                               // Shimmer
-                                   colors = listOf(GoldenAmber, Color(0xFFB45309), GoldenAmber)
-                           ),
-                           style = Stroke(
-                               width = 2.dp.toPx(),
-                               cap = StrokeCap.Butt,
-                               join = StrokeJoin.Round
-                           )
-                       )
+                        // The Gold Fill
+                        drawPath(
+                            path = path,
+                            brush = Brush.linearGradient(
+                                // Shimmer
+                                colors = listOf(GoldenAmber, Color(0xFFB45309), GoldenAmber)
+                            ),
+                            style = Stroke(
+                                width = 2.dp.toPx(),
+                                cap = StrokeCap.Butt,
+                                join = StrokeJoin.Round
+                            )
+                        )
 
-                       // Secondary fine crack
-                       val path2 = Path().apply {
-                           moveTo(size.width * 0.35f, size.height * 0.5f)
-                           lineTo(size.width * 0.4f, size.height)
-                       }
-                       drawPath(
-                           path = path2,
-                           color = GoldenAmber.copy(alpha = 0.8f),
-                           style = Stroke(width = 1.dp.toPx())
-                       )
-                   }
+                        // Secondary fine crack
+                        val path2 = Path().apply {
+                            moveTo(size.width * 0.35f, size.height * 0.5f)
+                            lineTo(size.width * 0.4f, size.height)
+                        }
+                        drawPath(
+                            path = path2,
+                            color = GoldenAmber.copy(alpha = 0.8f),
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(20.dp))
@@ -442,51 +442,57 @@ fun DashboardDeepDiveCard(
                             scaleY = pulse
                         }
                 ) {
-                     val centerX = size.width / 2
-                     val centerY = size.height / 2
-                     val maxRadius = size.maxDimension / 2
+                    val centerX = size.width / 2
+                    val centerY = size.height / 2
+                    val maxRadius = size.maxDimension / 2
 
-                     // Warped Concentric Rings (Bridget Riley style)
-                     for (i in 0 until 12) {
-                         val progress = i / 12f
-                         val radius = maxRadius * (1f - progress)
+                    // Warped Concentric Rings (Bridget Riley style)
+                    for (i in 0 until 12) {
+                        val progress = i / 12f
+                        val radius = maxRadius * (1f - progress)
 
-                         // Sine wave distortion
-                         val path = Path()
-                         val steps = 60
-                         for (j in 0..steps) {
-                             val theta = (j.toFloat() / steps) * 2 * PI
-                             // Wavy distortion scales with progress.
-                                 val distortion = sin(theta * 6) * (10.dp.toPx() * progress)
-                             val r = radius + distortion.toFloat()
+                        // Sine wave distortion
+                        val path = Path()
+                        val steps = 60
+                        for (j in 0..steps) {
+                            val theta = (j.toFloat() / steps) * 2 * PI
+                            // Wavy distortion scales with progress.
+                            val distortion = sin(theta * 6) * (10.dp.toPx() * progress)
+                            val r = radius + distortion.toFloat()
 
-                             val x = centerX + r * cos(theta).toFloat()
-                             val y = centerY + r * sin(theta).toFloat()
+                            val x = centerX + r * cos(theta).toFloat()
+                            val y = centerY + r * sin(theta).toFloat()
 
-                             if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                         }
-                         path.close()
+                            if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
 
-                         drawPath(
-                             path = path,
-                             color = if (i % 2 == 0) GlassWhite else ElectricBlue.copy(alpha=0.2f),
-                             style = Stroke(width = 2.dp.toPx())
-                         )
-                     }
+                        drawPath(
+                            path = path,
+                            color = if (i % 2 == 0) {
+                                GlassWhite
+                            } else {
+                                ElectricBlue.copy(
+                                    alpha = 0.2f
+                                )
+                            },
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
 
-                     // Radial Vignette/Depth
-                     drawCircle(
-                         brush = Brush.radialGradient(
-                             colors = listOf(
-                                 Color.Transparent,
-                                 Color.Black.copy(alpha = 0.9f)
-                             ),
-                             center = Offset(centerX, centerY),
-                             radius = maxRadius
-                         ),
-                         radius = maxRadius,
-                         center = Offset(centerX, centerY)
-                     )
+                    // Radial Vignette/Depth
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.9f)
+                            ),
+                            center = Offset(centerX, centerY),
+                            radius = maxRadius
+                        ),
+                        radius = maxRadius,
+                        center = Offset(centerX, centerY)
+                    )
                 }
 
                 // Singularity Data (The Light at the End)
@@ -499,7 +505,7 @@ fun DashboardDeepDiveCard(
                                 colors = listOf(
                                     Color(0xFF38BDF8).copy(alpha = 0.3f),
                                     Color.Transparent
-                                    )
+                                )
                             )
                         )
                 ) {
@@ -513,7 +519,7 @@ fun DashboardDeepDiveCard(
                             color = Color.White,
                             fontWeight = FontWeight.Black
                         )
-                         Text(
+                        Text(
                             text = "MINUTES",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF38BDF8),
@@ -523,8 +529,8 @@ fun DashboardDeepDiveCard(
                 }
             }
 
-             // Time Context (Curved or Bottom)
-             Text(
+            // Time Context (Curved or Bottom)
+            Text(
                 text = "${data.timeOfDay} • ${data.date}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFBAE6FD),
