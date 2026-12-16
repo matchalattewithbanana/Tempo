@@ -1,34 +1,62 @@
 package me.avinas.tempo.ui.spotify
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
 /**
  * Spotify connection screen that explains benefits and allows users to connect.
- * 
+ *
  * This screen is shown when users tap on features that require Spotify,
  * or from settings when they want to enable advanced stats.
  */
@@ -37,14 +65,15 @@ fun SpotifyLoginScreen(
     authState: SpotifyAuthManager.AuthState,
     onConnectClick: () -> Unit,
     onDismiss: () -> Unit,
-    onSkip: (() -> Unit)? = null
+    onSkip: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     // Spotify brand colors
     val spotifyGreen = Color(0xFF1DB954)
     val spotifyBlack = Color(0xFF191414)
-    
+
     me.avinas.tempo.ui.components.DeepOceanBackground(
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
@@ -66,9 +95,9 @@ fun SpotifyLoginScreen(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Spotify Logo placeholder
             Box(
                 modifier = Modifier
@@ -84,9 +113,9 @@ fun SpotifyLoginScreen(
                     modifier = Modifier.size(40.dp)
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             // Title
             Text(
                 text = "Connect Spotify for\nAdvanced Stats",
@@ -97,9 +126,9 @@ fun SpotifyLoginScreen(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             // Subtitle
             Text(
                 text = "Unlock detailed audio analysis for your music",
@@ -107,9 +136,9 @@ fun SpotifyLoginScreen(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // Benefits list
             BenefitItem(
                 icon = Icons.Default.Favorite,
@@ -117,50 +146,52 @@ fun SpotifyLoginScreen(
                 description = "See how happy or melancholic your music is",
                 accentColor = Color(0xFFE91E63)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             BenefitItem(
                 icon = Icons.Default.Star,
                 title = "Energy Insights",
                 description = "Track your music's intensity over time",
                 accentColor = Color(0xFFFF9800)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             BenefitItem(
                 icon = Icons.Default.Settings,
                 title = "Danceability Score",
                 description = "Find out how danceable your playlists are",
                 accentColor = Color(0xFF9C27B0)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             BenefitItem(
                 icon = Icons.AutoMirrored.Filled.ArrowForward,
                 title = "Tempo Stats",
                 description = "Discover your preferred BPM ranges",
                 accentColor = Color(0xFF2196F3)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             BenefitItem(
                 icon = Icons.Default.Face,
                 title = "Acoustic vs Electronic",
                 description = "See your balance of acoustic and electronic music",
                 accentColor = Color(0xFF4CAF50)
             )
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // Privacy note
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                shape = TempoShapes.radius12,
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
@@ -175,15 +206,16 @@ fun SpotifyLoginScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Your data stays on your device. We only fetch audio features for tracks you've already listened to.",
+                        text = "Your data stays on your device. We only fetch audio features " +
+                            "for tracks you've already listened to.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // Connect button
             Button(
                 onClick = onConnectClick,
@@ -194,7 +226,7 @@ fun SpotifyLoginScreen(
                     containerColor = spotifyGreen,
                     contentColor = spotifyBlack,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 shape = RoundedCornerShape(28.dp),
                 enabled = authState !is SpotifyAuthManager.AuthState.Connecting
@@ -220,7 +252,7 @@ fun SpotifyLoginScreen(
                     )
                 }
             }
-            
+
             // Error message
             if (authState is SpotifyAuthManager.AuthState.Error) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -231,7 +263,7 @@ fun SpotifyLoginScreen(
                     textAlign = TextAlign.Center
                 )
             }
-            
+
             // Skip button (optional)
             if (onSkip != null) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -242,19 +274,14 @@ fun SpotifyLoginScreen(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun BenefitItem(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    accentColor: Color
-) {
+private fun BenefitItem(icon: ImageVector, title: String, description: String, accentColor: Color) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -262,7 +289,7 @@ private fun BenefitItem(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(TempoShapes.radius12)
                 .background(accentColor.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
@@ -273,9 +300,9 @@ private fun BenefitItem(
                 modifier = Modifier.size(24.dp)
             )
         }
-        
+
         Spacer(modifier = Modifier.width(16.dp))
-        
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -304,11 +331,11 @@ fun SpotifyUpgradePrompt(
     modifier: Modifier = Modifier
 ) {
     val spotifyGreen = Color(0xFF1DB954)
-    
+
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = TempoShapes.radius16,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -321,9 +348,9 @@ fun SpotifyUpgradePrompt(
                 tint = spotifyGreen,
                 modifier = Modifier.size(32.dp)
             )
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             Text(
                 text = "$statName requires Spotify",
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -332,18 +359,18 @@ fun SpotifyUpgradePrompt(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            
+
             Spacer(modifier = Modifier.height(4.dp))
-            
+
             Text(
                 text = "Connect your account to unlock this feature",
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             OutlinedButton(
                 onClick = onConnectClick,
                 shape = RoundedCornerShape(20.dp),
@@ -367,14 +394,12 @@ fun SpotifyUpgradePrompt(
  * Badge indicating a stat requires Spotify.
  */
 @Composable
-fun SpotifyRequiredBadge(
-    modifier: Modifier = Modifier
-) {
+fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
     val spotifyGreen = Color(0xFF1DB954)
-    
+
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = TempoShapes.radius4,
         color = spotifyGreen.copy(alpha = 0.15f)
     ) {
         Row(
