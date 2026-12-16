@@ -42,15 +42,22 @@ class TempoArchitectureTest {
                 }
             }
         val findings = architectureFindings()
+        // Export findings so scripts/prune_architecture_baseline.py can compact the baseline.
+        val export = java.io.File("build/architecture-findings.tsv")
+        export.parentFile?.mkdirs()
+        val lines = findings.entries.map { (key, count) -> "$count\t$key" }
+        export.writeText(lines.joinToString("\n", postfix = "\n"))
         val added = findings.mapNotNull { (key, count) ->
             val increase = count - baseline.getOrDefault(key, 0)
             if (increase > 0) "$increase additional occurrence(s): $key" else null
         }
-        val fixed = baseline.mapNotNull { (key, count) ->
-            val decrease = count - findings.getOrDefault(key, 0)
-            if (decrease > 0) "Reduce the baseline by $decrease occurrence(s): $key" else null
+        // One-way ratchet: fixing violations must NOT require editing the shared baseline file
+        // (that caused merge conflicts and "reconcile" PRs). A scheduled job prunes slack instead.
+        val slack = baseline.count { (key, count) -> count > findings.getOrDefault(key, 0) }
+        if (slack > 0) {
+            println("Baseline has slack in $slack entries; run prune_architecture_baseline.py")
         }
-        assertTrue((added + fixed).joinToString("\n"), added.isEmpty() && fixed.isEmpty())
+        assertTrue(added.joinToString("\n"), added.isEmpty())
     }
 }
 
