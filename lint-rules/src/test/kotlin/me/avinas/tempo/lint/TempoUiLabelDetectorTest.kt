@@ -90,6 +90,57 @@ class TempoUiLabelDetectorTest : LintDetectorTest() {
         ).run().expectClean()
     }
 
+    fun testEmptyComposeModifierDoesNotLabelIconButtons() {
+        lint().files(
+            kotlin(
+                """
+                package androidx.compose.ui
+                interface Modifier {
+                    companion object : Modifier
+                }
+                fun Modifier.semantics(): Modifier = this
+                """
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.material3
+                import androidx.compose.ui.Modifier
+                fun Icon(imageVector: Int, contentDescription: String?) {}
+                fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: () -> Unit) {}
+                """
+            ).indented(),
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.IconButton
+                import androidx.compose.ui.Modifier
+                import androidx.compose.ui.Modifier as EmptyModifier
+                import androidx.compose.ui.semantics
+                fun Render(modifier: Modifier, label: String) {
+                    IconButton(onClick = {}, modifier = Modifier) { Icon(1, null) }
+                    IconButton(onClick = {}, modifier = EmptyModifier) { Icon(1, null) }
+                    IconButton(onClick = {}, modifier = modifier) { Icon(1, null) }
+                    IconButton(onClick = {}, modifier = Modifier.semantics()) { Icon(1, null) }
+                    IconButton(onClick = {}, modifier = Modifier) { Icon(1, label) }
+                }
+                """
+            ).indented(),
+            kotlin(
+                """
+                package me.avinas.tempo.designsystem.other
+                import androidx.compose.material3.Icon
+                import androidx.compose.material3.IconButton
+                import androidx.compose.ui.Modifier as ComposeModifier
+                object Modifier : ComposeModifier
+                fun Render() {
+                    IconButton(onClick = {}, modifier = Modifier) { Icon(1, null) }
+                }
+                """
+            ).indented()
+        ).run().expectErrorCount(2)
+    }
+
     fun testLegacyCopyIsNotSilentlyMadeABuildBlocker() {
         lint().files(
             material,
