@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from check_verification_candidate import write_inventory
 from compare_verification_inventories import compare, main, read_inventory
 
 
@@ -57,9 +58,13 @@ class CompareInventoriesTest(unittest.TestCase):
             with self.subTest(content=content), self.assertRaises((ValueError, csv.Error)):
                 self.read(content)
 
-    def test_accepts_quoted_identity_like_candidate_writer(self):
-        inventory = self.read(HEADER + row('"a\tb.jar"'))
-        self.assertIn(("example", "library", "1.0", "a\tb.jar"), inventory)
+    def test_accepts_quoted_identities_from_candidate_writer(self):
+        expected = {
+            ("example", "library", "1.0", "a\tb.jar"): A,
+            ("example", "library", "1.0", "c\nd.jar"): B,
+        }
+        write_inventory(expected, self.path)
+        self.assertEqual(read_inventory(self.path), expected)
 
     def test_rejects_duplicate_identity_even_with_different_hash(self):
         with self.assertRaisesRegex(ValueError, "duplicate artifact"):
