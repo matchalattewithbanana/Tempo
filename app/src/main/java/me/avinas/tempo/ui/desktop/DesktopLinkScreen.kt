@@ -81,7 +81,7 @@ fun DesktopLinkScreen(
     var cameraPermissionGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
-                    == PackageManager.PERMISSION_GRANTED
+                == PackageManager.PERMISSION_GRANTED
         )
     }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -198,20 +198,20 @@ fun DesktopLinkScreen(
                     }
 
                     PairingPhase.SCANNING -> Unit // handled above as an early return
-                    
-
                 }
 
-                if (uiState.phase == PairingPhase.PAIRED) uiState.errorMessage?.let { error ->
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = error,
-                        color = TempoError,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite }
-                    )
+                if (uiState.phase == PairingPhase.PAIRED) {
+                    uiState.errorMessage?.let { error ->
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = error,
+                            color = TempoError,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
                 }
 
                 if (uiState.phase == PairingPhase.UNPAIRED ||
@@ -330,11 +330,7 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState, modifier: Modifier 
 }
 
 @Composable
-internal fun StatusPill(
-    text: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
+internal fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(CircleShape)

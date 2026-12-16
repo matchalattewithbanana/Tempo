@@ -125,12 +125,15 @@ internal fun DesktopScanningScreen(
                     ) {
                         Text(
                             text = stringResource(
-                                if (cameraFailed) R.string.desktop_scan_camera_unavailable
-                                else R.string.desktop_scan_instruction
+                                if (cameraFailed) {
+                                    R.string.desktop_scan_camera_unavailable
+                                } else {
+                                    R.string.desktop_scan_instruction
+                                }
                             ),
                             modifier = Modifier.semantics {
-                                    liveRegion = LiveRegionMode.Polite
-                                },
+                                liveRegion = LiveRegionMode.Polite
+                            },
                             color = scannerForeground,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center
@@ -269,8 +272,11 @@ private fun ManualEntrySection(
     var expanded by remember { mutableStateOf(false) }
     val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
     val expansionLabel = stringResource(
-        if (expanded) R.string.appearance_section_expanded
-        else R.string.appearance_section_collapsed
+        if (expanded) {
+            R.string.appearance_section_expanded
+        } else {
+            R.string.appearance_section_collapsed
+        }
     )
     var ip by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("8766") }
@@ -298,8 +304,11 @@ private fun ManualEntrySection(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess
-                    else Icons.Filled.ExpandMore,
+                    imageVector = if (expanded) {
+                        Icons.Filled.ExpandLess
+                    } else {
+                        Icons.Filled.ExpandMore
+                    },
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -321,19 +330,19 @@ private fun ManualEntrySection(
                         style = MaterialTheme.typography.bodySmall
                     )
                 } else {
-                DesktopTextField(
-                    value = ip,
-                    onValueChange = { ip = it },
-                    label = stringResource(R.string.desktop_ip_hint),
-                    keyboardType = KeyboardType.Uri
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                DesktopTextField(
-                    value = port,
-                    onValueChange = { port = it },
-                    label = stringResource(R.string.desktop_port_hint),
-                    keyboardType = KeyboardType.Number
-                )
+                    DesktopTextField(
+                        value = ip,
+                        onValueChange = { ip = it },
+                        label = stringResource(R.string.desktop_ip_hint),
+                        keyboardType = KeyboardType.Uri
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    DesktopTextField(
+                        value = port,
+                        onValueChange = { port = it },
+                        label = stringResource(R.string.desktop_port_hint),
+                        keyboardType = KeyboardType.Number
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 DesktopTextField(
@@ -349,8 +358,8 @@ private fun ManualEntrySection(
                     },
                     enabled = !connecting,
                     colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                ),
+                        containerColor = MaterialTheme.colorScheme.primary
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.desktop_connect))
