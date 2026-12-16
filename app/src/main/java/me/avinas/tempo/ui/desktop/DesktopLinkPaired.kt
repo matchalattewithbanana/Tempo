@@ -1,39 +1,48 @@
 package me.avinas.tempo.ui.desktop
-import me.avinas.tempo.ui.util.observableLocale
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -42,14 +51,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.*
+import me.avinas.tempo.ui.theme.GlassBorderMedium
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoSuccessBright
+import me.avinas.tempo.ui.theme.TempoWarningBright
+import me.avinas.tempo.ui.util.observableLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,16 +84,21 @@ internal fun PairedContent(
                     modifier = Modifier
                         .size(10.dp)
                         .background(
-                            color = if (uiState.isServerRunning) TempoSuccessBright else TempoWarningBright,
+                            color = if (uiState.isServerRunning) {
+                                TempoSuccessBright
+                            } else {
+                                TempoWarningBright
+                            },
                             shape = CircleShape
                         )
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = if (uiState.isServerRunning)
+                    text = if (uiState.isServerRunning) {
                         stringResource(R.string.desktop_receiver_running, uiState.phonePort)
-                    else
-                        stringResource(R.string.desktop_receiver_stopped),
+                    } else {
+                        stringResource(R.string.desktop_receiver_stopped)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -90,7 +107,7 @@ internal fun PairedContent(
             Spacer(modifier = Modifier.height(12.dp))
             InfoRow(
                 label = stringResource(R.string.desktop_connected_to),
-                value = session.desktopIp?.let { "${it}:${session.desktopPort ?: "?"}" }
+                value = session.desktopIp?.let { "$it:${session.desktopPort ?: "?"}" }
                     ?: stringResource(R.string.desktop_manual_entry)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -146,8 +163,12 @@ internal fun PairedContent(
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(
                 onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Tempo Token", session.authToken))
+                    val clipboard = context.getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as ClipboardManager
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText("Tempo Token", session.authToken)
+                    )
                 },
                 contentPadding = PaddingValues(0.dp)
             ) {
@@ -178,7 +199,8 @@ internal fun PairedContent(
             ) {
                 InfoRow(
                     label = stringResource(R.string.desktop_last_sync),
-                    value = SimpleDateFormat("MMM d, HH:mm", observableLocale()).format(Date(lastSeen))
+                    value = SimpleDateFormat("MMM d, HH:mm", observableLocale())
+                        .format(Date(lastSeen))
                 )
             }
         }
@@ -319,7 +341,11 @@ internal fun DesktopStatsSection(stats: DesktopStats) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = if (stats.topTrackArtist != null) "$track — ${stats.topTrackArtist}" else track,
+                                text = if (stats.topTrackArtist != null) {
+                                    "$track — ${stats.topTrackArtist}"
+                                } else {
+                                    track
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -440,9 +466,11 @@ internal fun DesktopAppDownloadButton(context: Context) {
                 Toast.makeText(context, "No browser found", Toast.LENGTH_SHORT).show()
             }
         },
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary
+        ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
-        shape = RoundedCornerShape(12.dp),
+        shape = TempoShapes.radius12,
         modifier = Modifier.fillMaxWidth()
     ) {
         Icon(
@@ -527,6 +555,6 @@ internal fun DesktopTextField(
             cursorColor = MaterialTheme.colorScheme.primary
         ),
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp)
+        shape = TempoShapes.radius8
     )
 }

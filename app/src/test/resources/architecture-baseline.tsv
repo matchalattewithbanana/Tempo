@@ -59,7 +59,6 @@
 6	raw-rounded-shape	java/me/avinas/tempo/ui/components/SpotlightReminderPopup.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoDialogSurface.kt
 1	raw-rounded-shape	java/me/avinas/tempo/ui/components/TempoMenu.kt
-2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkPaired.kt
 2	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkScreen.kt
 3	raw-rounded-shape	java/me/avinas/tempo/ui/desktop/DesktopLinkSetup.kt
 7	raw-rounded-shape	java/me/avinas/tempo/ui/details/AlbumDetailsContent.kt
