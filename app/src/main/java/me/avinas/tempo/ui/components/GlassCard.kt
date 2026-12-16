@@ -4,7 +4,19 @@ import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -29,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,7 +53,9 @@ import me.avinas.tempo.ui.theme.GlassHighlightTop
 import me.avinas.tempo.ui.theme.GlassShadowTeal
 import me.avinas.tempo.ui.theme.GlassTintTeal
 import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.appearance.*
+import me.avinas.tempo.ui.appearance.AppearanceDensity
+import me.avinas.tempo.ui.appearance.AppearanceShape
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import me.avinas.tempo.ui.theme.TextPrimary
@@ -68,7 +83,7 @@ enum class GlassCardVariant {
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = appearanceCardShape(),
+    shape: Shape = appearanceCardShape(),
     backgroundColor: Color = GlassFrostMedium,
     accentColor: Color? = null,
     accentStrength: Float = 0.07f,
