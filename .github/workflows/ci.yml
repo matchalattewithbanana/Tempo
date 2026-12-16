@@ -126,6 +126,9 @@ jobs:
       - name: Test instrumentation result parsing
         run: python3 .github/scripts/test_instrumentation_report.py
 
+      - name: Test UI debt reporting and baseline compaction
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
       - name: Check Kotlin formatting
         id: formatting
         env:
