@@ -150,8 +150,16 @@ fun ArtistMergeSearchDialog(
                 value = uiState.query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search for target artist...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
+                placeholder = {
+                    Text("Search for target artist...", color = appearancePalette.mutedText)
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
+                },
                 singleLine = true,
                 shape = TempoShapes.radius12,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -172,7 +180,10 @@ fun ArtistMergeSearchDialog(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = appearancePalette.accent, strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            color = appearancePalette.accent,
+                            strokeWidth = 2.dp
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() && uiState.query.length >= 2 -> {
@@ -180,7 +191,11 @@ fun ArtistMergeSearchDialog(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("No artists found", color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "No artists found",
+                            color = appearancePalette.mutedText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() -> {
@@ -291,10 +306,7 @@ fun ArtistMergeSearchDialog(
  * Individual artist item in search results.
  */
 @Composable
-private fun ArtistSearchItem(
-    artist: Artist,
-    onClick: () -> Unit
-) {
+private fun ArtistSearchItem(artist: Artist, onClick: () -> Unit) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         modifier = Modifier

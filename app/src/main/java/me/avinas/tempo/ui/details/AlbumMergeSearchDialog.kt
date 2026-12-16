@@ -160,14 +160,20 @@ fun AlbumMergeSearchDialog(
                     )
                 },
                 leadingIcon = {
-                    Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText)
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
                 },
                 trailingIcon = {
                     if (uiState.query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = stringResource(R.string.a11y_clear_album_search),
+                                contentDescription = stringResource(
+                                    R.string.a11y_clear_album_search
+                                ),
                                 tint = appearancePalette.mutedText,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -236,7 +242,10 @@ fun AlbumMergeSearchDialog(
                 uiState.artistAlbums.isNotEmpty() -> {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.merge_album_other_by_artist, sourceArtistName),
+                            text = stringResource(
+                                R.string.merge_album_other_by_artist,
+                                sourceArtistName
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = appearancePalette.mutedText,
@@ -283,7 +292,11 @@ fun AlbumMergeSearchDialog(
                         .fillMaxWidth()
                         .clip(TempoShapes.radius12)
                         .background(appearancePalette.surfaceSunken)
-                        .border(1.dp, appearancePalette.border.copy(alpha = 0.45f), TempoShapes.radius12)
+                        .border(
+                            1.dp,
+                            appearancePalette.border.copy(alpha = 0.45f),
+                            TempoShapes.radius12
+                        )
                         .padding(16.dp)
                 ) {
                     Text(
@@ -294,7 +307,11 @@ fun AlbumMergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.merge_album_into, sourceAlbumTitle, target.title),
+                        text = stringResource(
+                            R.string.merge_album_into,
+                            sourceAlbumTitle,
+                            target.title
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText,
                         maxLines = 2,
@@ -351,14 +368,22 @@ fun AlbumMergeSearchDialog(
 }
 
 @Composable
-private fun AlbumSearchItem(
-    album: AlbumSearchResult,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
+private fun AlbumSearchItem(album: AlbumSearchResult, isSelected: Boolean, onClick: () -> Unit) {
     val appearancePalette = LocalTempoPalette.current
-    val backgroundColor = if (isSelected) appearancePalette.accent.copy(alpha = 0.15f) else GlassFrostSoft
-    val borderColor = if (isSelected) appearancePalette.accent.copy(alpha = 0.4f) else Color.Transparent
+    val backgroundColor = if (isSelected) {
+        appearancePalette.accent.copy(
+            alpha = 0.15f
+        )
+    } else {
+        GlassFrostSoft
+    }
+    val borderColor = if (isSelected) {
+        appearancePalette.accent.copy(
+            alpha = 0.4f
+        )
+    } else {
+        Color.Transparent
+    }
 
     Row(
         modifier = Modifier

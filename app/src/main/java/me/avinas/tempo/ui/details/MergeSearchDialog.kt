@@ -138,8 +138,16 @@ fun MergeSearchDialog(
                 value = uiState.query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search for the correct version...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
+                placeholder = {
+                    Text("Search for the correct version...", color = appearancePalette.mutedText)
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
+                },
                 singleLine = true,
                 shape = TempoShapes.radius12,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -155,17 +163,34 @@ fun MergeSearchDialog(
 
             when {
                 uiState.isSearching -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = appearancePalette.accent, trackColor = GlassFrostSoft, strokeWidth = 2.dp)
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = appearancePalette.accent,
+                            trackColor = GlassFrostSoft,
+                            strokeWidth = 2.dp
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() && uiState.query.length >= 2 -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text("No tracks found", color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "No tracks found",
+                            color = appearancePalette.mutedText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = "Type to search for tracks",
                             color = appearancePalette.mutedText,
