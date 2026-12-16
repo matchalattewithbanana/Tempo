@@ -1,37 +1,50 @@
 package me.avinas.tempo.ui.profile
 
-import me.avinas.tempo.ui.util.observableLocale
-import me.avinas.tempo.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,6 +53,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,13 +64,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.GamificationEngine
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CelebrationParticlesCanvas
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
-import kotlin.math.sin
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoAccent
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TempoWarningBright
+import me.avinas.tempo.ui.theme.rememberReducedMotion
+import me.avinas.tempo.ui.util.observableLocale
 
 /**
  * Fullscreen celebration overlay shown when the user earns or upgrades badges.
@@ -68,6 +94,7 @@ fun BadgeCelebrationOverlay(
     onShareBadge: ((Badge) -> Unit)? = null,
     acknowledging: Boolean = false,
     acknowledgementFailed: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     var currentIndex by remember { mutableIntStateOf(0) }
     if (badges.isEmpty()) return
@@ -161,9 +188,9 @@ fun BadgeCelebrationOverlay(
     ProfileModal(
         title = stringResource(R.string.profile_badges),
         onDismiss = { if (!acknowledging) onDismiss() },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .background(palette.surface),
+            .background(palette.surface)
     ) {
         // High-energy particle celebration burst
         CelebrationParticlesCanvas(
@@ -195,7 +222,10 @@ fun BadgeCelebrationOverlay(
                 badge.stars > 1 -> "STAR TIER PROMOTION · ★ ${badge.stars} OF 5"
                 else -> "NEW TROPHY UNLOCKED"
             }
-            val kickerColor = profileTextColor(if (badge.isMaxed) TempoWarningBright else intrinsicColor, palette.surface)
+            val kickerColor = profileTextColor(
+                if (badge.isMaxed) TempoWarningBright else intrinsicColor,
+                palette.surface
+            )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -203,7 +233,11 @@ fun BadgeCelebrationOverlay(
                 modifier = Modifier.graphicsLayer { alpha = contentAlpha.value }
             ) {
                 Icon(
-                    imageVector = if (badge.isMaxed) Icons.Default.AutoAwesome else Icons.Rounded.EmojiEvents,
+                    imageVector = if (badge.isMaxed) {
+                        Icons.Default.AutoAwesome
+                    } else {
+                        Icons.Rounded.EmojiEvents
+                    },
                     contentDescription = null,
                     tint = kickerColor,
                     modifier = Modifier.size(16.dp)
@@ -303,9 +337,9 @@ fun BadgeCelebrationOverlay(
                     // Rarity pill
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(rarityChip)
-                            .border(0.8.dp, rarityColor.copy(alpha = 0.40f), RoundedCornerShape(50))
+                            .border(0.8.dp, rarityColor.copy(alpha = 0.40f), TempoShapes.pill)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -321,9 +355,9 @@ fun BadgeCelebrationOverlay(
                     val rewardXp = if (xpEarned > 0) xpEarned else rarity.xpPerStar.toLong()
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(xpChip)
-                            .border(0.8.dp, TempoWarning.copy(alpha = 0.40f), RoundedCornerShape(50))
+                            .border(0.8.dp, TempoWarning.copy(alpha = 0.40f), TempoShapes.pill)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Row(
@@ -350,7 +384,7 @@ fun BadgeCelebrationOverlay(
                 // Interactive Star Stamping Display Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.largeIncreased,
                     borderColor = intrinsicColor.copy(alpha = 0.35f),
                     borderWidth = 0.8.dp,
                     contentPadding = PaddingValues(16.dp),
@@ -380,12 +414,16 @@ fun BadgeCelebrationOverlay(
 
                                 val starScale = if (isNewlyEarned) {
                                     lerp(0.4f, 1f, starStampAnim.value)
-                                } else 1f
+                                } else {
+                                    1f
+                                }
 
                                 val starTint = profileIndicatorColor(
                                     if (isEarnedStar) {
                                         if (badge.isMaxed) intrinsicColor else TempoWarningBright
-                                    } else palette.border,
+                                    } else {
+                                        palette.border
+                                    },
                                     palette.surfaceSunken
                                 )
 
@@ -401,7 +439,10 @@ fun BadgeCelebrationOverlay(
                                                 .background(
                                                     brush = Brush.radialGradient(
                                                         listOf(
-                                                            TempoWarningBright.copy(alpha = (1f - starStampAnim.value) * 0.7f),
+                                                            TempoWarningBright.copy(
+                                                                alpha = (1f - starStampAnim.value) *
+                                                                    0.7f
+                                                            ),
                                                             Color.Transparent
                                                         )
                                                     ),
@@ -411,7 +452,11 @@ fun BadgeCelebrationOverlay(
                                     }
 
                                     Icon(
-                                        imageVector = if (isEarnedStar) Icons.Default.Star else Icons.Default.StarOutline,
+                                        imageVector = if (isEarnedStar) {
+                                            Icons.Default.Star
+                                        } else {
+                                            Icons.Default.StarOutline
+                                        },
                                         contentDescription = null,
                                         tint = starTint,
                                         modifier = Modifier
@@ -426,8 +471,12 @@ fun BadgeCelebrationOverlay(
                         }
 
                         Text(
-                            text = if (badge.isMaxed) "All 5 Star Tiers Completed · Mastered"
-                                   else "${badge.progress} / ${badge.maxProgress} towards Star ${badge.stars + 1}",
+                            text = if (badge.isMaxed) {
+                                "All 5 Star Tiers Completed · Mastered"
+                            } else {
+                                "${badge.progress} / ${badge.maxProgress} " +
+                                    "towards Star ${badge.stars + 1}"
+                            },
                             style = CaptionSmall,
                             color = palette.mutedText,
                             textAlign = TextAlign.Center
@@ -447,7 +496,12 @@ fun BadgeCelebrationOverlay(
                                 modifier = Modifier
                                     .size(if (active) 8.dp else 6.dp)
                                     .clip(CircleShape)
-                                    .background(if (active) profileIndicatorColor(intrinsicColor, palette.surface) else profileIndicatorColor(palette.border, palette.surface))
+                                    .background(
+                                        profileIndicatorColor(
+                                            if (active) intrinsicColor else palette.border,
+                                            palette.surface
+                                        )
+                                    )
                             )
                         }
                     }
@@ -467,7 +521,7 @@ fun BadgeCelebrationOverlay(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onShareBadge(badge)
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.large,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
                                 profileIndicatorColor(palette.border, palette.surface)
@@ -505,7 +559,7 @@ fun BadgeCelebrationOverlay(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = actionSurface,
                             contentColor = actionText
@@ -542,10 +596,9 @@ fun BadgeCelebrationOverlay(
                         text = stringResource(R.string.profile_acknowledgement_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.onSurface,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
-
             }
         }
     }
