@@ -72,10 +72,7 @@ import me.avinas.tempo.ui.util.observableLocale
 
 // Delegated celebration composables for backwards compatibility
 @Composable
-fun LevelUpCelebration(
-    level: Int,
-    onDismiss: () -> Unit
-) {
+fun LevelUpCelebration(level: Int, onDismiss: () -> Unit) {
     LevelUpCelebrationOverlay(
         level = level,
         onDismiss = onDismiss
@@ -83,10 +80,7 @@ fun LevelUpCelebration(
 }
 
 @Composable
-fun NewBadgeCelebrationOverlay(
-    badges: List<Badge>,
-    onDismiss: () -> Unit
-) {
+fun NewBadgeCelebrationOverlay(badges: List<Badge>, onDismiss: () -> Unit) {
     BadgeCelebrationOverlay(
         badges = badges,
         onDismiss = onDismiss
@@ -164,13 +158,13 @@ fun BadgeDetailsOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .safeDrawingPadding()
-                    .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) }
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 32.dp)
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .safeDrawingPadding()
+                .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) }
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp)
         ) {
             // Badge emblem
             Box(
@@ -205,7 +199,7 @@ fun BadgeDetailsOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier =
-                    Modifier.fillMaxWidth()
+                Modifier.fillMaxWidth()
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -214,11 +208,11 @@ fun BadgeDetailsOverlay(
                     Text(
                         text = badge.name,
                         style =
-                            MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = DisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.5).sp
-                            ),
+                        MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = DisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp
+                        ),
                         color = appearancePalette.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -310,8 +304,11 @@ fun BadgeDetailsOverlay(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = if (achieved) Icons.Rounded.Star
-                                            else Icons.Rounded.StarOutline,
+                                            imageVector = if (achieved) {
+                                                Icons.Rounded.Star
+                                            } else {
+                                                Icons.Rounded.StarOutline
+                                            },
                                             contentDescription = null,
                                             tint = profileIndicatorColor(
                                                 tierColor,
@@ -382,29 +379,29 @@ fun BadgeDetailsOverlay(
         // Frosted tactile action bar at bottom: Share + Close
         Row(
             modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 24.dp)
-                    .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) },
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp)
+                .graphicsLayer { alpha = transition.value.coerceIn(0f, 1f) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (badge.isEarned && onShareBadge != null) {
                 Row(
                     modifier =
-                        Modifier
-                            .clip(TempoShapes.pill)
-                            .background(appearancePalette.elevatedSurface)
-                            .border(
-                                0.8.dp,
-                                profileIndicatorColor(intrinsicColor),
-                                TempoShapes.pill
-                            )
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onShareBadge(badge)
-                            }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier
+                        .clip(TempoShapes.pill)
+                        .background(appearancePalette.elevatedSurface)
+                        .border(
+                            0.8.dp,
+                            profileIndicatorColor(intrinsicColor),
+                            TempoShapes.pill
+                        )
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onShareBadge(badge)
+                        }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -428,16 +425,16 @@ fun BadgeDetailsOverlay(
 
             Row(
                 modifier =
-                    Modifier
-                        .clip(TempoShapes.pill)
-                        .background(appearancePalette.elevatedSurface)
-                        .border(
-                            0.8.dp,
-                            profileIndicatorColor(appearancePalette.border),
-                            TempoShapes.pill
-                        )
-                        .clickable(onClick = requestDismiss)
-                        .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier
+                    .clip(TempoShapes.pill)
+                    .background(appearancePalette.elevatedSurface)
+                    .border(
+                        0.8.dp,
+                        profileIndicatorColor(appearancePalette.border),
+                        TempoShapes.pill
+                    )
+                    .clickable(onClick = requestDismiss)
+                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -459,11 +456,7 @@ fun BadgeDetailsOverlay(
 }
 
 @Composable
-private fun DetailsChip(
-    text: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
+private fun DetailsChip(text: String, color: Color, modifier: Modifier = Modifier) {
     val surface = color.copy(alpha = 0.14f).compositeOver(LocalTempoPalette.current.surface)
     Text(
         text = text,
@@ -472,24 +465,23 @@ private fun DetailsChip(
         color = profileTextColor(color, surface),
         letterSpacing = 1.sp,
         modifier = modifier
-                .clip(TempoShapes.pill)
-                .background(surface)
-                .border(0.8.dp, color.copy(alpha = 0.35f), TempoShapes.pill)
-                .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(TempoShapes.pill)
+            .background(surface)
+            .border(0.8.dp, color.copy(alpha = 0.35f), TempoShapes.pill)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
 
 // Unit for star-tier thresholds, derived from the badge id's domain prefix.
-private fun getBadgeUnit(badgeId: String): String =
-    when {
-        badgeId.startsWith("plays_") || badgeId == "first_play" -> "plays"
-        badgeId.startsWith("time_") -> "hours"
-        badgeId.startsWith("streak_") -> "days"
-        badgeId.startsWith("artists_") -> "artists"
-        badgeId.startsWith("genres_") -> "genres"
-        badgeId == "night_owl" -> "late-night plays"
-        badgeId == "early_bird" -> "early plays"
-        badgeId == "marathon" -> "sessions"
-        badgeId.startsWith("level_") -> "level"
-        else -> ""
-    }
+private fun getBadgeUnit(badgeId: String): String = when {
+    badgeId.startsWith("plays_") || badgeId == "first_play" -> "plays"
+    badgeId.startsWith("time_") -> "hours"
+    badgeId.startsWith("streak_") -> "days"
+    badgeId.startsWith("artists_") -> "artists"
+    badgeId.startsWith("genres_") -> "genres"
+    badgeId == "night_owl" -> "late-night plays"
+    badgeId == "early_bird" -> "early plays"
+    badgeId == "marathon" -> "sessions"
+    badgeId.startsWith("level_") -> "level"
+    else -> ""
+}

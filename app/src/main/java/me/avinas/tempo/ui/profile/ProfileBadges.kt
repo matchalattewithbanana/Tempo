@@ -75,28 +75,26 @@ import me.avinas.tempo.ui.theme.TempoSuccessDeep
 import me.avinas.tempo.ui.theme.TempoWarning
 import me.avinas.tempo.ui.theme.premiumClickable
 
-internal fun getCategoryColor(category: String): Color =
-    when (category) {
-        "MILESTONE" -> TempoWarning
-        "TIME" -> TempoInfo
-        "STREAK" -> TempoError
-        "DISCOVERY" -> TempoSuccessDeep
-        "ENGAGEMENT" -> InsightDanceability
-        "LEVEL" -> InsightBinge
-        else -> Color.Gray
-    }
+internal fun getCategoryColor(category: String): Color = when (category) {
+    "MILESTONE" -> TempoWarning
+    "TIME" -> TempoInfo
+    "STREAK" -> TempoError
+    "DISCOVERY" -> TempoSuccessDeep
+    "ENGAGEMENT" -> InsightDanceability
+    "LEVEL" -> InsightBinge
+    else -> Color.Gray
+}
 
 @Composable
-internal fun getCategoryLabel(category: String): String =
-    when (category) {
-        "MILESTONE" -> stringResource(R.string.profile_badge_category_milestones)
-        "TIME" -> stringResource(R.string.profile_badge_category_time)
-        "STREAK" -> stringResource(R.string.profile_badge_category_streaks)
-        "DISCOVERY" -> stringResource(R.string.profile_badge_category_discovery)
-        "ENGAGEMENT" -> stringResource(R.string.profile_badge_category_engagement)
-        "LEVEL" -> stringResource(R.string.profile_badge_category_levels)
-        else -> category
-    }
+internal fun getCategoryLabel(category: String): String = when (category) {
+    "MILESTONE" -> stringResource(R.string.profile_badge_category_milestones)
+    "TIME" -> stringResource(R.string.profile_badge_category_time)
+    "STREAK" -> stringResource(R.string.profile_badge_category_streaks)
+    "DISCOVERY" -> stringResource(R.string.profile_badge_category_discovery)
+    "ENGAGEMENT" -> stringResource(R.string.profile_badge_category_engagement)
+    "LEVEL" -> stringResource(R.string.profile_badge_category_levels)
+    else -> category
+}
 
 // ──────────────────────────────────────────────────────────────
 // Trophy Room (Badges) Section
@@ -126,9 +124,15 @@ internal fun LazyListScope.badgeSection(
         val spotlightBadge = remember(filteredBadges) { selectFeaturedBadge(filteredBadges) }
         val collectionProgress = if (totalCount == 0) 0f else earnedCount.toFloat() / totalCount
         val count = stringResource(R.string.profile_bento_badge_progress, earnedCount, totalCount)
-        val subtitle = if (selectedCategory == null) count else stringResource(
-            R.string.profile_badges_filtered_summary, getCategoryLabel(selectedCategory), count
-        )
+        val subtitle = if (selectedCategory == null) {
+            count
+        } else {
+            stringResource(
+                R.string.profile_badges_filtered_summary,
+                getCategoryLabel(selectedCategory),
+                count
+            )
+        }
 
         Column(modifier = contentModifier) {
             Spacer(modifier = Modifier.height(24.dp))
@@ -159,20 +163,20 @@ internal fun LazyListScope.badgeSection(
                     onClick = { onCategorySelected(null) },
                     label = { Text(stringResource(R.string.profile_badges_all)) },
                     colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = appearancePalette.accent
-                                    .copy(alpha = 0.14f),
-                            containerColor = Color.Transparent,
-                            labelColor = appearancePalette.mutedText,
-                            selectedLabelColor = appearancePalette.onSurface
-                        ),
+                    FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = appearancePalette.accent
+                            .copy(alpha = 0.14f),
+                        containerColor = Color.Transparent,
+                        labelColor = appearancePalette.mutedText,
+                        selectedLabelColor = appearancePalette.onSurface
+                    ),
                     border =
-                        FilterChipDefaults.filterChipBorder(
-                            borderColor = appearancePalette.border.copy(alpha = 0.65f),
-                            selectedBorderColor = appearancePalette.accent.copy(alpha = 0.40f),
-                            enabled = true,
-                            selected = selectedCategory == null
-                        )
+                    FilterChipDefaults.filterChipBorder(
+                        borderColor = appearancePalette.border.copy(alpha = 0.65f),
+                        selectedBorderColor = appearancePalette.accent.copy(alpha = 0.40f),
+                        enabled = true,
+                        selected = selectedCategory == null
+                    )
                 )
                 categories.forEach { category ->
                     FilterChip(
@@ -180,20 +184,20 @@ internal fun LazyListScope.badgeSection(
                         onClick = { onCategorySelected(category) },
                         label = { Text(getCategoryLabel(category)) },
                         colors =
-                            FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = appearancePalette.accent
-                                    .copy(alpha = 0.14f),
-                                containerColor = Color.Transparent,
-                                labelColor = appearancePalette.mutedText,
-                                selectedLabelColor = appearancePalette.onSurface
-                            ),
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = appearancePalette.accent
+                                .copy(alpha = 0.14f),
+                            containerColor = Color.Transparent,
+                            labelColor = appearancePalette.mutedText,
+                            selectedLabelColor = appearancePalette.onSurface
+                        ),
                         border =
-                            FilterChipDefaults.filterChipBorder(
-                                borderColor = appearancePalette.border.copy(alpha = 0.65f),
-                                selectedBorderColor = appearancePalette.accent.copy(alpha = 0.40f),
-                                enabled = true,
-                                selected = selectedCategory == category
-                            )
+                        FilterChipDefaults.filterChipBorder(
+                            borderColor = appearancePalette.border.copy(alpha = 0.65f),
+                            selectedBorderColor = appearancePalette.accent.copy(alpha = 0.40f),
+                            enabled = true,
+                            selected = selectedCategory == category
+                        )
                     )
                 }
             }
@@ -299,14 +303,14 @@ private fun SpotlightBadgeCard(
     val haptic = LocalHapticFeedback.current
     GlassCard(
         modifier = modifier
-                .fillMaxWidth()
-                .premiumClickable(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onClick()
-                    },
-                    pressedScale = 0.96f
-                ),
+            .fillMaxWidth()
+            .premiumClickable(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+                pressedScale = 0.96f
+            ),
         shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.Obsidian,
         borderColor = accent.copy(alpha = 0.42f),
@@ -328,15 +332,18 @@ private fun SpotlightBadgeCard(
                 ) {
                     Box(
                         modifier =
-                            Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(accent)
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(accent)
                     )
                     Text(
                         text = stringResource(
-                            if (isAlmostThere) R.string.tempo_featured_almost_unlocked
-                            else R.string.tempo_featured_next_tier
+                            if (isAlmostThere) {
+                                R.string.tempo_featured_almost_unlocked
+                            } else {
+                                R.string.tempo_featured_next_tier
+                            }
                         ),
                         style = KickerSmall,
                         fontWeight = FontWeight.Bold,
@@ -384,11 +391,11 @@ private fun SpotlightBadgeCard(
                     )
                     Text(
                         text =
-                            if (isAlmostThere) {
-                                stringResource(R.string.tempo_badge_remaining, remainingLabel)
-                            } else {
-                                stringResource(me.avinas.tempo.R.string.tempo_tier_achieved)
-                            },
+                        if (isAlmostThere) {
+                            stringResource(R.string.tempo_badge_remaining, remainingLabel)
+                        } else {
+                            stringResource(me.avinas.tempo.R.string.tempo_tier_achieved)
+                        },
                         style = CaptionSmall,
                         color = appearancePalette.mutedText
                     )
@@ -405,11 +412,7 @@ private fun SpotlightBadgeCard(
 }
 
 @Composable
-private fun BadgeTile(
-    badge: Badge,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun BadgeTile(badge: Badge, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val status = if (badge.isEarned) {
         stringResource(R.string.profile_unlocked)
     } else {
@@ -450,11 +453,7 @@ private fun BadgeTile(
 
 // Custom silhouette badge emblem with rarity metallic rim and enamel gradient face.
 @Composable
-internal fun BadgeEmblem(
-    badge: Badge,
-    intrinsicColor: Color,
-    modifier: Modifier = Modifier
-) {
+internal fun BadgeEmblem(badge: Badge, intrinsicColor: Color, modifier: Modifier = Modifier) {
     val isEarned = badge.isEarned
     val rarity = remember(badge.badgeId) { GamificationEngine.getRarity(badge.badgeId) }
     val rarityColor = remember(rarity) { getRarityColor(rarity) }
@@ -476,11 +475,11 @@ internal fun BadgeEmblem(
                 drawPath(
                     path = outerPath,
                     brush =
-                        Brush.radialGradient(
-                            colors = listOf(rarityColor.copy(alpha = glowAlpha), Color.Transparent),
-                            center = center,
-                            radius = radius * 1.15f
-                        )
+                    Brush.radialGradient(
+                        colors = listOf(rarityColor.copy(alpha = glowAlpha), Color.Transparent),
+                        center = center,
+                        radius = radius * 1.15f
+                    )
                 )
             }
 
@@ -502,11 +501,11 @@ internal fun BadgeEmblem(
                 if (isEarned) {
                     Brush.radialGradient(
                         colors =
-                            listOf(
-                                lerp(intrinsicColor, Color.White, 0.38f),
-                                intrinsicColor,
-                                lerp(intrinsicColor, Color.Black, 0.42f)
-                            ),
+                        listOf(
+                            lerp(intrinsicColor, Color.White, 0.38f),
+                            intrinsicColor,
+                            lerp(intrinsicColor, Color.Black, 0.42f)
+                        ),
                         center = Offset(center.x - radius * 0.3f, center.y - radius * 0.38f),
                         radius = radius * 1.35f
                     )
@@ -532,14 +531,14 @@ internal fun BadgeEmblem(
                     rotate(degrees = -24f, pivot = center) {
                         drawRect(
                             brush =
-                                Brush.horizontalGradient(
-                                    colors =
-                                        listOf(
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.16f),
-                                            Color.Transparent
-                                        )
-                                ),
+                            Brush.horizontalGradient(
+                                colors =
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = 0.16f),
+                                    Color.Transparent
+                                )
+                            ),
                             topLeft = Offset(center.x - radius * 0.8f, center.y - radius * 1.6f),
                             size = Size(radius * 0.65f, radius * 3.2f)
                         )
@@ -558,80 +557,79 @@ internal fun BadgeEmblem(
 }
 
 // Maps badge IDs to their base theme colors
-internal fun getUniqueBadgeColor(badgeId: String): Color =
-    when (badgeId) {
-        "first_play" -> Color(0xFF10B981)
-        "plays_100" -> Color(0xFF3B82F6)
-        "plays_500" -> Color(0xFF8B5CF6)
-        "plays_1000" -> Color(0xFFEC4899)
-        "plays_5000" -> Color(0xFFF43F5E)
-        "plays_10000" -> Color(0xFFEAB308)
-        "time_1h" -> Color(0xFF06B6D4)
-        "time_24h" -> Color(0xFF0EA5E9)
-        "time_100h" -> Color(0xFF6366F1)
-        "time_500h" -> Color(0xFFD946EF)
-        "streak_7" -> Color(0xFFF97316)
-        "streak_30" -> Color(0xFFEF4444)
-        "streak_100" -> Color(0xFFDC2626)
-        "streak_365" -> Color(0xFF991B1B)
-        "artists_10" -> Color(0xFF14B8A6)
-        "artists_50" -> Color(0xFF22C55E)
-        "artists_100" -> Color(0xFF84CC16)
-        "genres_10" -> Color(0xFFF59E0B)
-        "genres_25" -> Color(0xFFD97706)
-        "night_owl" -> Color(0xFF312E81)
-        "early_bird" -> Color(0xFFFBBF24)
-        "marathon" -> Color(0xFF4F46E5)
-        "level_5" -> Color(0xFF6EE7B7)
-        "level_10" -> Color(0xFF34D399)
-        "level_25" -> Color(0xFF10B981)
-        "level_50" -> Color(0xFF059669)
-        "level_75" -> Color(0xFF047857)
-        "level_100" -> Color(0xFF064E3B)
-        else -> Color(0xFFA855F7)
-    }
+internal fun getUniqueBadgeColor(badgeId: String): Color = when (badgeId) {
+    "first_play" -> Color(0xFF10B981)
+    "plays_100" -> Color(0xFF3B82F6)
+    "plays_500" -> Color(0xFF8B5CF6)
+    "plays_1000" -> Color(0xFFEC4899)
+    "plays_5000" -> Color(0xFFF43F5E)
+    "plays_10000" -> Color(0xFFEAB308)
+    "time_1h" -> Color(0xFF06B6D4)
+    "time_24h" -> Color(0xFF0EA5E9)
+    "time_100h" -> Color(0xFF6366F1)
+    "time_500h" -> Color(0xFFD946EF)
+    "streak_7" -> Color(0xFFF97316)
+    "streak_30" -> Color(0xFFEF4444)
+    "streak_100" -> Color(0xFFDC2626)
+    "streak_365" -> Color(0xFF991B1B)
+    "artists_10" -> Color(0xFF14B8A6)
+    "artists_50" -> Color(0xFF22C55E)
+    "artists_100" -> Color(0xFF84CC16)
+    "genres_10" -> Color(0xFFF59E0B)
+    "genres_25" -> Color(0xFFD97706)
+    "night_owl" -> Color(0xFF312E81)
+    "early_bird" -> Color(0xFFFBBF24)
+    "marathon" -> Color(0xFF4F46E5)
+    "level_5" -> Color(0xFF6EE7B7)
+    "level_10" -> Color(0xFF34D399)
+    "level_25" -> Color(0xFF10B981)
+    "level_50" -> Color(0xFF059669)
+    "level_75" -> Color(0xFF047857)
+    "level_100" -> Color(0xFF064E3B)
+    else -> Color(0xFFA855F7)
+}
 
-internal fun getRarityColor(rarity: GamificationEngine.BadgeRarity): Color =
-    when (rarity) {
-        GamificationEngine.BadgeRarity.COMMON -> Color(0xFF9CA3AF)
-        GamificationEngine.BadgeRarity.RARE -> Color(0xFF3B82F6)
-        GamificationEngine.BadgeRarity.EPIC -> Color(0xFFA855F7)
-        GamificationEngine.BadgeRarity.LEGENDARY -> Color(0xFFF59E0B)
-        GamificationEngine.BadgeRarity.MYTHIC -> Color(0xFFEC4899)
-    }
+internal fun getRarityColor(rarity: GamificationEngine.BadgeRarity): Color = when (rarity) {
+    GamificationEngine.BadgeRarity.COMMON -> Color(0xFF9CA3AF)
+    GamificationEngine.BadgeRarity.RARE -> Color(0xFF3B82F6)
+    GamificationEngine.BadgeRarity.EPIC -> Color(0xFFA855F7)
+    GamificationEngine.BadgeRarity.LEGENDARY -> Color(0xFFF59E0B)
+    GamificationEngine.BadgeRarity.MYTHIC -> Color(0xFFEC4899)
+}
 
 /** The metal gradient of the coin rim, light struck from the upper left. */
-internal fun getRarityMetal(rarity: GamificationEngine.BadgeRarity): List<Color> =
-    when (rarity) {
-        GamificationEngine.BadgeRarity.COMMON -> {
-            listOf(Color(0xFFDCDFE4), Color(0xFF9CA3AB), Color(0xFF5F646B), Color(0xFFB9BDC3))
-        }
-
-        GamificationEngine.BadgeRarity.RARE -> {
-            listOf(Color(0xFFF4F8FF), Color(0xFFC3D5EE), Color(0xFF8199BE), Color(0xFFE1EBF8))
-        }
-
-        GamificationEngine.BadgeRarity.EPIC -> {
-            listOf(Color(0xFFFFF6D9), Color(0xFFF4CF6D), Color(0xFFBA8C20), Color(0xFFF1DE9E))
-        }
-
-        GamificationEngine.BadgeRarity.LEGENDARY -> {
-            listOf(Color(0xFFFFEFEE), Color(0xFFF8C3CC), Color(0xFFC57486), Color(0xFFFFDCE1))
-        }
-
-        GamificationEngine.BadgeRarity.MYTHIC -> {
-            listOf(
-                Color(0xFFE4D4FF), Color(0xFFAEE9F7), Color(0xFFFBD3E9),
-                Color(0xFFD8F5E3), Color(0xFFFDE9C8)
-            )
-        }
+internal fun getRarityMetal(rarity: GamificationEngine.BadgeRarity): List<Color> = when (rarity) {
+    GamificationEngine.BadgeRarity.COMMON -> {
+        listOf(Color(0xFFDCDFE4), Color(0xFF9CA3AB), Color(0xFF5F646B), Color(0xFFB9BDC3))
     }
 
-internal fun getRarityGlowAlpha(rarity: GamificationEngine.BadgeRarity): Float =
-    when (rarity) {
-        GamificationEngine.BadgeRarity.COMMON -> 0f
-        GamificationEngine.BadgeRarity.RARE -> 0f
-        GamificationEngine.BadgeRarity.EPIC -> 0.20f
-        GamificationEngine.BadgeRarity.LEGENDARY -> 0.30f
-        GamificationEngine.BadgeRarity.MYTHIC -> 0.42f
+    GamificationEngine.BadgeRarity.RARE -> {
+        listOf(Color(0xFFF4F8FF), Color(0xFFC3D5EE), Color(0xFF8199BE), Color(0xFFE1EBF8))
     }
+
+    GamificationEngine.BadgeRarity.EPIC -> {
+        listOf(Color(0xFFFFF6D9), Color(0xFFF4CF6D), Color(0xFFBA8C20), Color(0xFFF1DE9E))
+    }
+
+    GamificationEngine.BadgeRarity.LEGENDARY -> {
+        listOf(Color(0xFFFFEFEE), Color(0xFFF8C3CC), Color(0xFFC57486), Color(0xFFFFDCE1))
+    }
+
+    GamificationEngine.BadgeRarity.MYTHIC -> {
+        listOf(
+            Color(0xFFE4D4FF),
+            Color(0xFFAEE9F7),
+            Color(0xFFFBD3E9),
+            Color(0xFFD8F5E3),
+            Color(0xFFFDE9C8)
+        )
+    }
+}
+
+internal fun getRarityGlowAlpha(rarity: GamificationEngine.BadgeRarity): Float = when (rarity) {
+    GamificationEngine.BadgeRarity.COMMON -> 0f
+    GamificationEngine.BadgeRarity.RARE -> 0f
+    GamificationEngine.BadgeRarity.EPIC -> 0.20f
+    GamificationEngine.BadgeRarity.LEGENDARY -> 0.30f
+    GamificationEngine.BadgeRarity.MYTHIC -> 0.42f
+}
