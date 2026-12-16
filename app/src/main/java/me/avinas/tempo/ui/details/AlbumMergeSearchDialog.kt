@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.details
 
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,7 +171,9 @@ fun AlbumMergeSearchDialog(
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = stringResource(R.string.a11y_clear_album_search),
+                                contentDescription = stringResource(
+                                    R.string.a11y_clear_album_search
+                                ),
                                 tint = appearancePalette.mutedText,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -240,7 +242,10 @@ fun AlbumMergeSearchDialog(
                 uiState.artistAlbums.isNotEmpty() -> {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.merge_album_other_by_artist, sourceArtistName),
+                            text = stringResource(
+                                R.string.merge_album_other_by_artist,
+                                sourceArtistName
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = appearancePalette.mutedText,
@@ -302,7 +307,11 @@ fun AlbumMergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.merge_album_into, sourceAlbumTitle, target.title),
+                        text = stringResource(
+                            R.string.merge_album_into,
+                            sourceAlbumTitle,
+                            target.title
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText,
                         maxLines = 2,

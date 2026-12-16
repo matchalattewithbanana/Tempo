@@ -1,7 +1,5 @@
 package me.avinas.tempo.ui.details
 
-import me.avinas.tempo.R
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,21 +38,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.navigation.compose.hiltViewModel
+import me.avinas.tempo.R
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.theme.GlassFrostMedium
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TextQuaternary
-import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun MergeSearchDialog(
@@ -138,7 +138,9 @@ fun MergeSearchDialog(
                 value = uiState.query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search for the correct version...", color = appearancePalette.mutedText) },
+                placeholder = {
+                    Text("Search for the correct version...", color = appearancePalette.mutedText)
+                },
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.material_symbol_search),
@@ -161,17 +163,34 @@ fun MergeSearchDialog(
 
             when {
                 uiState.isSearching -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = appearancePalette.accent, trackColor = GlassFrostSoft, strokeWidth = 2.dp)
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = appearancePalette.accent,
+                            trackColor = GlassFrostSoft,
+                            strokeWidth = 2.dp
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() && uiState.query.length >= 2 -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text("No tracks found", color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "No tracks found",
+                            color = appearancePalette.mutedText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = "Type to search for tracks",
                             color = appearancePalette.mutedText,

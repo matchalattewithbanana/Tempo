@@ -1,7 +1,5 @@
 package me.avinas.tempo.ui.details
 
-import me.avinas.tempo.R
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,11 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
@@ -150,7 +150,9 @@ fun ArtistMergeSearchDialog(
                 value = uiState.query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search for target artist...", color = appearancePalette.mutedText) },
+                placeholder = {
+                    Text("Search for target artist...", color = appearancePalette.mutedText)
+                },
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.material_symbol_search),
@@ -178,7 +180,10 @@ fun ArtistMergeSearchDialog(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = appearancePalette.accent, strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            color = appearancePalette.accent,
+                            strokeWidth = 2.dp
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() && uiState.query.length >= 2 -> {
@@ -186,7 +191,11 @@ fun ArtistMergeSearchDialog(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("No artists found", color = appearancePalette.mutedText, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "No artists found",
+                            color = appearancePalette.mutedText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
                 uiState.searchResults.isEmpty() -> {
