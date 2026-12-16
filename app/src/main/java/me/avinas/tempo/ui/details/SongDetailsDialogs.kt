@@ -66,7 +66,7 @@ internal fun EditTitleDialog(
     onClearWarnings: () -> Unit,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     var titleText by remember { mutableStateOf(currentTitle) }
@@ -141,7 +141,7 @@ internal fun MergeConfirmDialog(
     error: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = { if (!isMerging) onDismiss() }) {
@@ -171,7 +171,7 @@ internal fun MergeConfirmDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoError,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -207,7 +207,7 @@ internal fun DeleteSongConfirmDialog(
     isDeleting: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = { if (!isDeleting) onDismiss() }) {
@@ -291,20 +291,20 @@ internal fun SongDetailsFooter(modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .width(36.dp)
                 .height(1.dp)
-                .background(appearancePalette.border.copy(alpha = 0.45f)),
+                .background(appearancePalette.border.copy(alpha = 0.45f))
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.details_footer).uppercase(observableLocale()),
             style = KickerSmall,
             color = appearancePalette.mutedText,
-            letterSpacing = 2.sp,
+            letterSpacing = 2.sp
         )
     }
 }
@@ -334,13 +334,11 @@ internal fun formatChartDate(isoDate: String): String {
     }
 }
 
-internal fun parseIsoToTimestamp(isoDate: String): Long {
-    return try {
-        val localDate = java.time.LocalDate.parse(isoDate.take(10))
-        localDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    } catch (_: Exception) {
-        System.currentTimeMillis()
-    }
+internal fun parseIsoToTimestamp(isoDate: String): Long = try {
+    val localDate = java.time.LocalDate.parse(isoDate.take(10))
+    localDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+} catch (_: Exception) {
+    System.currentTimeMillis()
 }
 
 fun formatReleaseDate(dateString: String?): String? {
@@ -375,5 +373,5 @@ internal fun conditionedAccent(color: Color): Color {
 @Composable
 internal fun rememberDominantColor(trackDetails: TrackDetails): Color = rememberArtworkAccent(
     trackDetails.track.albumArtUrl,
-    trackDetails.localBackupArtUrl,
+    trackDetails.localBackupArtUrl
 )

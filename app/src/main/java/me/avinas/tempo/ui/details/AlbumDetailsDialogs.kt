@@ -82,7 +82,7 @@ internal fun AddTrackToAlbumDialog(
     onQueryChange: (String) -> Unit,
     onTrackSelected: (Track) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = onDismiss) {
@@ -95,116 +95,116 @@ internal fun AddTrackToAlbumDialog(
                 .border(
                     1.dp,
                     appearancePalette.border.copy(alpha = 0.45f),
-                    MaterialTheme.shapes.extraLarge,
+                    MaterialTheme.shapes.extraLarge
                 )
                 .padding(20.dp)
         ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.album_add_song_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = appearancePalette.onSurface
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    enabled = !busy,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(GlassFrostSoft)
                 ) {
-                    Text(
-                        text = stringResource(R.string.album_add_song_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = appearancePalette.onSurface,
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.album_close_cd),
+                        tint = appearancePalette.mutedText,
+                        modifier = Modifier.size(18.dp)
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = !busy,
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (artistName.isNotEmpty()) {
+                    stringResource(R.string.album_add_song_desc, artistName)
+                } else {
+                    stringResource(R.string.album_add_song_search)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = appearancePalette.mutedText
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedTextField(
+                value = query,
+                enabled = !busy,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.album_add_song_search)) },
+                leadingIcon = {
+                    Icon(
+                        painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = appearancePalette.onSurface,
+                    unfocusedTextColor = appearancePalette.onSurface,
+                    cursorColor = appearancePalette.accent,
+                    focusedBorderColor = appearancePalette.accent,
+                    unfocusedBorderColor = TextQuaternary
+                )
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            when {
+                isSearching || busy -> {
+                    Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(GlassFrostSoft)
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.album_close_cd),
-                            tint = appearancePalette.mutedText,
-                            modifier = Modifier.size(18.dp),
+                        CircularProgressIndicator(color = appearancePalette.accent)
+                    }
+                }
+
+                searchFailed -> LoadErrorNotice(
+                    message = stringResource(R.string.album_track_search_failed),
+                    onRetry = onRetry
+                )
+
+                results.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.album_no_candidates),
+                            color = appearancePalette.mutedText,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (artistName.isNotEmpty()) {
-                        stringResource(R.string.album_add_song_desc, artistName)
-                    } else {
-                        stringResource(R.string.album_add_song_search)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = appearancePalette.mutedText,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = query,
-                    enabled = !busy,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.album_add_song_search)) },
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.material_symbol_search),
-                            contentDescription = null,
-                            tint = appearancePalette.mutedText,
-                        )
-                    },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = appearancePalette.onSurface,
-                        unfocusedTextColor = appearancePalette.onSurface,
-                        cursorColor = appearancePalette.accent,
-                        focusedBorderColor = appearancePalette.accent,
-                        unfocusedBorderColor = TextQuaternary,
-                    ),
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                when {
-                    isSearching || busy -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(color = appearancePalette.accent)
-                        }
-                    }
 
-                    searchFailed -> LoadErrorNotice(
-                        message = stringResource(R.string.album_track_search_failed),
-                        onRetry = onRetry,
-                    )
-
-                    results.isEmpty() -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.album_no_candidates),
-                                color = appearancePalette.mutedText,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            items(items = results, key = { it.id }) { track ->
-                                TrackSearchItem(track = track) { onTrackSelected(track) }
-                            }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(items = results, key = { it.id }) { track ->
+                            TrackSearchItem(track = track) { onTrackSelected(track) }
                         }
                     }
                 }
             }
+        }
     }
 }
 
@@ -214,7 +214,7 @@ internal fun RemoveFromAlbumDialog(
     busy: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Dialog(onDismissRequest = onDismiss) {
@@ -261,7 +261,7 @@ internal fun AlbumMetadataDialog(
     onFetch: () -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     AlertDialog(
         modifier = modifier,
@@ -270,7 +270,7 @@ internal fun AlbumMetadataDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
                     value = draft.title,
@@ -279,7 +279,7 @@ internal fun AlbumMetadataDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     enabled = !busy,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = draft.year,
@@ -294,16 +294,16 @@ internal fun AlbumMetadataDialog(
                     },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next,
+                        imeAction = ImeAction.Next
                     ),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = draft.yearLocked,
                         onCheckedChange = { onDraftChange(draft.copy(yearLocked = it)) },
-                        enabled = !busy,
+                        enabled = !busy
                     )
                     Text(stringResource(R.string.album_metadata_keep_manual_year))
                 }
@@ -314,19 +314,19 @@ internal fun AlbumMetadataDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     enabled = !busy,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = draft.typeLocked,
                         onCheckedChange = { onDraftChange(draft.copy(typeLocked = it)) },
-                        enabled = !busy,
+                        enabled = !busy
                     )
                     Text(stringResource(R.string.album_metadata_keep_manual_type))
                 }
                 Text(
                     stringResource(R.string.album_metadata_manual_help),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall
                 )
                 TextButton(onClick = onFetch, enabled = !busy && draft.title.isNotBlank()) {
                     Text(stringResource(R.string.album_metadata_fetch))
@@ -340,8 +340,11 @@ internal fun AlbumMetadataDialog(
                         text = stringResource(message),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isError) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 }
             }
@@ -360,6 +363,6 @@ internal fun AlbumMetadataDialog(
                 }
                 Text(stringResource(label))
             }
-        },
+        }
     )
 }
