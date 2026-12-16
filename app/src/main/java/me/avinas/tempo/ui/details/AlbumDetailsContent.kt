@@ -87,7 +87,7 @@ internal fun AlbumHeroEditorialStage(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Soft dominant-color halo — ties the extracted tint to the hero
         // and gives the art depth beyond its shadow.
@@ -95,13 +95,13 @@ internal fun AlbumHeroEditorialStage(
             Brush.radialGradient(
                 colors = listOf(
                     dominantColor.copy(alpha = 0.20f),
-                    dominantColor.copy(alpha = 0.0f),
+                    dominantColor.copy(alpha = 0.0f)
                 )
             )
         }
         Box(
             modifier = Modifier.size(240.dp).tempoTiltSurface(),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
@@ -115,17 +115,18 @@ internal fun AlbumHeroEditorialStage(
                         elevation = 22.dp,
                         shape = RoundedCornerShape(22.dp),
                         ambientColor = appearancePalette.surfaceSunken.copy(alpha = 0.30f),
-                        spotColor = dominantColor.copy(alpha = 0.22f),
+                        spotColor = dominantColor.copy(alpha = 0.22f)
                     )
                     .clip(RoundedCornerShape(22.dp))
                     .background(appearancePalette.surfaceSunken)
-                    .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp)),
+                    .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp))
             ) {
                 AlbumArtImage(
                     albumArtUrl = albumDetails.album.artworkUrl,
                     contentDescription = stringResource(
-                        R.string.details_cover_artwork_cd, albumDetails.album.title
-                    ),
+                        R.string.details_cover_artwork_cd,
+                        albumDetails.album.title
+                    )
                 )
             }
         }
@@ -139,20 +140,20 @@ internal fun AlbumHeroEditorialStage(
                     onTitlePositioned(coordinates.boundsInWindow().top)
                 },
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = albumDetails.album.title,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = DisplayFontFamily,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = (-0.5).sp
                 ),
                 fontWeight = FontWeight.Bold,
                 color = appearancePalette.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
 
@@ -162,19 +163,19 @@ internal fun AlbumHeroEditorialStage(
             albumDetails.album.releaseYear?.toString(),
             albumDetails.album.releaseType
                 ?.takeIf { it.isNotBlank() }
-                ?.capitalizeForObservableLocale(),
+                ?.capitalizeForObservableLocale()
         )
         if (metaParts.isNotEmpty()) {
             Spacer(modifier = Modifier.height(14.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -185,14 +186,14 @@ internal fun AlbumHeroEditorialStage(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
             }
         }
@@ -236,7 +237,7 @@ internal fun AlbumStatMasthead(
         variant = GlassCardVariant.Obsidian,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)) {
             // Hero metric — same anatomy as the song and artist mastheads:
@@ -246,9 +247,9 @@ internal fun AlbumStatMasthead(
                 value = String.format(observableLocale(), "%,d", albumDetails.totalPlayCount),
                 suffix = stringResource(
                     R.string.details_together_suffix,
-                    me.avinas.tempo.ui.stats.displayStatsDuration(albumDetails.totalTimeMs),
+                    me.avinas.tempo.ui.stats.displayStatsDuration(albumDetails.totalTimeMs)
                 ),
-                accentTint = dominantColor,
+                accentTint = dominantColor
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -266,7 +267,7 @@ internal fun AlbumStatMasthead(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 MastheadSecondaryStat(
                     label = stringResource(R.string.details_tracks),
@@ -276,14 +277,14 @@ internal fun AlbumStatMasthead(
                     } else {
                         stringResource(R.string.details_stat_recorded_library)
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
 
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.45f)),
+                        .background(appearancePalette.border.copy(alpha = 0.45f))
                 )
 
                 MastheadSecondaryStat(
@@ -295,7 +296,7 @@ internal fun AlbumStatMasthead(
                         completion >= 70 -> TempoSuccess
                         else -> TempoWarning
                     },
-                    modifier = Modifier.weight(1f).padding(start = 16.dp),
+                    modifier = Modifier.weight(1f).padding(start = 16.dp)
                 )
             }
         }
@@ -325,24 +326,24 @@ internal fun AlbumTrackSheetHeader(
             .fillMaxWidth()
             .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         SectionCatalogKicker(
             number = "01",
-            label = stringResource(R.string.details_tracks),
+            label = stringResource(R.string.details_tracks)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = stringResource(
                     if (trackCount == 1) R.string.album_one_song else R.string.album_songs_count,
-                    trackCount,
+                    trackCount
                 ),
                 style = CaptionSmall,
                 color = appearancePalette.mutedText,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Medium
             )
             if (isEditMode) {
                 AddSongPill(onClick = onAddClick)
@@ -359,31 +360,31 @@ internal fun AlbumEmptyTracksCard(tint: Color, modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.QuietGlass,
         accentColor = tint,
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(24.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
                 contentDescription = null,
                 tint = appearancePalette.mutedText,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(30.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.album_no_tracks),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = appearancePalette.onSurface,
+                color = appearancePalette.onSurface
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.album_no_tracks_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -416,7 +417,7 @@ internal fun AlbumTrackRow(
         topStart = if (isFirst) 20.dp else 0.dp,
         topEnd = if (isFirst) 20.dp else 0.dp,
         bottomEnd = if (isLast) 20.dp else 0.dp,
-        bottomStart = if (isLast) 20.dp else 0.dp,
+        bottomStart = if (isLast) 20.dp else 0.dp
     )
 
     Box(modifier = modifier.padding(start = 16.dp, end = 16.dp)) {
@@ -425,30 +426,33 @@ internal fun AlbumTrackRow(
             shape = rowShape,
             variant = GlassCardVariant.QuietGlass,
             accentColor = tint,
-            contentPadding = PaddingValues(0.dp),
+            contentPadding = PaddingValues(0.dp)
         ) {
             Column {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(
-                            if (isEditMode) Modifier
-                            else Modifier.premiumClickable(
-                                onClick = { onNavigateToSong(track.track.id) }
-                            )
+                            if (isEditMode) {
+                                Modifier
+                            } else {
+                                Modifier.premiumClickable(
+                                    onClick = { onNavigateToSong(track.track.id) }
+                                )
+                            }
                         )
                         .padding(horizontal = 16.dp, vertical = 11.2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "${index + 1}",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = DisplayFontFamily,
+                            fontFamily = DisplayFontFamily
                         ),
                         fontWeight = FontWeight.Bold,
                         color = if (track.playCount > 0) tint else TextQuaternary,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(28.dp),
+                        modifier = Modifier.width(28.dp)
                     )
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -460,7 +464,7 @@ internal fun AlbumTrackRow(
                             fontWeight = FontWeight.SemiBold,
                             color = appearancePalette.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         val duration = track.track.duration
@@ -475,7 +479,7 @@ internal fun AlbumTrackRow(
                                 style = CaptionSmall,
                                 color = appearancePalette.mutedText,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -486,7 +490,7 @@ internal fun AlbumTrackRow(
                         Text(
                             text = "${track.playCount}",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DisplayFontFamily,
+                                fontFamily = DisplayFontFamily
                             ),
                             fontWeight = FontWeight.Bold,
                             color = appearancePalette.onSurface
@@ -495,7 +499,7 @@ internal fun AlbumTrackRow(
                             text = stringResource(R.string.details_plays)
                                 .uppercase(observableLocale()),
                             style = CaptionSmall,
-                            color = appearancePalette.mutedText,
+                            color = appearancePalette.mutedText
                         )
                     }
                     Icon(
@@ -530,19 +534,19 @@ private fun AddSongPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .premiumClickable(onClick = onClick, pressedScale = 0.96f)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             Icons.Rounded.Add,
             contentDescription = null,
             tint = PillTextPrimary,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(15.dp)
         )
         Text(
             text = stringResource(R.string.album_add_song),
             color = PillTextPrimary,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -556,20 +560,20 @@ internal fun AlbumDetailsFooter(modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .width(36.dp)
                 .height(1.dp)
-                .background(appearancePalette.border.copy(alpha = 0.45f)),
+                .background(appearancePalette.border.copy(alpha = 0.45f))
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.album_footer).uppercase(observableLocale()),
             style = KickerSmall,
             color = appearancePalette.mutedText,
-            letterSpacing = 2.sp,
+            letterSpacing = 2.sp
         )
     }
 }
@@ -577,4 +581,3 @@ internal fun AlbumDetailsFooter(modifier: Modifier = Modifier) {
 // ──────────────────────────────────────────────────────────────
 // Dialogs
 // ──────────────────────────────────────────────────────────────
-
