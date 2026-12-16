@@ -49,13 +49,17 @@ class CompareInventoriesTest(unittest.TestCase):
             "", "wrong\theader\n", HEADER, HEADER + "\n",
             HEADER + "example\tlibrary\t1.0\ta.jar\n",
             HEADER + row("a.jar").rstrip("\n") + "\textra\n",
-            HEADER + row(""), HEADER + row(" a.jar"), HEADER + row('"a\tb.jar"'),
+            HEADER + row(""), HEADER + row(" a.jar"),
             HEADER + row("a.jar", "not-a-hash"),
             HEADER + row("a.jar", "g" * 64),
             HEADER + '"unterminated\n',
         ]:
             with self.subTest(content=content), self.assertRaises((ValueError, csv.Error)):
                 self.read(content)
+
+    def test_accepts_quoted_identity_like_candidate_writer(self):
+        inventory = self.read(HEADER + row('"a\tb.jar"'))
+        self.assertIn(("example", "library", "1.0", "a\tb.jar"), inventory)
 
     def test_rejects_duplicate_identity_even_with_different_hash(self):
         with self.assertRaisesRegex(ValueError, "duplicate artifact"):
@@ -71,7 +75,8 @@ class CompareInventoriesTest(unittest.TestCase):
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             main()
         self.assertEqual(stdout.getvalue(),
-                         "group\tmodule\tversion\tartifact\tstatus\tdry_run_sha256\ttask_sha256\n"
+                         "group\tmodule\tversion\tartifact\tstatus\t"
+                         "unverified_dry_run_sha256\tunverified_task_sha256\n"
                          f"example\tlibrary\t1.0\ta.jar\tdry-run-only\t{A}\t\n"
                          f"example\tlibrary\t1.0\tb.jar\ttask-only\t\t{A}\n")
         self.assertIn("Hashes are unverified", stderr.getvalue())

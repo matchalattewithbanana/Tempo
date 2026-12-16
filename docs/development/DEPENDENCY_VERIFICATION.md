@@ -55,6 +55,18 @@ on the downloaded candidate with:
 python3 .github/scripts/check_verification_candidate.py verification-metadata.dryrun.xml --inventory checksums.tsv
 ```
 
+Compare the two inventories offline to identify artifacts resolved in only one
+pass or with conflicting hashes:
+
+```sh
+python3 .github/scripts/compare_verification_inventories.py checksums.tsv task-checksums.tsv > inventory-differences.tsv
+```
+
+The report is sorted by artifact identity, and its checksum columns are explicitly
+labeled unverified. A successful exit means the input was parsed, not that the
+inventories agree or that any artifact is authentic. Independently review all
+checksums, including matching ones, against trusted publisher evidence.
+
 Do not enable strict verification until the trust review and task-time coverage
 checks described above are complete. The checker intentionally accepts only the
 single-SHA-256 bootstrap format, not arbitrary reviewed Gradle metadata.

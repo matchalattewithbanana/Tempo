@@ -8,7 +8,7 @@ import sys
 
 
 HEADER = ("group", "module", "version", "artifact", "sha256")
-REPORT_HEADER = (*HEADER[:4], "status", "dry_run_sha256", "task_sha256")
+REPORT_HEADER = (*HEADER[:4], "status", "unverified_dry_run_sha256", "unverified_task_sha256")
 SHA256 = re.compile(r"[0-9a-fA-F]{64}")
 
 
@@ -22,8 +22,7 @@ def read_inventory(path):
             if len(row) != len(HEADER):
                 raise ValueError(f"{path}:{reader.line_num}: expected five columns")
             *identity, checksum = row
-            if any(not value or value.strip() != value or any(c in value for c in "\t\r\n")
-                   for value in identity):
+            if any(not value or value.strip() != value for value in identity):
                 raise ValueError(f"{path}:{reader.line_num}: empty or malformed identity")
             if not SHA256.fullmatch(checksum):
                 raise ValueError(f"{path}:{reader.line_num}: invalid SHA-256")
