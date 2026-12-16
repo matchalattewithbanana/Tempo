@@ -86,7 +86,7 @@ fun ArtistHeroSection(
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Soft accent halo — ties the extracted tint to the hero and gives
         // the portrait depth beyond its border.
@@ -94,14 +94,14 @@ fun ArtistHeroSection(
             Brush.radialGradient(
                 colors = listOf(
                     accent.copy(alpha = 0.20f),
-                    accent.copy(alpha = 0.0f),
+                    accent.copy(alpha = 0.0f)
                 )
             )
         }
 
         Box(
             modifier = Modifier.size(248.dp).tempoTiltSurface(),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
@@ -111,7 +111,7 @@ fun ArtistHeroSection(
 
             Box(
                 modifier = Modifier.size(232.dp),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 val imageUrl = artistDetails.artist.imageUrl
                 Box(
@@ -121,12 +121,12 @@ fun ArtistHeroSection(
                             elevation = 22.dp,
                             shape = CircleShape,
                             ambientColor = appearancePalette.surfaceSunken.copy(alpha = 0.30f),
-                            spotColor = accent.copy(alpha = 0.22f),
+                            spotColor = accent.copy(alpha = 0.22f)
                         )
                         .clip(CircleShape)
                         .background(appearancePalette.surfaceSunken)
                         .border(1.dp, appearancePalette.border, CircleShape),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (imageUrl.isNullOrBlank()) {
                         Box(
@@ -140,15 +140,15 @@ fun ArtistHeroSection(
                                         )
                                     )
                                 ),
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = artistDetails.artist.name.firstOrNull()?.uppercase() ?: "?",
                                 style = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = DisplayFontFamily,
+                                    fontFamily = DisplayFontFamily
                                 ),
                                 fontWeight = FontWeight.Bold,
-                                color = appearancePalette.onSurface,
+                                color = appearancePalette.onSurface
                             )
                         }
                     } else {
@@ -157,7 +157,7 @@ fun ArtistHeroSection(
                             contentDescription = artistDetails.artist.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
-                            targetSizeDp = 232,
+                            targetSizeDp = 232
                         )
                     }
                 }
@@ -172,13 +172,13 @@ fun ArtistHeroSection(
                             elevation = 6.dp,
                             shape = CircleShape,
                             ambientColor = Color.Black.copy(alpha = 0.45f),
-                            spotColor = Color.Black.copy(alpha = 0.55f),
+                            spotColor = Color.Black.copy(alpha = 0.55f)
                         )
                         .clip(CircleShape)
                         .background(appearancePalette.elevatedSurface.copy(alpha = 0.90f))
                         .border(1.dp, appearancePalette.border, CircleShape)
                         .premiumClickable(onClick = onRefreshImage),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (isRefreshingImage) {
                         CircularProgressIndicator(
@@ -193,7 +193,7 @@ fun ArtistHeroSection(
                                 R.string.details_refresh_artist_image
                             ),
                             tint = appearancePalette.onSurface,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -211,20 +211,20 @@ fun ArtistHeroSection(
                     onNamePositioned(coordinates.boundsInWindow().top)
                 },
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = artistDetails.artist.name,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = DisplayFontFamily,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = (-0.5).sp
                 ),
                 fontWeight = FontWeight.Bold,
                 color = appearancePalette.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f, fill = false)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -235,13 +235,13 @@ fun ArtistHeroSection(
                     .background(GlassFrostSoft)
                     .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), CircleShape)
                     .premiumClickable(onClick = onShowRenameDialog),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = stringResource(R.string.details_rename_artist),
                     tint = appearancePalette.mutedText,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -254,19 +254,19 @@ fun ArtistHeroSection(
             artistDetails.artist.artistType?.takeIf { it.isNotBlank() },
             genresList.take(2)
                 .takeIf { it.isNotEmpty() }
-                ?.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } },
+                ?.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }
         )
         if (metaParts.isNotEmpty()) {
             Spacer(modifier = Modifier.height(14.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -277,14 +277,14 @@ fun ArtistHeroSection(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
             }
         }
@@ -310,7 +310,7 @@ fun ArtistStatMasthead(
         variant = GlassCardVariant.Obsidian,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)) {
             // Total play count hero metric — same anatomy as the song masthead.
@@ -319,9 +319,9 @@ fun ArtistStatMasthead(
                 value = String.format(observableLocale(), "%,d", artistDetails.personalPlayCount),
                 suffix = stringResource(
                     R.string.details_together_suffix,
-                    displayStatsDuration(artistDetails.personalTotalTimeMs),
+                    displayStatsDuration(artistDetails.personalTotalTimeMs)
                 ),
-                accentTint = accent,
+                accentTint = accent
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -331,27 +331,27 @@ fun ArtistStatMasthead(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 MastheadSecondaryStat(
                     label = stringResource(R.string.details_unique_tracks),
                     value = formatCount(artistDetails.uniqueTracksPlayed.toLong()),
                     subtext = stringResource(R.string.artist_explored_sub),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
 
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.45f)),
+                        .background(appearancePalette.border.copy(alpha = 0.45f))
                 )
 
                 MastheadSecondaryStat(
                     label = stringResource(R.string.details_unique_albums),
                     value = formatCount(artistDetails.uniqueAlbumsPlayed.toLong()),
                     subtext = stringResource(R.string.artist_explored_sub),
-                    modifier = Modifier.weight(1f).padding(start = 16.dp),
+                    modifier = Modifier.weight(1f).padding(start = 16.dp)
                 )
             }
         }
@@ -375,37 +375,37 @@ fun FanStandingCard(
                 status = stringResource(R.string.fan_status_top_1),
                 description = stringResource(R.string.fan_status_top_1_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFB45309),
+                tint = Color(0xFFB45309)
             )
             percentile <= 5.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_5),
                 description = stringResource(R.string.fan_status_top_5_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFEA580C),
+                tint = Color(0xFFEA580C)
             )
             percentile <= 10.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_10),
                 description = stringResource(R.string.fan_status_top_10_desc),
                 icon = Icons.Rounded.LocalFireDepartment,
-                tint = Color(0xFFE11D48),
+                tint = Color(0xFFE11D48)
             )
             percentile <= 25.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_25),
                 description = stringResource(R.string.fan_status_top_25_desc),
                 icon = Icons.Rounded.Headphones,
-                tint = Color(0xFF0284C7),
+                tint = Color(0xFF0284C7)
             )
             percentile <= 50.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_50),
                 description = stringResource(R.string.fan_status_top_50_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF0D9488),
+                tint = Color(0xFF0D9488)
             )
             else -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_listener),
                 description = stringResource(R.string.fan_status_listener_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF475569),
+                tint = Color(0xFF475569)
             )
         }
     } else {
@@ -414,31 +414,31 @@ fun FanStandingCard(
                 status = stringResource(R.string.fan_status_ultimate),
                 description = stringResource(R.string.fan_status_ultimate_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFB45309),
+                tint = Color(0xFFB45309)
             )
             playCount > 500 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_super),
                 description = stringResource(R.string.fan_status_super_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFEA580C),
+                tint = Color(0xFFEA580C)
             )
             playCount > 200 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_big),
                 description = stringResource(R.string.fan_status_big_desc),
                 icon = Icons.Rounded.LocalFireDepartment,
-                tint = Color(0xFFE11D48),
+                tint = Color(0xFFE11D48)
             )
             playCount > 50 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_regular),
                 description = stringResource(R.string.fan_status_regular_desc),
                 icon = Icons.Rounded.Headphones,
-                tint = Color(0xFF0284C7),
+                tint = Color(0xFF0284C7)
             )
             else -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_listener),
                 description = stringResource(R.string.fan_status_listener_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF475569),
+                tint = Color(0xFF475569)
             )
         }
     }
@@ -449,23 +449,27 @@ fun FanStandingCard(
     // Tier hues keep their meaning, but every text color and icon adapts
     // to the active Light/Dark/OLED/custom palette.
     val tierAccent = me.avinas.tempo.ui.appearance.AppearancePaletteResolver.readableAccent(
-        palette, tier.tint, container,
+        palette,
+        tier.tint,
+        container
     )
     val iconContainer = lerp(container, tierAccent, 0.13f)
     val iconForeground = me.avinas.tempo.ui.appearance.AppearancePaletteResolver.readableAccent(
-        palette, tierAccent, iconContainer,
+        palette,
+        tierAccent,
+        iconContainer
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = container,
         contentColor = scheme.onSurface,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        border = BorderStroke(1.dp, scheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -473,13 +477,13 @@ fun FanStandingCard(
                     .clip(CircleShape)
                     .background(iconContainer)
                     .border(0.8.dp, scheme.outlineVariant, CircleShape),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = tier.icon,
                     contentDescription = null,
                     tint = iconForeground,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
@@ -488,7 +492,7 @@ fun FanStandingCard(
                     text = tier.status.uppercase(observableLocale()),
                     style = KickerSmall,
                     color = tierAccent,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -496,7 +500,7 @@ fun FanStandingCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium,
-                    lineHeight = 18.sp,
+                    lineHeight = 18.sp
                 )
             }
         }
@@ -507,10 +511,9 @@ private data class FanStandingTierStyle(
     val status: String,
     val description: String,
     val icon: ImageVector,
-    val tint: Color,
+    val tint: Color
 )
 
 // ──────────────────────────────────────────────────────────────
 // 4. Listening Journey & Milestones
 // ──────────────────────────────────────────────────────────────
-
