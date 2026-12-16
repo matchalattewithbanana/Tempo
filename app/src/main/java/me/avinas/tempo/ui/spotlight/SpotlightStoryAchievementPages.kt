@@ -5,29 +5,61 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Nightlight
+import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -35,6 +67,7 @@ import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,12 +75,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -55,70 +91,38 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Balance
-import kotlinx.coroutines.delay
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.LocalInCaptureContext
-import androidx.compose.ui.platform.LocalContext
-import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.components.GlassCard
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.TimeRange
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.LocalInCaptureContext
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.PI
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Nightlight
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.spring
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Piano
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.WbTwilight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.text.font.FontStyle
 
 @Composable
-fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned) {
+fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned, modifier: Modifier = Modifier) {
     // Helper: map category to accent color
     fun categoryColor(cat: String): Color = when (cat) {
         "MILESTONE"  -> Color(0xFFF59E0B)
@@ -137,7 +141,7 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned) {
         label = "shimmer"
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
 
         // Warm golden ambient glow
@@ -266,7 +270,7 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned) {
             EnterAnimation(delay = 600) {
                         SolidCard(
                             modifier = Modifier.wrapContentSize(),
-                            shape = RoundedCornerShape(50),
+                            shape = TempoShapes.pill,
                             backgroundColor = Color(0xFFF59E0B).copy(alpha = 0.1f),
                             borderColor = Color(0xFFF59E0B).copy(alpha = 0.3f),
                             contentPadding = PaddingValues(horizontal = 20.dp * dimens.scale, vertical = 8.dp * dimens.scale)
@@ -294,7 +298,7 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned) {
 }
 
 @Composable
-fun LevelUpPage(page: SpotlightStoryPage.LevelUp) {
+fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier) {
     val skipEntryMotion = skipStoryEntryMotion()
     // Energy/power-up design — orange theme, horizontal glow streak, counter animation
     val levelAnim = remember { Animatable(0f) }
@@ -333,7 +337,7 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp) {
         label = "pa"
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
 
         // Gradient built once with a fully opaque middle stop; the pulse is
@@ -375,7 +379,7 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp) {
             EnterAnimation(delay = 0) {
                 SolidCard(
                     modifier = Modifier.wrapContentSize(),
-                    shape = RoundedCornerShape(50),
+                    shape = TempoShapes.pill,
                     backgroundColor = Color(0xFFFBBF24),
                     borderColor = Color.Transparent,
                     contentPadding = PaddingValues(horizontal = 16.dp * dimens.scale, vertical = 6.dp * dimens.scale)
@@ -455,14 +459,14 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(12.dp * dimens.scale)
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(Color.White.copy(alpha = 0.08f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(barAnim.value)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(50))
+                                .clip(TempoShapes.pill)
                                 .background(
                                     brush = Brush.horizontalGradient(
                                         listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFFFBBF24))
@@ -531,7 +535,7 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp) {
 }
 
 @Composable
-fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned) {
+fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = Modifier) {
     val skipEntryMotion = skipStoryEntryMotion()
     // Cross-fade to new title
     val oldTitleAlpha = remember { Animatable(0f) }
@@ -581,7 +585,7 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned) {
         label = "rotate"
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
 
         // Decorative rotating halo ring drawn on Canvas

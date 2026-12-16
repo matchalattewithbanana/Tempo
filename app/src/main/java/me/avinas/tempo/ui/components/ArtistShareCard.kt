@@ -3,7 +3,18 @@ package me.avinas.tempo.ui.components
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,11 +52,13 @@ import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
 import me.avinas.tempo.ui.profile.getLevelTierAccent
 import me.avinas.tempo.ui.profile.getRarityColor
 import me.avinas.tempo.ui.profile.getUniqueBadgeColor
+import me.avinas.tempo.ui.stats.displayStatsDuration
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import java.text.SimpleDateFormat
@@ -92,9 +105,9 @@ fun ArtistShareCard(
                     horizontalArrangement = Arrangement.Center,
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(palette.surface)
-                            .border(1.dp, palette.divider, RoundedCornerShape(50))
+                            .border(1.dp, palette.divider, TempoShapes.pill)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Text(
@@ -175,7 +188,7 @@ fun ArtistShareCard(
                     ) {
                         if (artistDetails.country != null) {
                             GlassCard(
-                                shape = RoundedCornerShape(50),
+                                shape = TempoShapes.pill,
                                 backgroundColor = palette.surface,
                                 fillMaxWidth = false,
                             ) {
@@ -236,7 +249,7 @@ fun ArtistShareCard(
                                     }
                                 }
                             GlassCard(
-                                shape = RoundedCornerShape(50),
+                                shape = TempoShapes.pill,
                                 backgroundColor = badgeColor.copy(alpha = 0.15f),
                                 borderColor = badgeColor.copy(alpha = 0.4f),
                                 borderWidth = 1.dp,
@@ -267,7 +280,11 @@ fun ArtistShareCard(
                         hideStreaks,
                     ) {
                         resolveArtistFlexPill(
-                            listeningStreakDays = if (hideStreaks) 0 else artistDetails.listeningStreakDays,
+                            listeningStreakDays = if (hideStreaks) {
+                                0
+                            } else {
+                                artistDetails.listeningStreakDays
+                            },
                             firstListenedDate = artistDetails.firstListenedDate,
                             firstDiscoveryTimestamp = artistDetails.firstDiscovery?.firstListenTimestamp,
                             topGenre = artistDetails.topGenres.firstOrNull(),
@@ -275,7 +292,7 @@ fun ArtistShareCard(
                     }
                 if (artistFlexPill != null) {
                     GlassCard(
-                        shape = RoundedCornerShape(50),
+                        shape = TempoShapes.pill,
                         backgroundColor = palette.surfaceStrong,
                         borderColor = palette.divider,
                         borderWidth = 1.dp,
@@ -375,7 +392,7 @@ fun ArtistShareCard(
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
-                            val formattedTime = me.avinas.tempo.ui.stats.displayStatsDuration(artistDetails.personalTotalTimeMs)
+                            val formattedTime = displayStatsDuration(artistDetails.personalTotalTimeMs)
                             Text(
                                 text = formattedTime,
                                 style = MaterialTheme.typography.titleLarge,

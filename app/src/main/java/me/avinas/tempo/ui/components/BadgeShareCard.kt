@@ -1,10 +1,20 @@
 package me.avinas.tempo.ui.components
-import me.avinas.tempo.ui.util.observableLocale
-
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +52,7 @@ import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
 import me.avinas.tempo.ui.profile.getLevelTierAccent
@@ -49,6 +60,7 @@ import me.avinas.tempo.ui.profile.getRarityColor
 import me.avinas.tempo.ui.profile.getUniqueBadgeColor
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.ui.util.observableLocale
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -112,9 +124,9 @@ fun BadgeShareCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(palette.surface)
-                            .border(1.dp, palette.divider, RoundedCornerShape(50))
+                            .border(1.dp, palette.divider, TempoShapes.pill)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Box(
@@ -247,9 +259,9 @@ fun BadgeShareCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(TempoShapes.pill)
                             .background(palette.surfaceStrong)
-                            .border(1.dp, rarityColor.copy(alpha = if (palette.isDark) 0.40f else 0.20f), RoundedCornerShape(50))
+                            .border(1.dp, rarityColor.copy(alpha = if (palette.isDark) 0.40f else 0.20f), TempoShapes.pill)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Box(
@@ -373,7 +385,11 @@ fun BadgeShareCard(
                                 text = if (badge.isMaxed) "Master" else "Tier ${badge.stars}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = palette.headlineWeight ?: FontWeight.Bold,
-                                color = if (badge.isMaxed && palette.isDark) intrinsicColor else palette.textPrimary,
+                                color = if (badge.isMaxed && palette.isDark) {
+                                    intrinsicColor
+                                } else {
+                                    palette.textPrimary
+                                },
                             )
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
@@ -403,7 +419,11 @@ fun BadgeShareCard(
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = if (xpEarned > 0) "+$xpEarned XP" else "+${rarity.xpPerStar * badge.stars.coerceAtLeast(1)} XP",
+                                text = if (xpEarned > 0) {
+                                    "+$xpEarned XP"
+                                } else {
+                                    "+${rarity.xpPerStar * badge.stars.coerceAtLeast(1)} XP"
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = palette.headlineWeight ?: FontWeight.Bold,
                                 color = if (palette.isDark) Color(0xFFFBBF24) else palette.textPrimary,

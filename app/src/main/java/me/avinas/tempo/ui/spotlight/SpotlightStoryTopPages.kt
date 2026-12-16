@@ -5,29 +5,62 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Nightlight
+import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -35,6 +68,7 @@ import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,12 +76,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -55,71 +92,41 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Balance
-import kotlinx.coroutines.delay
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.LocalInCaptureContext
-import androidx.compose.ui.platform.LocalContext
-import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.components.GlassCard
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.TimeRange
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.LocalInCaptureContext
+import me.avinas.tempo.ui.stats.displayStatsDuration
+import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.PI
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Nightlight
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.spring
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Piano
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.WbTwilight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.text.font.FontStyle
 
 @Composable
-fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
+fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Modifier = Modifier) {
     val skipEntryMotion = skipStoryEntryMotion()
     val animatedMinutes = remember { Animatable(0f) }
     LaunchedEffect(page.totalMinutes, skipEntryMotion) {
@@ -133,11 +140,11 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
             )
         }
     }
-    
+
     // Ambient pulse removed: the bare display number is this page's device —
     // a breathing glow behind it just adds a second focal point.
-    
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
 
         Column(
@@ -168,9 +175,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
                     textAlign = TextAlign.Center
                 )
             }
-            
+
             Spacer(modifier = Modifier.weight(1f))
-            
+
             EnterAnimation(delay = 200) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -229,16 +236,16 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
                 }
             }
 
-            
+
             Spacer(modifier = Modifier.weight(1f))
-            
+
             val days = page.totalMinutes.toFloat() / (24 * 60)
             val daysInt = days.toInt()
             if (daysInt > 0) {
                 EnterAnimation(delay = 600) {
                     GlassCard(
                         modifier = Modifier.wrapContentSize(),
-                        shape = RoundedCornerShape(50),
+                        shape = TempoShapes.pill,
                         backgroundColor = Color.White.copy(alpha = 0.1f),
                         contentPadding = PaddingValues(horizontal = dimens.horizontalPadding, vertical = dimens.spacerSmall)
                     ) {
@@ -251,7 +258,7 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
                     }
                 }
             }
-            
+
             // Comparative surprise callout
             if (page.comparativeText != null) {
                 EnterAnimation(delay = 800) {
@@ -260,9 +267,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
                         modifier = Modifier
                             .background(
                                 color = Color.White.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(50)
+                                shape = TempoShapes.pill
                             )
-                            .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.3f), RoundedCornerShape(50))
+                            .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.3f), TempoShapes.pill)
                             .padding(horizontal = 20.dp * dimens.scale, vertical = 10.dp * dimens.scale)
                     ) {
                         Text(
@@ -284,12 +291,12 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes) {
 }
 
 @Composable
-fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+fun TopArtistPage(page: SpotlightStoryPage.TopArtist, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
         // Scale down hero image when displaying more than 5 artists
         val heroImageScale = if (page.topArtists.size > 5) 0.6f else 1.0f
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -311,10 +318,10 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                      textAlign = TextAlign.Center
                  )
              }
-             
+
              // MAIN CONTENT - Weighted Distribution
              Column(modifier = Modifier.weight(1f)) {
-                 
+
                  // 1. HERO SECTION (~45% weight) - Increased to reduce grid height further
                  Column(
                      modifier = Modifier.weight(0.45f).fillMaxWidth(),
@@ -324,7 +331,7 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                      EnterAnimation(delay = 200) {
                          Column(horizontalAlignment = Alignment.CenterHorizontally) {
                              val imageSize = dimens.imageMain * heroImageScale
-                             
+
                              Box(contentAlignment = Alignment.Center) {
                                  // Glow effect
                                  Box(
@@ -340,7 +347,7 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                                              shape = CircleShape
                                          )
                                  )
-                                 
+
                                  CachedAsyncImage(
                                      imageUrl = page.topArtistImageUrl,
                                      contentDescription = null,
@@ -352,9 +359,9 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                                      allowHardware = false
                                  )
                              }
-                             
+
                              Spacer(modifier = Modifier.height(dimens.spacerSmall)) // Reduced spacer
-                             
+
                              Text(
                                  text = page.topArtistName,
                                  style = MaterialTheme.typography.displaySmall.copy(
@@ -381,15 +388,15 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                          }
                      }
                  }
-                 
+
                  // 2. GRID SECTION (~40% weight) - 4 Rows - Further Reduced
                  Column(
                     modifier = Modifier.weight(0.40f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.SpaceEvenly 
+                    verticalArrangement = Arrangement.SpaceEvenly
                  ) {
                      val gridItems = page.topArtists.drop(1).take(8) // Rank 2 to 9
                      val chunkedItems = gridItems.chunked(2)
-                     
+
                      chunkedItems.forEachIndexed { rowIndex, rowItems ->
                          Row(
                              modifier = Modifier.fillMaxWidth().weight(1f),
@@ -443,7 +450,7 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                          }
                      }
                  }
-                 
+
                  // 3. FOOTER SECTION (Rank 10) (~15% weight)
                 Box(
                     modifier = Modifier.weight(0.15f).fillMaxWidth(),
@@ -494,10 +501,10 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
     }
 }
 @Composable
-fun TopTrackSetupPage(page: SpotlightStoryPage.TopTrackSetup) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+fun TopTrackSetupPage(page: SpotlightStoryPage.TopTrackSetup, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -533,9 +540,9 @@ fun TopTrackSetupPage(page: SpotlightStoryPage.TopTrackSetup) {
                     minFontSize = dimens.textBody
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(dimens.spacerLarge))
-            
+
             EnterAnimation(delay = 400) {
                 CachedAsyncImage(
                     imageUrl = page.topSongImageUrl,
@@ -553,12 +560,12 @@ fun TopTrackSetupPage(page: SpotlightStoryPage.TopTrackSetup) {
 }
 
 @Composable
-fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
         // Scale down hero image when displaying more than 5 songs to preserve list space
         val heroImageScale = if (page.topSongs.size > 5) 0.6f else 1.0f
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -580,10 +587,10 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                     textAlign = TextAlign.Center
                 )
             }
-            
+
             // MAIN CONTENT - Weighted Distribution
             Column(modifier = Modifier.weight(1f)) {
-                
+
                 // 1. HERO SECTION (~45% weight) - Increased to reduce grid height further
                 Column(
                     modifier = Modifier.weight(0.45f).fillMaxWidth(),
@@ -622,12 +629,12 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                             )
                             // Total playtime chip for #1 song
                             if (page.totalTimeMs > 0L) {
-                                val playtimeText = me.avinas.tempo.ui.stats.displayStatsDuration(page.totalTimeMs)
+                                val playtimeText = displayStatsDuration(page.totalTimeMs)
                                 Spacer(modifier = Modifier.height(dimens.spacerSmall))
                                 // Playtime highlight chip for #1 song
                                 SolidCard(
                                     modifier = Modifier.wrapContentSize(),
-                                    shape = RoundedCornerShape(50),
+                                    shape = TempoShapes.pill,
                                     backgroundColor = Color(0xFFFBBF24),
                                     borderColor = Color.Transparent,
                                     contentPadding = PaddingValues(horizontal = 14.dp * dimens.scale, vertical = 5.dp * dimens.scale)
@@ -779,10 +786,10 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
 }
 
 @Composable
-fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dimens = rememberSpotlightDimens(maxHeight)
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -804,7 +811,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                     modifier = Modifier.padding(bottom = dimens.spacerSmall)
                 )
             }
-            
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -812,7 +819,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                 contentAlignment = Alignment.Center
             ) {
                 // Floating Animation
-                val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "floating")
+                val infiniteTransition = rememberMotionAwareInfiniteTransition(label = "floating")
                 val floatOffset by infiniteTransition.animateFloat(
                     initialValue = -10f,
                     targetValue = 10f,
@@ -844,7 +851,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                                 textAlign = TextAlign.Center,
                                 lineHeight = dimens.textHeadline
                             )
-                            
+
                             Spacer(modifier = Modifier.height(dimens.spacerSmall))
 
                             Text(
@@ -864,7 +871,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                         }
                     }
                 }
-                
+
                 // Surrounding Bubbles
                 val otherGenres = page.genres.drop(1).take(4)
                 val positions = listOf(
@@ -873,7 +880,7 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                     Alignment.BottomStart,
                     Alignment.BottomEnd
                 )
-                
+
                 otherGenres.forEachIndexed { index, genre ->
                     if (index < positions.size) {
                         // Staggered floating for other bubbles
@@ -891,8 +898,13 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                             modifier = Modifier
                                 .align(positions[index])
                                 .offset {
-                                    val x = if (index % 2 == 0) 20.dp * dimens.scale else -(20.dp * dimens.scale)
-                                    val y = (if (index < 2) 20.dp * dimens.scale else -(20.dp * dimens.scale)) + otherFloatOffset.dp
+                                    val x = if (index % 2 == 0) {
+                                        20.dp * dimens.scale
+                                    } else {
+                                        -(20.dp * dimens.scale)
+                                    }
+                                    val baseY = if (index < 2) 20.dp * dimens.scale else -(20.dp * dimens.scale)
+                                    val y = baseY + otherFloatOffset.dp
                                     IntOffset(x.roundToPx(), y.roundToPx())
                                 }
                         ) {
