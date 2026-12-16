@@ -17,7 +17,11 @@ The verified import in run [49140038392](https://github.com/matchalattewithbanan
 ## Reference inventory
 
 The test reference directory contains `settings-about-light.png` and
-`settings-about-dark.png`. Both are rendered by `SettingsGroupScreenshotTest`.
+`settings-about-dark.png`, rendered by `SettingsGroupScreenshotTest`, plus
+`content-override-light.png` and `content-override-dark.png`, rendered by
+`ContentOverrideScreenshotTest`. The latter pair uses checksum-verified reviewed
+images from [capture run 49665397545](https://github.com/matchalattewithbanana/Tempo/actions/runs/49665397545).
+See [Settings shape evidence](../design/settings-shape-evidence.md).
 The repository tree at the P0 plan's starting revision (`0330f16`) contains
 no older image-based test references. The eight images under `Screenshots/`
 are app documentation images. `SpotlightShareSnapshotTest` and the backup and
