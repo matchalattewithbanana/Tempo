@@ -1,40 +1,58 @@
-package me.avinas.tempo.ui.profile
-import me.avinas.tempo.ui.util.observableLocale
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
-import androidx.compose.animation.core.*
+package me.avinas.tempo.ui.profile
+
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import me.avinas.tempo.R
-import me.avinas.tempo.data.local.entities.DailyChallenge
-import me.avinas.tempo.ui.components.TempoEmblem
-import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
+import me.avinas.tempo.R
+import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.TempoEmblem
+import me.avinas.tempo.ui.components.TempoEmblemStyle
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoSuccessDeep
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.util.observableLocale
 
 // Challenge titles generated before the custom icon set landed carry a leading emoji.
 // Persisted rows survive until the next daily refresh, so drop it at render time rather
@@ -107,7 +125,6 @@ private fun getDifficultyColor(difficulty: String): Color =
         else -> Color.Gray
     }
 
-
 // ──────────────────────────────────────────────────────────────
 // Daily Challenges (Quests) Section
 // ──────────────────────────────────────────────────────────────
@@ -143,7 +160,11 @@ internal fun LazyListScope.challengesSection(
             )
             Spacer(modifier = Modifier.height(14.dp))
             ProgressTrack(
-                progress = if (challenges.isEmpty()) 0f else completedCount.toFloat() / challenges.size,
+                progress = if (challenges.isEmpty()) {
+                    0f
+                } else {
+                    completedCount.toFloat() / challenges.size
+                },
                 modifier = Modifier.fillMaxWidth(),
                 color = LocalTempoPalette.current.accent,
             )
@@ -154,7 +175,10 @@ internal fun LazyListScope.challengesSection(
         Column(modifier = contentModifier) {
             ChallengeCard(challenge = challenge)
             if (challenge.isCompleted) {
-                TextButton(onClick = { onShareChallenge(challenge) }, modifier = Modifier.align(Alignment.End)) {
+                TextButton(
+                    onClick = { onShareChallenge(challenge) },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
                     Text(stringResource(R.string.share_challenge))
                 }
             }
@@ -203,8 +227,10 @@ internal fun EmptyChallengesState(modifier: Modifier = Modifier) {
 private fun ChallengePercentText(
     progress: Float,
     accent: Color,
+    modifier: Modifier = Modifier,
 ) {
     Text(
+        modifier = modifier,
         text = "${(progress * 100).toInt()}%",
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
@@ -213,12 +239,14 @@ private fun ChallengePercentText(
 }
 
 @Composable
-private fun ChallengeCard(challenge: DailyChallenge) {
+private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     val isCompleted = challenge.isCompleted
     val accent = if (isCompleted) TempoSuccessDeep else getDifficultyColor(challenge.difficulty)
-    val difficultySurface = accent.copy(alpha = 0.12f).compositeOver(appearancePalette.surfaceSunken)
-    val rewardSurface = (if (isCompleted) TempoSuccessDeep.copy(alpha = 0.12f) else TempoWarning.copy(alpha = 0.10f))
+    val difficultySurface = accent.copy(alpha = 0.12f)
+        .compositeOver(appearancePalette.surfaceSunken)
+    val rewardColor = if (isCompleted) TempoSuccessDeep else TempoWarning
+    val rewardSurface = rewardColor.copy(alpha = if (isCompleted) 0.12f else 0.10f)
         .compositeOver(appearancePalette.surfaceSunken)
     val animatedProgress by animateFloatAsState(
         targetValue = challenge.progressFraction,
@@ -227,10 +255,14 @@ private fun ChallengeCard(challenge: DailyChallenge) {
     )
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.Obsidian,
-        borderColor = if (isCompleted) TempoSuccessDeep.copy(alpha = 0.25f) else appearancePalette.border.copy(alpha = 0.45f),
+        borderColor = if (isCompleted) {
+            TempoSuccessDeep.copy(alpha = 0.25f)
+        } else {
+            appearancePalette.border.copy(alpha = 0.45f)
+        },
         borderWidth = 0.8.dp,
         contentPadding = PaddingValues(18.dp),
     ) {
@@ -251,9 +283,13 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                     Box(
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(MaterialTheme.shapes.small)
                                 .background(difficultySurface)
-                                .border(0.8.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(6.dp))
+                                .border(
+                                    0.8.dp,
+                                    accent.copy(alpha = 0.30f),
+                                    MaterialTheme.shapes.small,
+                                )
                                 .padding(horizontal = 7.dp, vertical = 3.dp),
                     ) {
                         Text(
@@ -283,12 +319,12 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                 Row(
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .background(rewardSurface)
                             .border(
                                 0.8.dp,
-                                if (isCompleted) TempoSuccessDeep.copy(alpha = 0.30f) else TempoWarning.copy(alpha = 0.25f),
-                                RoundedCornerShape(8.dp),
+                                rewardColor.copy(alpha = if (isCompleted) 0.30f else 0.25f),
+                                MaterialTheme.shapes.small,
                             ).padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -296,14 +332,14 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = profileIndicatorColor(if (isCompleted) TempoSuccessDeep else TempoWarning, rewardSurface),
+                        tint = profileIndicatorColor(rewardColor, rewardSurface),
                         modifier = Modifier.size(11.dp),
                     )
                     Text(
                         text = "+${challenge.xpReward} XP",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = profileTextColor(if (isCompleted) TempoSuccessDeep else TempoWarning, rewardSurface),
+                        color = profileTextColor(rewardColor, rewardSurface),
                         letterSpacing = 0.4.sp,
                     )
                 }
@@ -319,9 +355,13 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                     modifier =
                         Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.medium)
                             .background(appearancePalette.surfaceSunken)
-                            .border(0.8.dp, accent.copy(alpha = if (isCompleted) 0.40f else 0.20f), RoundedCornerShape(12.dp)),
+                            .border(
+                                0.8.dp,
+                                accent.copy(alpha = if (isCompleted) 0.40f else 0.20f),
+                                MaterialTheme.shapes.medium,
+                            ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -368,7 +408,11 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                     text = "${challenge.currentProgress} / ${challenge.targetValue}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isCompleted) profileTextColor(TempoSuccessDeep) else appearancePalette.mutedText,
+                    color = if (isCompleted) {
+                        profileTextColor(TempoSuccessDeep)
+                    } else {
+                        appearancePalette.mutedText
+                    },
                 )
 
                 if (isCompleted) {
@@ -377,9 +421,13 @@ private fun ChallengeCard(challenge: DailyChallenge) {
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(MaterialTheme.shapes.small)
                                 .background(TempoSuccessDeep.copy(alpha = 0.12f))
-                                .border(0.8.dp, TempoSuccessDeep.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                                .border(
+                                    0.8.dp,
+                                    TempoSuccessDeep.copy(alpha = 0.25f),
+                                    MaterialTheme.shapes.small,
+                                )
                                 .padding(horizontal = 9.dp, vertical = 4.dp),
                     ) {
                         Icon(
