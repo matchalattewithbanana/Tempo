@@ -427,7 +427,7 @@ fun DashboardListeningPeakCard(
                 Column(modifier = Modifier.padding(bottom = 12.dp)) {
                     // Refined Peak Time
                     Row(verticalAlignment = Alignment.Bottom) {
-                         Text(
+                        Text(
                             text = data.peakTimeRange,
                             // Smaller but refined
                             style = MaterialTheme.typography.displaySmall.copy(
@@ -449,7 +449,7 @@ fun DashboardListeningPeakCard(
                         Text(
                             text = "INTENSITY",
                             style = MaterialTheme.typography.labelSmall,
-                            color = GlassWhite.copy(alpha=0.5f),
+                            color = GlassWhite.copy(alpha = 0.5f),
                             letterSpacing = 3.sp,
                             fontSize = 10.sp
                         )
@@ -486,7 +486,9 @@ fun DashboardEarlyAdopterCard(
         // Safe encoding for generic search
         val encodedArtist = try {
             java.net.URLEncoder.encode(data.artistName, "UTF-8")
-        } catch(e: Exception) { data.artistName }
+        } catch (e: Exception) {
+            data.artistName
+        }
 
         val qrUrl = "https://api.qrserver.com/v1/create-qr-code/?" +
             "size=500x500&color=38BDF8&bgcolor=020617&" +
@@ -518,29 +520,29 @@ fun DashboardEarlyAdopterCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(
-                         modifier = Modifier
-                             .size(240.dp)
-                             .clip(RoundedCornerShape(12.dp))
-                             .border(
-                                 1.dp,
-                                 Color(0xFF38BDF8).copy(alpha=0.5f),
-                                 RoundedCornerShape(12.dp)
-                             )
-                             .background(Color.Black), // Contrast for QR
-                         contentAlignment = Alignment.Center
+                        modifier = Modifier
+                            .size(240.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(
+                                1.dp,
+                                Color(0xFF38BDF8).copy(alpha = 0.5f),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .background(Color.Black), // Contrast for QR
+                        contentAlignment = Alignment.Center
                     ) {
                         // Scanline effect background
-                         Canvas(modifier = Modifier.fillMaxSize().alpha(0.1f)) {
+                        Canvas(modifier = Modifier.fillMaxSize().alpha(0.1f)) {
                             val lineH = 2.dp.toPx()
                             val gap = 2.dp.toPx()
-                            for(i in 0 until (size.height / (lineH+gap)).toInt()) {
+                            for (i in 0 until (size.height / (lineH + gap)).toInt()) {
                                 drawRect(
                                     Color(0xFF38BDF8),
-                                    topLeft = Offset(0f, i*(lineH+gap)),
+                                    topLeft = Offset(0f, i * (lineH + gap)),
                                     size = Size(size.width, lineH)
                                 )
                             }
-                         }
+                        }
 
                         CachedAsyncImage(
                             imageUrl = qrUrl,
@@ -551,24 +553,24 @@ fun DashboardEarlyAdopterCard(
 
                         // Corner brackets
                         Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                             // Top Left
-                             Box(
-                                 modifier = Modifier.align(Alignment.TopStart).size(20.dp, 2.dp)
-                                     .background(Color(0xFF38BDF8))
-                             )
-                             Box(
-                                 modifier = Modifier.align(Alignment.TopStart).size(2.dp, 20.dp)
-                                     .background(Color(0xFF38BDF8))
-                             )
-                             // Bottom Right
-                             Box(
-                                 modifier = Modifier.align(Alignment.BottomEnd).size(20.dp, 2.dp)
-                                     .background(Color(0xFF38BDF8))
-                             )
-                             Box(
-                                 modifier = Modifier.align(Alignment.BottomEnd).size(2.dp, 20.dp)
-                                     .background(Color(0xFF38BDF8))
-                             )
+                            // Top Left
+                            Box(
+                                modifier = Modifier.align(Alignment.TopStart).size(20.dp, 2.dp)
+                                    .background(Color(0xFF38BDF8))
+                            )
+                            Box(
+                                modifier = Modifier.align(Alignment.TopStart).size(2.dp, 20.dp)
+                                    .background(Color(0xFF38BDF8))
+                            )
+                            // Bottom Right
+                            Box(
+                                modifier = Modifier.align(Alignment.BottomEnd).size(20.dp, 2.dp)
+                                    .background(Color(0xFF38BDF8))
+                            )
+                            Box(
+                                modifier = Modifier.align(Alignment.BottomEnd).size(2.dp, 20.dp)
+                                    .background(Color(0xFF38BDF8))
+                            )
                         }
                     }
 
@@ -628,7 +630,7 @@ fun DashboardEarlyAdopterCard(
                     val starSize = randomSeed.nextFloat() * 2.dp.toPx()
                     val opacity = randomSeed.nextFloat() * 0.8f
                     drawCircle(
-                        color = Color.White.copy(alpha=opacity),
+                        color = Color.White.copy(alpha = opacity),
                         radius = starSize / 2,
                         center = Offset(x, y)
                     )
@@ -672,30 +674,32 @@ fun DashboardEarlyAdopterCard(
                             )
                             .background(Color(0xFF1E293B))
                     ) {
-                         if (data.artistImageUrl != null) {
-                             CachedAsyncImage(
-                                 imageUrl = data.artistImageUrl,
-                                 contentDescription = null,
-                                 modifier = Modifier.fillMaxSize(),
-                                 contentScale = ContentScale.Crop,
-                                 // Desaturated Sci-Fi look
-                                 colorFilter = ColorFilter.colorMatrix(
-                                     ColorMatrix().apply { setToSaturation(0.2f) }
-                                 )
-                             )
-                         }
-                         // "Holo" Overlay on photo
-                         Box(modifier = Modifier.fillMaxSize().background(
-                             brush = Brush.linearGradient(
-                                 colors = listOf(
-                                     Color.Transparent,
-                                     Color(0xFF38BDF8).copy(alpha=0.2f),
-                                     Color.Transparent
-                                 ),
-                                 start = Offset(0f, 0f),
-                                 end = Offset(100f, 100f) // Approximate diagonal
-                             )
-                         ))
+                        if (data.artistImageUrl != null) {
+                            CachedAsyncImage(
+                                imageUrl = data.artistImageUrl,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                // Desaturated Sci-Fi look
+                                colorFilter = ColorFilter.colorMatrix(
+                                    ColorMatrix().apply { setToSaturation(0.2f) }
+                                )
+                            )
+                        }
+                        // "Holo" Overlay on photo
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color(0xFF38BDF8).copy(alpha = 0.2f),
+                                        Color.Transparent
+                                    ),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(100f, 100f) // Approximate diagonal
+                                )
+                            )
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -709,10 +713,10 @@ fun DashboardEarlyAdopterCard(
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         repeat(10) {
-                             Box(
-                                 modifier = Modifier.width(Random.nextInt(2, 6).dp).fillMaxHeight()
-                                     .background(Color(0xFF475569))
-                             )
+                            Box(
+                                modifier = Modifier.width(Random.nextInt(2, 6).dp).fillMaxHeight()
+                                    .background(Color(0xFF475569))
+                            )
                         }
                     }
                 }
@@ -799,39 +803,39 @@ fun DashboardEarlyAdopterCard(
                     .rotate(-15f)
             ) {
                 // We draw a custom "Rubber Stamp" effect
-                 Canvas(modifier = Modifier.size(100.dp)) {
-                     val color = Color(0xB3F43F5E) // Rose 500, 70% opacity
+                Canvas(modifier = Modifier.size(100.dp)) {
+                    val color = Color(0xB3F43F5E) // Rose 500, 70% opacity
 
-                     // Outer Ring
-                     drawCircle(
-                         color = color,
-                         style = Stroke(
-                             width = 3.dp.toPx(),
-                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 5f), 0f)
-                         )
-                     )
-                     // Inner Ring
-                     drawCircle(
-                         color = color,
-                         radius = size.minDimension/2 * 0.9f,
-                         style = Stroke(width = 1.dp.toPx())
-                     )
+                    // Outer Ring
+                    drawCircle(
+                        color = color,
+                        style = Stroke(
+                            width = 3.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 5f), 0f)
+                        )
+                    )
+                    // Inner Ring
+                    drawCircle(
+                        color = color,
+                        radius = size.minDimension / 2 * 0.9f,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
 
-                     // Text
-                     drawContext.canvas.nativeCanvas.apply {
-                         val paint = android.graphics.Paint().apply {
-                             this.color = android.graphics.Color.parseColor("#F43F5E")
-                             textSize = 12.dp.toPx()
-                             textAlign = android.graphics.Paint.Align.CENTER
-                             typeface = android.graphics.Typeface.create(
-                                 android.graphics.Typeface.MONOSPACE,
-                                 android.graphics.Typeface.BOLD
-                             )
-                             alpha = 180
-                         }
-                         drawText("APPROVED",center.x, center.y + 4.dp.toPx(), paint)
-                     }
-                 }
+                    // Text
+                    drawContext.canvas.nativeCanvas.apply {
+                        val paint = android.graphics.Paint().apply {
+                            this.color = android.graphics.Color.parseColor("#F43F5E")
+                            textSize = 12.dp.toPx()
+                            textAlign = android.graphics.Paint.Align.CENTER
+                            typeface = android.graphics.Typeface.create(
+                                android.graphics.Typeface.MONOSPACE,
+                                android.graphics.Typeface.BOLD
+                            )
+                            alpha = 180
+                        }
+                        drawText("APPROVED", center.x, center.y + 4.dp.toPx(), paint)
+                    }
+                }
             }
 
             // Share Button (Top Right) -> Now acts as PRIMARY QR Trigger too if desired,
@@ -839,16 +843,16 @@ fun DashboardEarlyAdopterCard(
             // User asked: "when clicked on that icon" -> Top Right Icon is
             // Icons.Outlined.QrCode2
             IconButton(
-                 onClick = { showQrDialog = true }, // Trigger QR Dialog
-                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-             ) {
-                 Icon(
-                     imageVector = Icons.Outlined.QrCode2, // Techy icon
-                     contentDescription = "Show QR Code",
-                     tint = Color.White.copy(alpha=0.5f),
-                     modifier = Modifier.size(20.dp)
-                 )
-             }
+                onClick = { showQrDialog = true }, // Trigger QR Dialog
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.QrCode2, // Techy icon
+                    contentDescription = "Show QR Code",
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
