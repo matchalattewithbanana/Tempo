@@ -3,6 +3,8 @@
 package me.avinas.tempo.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -124,88 +128,94 @@ fun TempoBottomNavigation(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                    destinations.forEachIndexed { index, destination ->
-                        val selected = currentDestination?.hierarchy?.any {
-                            it.route == destination.first
-                        } == true
-                        val corner by androidx.compose.animation.core.animateDpAsState(
-                            targetValue = if (selected) 15.dp else 24.dp,
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                            label = "dockShape"
-                        )
-                        val indicatorColor by animateColorAsState(
-                            targetValue = if (selected) scheme.primary else Color.Transparent,
-                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                            label = "dockColor"
-                        )
-                        val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (selected &&
-                                style == AppearanceNavigationStyle.EXPRESSIVE
-                            ) {
-                                1.08f
+                        destinations.forEachIndexed { index, destination ->
+                            val selected = currentDestination?.hierarchy?.any {
+                                it.route == destination.first
+                            } == true
+                            val corner by animateDpAsState(
+                                targetValue = if (selected) 15.dp else 24.dp,
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                label = "dockShape"
+                            )
+                            val selectedColor = if (selected) {
+                                scheme.onPrimary
                             } else {
-                                1f
-                            },
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                            label = "dockIconScale"
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 60.dp)
-                                .testTag("tempo_nav_$index")
-                                .selectable(
-                                    selected = selected,
-                                    role = androidx.compose.ui.semantics.Role.Tab,
-                                    onClick = {
-                                        haptics.performHapticFeedback(
-                                            HapticFeedbackType.TextHandleMove
-                                        )
-                                        actions[index]()
-                                    }
-                                )
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(width = 52.dp, height = 34.dp)
-                                    .clip(RoundedCornerShape(corner))
-                                    .background(indicatorColor),
-                                contentAlignment = Alignment.Center
+                                scheme.onSurfaceVariant
+                            }
+                            val indicatorColor by animateColorAsState(
+                                targetValue = if (selected) scheme.primary else Color.Transparent,
+                                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                label = "dockColor"
+                            )
+                            val expressiveSelection =
+                                selected && style == AppearanceNavigationStyle.EXPRESSIVE
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (expressiveSelection) 1.08f else 1f,
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                label = "dockIconScale"
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 60.dp)
+                                    .testTag("tempo_nav_$index")
+                                    .selectable(
+                                        selected = selected,
+                                        role = Role.Tab,
+                                        onClick = {
+                                            haptics.performHapticFeedback(
+                                                HapticFeedbackType.TextHandleMove
+                                            )
+                                            actions[index]()
+                                        }
+                                    )
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (selected) destination.second.first
-                                        else destination.second.second
-                                    ),
-                                    contentDescription = if (showLabels) {
-                                        null
+                                Box(
+                                    modifier = Modifier.size(width = 52.dp, height = 34.dp)
+                                        .clip(RoundedCornerShape(corner))
+                                        .background(indicatorColor),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (selected) {
+                                                destination.second.first
+                                            } else {
+                                                destination.second.second
+                                            }
+                                        ),
+                                        contentDescription = if (showLabels) {
+                                            null
+                                        } else {
+                                            destination.third
+                                        },
+                                        tint = selectedColor,
+                                        modifier = Modifier.size(24.dp).graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                    )
+                                }
+                                if (showLabels) Text(
+                                    text = destination.third,
+                                    style = if (selected) {
+                                        MaterialTheme.typography.labelLargeEmphasized
                                     } else {
-                                        destination.third
+                                        MaterialTheme.typography.labelLarge
                                     },
-                                    tint = if (selected) scheme.onPrimary
-                                        else scheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp).graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    }
+                                    color = if (selected) {
+                                        scheme.onSurface
+                                    } else {
+                                        scheme.onSurfaceVariant
+                                    },
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (showLabels) Text(
-                                text = destination.third,
-                                style = if (selected) {
-                                    MaterialTheme.typography.labelLargeEmphasized
-                                }
-                                    else {
-                                    MaterialTheme.typography.labelLarge
-                                },
-                                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
-                    }
                     }
                 }
             } else {
@@ -214,7 +224,7 @@ fun TempoBottomNavigation(
                     shape = RectangleShape,
                     color = scheme.surfaceContainer
                 ) {
-                    androidx.compose.material3.NavigationBar(
+                    NavigationBar(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = Color.Transparent,
                         contentColor = scheme.onSurface,
@@ -235,7 +245,7 @@ fun TempoBottomNavigation(
                                     .testTag("tempo_nav_$index")
                                     .selectable(
                                         selected = selected,
-                                        role = androidx.compose.ui.semantics.Role.Tab,
+                                        role = Role.Tab,
                                         onClick = {
                                             haptics.performHapticFeedback(
                                             HapticFeedbackType.TextHandleMove
@@ -262,8 +272,11 @@ fun TempoBottomNavigation(
                                     ) {
                                         Icon(
                                             painter = painterResource(
-                                        if (selected) destination.second.first
-                                        else destination.second.second
+                                        if (selected) {
+                                                destination.second.first
+                                            } else {
+                                                destination.second.second
+                                            }
                                     ),
                                             contentDescription = if (showLabels) {
                                         null
@@ -279,8 +292,7 @@ fun TempoBottomNavigation(
                                         text = destination.third,
                                         style = if (selected) {
                                     MaterialTheme.typography.labelLargeEmphasized
-                                }
-                                            else {
+                                } else {
                                     MaterialTheme.typography.labelMedium
                                 },
                                         color = if (selected) scheme.onSurface
