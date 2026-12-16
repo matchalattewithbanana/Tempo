@@ -1,41 +1,67 @@
 package me.avinas.tempo.ui.details
 
-import me.avinas.tempo.R
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.theme.*
+import androidx.hilt.navigation.compose.hiltViewModel
+import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import androidx.hilt.navigation.compose.hiltViewModel
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TextQuaternary
 
 @Composable
 fun MergeSearchDialog(
     sourceTrackId: Long,
     onDismiss: () -> Unit,
     onTrackSelected: (Track) -> Unit,
-    viewModel: MergeTrackViewModel = hiltViewModel()
+    viewModel: MergeTrackViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
@@ -58,7 +84,7 @@ fun MergeSearchDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(max = 560.dp)
                 .clip(TempoDialogShape.shape)
@@ -113,7 +139,7 @@ fun MergeSearchDialog(
                 placeholder = { Text("Search for the correct version...", color = appearancePalette.mutedText) },
                 leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = TempoShapes.radius12,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = appearancePalette.onSurface,
                     unfocusedTextColor = appearancePalette.onSurface,
@@ -168,7 +194,7 @@ fun MergeSearchDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(TempoShapes.radius12)
                         .background(appearancePalette.surfaceSunken)
                         .padding(16.dp)
                 ) {
@@ -180,7 +206,8 @@ fun MergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merge into \"${uiState.pendingMergeTarget!!.title}\" by ${uiState.pendingMergeTarget!!.artist}?",
+                        text = "Merge into \"${uiState.pendingMergeTarget!!.title}\" by " +
+                            "${uiState.pendingMergeTarget!!.artist}?",
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText,
                         maxLines = 2,
@@ -215,7 +242,7 @@ fun MergeSearchDialog(
             if (uiState.mergeStatus is MergeStatus.Processing) {
                 Spacer(modifier = Modifier.height(14.dp))
                 LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                    modifier = Modifier.fillMaxWidth().clip(TempoShapes.radius4),
                     color = appearancePalette.accent,
                     trackColor = GlassFrostSoft
                 )
@@ -225,12 +252,12 @@ fun MergeSearchDialog(
 }
 
 @Composable
-fun TrackSearchItem(track: Track, onClick: () -> Unit) {
+internal fun TrackSearchItem(track: Track, onClick: () -> Unit) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(TempoShapes.radius12)
             .background(GlassFrostSoft)
             .clickable(onClick = onClick)
             .padding(12.dp),
@@ -240,7 +267,7 @@ fun TrackSearchItem(track: Track, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(TempoShapes.radius8)
                 .background(GlassFrostMedium),
             contentAlignment = Alignment.Center
         ) {
