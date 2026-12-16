@@ -136,7 +136,8 @@ fun ArtistMergeSearchDialog(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Search for the correct artist to merge into. All listening history will be combined.",
+                text = "Search for the correct artist to merge into. " +
+                    "All listening history will be combined.",
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )

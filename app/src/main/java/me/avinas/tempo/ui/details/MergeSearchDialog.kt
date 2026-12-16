@@ -124,7 +124,8 @@ fun MergeSearchDialog(
 
             // Info text
             Text(
-                text = "Search for the correct track to merge into. All listening history will be combined.",
+                text = "Search for the correct track to merge into. " +
+                    "All listening history will be combined.",
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )
