@@ -272,6 +272,34 @@ class AppearancePaletteTest {
         }
     }
 
+    @Test fun `reminder actions preserve contrast with custom accent seeds`() {
+        for (tone in AppearanceTone.entries) {
+            for (systemDark in listOf(false, true)) {
+                for (seed in listOf("000000", "FFFFFF", "FF0000", "003900")) {
+                    val scheme = AppearancePaletteResolver.resolve(
+                        AppearanceSettings(
+                            preset = AppearancePreset.AURORA,
+                            tone = tone,
+                            accentSource = AppearanceAccentSource.CUSTOM,
+                            customAccent = seed,
+                            customSecondary = seed
+                        ),
+                        systemDark = systemDark
+                    ).materialColorScheme()
+                    val label = "$tone systemDark=$systemDark seed=$seed"
+                    assertTrue(
+                        "$label primary",
+                        contrast(scheme.onPrimary, scheme.primary) >= 4.5
+                    )
+                    assertTrue(
+                        "$label secondary",
+                        contrast(scheme.onSecondary, scheme.secondary) >= 4.5
+                    )
+                }
+            }
+        }
+    }
+
     private fun contrast(first: Color, second: Color): Double {
         fun luma(color: Color): Double {
             fun channel(value: Float): Double {
