@@ -200,7 +200,10 @@ internal fun TodayVsYesterdayBar(
                         .background(accent)
                 )
                 Text(
-                    text = stringResource(R.string.daily_comparison_today_value, me.avinas.tempo.ui.stats.displayStatsDuration(currentMs)),
+                    text = stringResource(
+                        R.string.daily_comparison_today_value,
+                        me.avinas.tempo.ui.stats.displayStatsDuration(currentMs),
+                    ),
                     style = KickerSmall,
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -210,7 +213,10 @@ internal fun TodayVsYesterdayBar(
             }
 
             Text(
-                text = stringResource(R.string.daily_comparison_yesterday_value, me.avinas.tempo.ui.stats.displayStatsDuration(previousMs)),
+                text = stringResource(
+                    R.string.daily_comparison_yesterday_value,
+                    me.avinas.tempo.ui.stats.displayStatsDuration(previousMs),
+                ),
                 style = KickerSmall,
                 fontSize = 8.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -240,18 +246,38 @@ internal fun DayOverDayChip(
             val amount = kotlin.math.abs(change.deltaMs)
             val duration = when {
                 amount < 1000L -> stringResource(R.string.daily_comparison_subsecond)
-                amount < 60000L -> stringResource(R.string.stats_clock_seconds_value, amount / 1000L)
+                amount < 60000L -> stringResource(
+                    R.string.stats_clock_seconds_value,
+                    amount / 1000L,
+                )
                 else -> me.avinas.tempo.ui.stats.displayStatsDuration(amount)
             }
-            stringResource(if (change.deltaMs > 0) R.string.daily_comparison_more else R.string.daily_comparison_less, duration)
+            val label = if (change.deltaMs > 0) {
+                R.string.daily_comparison_more
+            } else {
+                R.string.daily_comparison_less
+            }
+            stringResource(label, duration)
         }
         DailyChangeKind.PERCENT -> stringResource(
-            if (change.deltaMs > 0) R.string.daily_comparison_percent_more else R.string.daily_comparison_percent_less,
+            if (change.deltaMs > 0) {
+                R.string.daily_comparison_percent_more
+            } else {
+                R.string.daily_comparison_percent_less
+            },
             kotlin.math.abs(requireNotNull(change.percent)).roundToLong(),
         )
     }
-    TrendChip(iconVector = if (change.kind == DailyChangeKind.SAME) Icons.AutoMirrored.Rounded.TrendingFlat else icon,
-        text = text, color = if (change.deltaMs > 0) accent else todayMutedText())
+    val trendIcon = if (change.kind == DailyChangeKind.SAME) {
+        Icons.AutoMirrored.Rounded.TrendingFlat
+    } else {
+        icon
+    }
+    TrendChip(
+        iconVector = trendIcon,
+        text = text,
+        color = if (change.deltaMs > 0) accent else todayMutedText(),
+    )
 }
 
 @Composable
@@ -326,8 +352,13 @@ internal fun PeakHoursCard(
                             .border(0.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
+                        val peakIcon = if (isDay) {
+                            Icons.Rounded.WbSunny
+                        } else {
+                            Icons.Rounded.NightsStay
+                        }
                         Icon(
-                            imageVector = if (isDay) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                            imageVector = peakIcon,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(11.dp)
@@ -485,10 +516,16 @@ internal fun DayQuadrantRow(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${q.plays}",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = DisplayFontFamily),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = DisplayFontFamily,
+                    ),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = if (q.plays > 0) LocalTempoPalette.current.onSurface else todayMutedText()
+                    color = if (q.plays > 0) {
+                        LocalTempoPalette.current.onSurface
+                    } else {
+                        todayMutedText()
+                    }
                 )
             }
         }
