@@ -8,12 +8,14 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
+import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMethod
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UReferenceExpression
 import org.jetbrains.uast.toUElementOfType
 
 class TempoUiLabelDetector :
@@ -69,8 +71,12 @@ class TempoUiLabelDetector :
         method: PsiMethod
     ) {
         val arguments = context.evaluator.computeArgumentMapping(button, method)
-        // An explicit modifier can supply the label through the button's semantics.
-        if (arguments.values.any { it.name == "modifier" }) return
+        // An arbitrary modifier can supply the label through the button's semantics.
+        val modifier = arguments.entries.firstOrNull { it.value.name == "modifier" }?.key
+        if (modifier != null) {
+            val resolved = (modifier as? UReferenceExpression)?.resolve() as? PsiClass
+            if (resolved?.qualifiedName != "androidx.compose.ui.Modifier.Companion") return
+        }
         val call = button.sourcePsi as? KtCallExpression ?: return
         val content = call.lambdaArguments.singleOrNull()?.getLambdaExpression()
             ?: call.valueArguments.firstNotNullOfOrNull { argument ->
