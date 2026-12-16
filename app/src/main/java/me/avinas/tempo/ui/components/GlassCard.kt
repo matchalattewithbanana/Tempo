@@ -1,41 +1,33 @@
 package me.avinas.tempo.ui.components
 
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
-import me.avinas.tempo.ui.theme.DisplayFontFamily
-import me.avinas.tempo.ui.theme.KickerSmall
-import me.avinas.tempo.ui.theme.TextTertiary
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,8 +35,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.avinas.tempo.ui.appearance.AppearanceDensity
+import me.avinas.tempo.ui.appearance.AppearanceShape
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
+import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassBorderMedium
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostMedium
@@ -52,18 +53,17 @@ import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.GlassHighlightTop
 import me.avinas.tempo.ui.theme.GlassShadowTeal
 import me.avinas.tempo.ui.theme.GlassTintTeal
-import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.appearance.AppearanceDensity
-import me.avinas.tempo.ui.appearance.AppearanceShape
-import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
+import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import androidx.compose.ui.platform.LocalLayoutDirection
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoDarkSurface
 import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
 import me.avinas.tempo.ui.theme.TempoDarkSurfaceSunken
 import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TextPrimary
+import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
 
 /*
  * Compatibility names retained for existing callers. Routine variants now map
@@ -77,7 +77,7 @@ enum class GlassCardVariant {
     LowProminence,
     Obsidian,
     QuietGlass,
-    TintedSolid,
+    TintedSolid
 }
 
 @Composable
@@ -95,7 +95,7 @@ fun GlassCard(
     shadowElevation: Dp = 0.dp,
     shadowSpotColor: Color = GlassShadowTeal,
     fillMaxWidth: Boolean = true,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val appearance = LocalTempoAppearance.current
@@ -103,12 +103,14 @@ fun GlassCard(
     val palette = LocalTempoPalette.current
     val direction = LocalLayoutDirection.current
     val effectivePadding =
-        if (appearance.density == AppearanceDensity.COMPACT && contentPadding == PaddingValues(16.dp)) {
+        if (appearance.density == AppearanceDensity.COMPACT &&
+            contentPadding == PaddingValues(16.dp)
+        ) {
             PaddingValues(
                 start = contentPadding.calculateStartPadding(direction) * 0.75f,
                 top = contentPadding.calculateTopPadding() * 0.75f,
                 end = contentPadding.calculateEndPadding(direction) * 0.75f,
-                bottom = contentPadding.calculateBottomPadding() * 0.75f,
+                bottom = contentPadding.calculateBottomPadding() * 0.75f
             )
         } else {
             contentPadding
@@ -118,7 +120,8 @@ fun GlassCard(
     // app content resolves to stable Material tonal surfaces.
     val accent = accentColor ?: scheme.primary
     val color = when {
-        backgroundColor != GlassFrostMedium && runtimePolicy.solidSurfaces && backgroundColor.alpha < 1f ->
+        backgroundColor != GlassFrostMedium && runtimePolicy.solidSurfaces &&
+            backgroundColor.alpha < 1f ->
             backgroundColor.copy(alpha = 1f)
         backgroundColor != GlassFrostMedium -> backgroundColor
         variant == GlassCardVariant.Obsidian -> scheme.surfaceContainerLowest
@@ -140,22 +143,24 @@ fun GlassCard(
                 elevation = shadowElevation,
                 shape = shape,
                 ambientColor = Color.Transparent,
-                spotColor = shadowSpotColor,
+                spotColor = shadowSpotColor
             )
-        } else modifier
+        } else {
+            modifier
+        }
 
     Surface(
         modifier = surfaceModifier,
         shape = shape,
         color = color,
         contentColor = scheme.onSurface,
-        border = border,
+        border = border
     ) {
         Box(
             modifier = Modifier
                 .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
                 .padding(effectivePadding),
-            contentAlignment = contentAlignment,
+            contentAlignment = contentAlignment
         ) {
             content()
         }
@@ -175,28 +180,34 @@ fun FrostedIconButton(
     modifier: Modifier = Modifier,
     iconTint: Color = LocalTempoPalette.current.onSurface,
     containerColor: Color = GlassFrostMedium,
-    borderColor: Color = GlassBorderSoft,
+    borderColor: Color = GlassBorderSoft
 ) {
     val scheme = MaterialTheme.colorScheme
     val materialSurface = containerColor == GlassFrostMedium
     val color = if (materialSurface) scheme.surfaceContainerHigh else containerColor
-    val foreground = if (materialSurface && iconTint == LocalTempoPalette.current.onSurface)
-        scheme.onSurface else iconTint
+    val foreground = if (materialSurface && iconTint == LocalTempoPalette.current.onSurface) {
+        scheme.onSurface
+    } else {
+        iconTint
+    }
     Surface(
         onClick = onClick,
         modifier = modifier.size(48.dp),
         shape = CircleShape,
         color = color,
         contentColor = foreground,
-        border = if (borderColor == GlassBorderSoft) null
-            else BorderStroke(1.dp, borderColor),
+        border = if (borderColor == GlassBorderSoft) {
+            null
+        } else {
+            BorderStroke(1.dp, borderColor)
+        }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = foreground,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -207,28 +218,24 @@ fun FrostedIconButton(
  * Displays bold number, fine horizontal hairline, and uppercase tracked label.
  */
 @Composable
-fun SectionCatalogKicker(
-    number: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
+fun SectionCatalogKicker(number: String, label: String, modifier: Modifier = Modifier) {
     val palette = LocalTempoPalette.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = number,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface
         )
         Box(
             modifier = Modifier
                 .width(10.dp)
                 .height(0.8.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant),
+                .background(MaterialTheme.colorScheme.outlineVariant)
         )
         Text(
             text = label.uppercase(observableLocale()),
@@ -236,7 +243,7 @@ fun SectionCatalogKicker(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 1.2.sp,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -250,30 +257,30 @@ fun TelemetryMiniCell(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = LocalTempoPalette.current.onSurface,
+    valueColor: Color = LocalTempoPalette.current.onSurface
 ) {
     val palette = LocalTempoPalette.current
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label.uppercase(observableLocale()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
             style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
                 fontFamily = DisplayFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             ),
             color = valueColor,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

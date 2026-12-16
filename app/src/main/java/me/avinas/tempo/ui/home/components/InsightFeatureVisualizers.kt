@@ -3,10 +3,15 @@
 package me.avinas.tempo.ui.home.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,77 +21,71 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.text.style.TextOverflow
-import me.avinas.tempo.data.stats.InsightCardData
-import me.avinas.tempo.data.stats.InsightType
-import me.avinas.tempo.data.stats.InsightPayload
-import me.avinas.tempo.data.stats.DiscoveryTrend
-import me.avinas.tempo.data.stats.HourlyDistribution
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.DiscoveryTrend
+import me.avinas.tempo.data.stats.HourlyDistribution
+import me.avinas.tempo.data.stats.InsightCardData
+import me.avinas.tempo.data.stats.InsightPayload
+import me.avinas.tempo.data.stats.InsightType
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.AppFontFamily
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.util.observableLocale
-
 
 @Composable
 internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
@@ -151,7 +150,11 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                     .weight(1f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
+                    .border(
+                        0.6.dp,
+                        appearancePalette.border.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.medium
+                    )
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -197,7 +200,11 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
                     .weight(1f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
+                    .border(
+                        0.6.dp,
+                        appearancePalette.border.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.medium
+                    )
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -250,7 +257,11 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
  * Displays recorded hourly counts only, including sparse distributions.
  */
 @Composable
-internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDistribution>, color: Color) {
+internal fun PeakTimeVisualizer(
+    peakHour: Int,
+    hourlyDistribution: List<HourlyDistribution>,
+    color: Color
+) {
     val appearancePalette = LocalTempoPalette.current
     // Each bucket is an observed count; no synthetic fill for sparse data.
     val hourlyPlays = remember(hourlyDistribution) {
@@ -267,7 +278,7 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
         Text(
             text = stringResource(R.string.details_no_data_available),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         return
     }
@@ -362,7 +373,10 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
                     start = Offset(peakX, baseline),
                     end = Offset(peakX, peakY),
                     strokeWidth = 1.dp.toPx(),
-                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                        floatArrayOf(6f, 6f),
+                        0f
+                    )
                 )
 
                 // Glowing concentric peak coordinate point
@@ -387,13 +401,13 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
         // Keep the peak label separate from the axis ticks.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             listOf(0, 6, 12, 18, 23).forEach { hour ->
                 Text(
                     text = java.time.LocalTime.of(hour, 0).format(hourFormatter),
                     style = MaterialTheme.typography.labelSmall,
-                    color = appearancePalette.mutedText,
+                    color = appearancePalette.mutedText
                 )
             }
         }
@@ -401,10 +415,10 @@ internal fun PeakTimeVisualizer(peakHour: Int, hourlyDistribution: List<HourlyDi
             text = stringResource(
                 R.string.home_trend_formatted_value,
                 stringResource(R.string.details_peak_hour),
-                formattedPeak,
+                formattedPeak
             ),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -423,8 +437,11 @@ internal fun BingeVisualizer(
     val appearancePalette = LocalTempoPalette.current
     val safeArtist = artist.ifBlank { "Top Artist" }
     val safeCount = playCount.coerceAtLeast(1)
-    val timeFormatted = if (durationMs <= 0L) "Active Session"
-        else me.avinas.tempo.ui.stats.displayStatsDuration(durationMs)
+    val timeFormatted = if (durationMs <= 0L) {
+        "Active Session"
+    } else {
+        me.avinas.tempo.ui.stats.displayStatsDuration(durationMs)
+    }
 
     Column(
         modifier = Modifier
@@ -542,7 +559,11 @@ internal fun BingeVisualizer(
                     .weight(1f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
+                    .border(
+                        0.6.dp,
+                        appearancePalette.border.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.medium
+                    )
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -569,7 +590,11 @@ internal fun BingeVisualizer(
                     .weight(1f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
+                    .border(
+                        0.6.dp,
+                        appearancePalette.border.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.medium
+                    )
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -664,7 +689,8 @@ internal fun DiscoveryVisualizer(newArtistsCount: Int, trends: List<DiscoveryTre
                     val w = size.width
                     val h = size.height
                     val pointsCount = trends.size
-                    val maxDiscoveries = trends.maxOfOrNull { it.new_artists_count }?.coerceAtLeast(1) ?: 1
+                    val maxDiscoveries =
+                        trends.maxOfOrNull { it.new_artists_count }?.coerceAtLeast(1) ?: 1
                     val stepX = w / (pointsCount - 1)
 
                     val path = Path()
@@ -681,7 +707,8 @@ internal fun DiscoveryVisualizer(newArtistsCount: Int, trends: List<DiscoveryTre
                             fillPath.lineTo(x, y)
                         } else {
                             val prevX = (index - 1) * stepX
-                            val prevRatio = trends[index - 1].new_artists_count.toFloat() / maxDiscoveries
+                            val prevRatio =
+                                trends[index - 1].new_artists_count.toFloat() / maxDiscoveries
                             val prevY = h - (prevRatio * h * 0.7f) - (h * 0.08f)
 
                             val controlX1 = prevX + (stepX / 2f)
@@ -794,7 +821,9 @@ internal fun DiscoveryVisualizer(newArtistsCount: Int, trends: List<DiscoveryTre
                     // Orbiting discovery spark nodes
                     val nodeCount = 4
                     for (i in 0 until nodeCount) {
-                        val angleRad = Math.toRadians((orbitAngle + i * (360.0 / nodeCount)).toDouble())
+                        val angleRad = Math.toRadians(
+                            (orbitAngle + i * (360.0 / nodeCount)).toDouble()
+                        )
                         val r = maxR * (0.6f + (i % 2) * 0.35f)
                         val nx = (cx + r * kotlin.math.cos(angleRad)).toFloat()
                         val ny = (cy + r * kotlin.math.sin(angleRad)).toFloat()

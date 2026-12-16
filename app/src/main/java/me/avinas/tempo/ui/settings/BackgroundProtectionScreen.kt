@@ -1,19 +1,17 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,45 +19,47 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
@@ -71,27 +71,27 @@ import me.avinas.tempo.utils.OemBackgroundHelper
 
 /**
  * Background Protection Settings Screen.
- * 
+ *
  * Guides Xiaomi/MIUI/HyperOS users through required settings
  * to prevent the app from being killed in the background.
- * 
+ *
  * Based on https://dontkillmyapp.com/xiaomi recommendations.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackgroundProtectionScreen(
-    onNavigateBack: () -> Unit
-) {
+fun BackgroundProtectionScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    
+
     // Device info (static - doesn't change)
     val isXiaomi = remember { OemBackgroundHelper.isXiaomiDevice() }
     val osName = remember { OemBackgroundHelper.getOsDisplayName() ?: "Unknown" }
-    
+
     // Autostart state - recompute when returning from settings
-    var autostartState by remember { mutableStateOf(OemBackgroundHelper.getAutostartState(context)) }
-    
+    var autostartState by remember {
+        mutableStateOf(OemBackgroundHelper.getAutostartState(context))
+    }
+
     // Refresh autostart state when screen resumes (user may have changed settings)
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -104,12 +104,17 @@ fun BackgroundProtectionScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    
+
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_background_protection), color = MaterialTheme.colorScheme.onSurface) },
+                title = {
+                    Text(
+                        stringResource(R.string.settings_background_protection),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -154,7 +159,9 @@ fun BackgroundProtectionScreen(
                             Text(
                                 text = "Detected Device",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = 0.78f
+                                )
                             )
                             Text(
                                 text = osName,
@@ -163,17 +170,21 @@ fun BackgroundProtectionScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        
+
                         // Autostart status
                         val (statusIcon, statusColor, statusText) = when (autostartState) {
-                            OemBackgroundHelper.AutostartState.ENABLED -> 
+                            OemBackgroundHelper.AutostartState.ENABLED ->
                                 Triple(Icons.Default.CheckCircle, TempoSuccess, "Autostart ON")
-                            OemBackgroundHelper.AutostartState.DISABLED -> 
+                            OemBackgroundHelper.AutostartState.DISABLED ->
                                 Triple(Icons.Default.Warning, TempoError, "Autostart OFF")
-                            OemBackgroundHelper.AutostartState.UNKNOWN -> 
-                                Triple(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), "Unknown")
+                            OemBackgroundHelper.AutostartState.UNKNOWN ->
+                                Triple(
+                                    Icons.AutoMirrored.Filled.HelpOutline,
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                    "Unknown"
+                                )
                         }
-                        
+
                         Column(horizontalAlignment = Alignment.End) {
                             Icon(
                                 imageVector = statusIcon,
@@ -189,9 +200,9 @@ fun BackgroundProtectionScreen(
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Warning banner
                 if (autostartState == OemBackgroundHelper.AutostartState.DISABLED) {
                     Card(
@@ -222,11 +233,11 @@ fun BackgroundProtectionScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                
+
                 // Explanation
                 Text(
                     text = "Configure Settings",
-                        modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -238,9 +249,9 @@ fun BackgroundProtectionScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Settings Steps
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -254,12 +265,13 @@ fun BackgroundProtectionScreen(
                             title = "Enable Autostart",
                             description = "Allow Tempo to start automatically",
                             icon = Icons.Default.PlayArrow,
-                            isCompleted = autostartState == OemBackgroundHelper.AutostartState.ENABLED,
+                            isCompleted =
+                            autostartState == OemBackgroundHelper.AutostartState.ENABLED,
                             onClick = { OemBackgroundHelper.openAutostartSettings(context) }
                         )
-                        
+
                         HorizontalDivider(color = GlassBorderSoft)
-                        
+
                         // Step 2: Battery Saver
                         SettingsStep(
                             stepNumber = 2,
@@ -268,9 +280,9 @@ fun BackgroundProtectionScreen(
                             icon = Icons.Default.BatteryFull,
                             onClick = { OemBackgroundHelper.openBatterySaverSettings(context) }
                         )
-                        
+
                         HorizontalDivider(color = GlassBorderSoft)
-                        
+
                         // Step 3: Lock in Recent Apps
                         SettingsStep(
                             stepNumber = 3,
@@ -279,9 +291,9 @@ fun BackgroundProtectionScreen(
                             icon = Icons.Default.Lock,
                             showOpenButton = false
                         )
-                        
+
                         HorizontalDivider(color = GlassBorderSoft)
-                        
+
                         // Step 4: Boost Speed Lock
                         SettingsStep(
                             stepNumber = 4,
@@ -290,9 +302,9 @@ fun BackgroundProtectionScreen(
                             icon = Icons.Default.Speed,
                             onClick = { OemBackgroundHelper.openAppLockSettings(context) }
                         )
-                        
+
                         HorizontalDivider(color = GlassBorderSoft)
-                        
+
                         // Step 5: MIUI Optimizations (Advanced)
                         SettingsStep(
                             stepNumber = 5,
@@ -303,9 +315,9 @@ fun BackgroundProtectionScreen(
                         )
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(24.dp))
-                
+
                 // Help Link
                 OutlinedButton(
                     onClick = { OemBackgroundHelper.openDontKillMyAppPage(context) },
@@ -322,7 +334,7 @@ fun BackgroundProtectionScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("More help on dontkillmyapp.com")
                 }
-                
+
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
@@ -375,9 +387,9 @@ private fun SettingsStep(
                 )
             }
         }
-        
+
         Spacer(modifier = Modifier.width(12.dp))
-        
+
         // Icon
         Icon(
             imageVector = icon,
@@ -385,9 +397,9 @@ private fun SettingsStep(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp)
         )
-        
+
         Spacer(modifier = Modifier.width(12.dp))
-        
+
         // Text content
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -403,7 +415,7 @@ private fun SettingsStep(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
             )
         }
-        
+
         // Open button
         if (showOpenButton && onClick != null) {
             TextButton(

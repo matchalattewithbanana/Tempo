@@ -2,7 +2,6 @@
 
 package me.avinas.tempo.ui.home.components
 
-import me.avinas.tempo.ui.util.displayClockDuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,15 +17,15 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +79,13 @@ import androidx.palette.graphics.Palette
 import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -97,22 +103,16 @@ import me.avinas.tempo.ui.details.conditionedAccent
 import me.avinas.tempo.ui.profile.readableProfileColor
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
-import me.avinas.tempo.ui.theme.DisplayFontFamily
-import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.CaptionSmall
-import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoDarkSurfaceSunken
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.premiumClickable
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import me.avinas.tempo.ui.util.displayClockDuration
 
 @Composable
 internal fun TopTracksSection(
@@ -174,12 +174,7 @@ internal fun TopTracksSection(
 }
 
 @Composable
-internal fun TrackRankRow(
-    rank: Int,
-    track: TopTrack,
-    accent: Color,
-    onClick: () -> Unit
-) {
+internal fun TrackRankRow(rank: Int, track: TopTrack, accent: Color, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -339,12 +334,7 @@ internal fun TopArtistsSection(
 }
 
 @Composable
-internal fun ArtistRankRow(
-    rank: Int,
-    artist: TopArtist,
-    accent: Color,
-    onClick: () -> Unit
-) {
+internal fun ArtistRankRow(rank: Int, artist: TopArtist, accent: Color, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -379,7 +369,9 @@ internal fun ArtistRankRow(
                     ) {
                         Text(
                             text = artist.artist.firstOrNull()?.uppercase() ?: "?",
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = DisplayFontFamily),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = DisplayFontFamily
+                            ),
                             fontWeight = FontWeight.Bold,
                             color = accent
                         )
@@ -484,11 +476,7 @@ internal fun RankMedalOrNumeral(rank: Int, accent: Color) {
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun FooterActions(
-    accent: Color,
-    onClose: () -> Unit,
-    onViewAllStats: () -> Unit
-) {
+internal fun FooterActions(accent: Color, onClose: () -> Unit, onViewAllStats: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -496,7 +484,11 @@ internal fun FooterActions(
             modifier = Modifier
                 .weight(1.6f)
                 .height(50.dp)
-                .shadow(10.dp, RoundedCornerShape(25.dp), ambientColor = Color.Black.copy(alpha = 0.35f))
+                .shadow(
+                    10.dp,
+                    RoundedCornerShape(25.dp),
+                    ambientColor = Color.Black.copy(alpha = 0.35f)
+                )
                 .clip(RoundedCornerShape(25.dp))
                 .background(accent)
                 .premiumClickable(onClick = onViewAllStats)

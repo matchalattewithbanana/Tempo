@@ -1,10 +1,9 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import android.app.Activity
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -17,45 +16,45 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,27 +71,27 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
-import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.data.importexport.ImportConflictStrategy
-import me.avinas.tempo.data.importexport.ImportExportResult
+import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.BackupExportFormat
+import me.avinas.tempo.data.importexport.ImportConflictStrategy
+import me.avinas.tempo.data.importexport.ImportExportResult
+import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoSnackbar
+import me.avinas.tempo.ui.components.SettingsSwitch
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
+import me.avinas.tempo.ui.components.TempoSnackbar
+import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 
 /**
  * Dedicated Backup & Restore screen with Google Drive integration.
@@ -106,9 +106,9 @@ fun BackupRestoreScreen(
     val importExportProgress by viewModel.importExportProgress.collectAsStateWithLifecycle()
     val importExportResult by viewModel.importExportResult.collectAsStateWithLifecycle()
     val conflictDialogUri by viewModel.showConflictDialog.collectAsStateWithLifecycle()
-    
+
     val scope = rememberCoroutineScope()
-    
+
     // Google Drive states
     val googleAccount by viewModel.googleAccount.collectAsStateWithLifecycle()
     val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
@@ -116,14 +116,14 @@ fun BackupRestoreScreen(
     val backupSettings by viewModel.backupSettings.collectAsStateWithLifecycle()
     val driveOperation by viewModel.driveOperation.collectAsStateWithLifecycle()
     val driveRestoreDialog by viewModel.showDriveRestoreDialog.collectAsStateWithLifecycle()
-    
+
     val snackbarHostState = remember { SnackbarHostState() }
-    
+
     // Get Activity context for Credential Manager
     val context = LocalContext.current
     val resources = LocalResources.current
     val activity = context as? Activity
-    
+
     // Track if we've shown the activity error to avoid spamming
     var activityErrorShown by remember { mutableStateOf(false) }
 
@@ -139,14 +139,14 @@ fun BackupRestoreScreen(
     val signInRequested by viewModel.signInRequested.collectAsStateWithLifecycle()
     val sessionRestoreRequested by viewModel.sessionRestoreRequested.collectAsStateWithLifecycle()
     val consentRequested by viewModel.consentRequested.collectAsStateWithLifecycle()
-    
+
     // Consent Flow Launcher
     val consentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         viewModel.onConsentComplete(result.resultCode == Activity.RESULT_OK)
     }
-    
+
     // Bridge Activity context for sign-in
     LaunchedEffect(signInRequested) {
         if (signInRequested) {
@@ -161,21 +161,23 @@ fun BackupRestoreScreen(
             }
         }
     }
-    
+
     // Bridge Activity context for session restore on screen launch
     LaunchedEffect(sessionRestoreRequested) {
         if (sessionRestoreRequested && activity != null) {
             viewModel.onSessionRestoreReady(activity)
         }
     }
-    
+
     // Handle Drive Consent Flow
     LaunchedEffect(consentRequested) {
         if (consentRequested) {
             val pendingIntent = viewModel.getDriveConsentPendingIntent()
             if (pendingIntent != null) {
                 try {
-                    val intentSenderRequest = IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                    val intentSenderRequest = IntentSenderRequest.Builder(
+                        pendingIntent.intentSender
+                    ).build()
                     consentLauncher.launch(intentSenderRequest)
                 } catch (e: Exception) {
                     snackbarHostState.showSnackbar("Failed to open consent screen: ${e.message}")
@@ -188,21 +190,20 @@ fun BackupRestoreScreen(
         }
     }
 
-    
     // File picker for import (ZIP)
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let { viewModel.startImport(it) }
     }
-    
+
     // File creator for export (ZIP)
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri: Uri? ->
         uri?.let { viewModel.exportData(it) }
     }
-    
+
     val upstreamExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri: Uri? ->
@@ -219,7 +220,9 @@ fun BackupRestoreScreen(
                     Text(stringResource(R.string.backup_export_format_description))
                     TextButton(onClick = {
                         showExportFormat = false
-                        upstreamExportLauncher.launch("tempo_backup_v9_${System.currentTimeMillis()}.tempo")
+                        upstreamExportLauncher.launch(
+                            "tempo_backup_v9_${System.currentTimeMillis()}.tempo"
+                        )
                     }) {
                         Text(stringResource(R.string.backup_export_format_v9))
                     }
@@ -232,7 +235,7 @@ fun BackupRestoreScreen(
                 }) {
                     Text(stringResource(R.string.backup_export_format_full))
                 }
-            },
+            }
         )
     }
 
@@ -241,22 +244,35 @@ fun BackupRestoreScreen(
         importExportResult?.let { result ->
             when (result) {
                 is ImportExportResult.Success -> {
-                    val summary = resources.getString(R.string.settings_import_success, result.totalRecords, result.imagesCount)
+                    val summary = resources.getString(
+                        R.string.settings_import_success,
+                        result.totalRecords,
+                        result.imagesCount
+                    )
                     val appearance = when (result.appearanceStatus) {
                         BackupAppearanceStatus.INCLUDED -> R.string.backup_appearance_included
                         BackupAppearanceStatus.RESTORED -> R.string.backup_appearance_restored
                         BackupAppearanceStatus.UNCHANGED -> R.string.backup_appearance_unchanged
                         null -> null
                     }
-                    val reconciliation = if (result.eventsSkipped > 0 || result.eventsReplaced > 0) {
+                    val reconciliation = if (result.eventsSkipped > 0 ||
+                        result.eventsReplaced > 0
+                    ) {
                         resources.getString(
                             R.string.backup_restore_reconciliation_result,
-                            result.eventsCount, result.eventsReplaced, result.eventsSkipped,
+                            result.eventsCount,
+                            result.eventsReplaced,
+                            result.eventsSkipped
                         )
-                    } else null
+                    } else {
+                        null
+                    }
                     snackbarHostState.showSnackbar(
-                        listOfNotNull(summary, reconciliation,
-                            appearance?.let { resources.getString(it) }).joinToString("\n")
+                        listOfNotNull(
+                            summary,
+                            reconciliation,
+                            appearance?.let { resources.getString(it) }
+                        ).joinToString("\n")
                     )
                 }
                 is ImportExportResult.Error -> {
@@ -266,7 +282,7 @@ fun BackupRestoreScreen(
             viewModel.clearImportExportResult()
         }
     }
-    
+
     // Show Drive operation results
     LaunchedEffect(driveOperation) {
         when (val op = driveOperation) {
@@ -281,14 +297,18 @@ fun BackupRestoreScreen(
             else -> {}
         }
     }
-    
+
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_backup_restore),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface) },
+                title = {
+                    Text(
+                        stringResource(R.string.settings_backup_restore),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
@@ -320,14 +340,14 @@ fun BackupRestoreScreen(
                     .padding(padding)
                     .widthIn(max = 960.dp)
                     .fillMaxSize()
-                    .padding(16.dp),
+                    .padding(16.dp)
             ) {
                 item(key = "overview") {
                     TempoSettingsCategoryHero(
                         title = stringResource(R.string.settings_backup_restore),
                         subtitle = stringResource(R.string.backup_restore_appearance_scope),
                         icon = Icons.Default.CloudDownload,
-                        style = TempoEmblemStyle.MEMORY,
+                        style = TempoEmblemStyle.MEMORY
                     )
                     Spacer(Modifier.height(16.dp))
                     DataOverviewSection(uiState)
@@ -345,7 +365,7 @@ fun BackupRestoreScreen(
                         onBackupNow = viewModel::backupToDrive,
                         onRestore = viewModel::startDriveRestore,
                         onDelete = viewModel::deleteDriveBackup,
-                        onRefreshBackups = viewModel::loadDriveBackups,
+                        onRefreshBackups = viewModel::loadDriveBackups
                     )
                     Spacer(Modifier.height(24.dp))
                 }
@@ -353,7 +373,7 @@ fun BackupRestoreScreen(
                     AutomaticBackupSection(
                         backupSettings = backupSettings,
                         onSetInterval = viewModel::setBackupInterval,
-                        onSetWifiOnly = viewModel::setWifiOnly,
+                        onSetWifiOnly = viewModel::setWifiOnly
                     )
                     Spacer(Modifier.height(24.dp))
                 }
@@ -369,10 +389,10 @@ fun BackupRestoreScreen(
                                     "application/zip",
                                     "application/x-zip",
                                     "application/x-zip-compressed",
-                                    "application/octet-stream",
+                                    "application/octet-stream"
                                 )
                             )
-                        },
+                        }
                     )
                     Spacer(Modifier.height(24.dp))
                 }
@@ -383,7 +403,7 @@ fun BackupRestoreScreen(
             }
         }
     }
-    
+
     // Progress Dialog
     importExportProgress?.let { progress ->
         AlertDialog(
@@ -392,9 +412,13 @@ fun BackupRestoreScreen(
             shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
-                    if (driveOperation == DriveOperationState.Restoring) "Restoring..."
-                    else if (progress.phase.contains("Import", ignoreCase = true)) "Importing..."
-                    else "Exporting...",
+                    if (driveOperation == DriveOperationState.Restoring) {
+                        "Restoring..."
+                    } else if (progress.phase.contains("Import", ignoreCase = true)) {
+                        "Importing..."
+                    } else {
+                        "Exporting..."
+                    },
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -412,12 +436,20 @@ fun BackupRestoreScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     if (progress.isIndeterminate || progress.total <= 0) {
-                        TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                        TempoCircularLoadingIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 2.dp
+                        )
                     } else {
                         TempoLinearLoadingIndicator(
-                            progress = { (progress.current.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) },
+                            progress = {
+                                (progress.current.toFloat() / progress.total.toFloat()).coerceIn(
+                                    0f,
+                                    1f
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -431,58 +463,93 @@ fun BackupRestoreScreen(
             confirmButton = { }
         )
     }
-    
+
     // Local Conflict Resolution Dialog
     conflictDialogUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelImport() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = MaterialTheme.shapes.extraLarge,
-            title = { Text(stringResource(R.string.settings_import_options), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+            title = {
+                Text(
+                    stringResource(R.string.settings_import_options),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.settings_import_conflict_msg),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.backup_restore_duplicate_explanation),
+                    Text(
+                        stringResource(R.string.settings_import_conflict_msg),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(R.string.backup_restore_duplicate_explanation),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
                 ) {
-                    Text(stringResource(R.string.settings_replace_existing), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(R.string.settings_replace_existing),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = { viewModel.cancelImport() }) {
-                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.appearance_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     TextButton(
                         onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
                     ) {
-                        Text(stringResource(R.string.settings_skip_duplicates), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_skip_duplicates),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         )
     }
-    
+
     // Drive Restore Confirmation Dialog
     driveRestoreDialog?.let { backup ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelDriveRestore() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = MaterialTheme.shapes.extraLarge,
-            icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.tempo_restore_from_cloud), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+            icon = {
+                Icon(
+                    Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    stringResource(R.string.tempo_restore_from_cloud),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = {
                 Column {
                     Text(
-                        text = stringResource(R.string.backup_restore_confirm_date, displayAbsoluteTimestamp(backup.createdAt)),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(
+                            R.string.backup_restore_confirm_date,
+                            displayAbsoluteTimestamp(backup.createdAt)
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -509,24 +576,36 @@ fun BackupRestoreScreen(
                 TextButton(
                     onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }
                 ) {
-                    Text(stringResource(R.string.settings_replace_existing), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(R.string.settings_replace_existing),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     TextButton(onClick = { viewModel.cancelDriveRestore() }) {
-                        Text(stringResource(R.string.appearance_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.appearance_cancel),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     TextButton(
-                        onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP) }
+                        onClick = {
+                            viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP)
+                        }
                     ) {
-                        Text(stringResource(R.string.settings_skip_duplicates), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_skip_duplicates),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         )
     }
-    
+
     // Drive Operation Progress Dialog
     when (val op = driveOperation) {
         is DriveOperationState.SigningIn,
@@ -553,7 +632,10 @@ fun BackupRestoreScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                        TempoCircularLoadingIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 2.dp
+                        )
                     }
                 },
                 confirmButton = { }
@@ -564,7 +646,13 @@ fun BackupRestoreScreen(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.extraLarge,
-                title = { Text(stringResource(R.string.tempo_uploading_to_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        stringResource(R.string.tempo_uploading_to_google_drive),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -573,10 +661,13 @@ fun BackupRestoreScreen(
                         TempoLinearLoadingIndicator(
                             progress = { op.progress.coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${(op.progress * 100).toInt()}%",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
                 confirmButton = { }
@@ -587,7 +678,13 @@ fun BackupRestoreScreen(
                 onDismissRequest = { },
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.extraLarge,
-                title = { Text(stringResource(R.string.tempo_downloading_from_google_drive), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        stringResource(R.string.tempo_downloading_from_google_drive),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -596,10 +693,13 @@ fun BackupRestoreScreen(
                         TempoLinearLoadingIndicator(
                             progress = { op.progress.coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("${(op.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${(op.progress * 100).toInt()}%",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
                 confirmButton = { }
@@ -612,7 +712,7 @@ fun BackupRestoreScreen(
 @Composable
 private fun DataOverviewSection(uiState: BackupRestoreUiState) {
     SettingsSectionHeader(stringResource(R.string.backup_restore_data_header))
-    
+
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(16.dp),
@@ -627,13 +727,29 @@ private fun DataOverviewSection(uiState: BackupRestoreUiState) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                DataStatItem(Icons.Default.MusicNote, uiState.trackCount, stringResource(R.string.backup_restore_tracks_label))
-                DataStatItem(Icons.Default.Person, uiState.artistCount, stringResource(R.string.backup_restore_artists_label))
-                DataStatItem(Icons.Default.History, uiState.eventCount, stringResource(R.string.backup_restore_plays_label))
-                DataStatItem(Icons.Default.Image, uiState.localImageCount, stringResource(R.string.backup_restore_images_label))
+                DataStatItem(
+                    Icons.Default.MusicNote,
+                    uiState.trackCount,
+                    stringResource(R.string.backup_restore_tracks_label)
+                )
+                DataStatItem(
+                    Icons.Default.Person,
+                    uiState.artistCount,
+                    stringResource(R.string.backup_restore_artists_label)
+                )
+                DataStatItem(
+                    Icons.Default.History,
+                    uiState.eventCount,
+                    stringResource(R.string.backup_restore_plays_label)
+                )
+                DataStatItem(
+                    Icons.Default.Image,
+                    uiState.localImageCount,
+                    stringResource(R.string.backup_restore_images_label)
+                )
             }
         }
-        
+
         if (uiState.isLoading) {
             Box(
                 modifier = Modifier
@@ -641,9 +757,11 @@ private fun DataOverviewSection(uiState: BackupRestoreUiState) {
                     .height(80.dp),
                 contentAlignment = Alignment.Center
             ) {
-                TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                TempoCircularLoadingIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
             }
         }
     }
 }
-

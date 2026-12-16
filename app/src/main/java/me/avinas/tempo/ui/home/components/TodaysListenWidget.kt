@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.home.components
 
-import me.avinas.tempo.ui.util.displayClockDuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -11,16 +10,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,17 +36,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -56,16 +61,11 @@ import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.CaptionSmall
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.KickerSmall
-import me.avinas.tempo.ui.theme.CaptionSmall
 import me.avinas.tempo.ui.theme.premiumClickable
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import me.avinas.tempo.ui.util.displayClockDuration
 
 /**
  * Today's listening summary card showing total listening time, play count,
@@ -148,7 +148,9 @@ fun TodaysListenWidget(
 
                     // Headline listening time
                     Text(
-                        text = me.avinas.tempo.ui.stats.displayStatsDuration(todayOverview?.totalListeningTimeMs ?: 0),
+                        text = me.avinas.tempo.ui.stats.displayStatsDuration(
+                            todayOverview?.totalListeningTimeMs ?: 0
+                        ),
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
@@ -164,7 +166,9 @@ fun TodaysListenWidget(
                         text = buildString {
                             append("$totalPlays ${if (totalPlays == 1) "play" else "plays"}")
                             if (tracksCount > 0) {
-                                append(" · $tracksCount ${if (tracksCount == 1) "track" else "tracks"}")
+                                append(
+                                    " · $tracksCount ${if (tracksCount == 1) "track" else "tracks"}"
+                                )
                             }
                         },
                         style = CaptionSmall,
@@ -226,9 +230,7 @@ fun TodaysListenWidget(
  * Inline trend delta indicator.
  */
 @Composable
-private fun DayOverDayTrendInline(
-    periodComparison: PeriodComparison?
-) {
+private fun DayOverDayTrendInline(periodComparison: PeriodComparison?) {
     if (periodComparison != null) {
         val timeChange = periodComparison.timeChangePercent
         when {
@@ -316,12 +318,14 @@ private fun CompactDayCadenceEqualizer(
     }
 
     val startHour = remember(hourlyDistribution) {
-        val firstActive = hourlyDistribution.filter { it.playCount > 0 }.minOfOrNull { it.hour } ?: 8
+        val firstActive =
+            hourlyDistribution.filter { it.playCount > 0 }.minOfOrNull { it.hour } ?: 8
         firstActive.coerceAtMost(8).coerceAtLeast(0)
     }
 
     val endHour = remember(startHour, currentHour, hourlyDistribution) {
-        val lastActive = hourlyDistribution.filter { it.playCount > 0 }.maxOfOrNull { it.hour } ?: currentHour
+        val lastActive =
+            hourlyDistribution.filter { it.playCount > 0 }.maxOfOrNull { it.hour } ?: currentHour
         maxOf(currentHour, lastActive, startHour + 9).coerceAtMost(23)
     }
 
@@ -353,9 +357,14 @@ private fun CompactDayCadenceEqualizer(
                     0.08f
                 }
                 val barBrush: Brush = when {
-                    (isCurrentHour || isPeak) && playCount > 0 -> SolidColor(MaterialTheme.colorScheme.primary)
+                    (isCurrentHour || isPeak) && playCount > 0 -> SolidColor(
+                        MaterialTheme.colorScheme.primary
+                    )
                     playCount > 0 -> {
-                        val alpha = (0.7f + 0.3f * (playCount.toFloat() / maxPlays)).coerceIn(0.6f, 1f)
+                        val alpha = (0.7f + 0.3f * (playCount.toFloat() / maxPlays)).coerceIn(
+                            0.6f,
+                            1f
+                        )
                         Brush.verticalGradient(
                             listOf(
                                 MaterialTheme.colorScheme.primary.copy(alpha = alpha),
@@ -375,7 +384,14 @@ private fun CompactDayCadenceEqualizer(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(normalizedHeight)
-                        .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp, bottomStart = 1.dp, bottomEnd = 1.dp))
+                        .clip(
+                            RoundedCornerShape(
+                                topStart = 2.dp,
+                                topEnd = 2.dp,
+                                bottomStart = 1.dp,
+                                bottomEnd = 1.dp
+                            )
+                        )
                         .background(barBrush)
                 )
             }
@@ -402,7 +418,13 @@ private fun CompactDayCadenceEqualizer(
                 style = CaptionSmall,
                 fontSize = 10.sp,
                 fontWeight = if (endHour == currentHour) FontWeight.Bold else FontWeight.Normal,
-                color = if (endHour == currentHour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (endHour ==
+                    currentHour
+                ) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 letterSpacing = 0.2.sp
             )
         }
@@ -413,10 +435,7 @@ private fun CompactDayCadenceEqualizer(
  * Row displaying today's top track with album art and play metrics.
  */
 @Composable
-private fun CompactTrackRow(
-    track: TopTrack,
-    onClick: (() -> Unit)?
-) {
+private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -438,7 +457,11 @@ private fun CompactTrackRow(
                 .size(40.dp)
                 .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
+                .border(
+                    0.5.dp,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    MaterialTheme.shapes.medium
+                )
         ) {
             CachedAsyncImage(
                 imageUrl = track.albumArtUrl,
@@ -544,10 +567,7 @@ private fun CompactTrackRow(
  * Row displaying today's top artist with avatar and play metrics.
  */
 @Composable
-private fun CompactArtistRow(
-    artist: TopArtist,
-    onClick: (() -> Unit)?
-) {
+private fun CompactArtistRow(artist: TopArtist, onClick: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

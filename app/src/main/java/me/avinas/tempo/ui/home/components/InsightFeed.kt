@@ -2,104 +2,103 @@
 
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextOverflow
-import me.avinas.tempo.data.stats.InsightCardData
-import me.avinas.tempo.data.stats.InsightType
-import me.avinas.tempo.data.stats.InsightPayload
-import me.avinas.tempo.data.stats.DiscoveryTrend
-import me.avinas.tempo.data.stats.HourlyDistribution
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import me.avinas.tempo.ui.util.insightTypeLabel
-import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.DiscoveryTrend
+import me.avinas.tempo.data.stats.HourlyDistribution
+import me.avinas.tempo.data.stats.InsightCardData
+import me.avinas.tempo.data.stats.InsightPayload
+import me.avinas.tempo.data.stats.InsightType
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.DisplayFontFamily
-import me.avinas.tempo.ui.theme.KickerSmall
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.GoldPrimary
 import me.avinas.tempo.ui.theme.InsightDanceability
-
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.util.insightTypeLabel
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 fun ConstellationWeb(
@@ -112,7 +111,7 @@ fun ConstellationWeb(
     val categories = remember(insights) {
         insights.map { it.type }.distinct().take(6)
     }
-    
+
     if (categories.isEmpty()) return
 
     val orbitAngle = 0f
@@ -203,7 +202,7 @@ fun ConstellationWeb(
                 for (i in resolvedPositions.indices) {
                     val p1 = resolvedPositions[i]
                     val p2 = resolvedPositions[(i + 1) % resolvedPositions.size]
-                    
+
                     drawLine(
                         color = InsightDanceability.copy(alpha = 0.18f),
                         start = p1,
@@ -214,7 +213,7 @@ fun ConstellationWeb(
                     // Draw radial spokes from center Vibe Core to nodes
                     val isSelectedNode = selectedType == categories[i]
                     val connectorColor = if (isSelectedNode) {
-                        val nodeColor = when(categories[i]) {
+                        val nodeColor = when (categories[i]) {
                             InsightType.MOOD -> me.avinas.tempo.ui.theme.InsightMood
                             InsightType.PEAK_TIME -> me.avinas.tempo.ui.theme.InsightPeakTime
                             InsightType.BINGE -> me.avinas.tempo.ui.theme.InsightBinge
@@ -252,7 +251,7 @@ fun ConstellationWeb(
                         val packetY = startPos.y + (targetPos.y - startPos.y) * packetFraction
                         val packetPos = Offset(packetX, packetY)
 
-                        val nodeColor = when(type) {
+                        val nodeColor = when (type) {
                             InsightType.MOOD -> me.avinas.tempo.ui.theme.InsightMood
                             InsightType.PEAK_TIME -> me.avinas.tempo.ui.theme.InsightPeakTime
                             InsightType.BINGE -> me.avinas.tempo.ui.theme.InsightBinge
@@ -294,7 +293,7 @@ fun ConstellationWeb(
                 val dragOffset = nodeOffsets[type]?.value ?: Offset.Zero
                 val isSelected = selectedType == type
 
-                val nodeColor = when(type) {
+                val nodeColor = when (type) {
                     InsightType.MOOD -> me.avinas.tempo.ui.theme.InsightMood
                     InsightType.PEAK_TIME -> me.avinas.tempo.ui.theme.InsightPeakTime
                     InsightType.BINGE -> me.avinas.tempo.ui.theme.InsightBinge
@@ -321,10 +320,13 @@ fun ConstellationWeb(
                     Text(
                         text = stringResource(insightTypeLabel(type)),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold
                         ),
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 2,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         overflow = TextOverflow.Ellipsis
@@ -336,13 +338,22 @@ fun ConstellationWeb(
                             .clip(CircleShape)
                             .background(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(nodeColor.copy(alpha = if (isSelected) 0.4f else 0.15f), Color.Transparent),
+                                    colors = listOf(
+                                        nodeColor.copy(alpha = if (isSelected) 0.4f else 0.15f),
+                                        Color.Transparent
+                                    ),
                                     radius = nodeRadiusPx
                                 )
                             )
                             .border(
                                 width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) Color.White else nodeColor.copy(alpha = 0.5f),
+                                color = if (isSelected) {
+                                    Color.White
+                                } else {
+                                    nodeColor.copy(
+                                        alpha = 0.5f
+                                    )
+                                },
                                 shape = CircleShape
                             )
                             .pointerInput(type) {
@@ -383,11 +394,17 @@ fun ConstellationWeb(
                                 )
                             }
                             .clickable {
-                                if (selectedType == type) onTypeSelected(null) else onTypeSelected(type)
+                                if (selectedType ==
+                                    type
+                                ) {
+                                    onTypeSelected(null)
+                                } else {
+                                    onTypeSelected(type)
+                                }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        val icon = when(type) {
+                        val icon = when (type) {
                             InsightType.MOOD -> Icons.Filled.Face
                             InsightType.PEAK_TIME -> Icons.Filled.DateRange
                             InsightType.BINGE -> Icons.Filled.Bolt
@@ -413,7 +430,16 @@ fun ConstellationWeb(
         }
 
         Text(
-            text = if (selectedType == null) stringResource(R.string.constellation_hint) else stringResource(R.string.constellation_active, stringResource(insightTypeLabel(selectedType))),
+            text = if (selectedType ==
+                null
+            ) {
+                stringResource(R.string.constellation_hint)
+            } else {
+                stringResource(
+                    R.string.constellation_active,
+                    stringResource(insightTypeLabel(selectedType))
+                )
+            },
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -422,8 +448,6 @@ fun ConstellationWeb(
         )
     }
 }
-
-
 
 @Composable
 fun InsightFeed(
@@ -488,7 +512,7 @@ fun HomeAppBar(
     userLevel: Int? = null,
     levelProgress: Float = 0f,
     levelTitle: String? = null,
-    isGamificationEnabled: Boolean = true,
+    isGamificationEnabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     val profileLabel = stringResource(R.string.settings_profile)
@@ -497,7 +521,7 @@ fun HomeAppBar(
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
             onClick = onProfileClick,
@@ -508,12 +532,15 @@ fun HomeAppBar(
             shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainer,
             contentColor = colors.onSurface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline.copy(alpha = 0.85f)),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                colors.outline.copy(alpha = 0.85f)
+            )
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     if (showLevel) {
@@ -521,47 +548,58 @@ fun HomeAppBar(
                             val stroke = 3.dp.toPx()
                             val arcSize = androidx.compose.ui.geometry.Size(
                                 (size.width - stroke).coerceAtLeast(0f),
-                                (size.height - stroke).coerceAtLeast(0f),
+                                (size.height - stroke).coerceAtLeast(0f)
                             )
                             val origin = Offset(stroke / 2f, stroke / 2f)
-                            drawArc(colors.surfaceContainerLowest, -90f, 360f, false,
-                                topLeft = origin, size = arcSize,
-                                style = Stroke(stroke, cap = StrokeCap.Round))
-                            drawArc(colors.primary, -90f,
-                                360f * levelProgress.coerceIn(0f, 1f), false,
-                                topLeft = origin, size = arcSize,
-                                style = Stroke(stroke, cap = StrokeCap.Round))
+                            drawArc(
+                                colors.surfaceContainerLowest,
+                                -90f,
+                                360f,
+                                false,
+                                topLeft = origin,
+                                size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                colors.primary,
+                                -90f,
+                                360f * levelProgress.coerceIn(0f, 1f),
+                                false,
+                                topLeft = origin,
+                                size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round)
+                            )
                         }
                     }
                     Box(
                         modifier = Modifier.size(if (showLevel) 40.dp else 48.dp)
                             .clip(CircleShape)
                             .background(colors.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
                         if (profileImagePath.isNullOrBlank()) {
                             Text(
                                 text = userName.firstOrNull()?.uppercase() ?: "U",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Bold
                             )
                         } else {
                             CachedAsyncImage(
                                 imageUrl = profileImagePath,
                                 contentDescription = null,
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Crop
                             )
                         }
                     }
                 }
                 Column(
                     modifier = Modifier.weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = userName,
@@ -569,13 +607,13 @@ fun HomeAppBar(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (showLevel) {
                             Surface(
                                 shape = CircleShape,
                                 color = colors.tertiaryContainer,
-                                contentColor = colors.onTertiaryContainer,
+                                contentColor = colors.onTertiaryContainer
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_lvl) + " " + userLevel,
@@ -583,7 +621,7 @@ fun HomeAppBar(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -596,7 +634,7 @@ fun HomeAppBar(
                             color = colors.tertiary,
                             letterSpacing = 0.7.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -606,7 +644,7 @@ fun HomeAppBar(
         FilledTonalIconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
             Icon(
                 painter = painterResource(R.drawable.material_symbol_settings),
-                contentDescription = stringResource(R.string.home_settings),
+                contentDescription = stringResource(R.string.home_settings)
             )
         }
     }
@@ -625,23 +663,35 @@ fun InsightCard(
     onNavigateToTrack: ((Long) -> Unit)? = null
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val (icon, color) = when(insight.type) {
+    val (icon, color) = when (insight.type) {
         InsightType.MOOD -> Icons.Filled.Face to me.avinas.tempo.ui.theme.InsightMood
         InsightType.PEAK_TIME -> Icons.Filled.DateRange to me.avinas.tempo.ui.theme.InsightPeakTime
         InsightType.BINGE -> Icons.Filled.Bolt to me.avinas.tempo.ui.theme.InsightBinge
-        InsightType.DISCOVERY -> Icons.Filled.Celebration to me.avinas.tempo.ui.theme.InsightDiscovery
+        InsightType.DISCOVERY ->
+            Icons.Filled.Celebration to
+                me.avinas.tempo.ui.theme.InsightDiscovery
         InsightType.ENERGY -> Icons.Filled.Bolt to me.avinas.tempo.ui.theme.InsightEnergy
-        InsightType.DANCEABILITY -> Icons.Filled.Celebration to me.avinas.tempo.ui.theme.InsightDanceability
+        InsightType.DANCEABILITY ->
+            Icons.Filled.Celebration to
+                me.avinas.tempo.ui.theme.InsightDanceability
         InsightType.TEMPO -> Icons.Filled.Speed to me.avinas.tempo.ui.theme.InsightTempo
-        InsightType.ACOUSTICNESS -> Icons.Filled.Piano to me.avinas.tempo.ui.theme.InsightAcousticness
-        InsightType.STREAK -> Icons.Filled.LocalFireDepartment to me.avinas.tempo.ui.theme.InsightStreak
-        InsightType.GENRE -> Icons.AutoMirrored.Filled.QueueMusic to me.avinas.tempo.ui.theme.InsightGenre
-        InsightType.ENGAGEMENT -> Icons.Filled.Favorite to me.avinas.tempo.ui.theme.InsightEngagement
+        InsightType.ACOUSTICNESS ->
+            Icons.Filled.Piano to
+                me.avinas.tempo.ui.theme.InsightAcousticness
+        InsightType.STREAK ->
+            Icons.Filled.LocalFireDepartment to
+                me.avinas.tempo.ui.theme.InsightStreak
+        InsightType.GENRE ->
+            Icons.AutoMirrored.Filled.QueueMusic to
+                me.avinas.tempo.ui.theme.InsightGenre
+        InsightType.ENGAGEMENT ->
+            Icons.Filled.Favorite to
+                me.avinas.tempo.ui.theme.InsightEngagement
         InsightType.RATE_APP -> Icons.Filled.Star to GoldPrimary
         else -> Icons.Filled.Settings to Color.Gray
     }
 
-    val rawCategory = when(insight.type) {
+    val rawCategory = when (insight.type) {
         InsightType.MOOD -> stringResource(R.string.insight_category_mood)
         InsightType.PEAK_TIME -> stringResource(R.string.insight_category_peak_time)
         InsightType.BINGE -> stringResource(R.string.insight_category_binge)
@@ -780,15 +830,27 @@ fun InsightCard(
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
                     .background(Color.White.copy(alpha = 0.025f))
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.large)
+                    .border(
+                        0.6.dp,
+                        appearancePalette.border.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.large
+                    )
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 when (val payload = insight.payload) {
                     is InsightPayload.MoodData -> {
-                        MoodVisualizer(valence = payload.valence, energy = payload.energy, color = color)
+                        MoodVisualizer(
+                            valence = payload.valence,
+                            energy = payload.energy,
+                            color = color
+                        )
                     }
                     is InsightPayload.PeakTimeData -> {
-                        PeakTimeVisualizer(peakHour = payload.peakHour, hourlyDistribution = payload.hourlyDistribution, color = color)
+                        PeakTimeVisualizer(
+                            peakHour = payload.peakHour,
+                            hourlyDistribution = payload.hourlyDistribution,
+                            color = color
+                        )
                     }
                     is InsightPayload.BingeData -> {
                         BingeVisualizer(
@@ -816,13 +878,17 @@ fun InsightCard(
                         if (payload.type == InsightType.ENGAGEMENT) {
                             EngagementVisualizer(value = payload.value, color = color)
                         } else {
-                            val label = when(payload.type) {
+                            val label = when (payload.type) {
                                 InsightType.ENERGY -> "Energy"
                                 InsightType.DANCEABILITY -> "Danceability"
                                 InsightType.ACOUSTICNESS -> "Acousticness"
                                 else -> "Feature Balance"
                             }
-                            FeatureGaugeVisualizer(value = payload.value, color = color, label = label)
+                            FeatureGaugeVisualizer(
+                                value = payload.value,
+                                color = color,
+                                label = label
+                            )
                         }
                     }
                     is InsightPayload.TempoValue -> {
@@ -848,13 +914,15 @@ internal fun ResponsiveText(
     softWrap: Boolean = false,
     overflow: TextOverflow = TextOverflow.Clip
 ) {
-    var fontSize by remember(text, style.fontSize, maxLines, softWrap) { mutableStateOf(style.fontSize) }
+    var fontSize by remember(text, style.fontSize, maxLines, softWrap) {
+        mutableStateOf(style.fontSize)
+    }
     var readyToDraw by remember(text, style.fontSize, maxLines, softWrap) { mutableStateOf(false) }
 
     Text(
         text = text,
-        modifier = modifier.graphicsLayer { 
-            alpha = if (readyToDraw) 1f else 0f 
+        modifier = modifier.graphicsLayer {
+            alpha = if (readyToDraw) 1f else 0f
         },
         style = style.copy(fontSize = fontSize),
         color = color,
@@ -871,4 +939,3 @@ internal fun ResponsiveText(
         }
     )
 }
-
