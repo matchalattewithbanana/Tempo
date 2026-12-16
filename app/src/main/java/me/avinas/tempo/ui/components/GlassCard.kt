@@ -23,15 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
@@ -46,23 +40,11 @@ import me.avinas.tempo.ui.appearance.AppearanceDensity
 import me.avinas.tempo.ui.appearance.AppearanceShape
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.theme.DisplayFontFamily
-import me.avinas.tempo.ui.theme.GlassBorderMedium
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostMedium
-import me.avinas.tempo.ui.theme.GlassFrostSoft
-import me.avinas.tempo.ui.theme.GlassHighlightTop
 import me.avinas.tempo.ui.theme.GlassShadowTeal
-import me.avinas.tempo.ui.theme.GlassTintTeal
-import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.theme.TempoDarkSurface
-import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
-import me.avinas.tempo.ui.theme.TempoDarkSurfaceSunken
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextTertiary
-import me.avinas.tempo.ui.theme.premiumClickable
 import me.avinas.tempo.ui.util.observableLocale
 
 /*
@@ -80,6 +62,10 @@ enum class GlassCardVariant {
     TintedSolid
 }
 
+/**
+ * Accepts any Compose [Shape], including the active Material shape roles.
+ * The legacy default retains its appearance-aware corner mapping.
+ */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -100,7 +86,6 @@ fun GlassCard(
     val scheme = MaterialTheme.colorScheme
     val appearance = LocalTempoAppearance.current
     val runtimePolicy = LocalAppearanceRuntimePolicy.current
-    val palette = LocalTempoPalette.current
     val direction = LocalLayoutDirection.current
     val effectivePadding =
         if (appearance.density == AppearanceDensity.COMPACT &&
