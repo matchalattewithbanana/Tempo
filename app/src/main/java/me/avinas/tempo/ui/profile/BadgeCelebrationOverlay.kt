@@ -233,8 +233,11 @@ fun BadgeCelebrationOverlay(
                 modifier = Modifier.graphicsLayer { alpha = contentAlpha.value }
             ) {
                 Icon(
-                    imageVector = if (badge.isMaxed) Icons.Default.AutoAwesome
-                    else Icons.Rounded.EmojiEvents,
+                    imageVector = if (badge.isMaxed) {
+                        Icons.Default.AutoAwesome
+                    } else {
+                        Icons.Rounded.EmojiEvents
+                    },
                     contentDescription = null,
                     tint = kickerColor,
                     modifier = Modifier.size(16.dp)
@@ -411,12 +414,16 @@ fun BadgeCelebrationOverlay(
 
                                 val starScale = if (isNewlyEarned) {
                                     lerp(0.4f, 1f, starStampAnim.value)
-                                } else 1f
+                                } else {
+                                    1f
+                                }
 
                                 val starTint = profileIndicatorColor(
                                     if (isEarnedStar) {
                                         if (badge.isMaxed) intrinsicColor else TempoWarningBright
-                                    } else palette.border,
+                                    } else {
+                                        palette.border
+                                    },
                                     palette.surfaceSunken
                                 )
 
@@ -433,8 +440,8 @@ fun BadgeCelebrationOverlay(
                                                     brush = Brush.radialGradient(
                                                         listOf(
                                                             TempoWarningBright.copy(
-                                                                alpha = (1f - starStampAnim.value)
-                                                                    * 0.7f
+                                                                alpha = (1f - starStampAnim.value) *
+                                                                    0.7f
                                                             ),
                                                             Color.Transparent
                                                         )
@@ -445,8 +452,11 @@ fun BadgeCelebrationOverlay(
                                     }
 
                                     Icon(
-                                        imageVector = if (isEarnedStar) Icons.Default.Star
-                                        else Icons.Default.StarOutline,
+                                        imageVector = if (isEarnedStar) {
+                                            Icons.Default.Star
+                                        } else {
+                                            Icons.Default.StarOutline
+                                        },
                                         contentDescription = null,
                                         tint = starTint,
                                         modifier = Modifier
@@ -461,9 +471,12 @@ fun BadgeCelebrationOverlay(
                         }
 
                         Text(
-                            text = if (badge.isMaxed) "All 5 Star Tiers Completed · Mastered"
-                                   else "${badge.progress} / ${badge.maxProgress} " +
-                                        "towards Star ${badge.stars + 1}",
+                            text = if (badge.isMaxed) {
+                                "All 5 Star Tiers Completed · Mastered"
+                            } else {
+                                "${badge.progress} / ${badge.maxProgress} " +
+                                    "towards Star ${badge.stars + 1}"
+                            },
                             style = CaptionSmall,
                             color = palette.mutedText,
                             textAlign = TextAlign.Center
@@ -586,7 +599,6 @@ fun BadgeCelebrationOverlay(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
-
             }
         }
     }

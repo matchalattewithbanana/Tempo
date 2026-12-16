@@ -628,7 +628,6 @@ fun LevelUpCelebrationOverlay(
                         )
                     }
                 }
-
             }
         }
     }
