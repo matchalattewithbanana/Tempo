@@ -110,6 +110,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
@@ -117,27 +120,30 @@ import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.LocalInCaptureContext
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned, modifier: Modifier = Modifier) {
     // Helper: map category to accent color
     fun categoryColor(cat: String): Color = when (cat) {
-        "MILESTONE"  -> Color(0xFFF59E0B)
-        "TIME"       -> Color(0xFF34D399)
-        "STREAK"     -> Color(0xFFEF4444)
-        "DISCOVERY"  -> Color(0xFF60A5FA)
+        "MILESTONE" -> Color(0xFFF59E0B)
+        "TIME" -> Color(0xFF34D399)
+        "STREAK" -> Color(0xFFEF4444)
+        "DISCOVERY" -> Color(0xFF60A5FA)
         "ENGAGEMENT" -> Color(0xFFA78BFA)
-        "LEVEL"      -> Color(0xFFFBBF24)
-        else         -> Color(0xFFC4B5FD)
+        "LEVEL" -> Color(0xFFFBBF24)
+        else -> Color(0xFFC4B5FD)
     }
 
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "trophy")
+    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+        label = "trophy"
+    )
     val shimmer by infiniteTransition.animateFloat(
-        initialValue = 0.7f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.7f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(1800, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
         label = "shimmer"
     )
 
@@ -153,7 +159,11 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned, modifier: Modifier =
                     .graphicsLayer { alpha = shimmer * 0.35f }
                     .background(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFFF59E0B), Color(0xFFF59E0B).copy(alpha = 0.3f), Color.Transparent)
+                            colors = listOf(
+                                Color(0xFFF59E0B),
+                                Color(0xFFF59E0B).copy(alpha = 0.3f),
+                                Color.Transparent
+                            )
                         ),
                         shape = CircleShape
                     )
@@ -184,7 +194,9 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned, modifier: Modifier =
                     Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                     Text(
                         text = stringResource(R.string.spotlight_badges_earned),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = dimens.textTitle),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = dimens.textTitle
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -268,16 +280,29 @@ fun BadgesEarnedPage(page: SpotlightStoryPage.BadgesEarned, modifier: Modifier =
 
             // Progress pill
             EnterAnimation(delay = 600) {
-                        SolidCard(
-                            modifier = Modifier.wrapContentSize(),
-                            shape = TempoShapes.pill,
-                            backgroundColor = Color(0xFFF59E0B).copy(alpha = 0.1f),
-                            borderColor = Color(0xFFF59E0B).copy(alpha = 0.3f),
-                            contentPadding = PaddingValues(horizontal = 20.dp * dimens.scale, vertical = 8.dp * dimens.scale)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.spotlight_badges_count, page.totalEarned, page.totalPossible),
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                SolidCard(
+                    modifier = Modifier.wrapContentSize(),
+                    shape = TempoShapes.pill,
+                    backgroundColor = Color(0xFFF59E0B).copy(alpha = 0.1f),
+                    borderColor = Color(0xFFF59E0B).copy(alpha = 0.3f),
+                    contentPadding = PaddingValues(
+                        horizontal = 20.dp * dimens.scale,
+                        vertical =
+                        8.dp * dimens.scale
+                    )
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.spotlight_badges_count,
+                            page.totalEarned,
+                            page.totalPossible
+                        ),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = (
+                                dimens.textBody.value *
+                                    0.85f
+                                ).sp
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFFBBF24)
                     )
@@ -302,15 +327,18 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
     val skipEntryMotion = skipStoryEntryMotion()
     // Energy/power-up design — orange theme, horizontal glow streak, counter animation
     val levelAnim = remember { Animatable(0f) }
-    val xpAnim   = remember { Animatable(0f) }
-    val barAnim  = remember { Animatable(0f) }
+    val xpAnim = remember { Animatable(0f) }
+    val barAnim = remember { Animatable(0f) }
 
     LaunchedEffect(page.currentLevel, skipEntryMotion) {
         if (skipEntryMotion) {
             levelAnim.snapTo(page.currentLevel.toFloat())
         } else {
             delay(300)
-            levelAnim.animateTo(page.currentLevel.toFloat(), tween(1000, easing = FastOutSlowInEasing))
+            levelAnim.animateTo(
+                page.currentLevel.toFloat(),
+                tween(1000, easing = FastOutSlowInEasing)
+            )
         }
     }
     LaunchedEffect(page.xpEarnedThisPeriod, skipEntryMotion) {
@@ -318,7 +346,10 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
             xpAnim.snapTo(page.xpEarnedThisPeriod.toFloat())
         } else {
             delay(500)
-            xpAnim.animateTo(page.xpEarnedThisPeriod.toFloat(), tween(1200, easing = FastOutSlowInEasing))
+            xpAnim.animateTo(
+                page.xpEarnedThisPeriod.toFloat(),
+                tween(1200, easing = FastOutSlowInEasing)
+            )
         }
     }
     LaunchedEffect(page.levelProgress, skipEntryMotion) {
@@ -326,14 +357,23 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
             barAnim.snapTo(page.levelProgress.coerceIn(0f, 1f))
         } else {
             delay(800)
-            barAnim.animateTo(page.levelProgress.coerceIn(0f, 1f), tween(1000, easing = FastOutSlowInEasing))
+            barAnim.animateTo(
+                page.levelProgress.coerceIn(0f, 1f),
+                tween(1000, easing = FastOutSlowInEasing)
+            )
         }
     }
 
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "lvl")
+    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+        label = "lvl"
+    )
     val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.12f, targetValue = 0.38f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.12f,
+        targetValue = 0.38f,
+        animationSpec = infiniteRepeatable(
+            tween(900, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
         label = "pa"
     )
 
@@ -382,7 +422,11 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
                     shape = TempoShapes.pill,
                     backgroundColor = Color(0xFFFBBF24),
                     borderColor = Color.Transparent,
-                    contentPadding = PaddingValues(horizontal = 16.dp * dimens.scale, vertical = 6.dp * dimens.scale)
+                    contentPadding = PaddingValues(
+                        horizontal = 16.dp * dimens.scale,
+                        vertical =
+                        6.dp * dimens.scale
+                    )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -445,12 +489,25 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
                     ) {
                         Text(
                             text = stringResource(R.string.spotlight_lv_format, page.currentLevel),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = (dimens.textLabel.value * 0.85f).sp),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = (
+                                    dimens.textLabel.value *
+                                        0.85f
+                                    ).sp
+                            ),
                             color = Color(0xFFFBBF24).copy(alpha = 0.7f)
                         )
                         Text(
-                            text = stringResource(R.string.spotlight_lv_format, page.currentLevel + 1),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = (dimens.textLabel.value * 0.85f).sp),
+                            text = stringResource(
+                                R.string.spotlight_lv_format,
+                                page.currentLevel + 1
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = (
+                                    dimens.textLabel.value *
+                                        0.85f
+                                    ).sp
+                            ),
                             color = Color.White.copy(alpha = 0.7f)
                         )
                     }
@@ -469,7 +526,11 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
                                 .clip(TempoShapes.pill)
                                 .background(
                                     brush = Brush.horizontalGradient(
-                                        listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFFFBBF24))
+                                        listOf(
+                                            Color(0xFFEF4444),
+                                            Color(0xFFF59E0B),
+                                            Color(0xFFFBBF24)
+                                        )
                                     )
                                 )
                         )
@@ -479,52 +540,73 @@ fun LevelUpPage(page: SpotlightStoryPage.LevelUp, modifier: Modifier = Modifier)
 
             // XP gained stat row
             EnterAnimation(delay = 700) {
-                        SolidCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(dimens.cardCornerRadius),
-                            backgroundColor = Color(0xFFF59E0B).copy(alpha = 0.08f),
-                            borderColor = Color(0xFFF59E0B).copy(alpha = 0.25f),
-                            contentPadding = PaddingValues(16.dp * dimens.scale)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                SolidCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(dimens.cardCornerRadius),
+                    backgroundColor = Color(0xFFF59E0B).copy(alpha = 0.08f),
+                    borderColor = Color(0xFFF59E0B).copy(alpha = 0.25f),
+                    contentPadding = PaddingValues(16.dp * dimens.scale)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            val xpDisplayed = xpAnim.value.toLong()
+                            // String resource already includes the "+" prefix and "XP" suffix.
+                            val xpText = if (xpDisplayed >=
+                                1000
                             ) {
-                                Column {
-                                    val xpDisplayed = xpAnim.value.toLong()
-                                    // String resource already includes the "+" prefix and "XP" suffix.
-                                    val xpText = if (xpDisplayed >= 1000) stringResource(R.string.spotlight_xp_format_k, xpDisplayed / 1000f) else stringResource(R.string.spotlight_xp_format, xpDisplayed)
-                                    Text(
-                                        text = xpText,
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontSize = dimens.textTitle,
-                                            fontWeight = FontWeight.Black
-                                        ),
-                                        color = Color(0xFFFBBF24)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.spotlight_earned_this_period),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
-                                        color = Color.White.copy(alpha = 0.7f)
-                                    )
-                                }
-                                Text(
-                                    text = page.currentTitle,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = (dimens.textBody.value * 0.85f).sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = Color(0xFFFBBF24).copy(alpha = 0.8f)
+                                stringResource(
+                                    R.string.spotlight_xp_format_k,
+                                    xpDisplayed / 1000f
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.spotlight_xp_format,
+                                    xpDisplayed
                                 )
                             }
+                            Text(
+                                text = xpText,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontSize = dimens.textTitle,
+                                    fontWeight = FontWeight.Black
+                                ),
+                                color = Color(0xFFFBBF24)
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.spotlight_earned_this_period
+                                ),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
+                                color = Color.White.copy(alpha = 0.7f)
+                            )
                         }
+                        Text(
+                            text = page.currentTitle,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = (dimens.textBody.value * 0.85f).sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color(0xFFFBBF24).copy(alpha = 0.8f)
+                        )
+                    }
+                }
             }
 
             EnterAnimation(delay = 900) {
                 Text(
                     text = page.conversationalText,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = (dimens.textBody.value * 0.9f).sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = (
+                            dimens.textBody.value *
+                                0.9f
+                            ).sp
+                    ),
                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -540,8 +622,8 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = M
     // Cross-fade to new title
     val oldTitleAlpha = remember { Animatable(0f) }
     val newTitleOffset = remember { Animatable(80f) }
-    val newTitleAlpha  = remember { Animatable(0f) }
-    val ringAlpha      = remember { Animatable(0f) }
+    val newTitleAlpha = remember { Animatable(0f) }
+    val ringAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(skipEntryMotion) {
         if (skipEntryMotion) {
@@ -568,20 +650,25 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = M
     }
 
     val titleColor = when (page.newTitle) {
-        "Sound God"          -> Color(0xFFE879F9)
-        "Audiophile"         -> Color(0xFFC084FC)
-        "Music Legend"       -> Color(0xFF818CF8)
-        "Music Connoisseur"  -> Color(0xFF60A5FA)
+        "Sound God" -> Color(0xFFE879F9)
+        "Audiophile" -> Color(0xFFC084FC)
+        "Music Legend" -> Color(0xFF818CF8)
+        "Music Connoisseur" -> Color(0xFF60A5FA)
         "Dedicated Listener" -> Color(0xFF34D399)
-        "Music Enthusiast"   -> Color(0xFFFBBF24)
-        "Music Fan"          -> Color(0xFF94A3B8)
-        else                 -> Color(0xFFC4B5FD)
+        "Music Enthusiast" -> Color(0xFFFBBF24)
+        "Music Fan" -> Color(0xFF94A3B8)
+        else -> Color(0xFFC4B5FD)
     }
 
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "titlering")
+    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+        label = "titlering"
+    )
     val ringRotate by infiniteTransition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(12000, easing = androidx.compose.animation.core.LinearEasing)),
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            tween(12000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
         label = "rotate"
     )
 
@@ -696,8 +783,10 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = M
                     horizontalArrangement = Arrangement.spacedBy(10.dp * dimens.scale)
                 ) {
                     listOf(
-                        stringResource(R.string.spotlight_lv_format, page.currentLevel) to stringResource(R.string.spotlight_level),
-                        "${page.uniqueArtists}" to stringResource(R.string.spotlight_artists_discovered)
+                        stringResource(R.string.spotlight_lv_format, page.currentLevel) to
+                            stringResource(R.string.spotlight_level),
+                        "${page.uniqueArtists}" to
+                            stringResource(R.string.spotlight_artists_discovered)
                     ).forEach { (value, label) ->
                         SolidCard(
                             modifier = Modifier.weight(1f),
@@ -722,7 +811,12 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = M
                                 )
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = (dimens.textLabel.value * 0.85f).sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = (
+                                            dimens.textLabel.value *
+                                                0.85f
+                                            ).sp
+                                    ),
                                     color = Color.White.copy(alpha = 0.7f),
                                     textAlign = TextAlign.Center,
                                     maxLines = 1
@@ -736,7 +830,12 @@ fun TitleEarnedPage(page: SpotlightStoryPage.TitleEarned, modifier: Modifier = M
             EnterAnimation(delay = 1600) {
                 Text(
                     text = page.conversationalText,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = (dimens.textBody.value * 0.9f).sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = (
+                            dimens.textBody.value *
+                                0.9f
+                            ).sp
+                    ),
                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                     color = Color.White.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center

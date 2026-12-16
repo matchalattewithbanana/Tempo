@@ -112,6 +112,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
@@ -121,9 +124,6 @@ import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.LocalInCaptureContext
 import me.avinas.tempo.ui.stats.displayStatsDuration
 import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Modifier = Modifier) {
@@ -168,7 +168,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
 
                 Text(
                     text = titleText,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = dimens.textTitle),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = dimens.textTitle
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = Color.White.copy(alpha = 0.85f),
                     letterSpacing = (1f * dimens.scale).sp,
@@ -182,7 +184,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = stringResource(R.string.spotlight_listened_for),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = dimens.textHeadline),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = dimens.textHeadline
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -191,14 +195,22 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
 
                     // Scale down the display number by final digit count so 6-7 digit
                     // values never wrap on 360dp-wide phones (content width ~312dp).
-                    val finalMinutesText = String.format(java.util.Locale.US, "%,d", page.totalMinutes)
+                    val finalMinutesText = String.format(
+                        java.util.Locale.US,
+                        "%,d",
+                        page.totalMinutes
+                    )
                     val numberFontSize = when {
                         finalMinutesText.length >= 7 -> dimens.textDisplay * 0.66f
                         finalMinutesText.length >= 6 -> dimens.textDisplay * 0.78f
                         else -> dimens.textDisplay
                     }
                     Text(
-                        text = String.format(java.util.Locale.US, "%,d", animatedMinutes.value.toInt()),
+                        text = String.format(
+                            java.util.Locale.US,
+                            "%,d",
+                            animatedMinutes.value.toInt()
+                        ),
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontSize = numberFontSize,
                             fontWeight = FontWeight.Black,
@@ -216,7 +228,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
 
                     Text(
                         text = stringResource(R.string.spotlight_listened_minutes),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = dimens.textHeadline),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = dimens.textHeadline
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.9f),
                         letterSpacing = (2f * dimens.scale).sp
@@ -226,7 +240,9 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
 
                     Text(
                         text = page.conversationalText,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = dimens.textBody),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = dimens.textBody
+                        ),
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         color = Color.White.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center,
@@ -235,7 +251,6 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
                     )
                 }
             }
-
 
             Spacer(modifier = Modifier.weight(1f))
 
@@ -247,11 +262,16 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
                         modifier = Modifier.wrapContentSize(),
                         shape = TempoShapes.pill,
                         backgroundColor = Color.White.copy(alpha = 0.1f),
-                        contentPadding = PaddingValues(horizontal = dimens.horizontalPadding, vertical = dimens.spacerSmall)
+                        contentPadding = PaddingValues(
+                            horizontal = dimens.horizontalPadding,
+                            vertical = dimens.spacerSmall
+                        )
                     ) {
                         Text(
                             text = stringResource(R.string.spotlight_days_nonstop, daysInt),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = dimens.textBody
+                            ),
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
@@ -269,8 +289,16 @@ fun ListeningMinutesPage(page: SpotlightStoryPage.ListeningMinutes, modifier: Mo
                                 color = Color.White.copy(alpha = 0.15f),
                                 shape = TempoShapes.pill
                             )
-                            .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.3f), TempoShapes.pill)
-                            .padding(horizontal = 20.dp * dimens.scale, vertical = 10.dp * dimens.scale)
+                            .border(
+                                1.dp * dimens.scale,
+                                Color.White.copy(alpha = 0.3f),
+                                TempoShapes.pill
+                            )
+                            .padding(
+                                horizontal = 20.dp * dimens.scale,
+                                vertical =
+                                10.dp * dimens.scale
+                            )
                     ) {
                         Text(
                             text = page.comparativeText,
@@ -309,197 +337,230 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist, modifier: Modifier = Modif
         ) {
             // HEADER - Fixed
             EnterAnimation(delay = 0) {
-                 Text(
-                     text = stringResource(R.string.spotlight_top_artist_label),
-                     style = MaterialTheme.typography.titleLarge.copy(fontSize = dimens.textTitle),
-                     fontWeight = FontWeight.Bold,
-                     color = Color.White.copy(alpha = 0.85f),
-                     modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                     textAlign = TextAlign.Center
-                 )
-             }
+                Text(
+                    text = stringResource(R.string.spotlight_top_artist_label),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = dimens.textTitle),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                    textAlign = TextAlign.Center
+                )
+            }
 
-             // MAIN CONTENT - Weighted Distribution
-             Column(modifier = Modifier.weight(1f)) {
+            // MAIN CONTENT - Weighted Distribution
+            Column(modifier = Modifier.weight(1f)) {
+                // 1. HERO SECTION (~45% weight) - Increased to reduce grid height further
+                Column(
+                    modifier = Modifier.weight(0.45f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    EnterAnimation(delay = 200) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val imageSize = dimens.imageMain * heroImageScale
 
-                 // 1. HERO SECTION (~45% weight) - Increased to reduce grid height further
-                 Column(
-                     modifier = Modifier.weight(0.45f).fillMaxWidth(),
-                     horizontalAlignment = Alignment.CenterHorizontally,
-                     verticalArrangement = Arrangement.Center
-                 ) {
-                     EnterAnimation(delay = 200) {
-                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                             val imageSize = dimens.imageMain * heroImageScale
+                            Box(contentAlignment = Alignment.Center) {
+                                // Glow effect
+                                Box(
+                                    modifier = Modifier
+                                        .size(imageSize + (40.dp * dimens.scale * heroImageScale))
+                                        .background(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(
+                                                    Color(0xFFA855F7).copy(alpha = 0.4f),
+                                                    Color.Transparent
+                                                )
+                                            ),
+                                            shape = CircleShape
+                                        )
+                                )
 
-                             Box(contentAlignment = Alignment.Center) {
-                                 // Glow effect
-                                 Box(
-                                     modifier = Modifier
-                                         .size(imageSize + (40.dp * dimens.scale * heroImageScale))
-                                         .background(
-                                             brush = Brush.radialGradient(
-                                                 colors = listOf(
-                                                     Color(0xFFA855F7).copy(alpha = 0.4f),
-                                                     Color.Transparent
-                                                 )
-                                             ),
-                                             shape = CircleShape
-                                         )
-                                 )
+                                CachedAsyncImage(
+                                    imageUrl = page.topArtistImageUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(imageSize)
+                                        .clip(CircleShape)
+                                        .border(
+                                            4.dp * dimens.scale * heroImageScale,
+                                            Color.White.copy(alpha = 0.2f),
+                                            CircleShape
+                                        ),
+                                    contentScale = ContentScale.Crop,
+                                    allowHardware = false
+                                )
+                            }
 
-                                 CachedAsyncImage(
-                                     imageUrl = page.topArtistImageUrl,
-                                     contentDescription = null,
-                                     modifier = Modifier
-                                         .size(imageSize)
-                                         .clip(CircleShape)
-                                         .border(4.dp * dimens.scale * heroImageScale, Color.White.copy(alpha = 0.2f), CircleShape),
-                                     contentScale = ContentScale.Crop,
-                                     allowHardware = false
-                                 )
-                             }
+                            Spacer(modifier = Modifier.height(dimens.spacerSmall)) // Reduced spacer
 
-                             Spacer(modifier = Modifier.height(dimens.spacerSmall)) // Reduced spacer
+                            Text(
+                                text = page.topArtistName,
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontSize = (dimens.textHeadline.value * heroImageScale).sp
+                                ),
+                                fontWeight = FontWeight.Black,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
 
-                             Text(
-                                 text = page.topArtistName,
-                                 style = MaterialTheme.typography.displaySmall.copy(
-                                     fontSize = (dimens.textHeadline.value * heroImageScale).sp
-                                 ),
-                                 fontWeight = FontWeight.Black,
-                                 color = Color.White,
-                                 textAlign = TextAlign.Center,
-                                 maxLines = 1,
-                                 overflow = TextOverflow.Ellipsis
-                             )
+                            Spacer(modifier = Modifier.height(dimens.spacerSmall))
 
-                             Spacer(modifier = Modifier.height(dimens.spacerSmall))
+                            Text(
+                                text = page.conversationalText,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = dimens.textBody
+                                ),
+                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                color = Color.White.copy(alpha = 0.8f),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
 
-                             Text(
-                                 text = page.conversationalText,
-                                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = dimens.textBody),
-                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                 color = Color.White.copy(alpha = 0.8f),
-                                 textAlign = TextAlign.Center,
-                                 maxLines = 2,
-                                 overflow = TextOverflow.Ellipsis
-                             )
-                         }
-                     }
-                 }
-
-                 // 2. GRID SECTION (~40% weight) - 4 Rows - Further Reduced
-                 Column(
+                // 2. GRID SECTION (~40% weight) - 4 Rows - Further Reduced
+                Column(
                     modifier = Modifier.weight(0.40f).fillMaxWidth(),
                     verticalArrangement = Arrangement.SpaceEvenly
-                 ) {
-                     val gridItems = page.topArtists.drop(1).take(8) // Rank 2 to 9
-                     val chunkedItems = gridItems.chunked(2)
+                ) {
+                    val gridItems = page.topArtists.drop(1).take(8) // Rank 2 to 9
+                    val chunkedItems = gridItems.chunked(2)
 
-                     chunkedItems.forEachIndexed { rowIndex, rowItems ->
-                         Row(
-                             modifier = Modifier.fillMaxWidth().weight(1f),
-                             horizontalArrangement = Arrangement.spacedBy(dimens.gridSpacing),
-                             verticalAlignment = Alignment.CenterVertically
-                         ) {
-                             rowItems.forEachIndexed { colIndex, artist ->
-                                 Box(
+                    chunkedItems.forEachIndexed { rowIndex, rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(dimens.gridSpacing),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            rowItems.forEachIndexed { colIndex, artist ->
+                                Box(
                                     modifier = Modifier.weight(1f),
                                     contentAlignment = Alignment.Center
-                                 ) {
-                                      EnterAnimation(delay = 400 + (rowIndex * 100) + (colIndex * 50)) {
-                                          SolidCard(
-                                              modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f),
-                                              shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
-                                              backgroundColor = Color.White.copy(alpha = 0.08f),
-                                              borderColor = Color.White.copy(alpha = 0.15f),
-                                              contentPadding = PaddingValues(horizontal = 8.dp * dimens.scale, vertical = 4.dp * dimens.scale)
-                                          ) {
-                                              Row(verticalAlignment = Alignment.CenterVertically) {
-                                                  Text(
-                                                      text = "#${artist.rank}",
-                                                      style = MaterialTheme.typography.labelSmall,
-                                                      color = Color.White.copy(alpha = 0.6f),
-                                                      modifier = Modifier.width((20.dp * dimens.scale))
-                                                  )
-                                                  CachedAsyncImage(
-                                                      imageUrl = artist.imageUrl,
-                                                      contentDescription = null,
-                                                      modifier = Modifier.size(dimens.imageGrid).clip(CircleShape),
-                                                      contentScale = ContentScale.Crop,
-                                                      allowHardware = false
-                                                  )
-                                                  Spacer(modifier = Modifier.width(8.dp * dimens.scale))
-                                                  Text(
-                                                      text = artist.name,
-                                                      style = MaterialTheme.typography.bodySmall,
-                                                      fontWeight = FontWeight.SemiBold,
-                                                      color = Color.White,
-                                                      maxLines = 2,
-                                                      overflow = TextOverflow.Ellipsis
-                                                  )
-                                              }
-                                          }
-                                       }
-                                 }
-                             }
-                             if (rowItems.size == 1) {
-                                 Spacer(modifier = Modifier.weight(1f))
-                             }
-                         }
-                     }
-                 }
+                                ) {
+                                    EnterAnimation(
+                                        delay =
+                                        400 + (rowIndex * 100) + (colIndex * 50)
+                                    ) {
+                                        SolidCard(
+                                            modifier = Modifier.fillMaxWidth().fillMaxHeight(
+                                                0.9f
+                                            ),
+                                            shape = RoundedCornerShape(
+                                                dimens.cardCornerRadius * 0.6f
+                                            ),
+                                            backgroundColor = Color.White.copy(alpha = 0.08f),
+                                            borderColor = Color.White.copy(alpha = 0.15f),
+                                            contentPadding = PaddingValues(
+                                                horizontal =
+                                                8.dp * dimens.scale,
+                                                vertical =
+                                                4.dp * dimens.scale
+                                            )
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    text = "#${artist.rank}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color.White.copy(alpha = 0.6f),
+                                                    modifier = Modifier.width(
+                                                        (
+                                                            20.dp *
+                                                                dimens.scale
+                                                            )
+                                                    )
+                                                )
+                                                CachedAsyncImage(
+                                                    imageUrl = artist.imageUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(
+                                                        dimens.imageGrid
+                                                    ).clip(CircleShape),
+                                                    contentScale = ContentScale.Crop,
+                                                    allowHardware = false
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(8.dp * dimens.scale)
+                                                )
+                                                Text(
+                                                    text = artist.name,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color.White,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
 
-                 // 3. FOOTER SECTION (Rank 10) (~15% weight)
+                // 3. FOOTER SECTION (Rank 10) (~15% weight)
                 Box(
                     modifier = Modifier.weight(0.15f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     val lastArtist = page.topArtists.drop(1).drop(8).firstOrNull() // Rank 10
-                     if (lastArtist != null) {
-                           EnterAnimation(delay = 800) {
-                              // Flat finale: the #10 card drops the glass tint + border the
-                              // grid uses — solid fill marks the list's ending beat.
-                              SolidCard(
-                                  modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
-                                  shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
-                                  backgroundColor = Color.White.copy(alpha = 0.16f),
-                                  borderColor = Color.Transparent,
-                                  contentPadding = PaddingValues(12.dp * dimens.scale)
-                              ) {
-                              Row(verticalAlignment = Alignment.CenterVertically) {
-                                      Text(
-                                          text = "#${lastArtist.rank}",
-                                          style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
-                                          color = Color.White.copy(alpha = 0.6f),
-                                          modifier = Modifier.width(32.dp * dimens.scale)
-                                      )
-                                     CachedAsyncImage(
-                                         imageUrl = lastArtist.imageUrl,
-                                         contentDescription = null,
-                                         modifier = Modifier.size(dimens.imageList).clip(CircleShape),
-                                         contentScale = ContentScale.Crop,
-                                         allowHardware = false
-                                     )
-                                     Spacer(modifier = Modifier.width(dimens.gridSpacing))
-                                     Text(
-                                         text = lastArtist.name,
-                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = dimens.textLabel),
-                                         fontWeight = FontWeight.SemiBold,
-                                         color = Color.White,
-                                         maxLines = 2,
-                                         overflow = TextOverflow.Ellipsis
-                                     )
-                                 }
-                             }
-                          }
+                    if (lastArtist != null) {
+                        EnterAnimation(delay = 800) {
+                            // Flat finale: the #10 card drops the glass tint + border the
+                            // grid uses — solid fill marks the list's ending beat.
+                            SolidCard(
+                                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
+                                shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
+                                backgroundColor = Color.White.copy(alpha = 0.16f),
+                                borderColor = Color.Transparent,
+                                contentPadding = PaddingValues(12.dp * dimens.scale)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "#${lastArtist.rank}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = dimens.textLabel
+                                        ),
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        modifier = Modifier.width(32.dp * dimens.scale)
+                                    )
+                                    CachedAsyncImage(
+                                        imageUrl = lastArtist.imageUrl,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(
+                                            dimens.imageList
+                                        ).clip(CircleShape),
+                                        contentScale = ContentScale.Crop,
+                                        allowHardware = false
+                                    )
+                                    Spacer(modifier = Modifier.width(dimens.gridSpacing))
+                                    Text(
+                                        text = lastArtist.name,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = dimens.textLabel
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-             }
+            }
         }
     }
 }
+
 @Composable
 fun TopTrackSetupPage(page: SpotlightStoryPage.TopTrackSetup, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -590,7 +651,6 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
 
             // MAIN CONTENT - Weighted Distribution
             Column(modifier = Modifier.weight(1f)) {
-
                 // 1. HERO SECTION (~45% weight) - Increased to reduce grid height further
                 Column(
                     modifier = Modifier.weight(0.45f).fillMaxWidth(),
@@ -598,7 +658,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                     verticalArrangement = Arrangement.Center
                 ) {
                     EnterAnimation(delay = 200) {
-                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(contentAlignment = Alignment.Center) {
                                 CachedAsyncImage(
                                     imageUrl = page.topSongImageUrl,
@@ -606,7 +666,11 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                     modifier = Modifier
                                         .size(dimens.imageMain * heroImageScale)
                                         .clip(RoundedCornerShape(24.dp * dimens.scale))
-                                        .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.2f), RoundedCornerShape(24.dp * dimens.scale)),
+                                        .border(
+                                            1.dp * dimens.scale,
+                                            Color.White.copy(alpha = 0.2f),
+                                            RoundedCornerShape(24.dp * dimens.scale)
+                                        ),
                                     contentScale = ContentScale.Crop,
                                     allowHardware = false
                                 )
@@ -614,7 +678,12 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                             Spacer(modifier = Modifier.height(dimens.spacerSmall))
                             Text(
                                 text = page.topSongTitle,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = (dimens.textHeadline.value * heroImageScale).sp),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = (
+                                        dimens.textHeadline.value *
+                                            heroImageScale
+                                        ).sp
+                                ),
                                 fontWeight = FontWeight.Black,
                                 color = Color.White,
                                 textAlign = TextAlign.Center,
@@ -623,7 +692,12 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                             )
                             Text(
                                 text = page.topSongArtist,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = (dimens.textTitle.value * heroImageScale).sp),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = (
+                                        dimens.textTitle.value *
+                                            heroImageScale
+                                        ).sp
+                                ),
                                 color = Color.White.copy(alpha = 0.7f),
                                 textAlign = TextAlign.Center
                             )
@@ -637,11 +711,20 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                     shape = TempoShapes.pill,
                                     backgroundColor = Color(0xFFFBBF24),
                                     borderColor = Color.Transparent,
-                                    contentPadding = PaddingValues(horizontal = 14.dp * dimens.scale, vertical = 5.dp * dimens.scale)
+                                    contentPadding = PaddingValues(
+                                        horizontal = 14.dp * dimens.scale,
+                                        vertical =
+                                        5.dp * dimens.scale
+                                    )
                                 ) {
                                     Text(
                                         text = playtimeText,
-                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = (
+                                                dimens.textBody.value *
+                                                    0.85f
+                                                ).sp
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF220F08),
                                         maxLines = 1
@@ -657,85 +740,89 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                     modifier = Modifier.weight(0.40f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                     val gridItems = page.topSongs.drop(1).take(8) // Rank 2 to 9
-                     val gridRankStyle = MaterialTheme.typography.labelSmall.copy(
-                         fontSize = dimens.textLabel
-                     )
-                     val gridTitleStyle = MaterialTheme.typography.bodyMedium.copy(
-                         fontSize = (dimens.textBody.value * 0.85f).sp
-                     )
-                     val gridArtistStyle = MaterialTheme.typography.labelSmall.copy(
-                         fontSize = (dimens.textLabel.value * 0.8f).sp
-                     )
-                     val gridArtModifier = Modifier.size(dimens.imageList * 0.8f)
-                         .clip(RoundedCornerShape(6.dp * dimens.scale))
-                     Column(
-                         modifier = Modifier.fillMaxSize(),
-                         verticalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
-                     ) {
-                         gridItems.chunked(2).forEachIndexed { rowIndex, rowItems ->
-                             Row(
-                                 // Each row gets equal height
-                                 modifier = Modifier.fillMaxWidth().weight(1f),
-                                 horizontalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
-                             ) {
-                                 rowItems.forEachIndexed { colIndex, item ->
-                                     EnterAnimation(delay = 400 + (rowIndex * 2 + colIndex) * 50) {
-                                         // Inner Item
-                                         SolidCard(
-                                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                                             shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
-                                             backgroundColor = Color.White.copy(alpha = 0.08f),
-                                             borderColor = Color.White.copy(alpha = 0.15f),
-                                             contentPadding = PaddingValues(8.dp * dimens.scale)
-                                         ) {
-                                             Row(
-                                                 verticalAlignment = Alignment.CenterVertically,
-                                                 modifier = Modifier.fillMaxSize()
-                                             ) {
-                                                 Text(
-                                                     text = "#${item.rank}",
-                                                     style = gridRankStyle,
-                                                     fontWeight = FontWeight.Bold,
-                                                     color = Color.White.copy(alpha = 0.6f),
-                                                     modifier = Modifier.width(20.dp * dimens.scale)
-                                                 )
-                                                 CachedAsyncImage(
-                                                     imageUrl = item.imageUrl,
-                                                     contentDescription = null,
-                                                     modifier = gridArtModifier,
-                                                     contentScale = ContentScale.Crop,
-                                                     allowHardware = false
-                                                 )
-                                                 Spacer(modifier = Modifier.width(6.dp * dimens.scale))
-                                                 Column(modifier = Modifier.weight(1f)) {
-                                                     Text(
-                                                         text = item.title,
-                                                         style = gridTitleStyle,
-                                                         fontWeight = FontWeight.Bold,
-                                                         color = Color.White,
-                                                         maxLines = 1,
-                                                         overflow = TextOverflow.Ellipsis
-                                                     )
-                                                     Text(
-                                                         text = item.artist,
-                                                         style = gridArtistStyle,
-                                                         color = Color.White.copy(alpha = 0.7f),
-                                                         maxLines = 1,
-                                                         overflow = TextOverflow.Ellipsis
-                                                     )
-                                                 }
-                                             }
-                                         }
-                                     }
-                                 }
-                                 // Keep the grid balanced when a row has only one item.
-                                 if (rowItems.size == 1) {
-                                     Spacer(modifier = Modifier.weight(1f))
-                                 }
-                             }
-                         }
-                     }
+                    val gridItems = page.topSongs.drop(1).take(8) // Rank 2 to 9
+                    val gridRankStyle = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = dimens.textLabel
+                    )
+                    val gridTitleStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = (dimens.textBody.value * 0.85f).sp
+                    )
+                    val gridArtistStyle = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = (dimens.textLabel.value * 0.8f).sp
+                    )
+                    val gridArtModifier = Modifier.size(dimens.imageList * 0.8f)
+                        .clip(RoundedCornerShape(6.dp * dimens.scale))
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
+                    ) {
+                        gridItems.chunked(2).forEachIndexed { rowIndex, rowItems ->
+                            Row(
+                                // Each row gets equal height
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
+                            ) {
+                                rowItems.forEachIndexed { colIndex, item ->
+                                    EnterAnimation(delay = 400 + (rowIndex * 2 + colIndex) * 50) {
+                                        // Inner Item
+                                        SolidCard(
+                                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                                            shape = RoundedCornerShape(
+                                                dimens.cardCornerRadius * 0.6f
+                                            ),
+                                            backgroundColor = Color.White.copy(alpha = 0.08f),
+                                            borderColor = Color.White.copy(alpha = 0.15f),
+                                            contentPadding = PaddingValues(8.dp * dimens.scale)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.fillMaxSize()
+                                            ) {
+                                                Text(
+                                                    text = "#${item.rank}",
+                                                    style = gridRankStyle,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White.copy(alpha = 0.6f),
+                                                    modifier = Modifier.width(20.dp * dimens.scale)
+                                                )
+                                                CachedAsyncImage(
+                                                    imageUrl = item.imageUrl,
+                                                    contentDescription = null,
+                                                    modifier = gridArtModifier,
+                                                    contentScale = ContentScale.Crop,
+                                                    allowHardware = false
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(6.dp * dimens.scale)
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = item.title,
+                                                        style = gridTitleStyle,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Text(
+                                                        text = item.artist,
+                                                        style = gridArtistStyle,
+                                                        color = Color.White.copy(alpha = 0.7f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                // Keep the grid balanced when a row has only one item.
+                                if (rowItems.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // 3. FOOTER SECTION (Rank 10) (~15% weight)
@@ -744,20 +831,22 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                     contentAlignment = Alignment.Center
                 ) {
                     val lastItem = page.topSongs.drop(1).drop(8).firstOrNull() // Rank 10
-                     if (lastItem != null) {
-                         EnterAnimation(delay = 800) {
-                             // #10 song item
-                             SolidCard(
-                                 modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
-                                 shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
-                                 backgroundColor = Color.White.copy(alpha = 0.16f),
-                                 borderColor = Color.Transparent,
-                                 contentPadding = PaddingValues(12.dp * dimens.scale)
-                             ) {
+                    if (lastItem != null) {
+                        EnterAnimation(delay = 800) {
+                            // #10 song item
+                            SolidCard(
+                                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
+                                shape = RoundedCornerShape(dimens.cardCornerRadius * 0.6f),
+                                backgroundColor = Color.White.copy(alpha = 0.16f),
+                                borderColor = Color.Transparent,
+                                contentPadding = PaddingValues(12.dp * dimens.scale)
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                     Text(
+                                    Text(
                                         text = "#${lastItem.rank}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = dimens.textLabel
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White.copy(alpha = 0.6f),
                                         modifier = Modifier.width(32.dp * dimens.scale)
@@ -765,7 +854,9 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                     CachedAsyncImage(
                                         imageUrl = lastItem.imageUrl,
                                         contentDescription = null,
-                                        modifier = Modifier.size(dimens.imageList).clip(RoundedCornerShape(8.dp * dimens.scale)),
+                                        modifier = Modifier.size(
+                                            dimens.imageList
+                                        ).clip(RoundedCornerShape(8.dp * dimens.scale)),
                                         contentScale = ContentScale.Crop,
                                         allowHardware = false
                                     )
@@ -773,7 +864,9 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                     Column {
                                         Text(
                                             text = lastItem.title,
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = dimens.textBody),
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontSize = dimens.textBody
+                                            ),
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             maxLines = 1,
@@ -781,7 +874,12 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                         )
                                         Text(
                                             text = lastItem.artist,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontSize = (
+                                                    dimens.textBody.value *
+                                                        0.85f
+                                                    ).sp
+                                            ),
                                             color = Color.White.copy(alpha = 0.7f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -850,14 +948,20 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                             .offset { IntOffset(0, floatOffset.dp.roundToPx()) }
                             .size(bubbleSize)
                             .background(Color(0xFF10B981), CircleShape)
-                            .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.3f), CircleShape)
+                            .border(
+                                1.dp * dimens.scale,
+                                Color.White.copy(alpha = 0.3f),
+                                CircleShape
+                            )
                             .padding(24.dp * dimens.scale),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = page.topGenre,
-                                style = MaterialTheme.typography.displaySmall.copy(fontSize = dimens.textHeadline),
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontSize = dimens.textHeadline
+                                ),
                                 fontWeight = FontWeight.Black,
                                 color = Color.White,
                                 textAlign = TextAlign.Center,
@@ -868,7 +972,9 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
 
                             Text(
                                 text = page.conversationalText,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = dimens.textBody),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = dimens.textBody
+                                ),
                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                                 color = Color.White.copy(alpha = 0.9f),
                                 textAlign = TextAlign.Center
@@ -876,7 +982,9 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                             Spacer(modifier = Modifier.height(8.dp * dimens.scale))
                             Text(
                                 text = "${page.topGenrePercentage}%",
-                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = dimens.textTitle),
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontSize = dimens.textTitle
+                                ),
                                 color = Color.White.copy(alpha = 0.95f),
                                 fontWeight = FontWeight.Bold
                             )
@@ -900,7 +1008,10 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                             initialValue = if (index % 2 == 0) 5f else -5f,
                             targetValue = if (index % 2 == 0) -5f else 5f,
                             animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                                animation = tween(2500 + (index * 200), easing = FastOutSlowInEasing),
+                                animation = tween(
+                                    2500 + (index * 200),
+                                    easing = FastOutSlowInEasing
+                                ),
                                 repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
                             ),
                             label = "otherFloatOffset"
@@ -938,14 +1049,20 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                                             ),
                                             shape = CircleShape
                                         )
-                                        .border(1.dp * dimens.scale, Color.White.copy(alpha = 0.2f), CircleShape)
+                                        .border(
+                                            1.dp * dimens.scale,
+                                            Color.White.copy(alpha = 0.2f),
+                                            CircleShape
+                                        )
                                         .padding(12.dp * dimens.scale),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
                                             text = genre.name,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textLabel),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontSize = dimens.textLabel
+                                            ),
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             textAlign = TextAlign.Center,
@@ -954,7 +1071,12 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                                         )
                                         Text(
                                             text = "${genre.percentage}%",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = (dimens.textLabel.value * 0.8f).sp),
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontSize = (
+                                                    dimens.textLabel.value *
+                                                        0.8f
+                                                    ).sp
+                                            ),
                                             color = Color.White.copy(alpha = 0.7f)
                                         )
                                     }
@@ -967,4 +1089,3 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
         }
     }
 }
-

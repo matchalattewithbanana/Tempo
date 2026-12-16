@@ -108,6 +108,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
@@ -116,9 +119,6 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.LocalInCaptureContext
 import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun PersonalityPage(page: SpotlightStoryPage.Personality, modifier: Modifier = Modifier) {
@@ -219,7 +219,11 @@ fun PersonalityPage(page: SpotlightStoryPage.Personality, modifier: Modifier = M
                         modifier = Modifier
                             .size(140.dp * dimens.scale)
                             .background(color, CircleShape)
-                            .border(3.dp * dimens.scale, Color.White.copy(alpha = 0.9f), CircleShape),
+                            .border(
+                                3.dp * dimens.scale,
+                                Color.White.copy(alpha = 0.9f),
+                                CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -267,7 +271,7 @@ fun PersonalityPage(page: SpotlightStoryPage.Personality, modifier: Modifier = M
                             fontSize = dimens.textBody,
                             lineHeight = (
                                 dimens.textBody.value * (if (isShortScreen) 1.45f else 1.6f)
-                            ).sp
+                                ).sp
                         ),
                         color = Color.White.copy(alpha = 0.9f),
                         textAlign = TextAlign.Start,
@@ -381,7 +385,9 @@ fun ListeningStreakPage(page: SpotlightStoryPage.ListeningStreak, modifier: Modi
                         } else {
                             stringResource(R.string.spotlight_days_in_a_row)
                         },
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = dimens.textHeadline),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = dimens.textHeadline
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.9f),
                         letterSpacing = (1f * dimens.scale).sp
@@ -389,7 +395,9 @@ fun ListeningStreakPage(page: SpotlightStoryPage.ListeningStreak, modifier: Modi
                     Spacer(modifier = Modifier.height(dimens.spacerSmall))
                     Text(
                         text = page.conversationalText,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = dimens.textBody),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = dimens.textBody
+                        ),
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         color = Color.White.copy(alpha = 0.75f),
                         textAlign = TextAlign.Center
@@ -413,17 +421,24 @@ fun ListeningStreakPage(page: SpotlightStoryPage.ListeningStreak, modifier: Modi
                         borderColor = Color.Transparent,
                         contentPadding = PaddingValues(dimens.spacerSmall)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
                                 text = page.longestStreakDays.toString(),
-                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = dimens.textTitle),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = dimens.textTitle
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFFD060),
                                 maxLines = 1
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_best_streak),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.7f),
                                 maxLines = 1
                             )
@@ -436,17 +451,24 @@ fun ListeningStreakPage(page: SpotlightStoryPage.ListeningStreak, modifier: Modi
                         borderColor = Color.White.copy(alpha = 0.15f),
                         contentPadding = PaddingValues(dimens.spacerSmall)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
                                 text = page.totalActiveDays.toString(),
-                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = dimens.textTitle),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = dimens.textTitle
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_active_days),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.7f),
                                 maxLines = 1
                             )
@@ -465,8 +487,16 @@ fun ListeningStreakPage(page: SpotlightStoryPage.ListeningStreak, modifier: Modi
                                 color = Color(0xFFFF6B00).copy(alpha = 0.2f),
                                 shape = TempoShapes.pill
                             )
-                            .border(1.dp * dimens.scale, Color(0xFFFF9900).copy(alpha = 0.4f), TempoShapes.pill)
-                            .padding(horizontal = 20.dp * dimens.scale, vertical = 10.dp * dimens.scale)
+                            .border(
+                                1.dp * dimens.scale,
+                                Color(0xFFFF9900).copy(alpha = 0.4f),
+                                TempoShapes.pill
+                            )
+                            .padding(
+                                horizontal = 20.dp * dimens.scale,
+                                vertical =
+                                10.dp * dimens.scale
+                            )
                     ) {
                         Text(
                             text = page.comparativeText,
@@ -603,7 +633,9 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock, modifier: Modifi
                         )
                         Text(
                             text = page.peakHourLabel,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = dimens.textBody
+                            ),
                             fontWeight = FontWeight.Black,
                             color = Color.White,
                             maxLines = 1,
@@ -611,7 +643,9 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock, modifier: Modifi
                         )
                         Text(
                             text = stringResource(R.string.spotlight_peak),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = dimens.textLabel
+                            ),
                             color = Color.White.copy(alpha = 0.6f)
                         )
                     }
@@ -622,16 +656,22 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock, modifier: Modifi
 
             // Listener type badge
             EnterAnimation(delay = 500) {
-                    SolidCard(
-                        modifier = Modifier.wrapContentSize(),
-                        shape = TempoShapes.pill,
-                        backgroundColor = accentColor.copy(alpha = 0.12f),
-                        borderColor = accentColor.copy(alpha = 0.35f),
-                        contentPadding = PaddingValues(horizontal = 24.dp * dimens.scale, vertical = 10.dp * dimens.scale)
-                    ) {
-                        Text(
-                            text = page.listenerType,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                SolidCard(
+                    modifier = Modifier.wrapContentSize(),
+                    shape = TempoShapes.pill,
+                    backgroundColor = accentColor.copy(alpha = 0.12f),
+                    borderColor = accentColor.copy(alpha = 0.35f),
+                    contentPadding = PaddingValues(
+                        horizontal = 24.dp * dimens.scale,
+                        vertical =
+                        10.dp * dimens.scale
+                    )
+                ) {
+                    Text(
+                        text = page.listenerType,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = dimens.textBody
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -670,11 +710,17 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock, modifier: Modifi
                             backgroundColor = Color.White.copy(alpha = 0.05f),
                             borderColor = Color.White.copy(alpha = 0.12f),
                             borderWidth = 0.5.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp * dimens.scale, vertical = 4.dp * dimens.scale)
+                            contentPadding = PaddingValues(
+                                horizontal = 8.dp * dimens.scale,
+                                vertical =
+                                4.dp * dimens.scale
+                            )
                         ) {
                             Text(
                                 text = stringResource(labelRes),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.65f)
                             )
                         }
@@ -765,7 +811,11 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                         modifier = Modifier
                             .size(artSize)
                             .clip(RoundedCornerShape(20.dp * dimens.scale))
-                            .border(2.dp * dimens.scale, Color.White.copy(alpha = 0.2f), RoundedCornerShape(20.dp * dimens.scale)),
+                            .border(
+                                2.dp * dimens.scale,
+                                Color.White.copy(alpha = 0.2f),
+                                RoundedCornerShape(20.dp * dimens.scale)
+                            ),
                         contentScale = ContentScale.Crop,
                         allowHardware = false
                     )
@@ -779,7 +829,9 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = page.albumName,
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = dimens.textHeadline),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = dimens.textHeadline
+                        ),
                         fontWeight = FontWeight.Black,
                         color = Color.White,
                         textAlign = TextAlign.Center,
@@ -789,7 +841,9 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                     Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                     Text(
                         text = page.artistName,
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = dimens.textTitle),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = dimens.textTitle
+                        ),
                         color = Color.White.copy(alpha = 0.7f),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
@@ -798,7 +852,9 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                     Spacer(modifier = Modifier.height(dimens.spacerSmall))
                     Text(
                         text = page.conversationalText,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = dimens.textBody),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = dimens.textBody
+                        ),
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         color = Color.White.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center,
@@ -839,7 +895,11 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                             shape = RoundedCornerShape(dimens.cardCornerRadius),
                             backgroundColor = Color.White.copy(alpha = 0.06f),
                             borderColor = Color.White.copy(alpha = 0.15f),
-                            contentPadding = PaddingValues(vertical = 10.dp * dimens.scale, horizontal = 4.dp * dimens.scale)
+                            contentPadding = PaddingValues(
+                                vertical = 10.dp * dimens.scale,
+                                horizontal =
+                                4.dp * dimens.scale
+                            )
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -847,7 +907,9 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                             ) {
                                 Text(
                                     text = value,
-                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = statFontSize),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = statFontSize
+                                    ),
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     maxLines = 1,
@@ -855,7 +917,9 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
                                 )
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = dimens.textLabel
+                                    ),
                                     color = Color.White.copy(alpha = 0.65f),
                                     maxLines = 1
                                 )
@@ -867,4 +931,3 @@ fun TopAlbumPage(page: SpotlightStoryPage.TopAlbum, modifier: Modifier = Modifie
         }
     }
 }
-

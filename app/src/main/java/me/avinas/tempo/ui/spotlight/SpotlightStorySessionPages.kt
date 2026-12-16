@@ -110,6 +110,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
@@ -117,22 +120,22 @@ import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.LocalInCaptureContext
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier = Modifier) {
     val skipEntryMotion = skipStoryEntryMotion()
     val countAnim = remember { Animatable(0f) }
-    val timeAnim  = remember { Animatable(0f) }
+    val timeAnim = remember { Animatable(0f) }
 
     LaunchedEffect(page.bingeCount, skipEntryMotion) {
         if (skipEntryMotion) {
             countAnim.snapTo(page.bingeCount.toFloat())
         } else {
             delay(600)
-            countAnim.animateTo(page.bingeCount.toFloat(), tween(1200, easing = FastOutSlowInEasing))
+            countAnim.animateTo(
+                page.bingeCount.toFloat(),
+                tween(1200, easing = FastOutSlowInEasing)
+            )
         }
     }
     LaunchedEffect(page.totalBingeMinutes, skipEntryMotion) {
@@ -140,7 +143,10 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
             timeAnim.snapTo(page.totalBingeMinutes.toFloat())
         } else {
             delay(800)
-            timeAnim.animateTo(page.totalBingeMinutes.toFloat(), tween(1400, easing = FastOutSlowInEasing))
+            timeAnim.animateTo(
+                page.totalBingeMinutes.toFloat(),
+                tween(1400, easing = FastOutSlowInEasing)
+            )
         }
     }
 
@@ -195,11 +201,17 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
                         shape = TempoShapes.pill,
                         backgroundColor = Color(0xFFEC4899).copy(alpha = 0.12f),
                         borderColor = Color(0xFFEC4899).copy(alpha = 0.3f),
-                        contentPadding = PaddingValues(horizontal = 16.dp * dimens.scale, vertical = 6.dp * dimens.scale)
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp * dimens.scale,
+                            vertical =
+                            6.dp * dimens.scale
+                        )
                     ) {
                         Text(
                             text = stringResource(R.string.spotlight_marathon_session),
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = dimens.textLabel),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = dimens.textLabel
+                            ),
                             color = Color(0xFFF9A8D4),
                             fontWeight = FontWeight.Medium
                         )
@@ -215,7 +227,8 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
                 val targetM = targetMins % 60
                 val worstTimeText = stringResource(R.string.spotlight_time_hours, targetH, 59)
                 val targetTimeText = stringResource(R.string.spotlight_time_hours, targetH, targetM)
-                val maxLen = maxOf(targetCountText.length, worstTimeText.length, targetTimeText.length)
+                val maxLen =
+                    maxOf(targetCountText.length, worstTimeText.length, targetTimeText.length)
                 val statFontSize = when {
                     maxLen >= 8 -> (dimens.textDisplay.value * 0.38f).sp
                     maxLen >= 6 -> (dimens.textDisplay.value * 0.42f).sp
@@ -249,7 +262,9 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_tracks_in_a_row),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.65f),
                                 textAlign = TextAlign.Center
                             )
@@ -283,7 +298,9 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_straight),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.65f)
                             )
                         }
@@ -310,12 +327,42 @@ fun BingeSessionPage(page: SpotlightStoryPage.BingeSession, modifier: Modifier =
 fun TimeOfDayVibesPage(page: SpotlightStoryPage.TimeOfDayVibes, modifier: Modifier = Modifier) {
     // Vector icons instead of emoji: emoji render per-OEM and rasterize soft
     // in the shared image; vectors match the icon language used on every other page.
-    data class Period(val labelRes: Int, val icon: ImageVector, val percent: Int, val color: Color, val bg: Color)
+    data class Period(
+        val labelRes: Int,
+        val icon: ImageVector,
+        val percent: Int,
+        val color: Color,
+        val bg: Color
+    )
     val periods = listOf(
-        Period(R.string.spotlight_period_morning,   Icons.Default.WbSunny,   page.morningPercent,   Color(0xFFFBBF24), Color(0xFFF59E0B)),
-        Period(R.string.spotlight_period_afternoon, Icons.Default.LightMode, page.afternoonPercent, Color(0xFF34D399), Color(0xFF10B981)),
-        Period(R.string.spotlight_period_evening,   Icons.Default.WbTwilight, page.eveningPercent,   Color(0xFF60A5FA), Color(0xFF3B82F6)),
-        Period(R.string.spotlight_period_night,     Icons.Default.DarkMode,  page.nightPercent,     Color(0xFFA78BFA), Color(0xFF8B5CF6))
+        Period(
+            R.string.spotlight_period_morning,
+            Icons.Default.WbSunny,
+            page.morningPercent,
+            Color(0xFFFBBF24),
+            Color(0xFFF59E0B)
+        ),
+        Period(
+            R.string.spotlight_period_afternoon,
+            Icons.Default.LightMode,
+            page.afternoonPercent,
+            Color(0xFF34D399),
+            Color(0xFF10B981)
+        ),
+        Period(
+            R.string.spotlight_period_evening,
+            Icons.Default.WbTwilight,
+            page.eveningPercent,
+            Color(0xFF60A5FA),
+            Color(0xFF3B82F6)
+        ),
+        Period(
+            R.string.spotlight_period_night,
+            Icons.Default.DarkMode,
+            page.nightPercent,
+            Color(0xFFA78BFA),
+            Color(0xFF8B5CF6)
+        )
     )
 
     val totalPct = periods.sumOf { it.percent }.coerceAtLeast(1)
@@ -378,8 +425,11 @@ fun TimeOfDayVibesPage(page: SpotlightStoryPage.TimeOfDayVibes, modifier: Modifi
                     "night" -> 3
                     else -> -1
                 }
-                val dominant = if (dominantIndex >= 0) periods[dominantIndex]
-                    else periods.maxByOrNull { it.percent }!!
+                val dominant = if (dominantIndex >= 0) {
+                    periods[dominantIndex]
+                } else {
+                    periods.maxByOrNull { it.percent }!!
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = dominant.icon,
@@ -404,7 +454,9 @@ fun TimeOfDayVibesPage(page: SpotlightStoryPage.TimeOfDayVibes, modifier: Modifi
                     )
                     Text(
                         text = stringResource(R.string.spotlight_listener),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = dimens.textBody
+                        ),
                         color = Color.White.copy(alpha = 0.7f)
                     )
                 }
@@ -457,7 +509,9 @@ fun TimeOfDayVibesPage(page: SpotlightStoryPage.TimeOfDayVibes, modifier: Modifi
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = "${period.percent}%",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = dimens.textLabel),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = dimens.textLabel
+                                    ),
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A),
                                     modifier = Modifier.width(36.dp * dimens.scale),
@@ -551,8 +605,16 @@ fun AudioMoodPage(page: SpotlightStoryPage.AudioMood, modifier: Modifier = Modif
             val moodBars = listOf(
                 Triple(R.string.spotlight_mood_energy, page.energyPercent, Color(0xFFEF4444)),
                 Triple(R.string.spotlight_mood_positivity, page.valencePercent, Color(0xFFF59E0B)),
-                Triple(R.string.spotlight_mood_danceability, page.danceabilityPercent, Color(0xFF10B981)),
-                Triple(R.string.spotlight_mood_acoustic, page.acousticnessPercent, Color(0xFF60A5FA))
+                Triple(
+                    R.string.spotlight_mood_danceability,
+                    page.danceabilityPercent,
+                    Color(0xFF10B981)
+                ),
+                Triple(
+                    R.string.spotlight_mood_acoustic,
+                    page.acousticnessPercent,
+                    Color(0xFF60A5FA)
+                )
             )
 
             moodBars.forEachIndexed { index, (label, percent, color) ->
@@ -564,7 +626,10 @@ fun AudioMoodPage(page: SpotlightStoryPage.AudioMood, modifier: Modifier = Modif
                         delay((300 + index * 150).toLong())
                         animatedWidth.animateTo(
                             targetValue = percent / 100f,
-                            animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
+                            animationSpec = tween(
+                                durationMillis = 900,
+                                easing = FastOutSlowInEasing
+                            )
                         )
                     }
                 }
@@ -578,13 +643,17 @@ fun AudioMoodPage(page: SpotlightStoryPage.AudioMood, modifier: Modifier = Modif
                         ) {
                             Text(
                                 text = stringResource(label),
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = dimens.textBody
+                                ),
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.9f)
                             )
                             Text(
-                                text = "${percent}%",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = dimens.textBody),
+                                text = "$percent%",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = dimens.textBody
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = color
                             )
@@ -621,4 +690,3 @@ fun AudioMoodPage(page: SpotlightStoryPage.AudioMood, modifier: Modifier = Modif
         }
     }
 }
-

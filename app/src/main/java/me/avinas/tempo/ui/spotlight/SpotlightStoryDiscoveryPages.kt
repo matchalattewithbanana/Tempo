@@ -108,6 +108,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
@@ -115,22 +118,22 @@ import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.LocalInCaptureContext
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifier = Modifier) {
     val skipEntryMotion = skipStoryEntryMotion()
     val artistsAnim = remember { Animatable(0f) }
-    val tracksAnim  = remember { Animatable(0f) }
+    val tracksAnim = remember { Animatable(0f) }
 
     LaunchedEffect(page.uniqueArtists, skipEntryMotion) {
         if (skipEntryMotion) {
             artistsAnim.snapTo(page.uniqueArtists.toFloat())
         } else {
             delay(500)
-            artistsAnim.animateTo(page.uniqueArtists.toFloat(), tween(1400, easing = FastOutSlowInEasing))
+            artistsAnim.animateTo(
+                page.uniqueArtists.toFloat(),
+                tween(1400, easing = FastOutSlowInEasing)
+            )
         }
     }
     LaunchedEffect(page.uniqueTracks, skipEntryMotion) {
@@ -138,7 +141,10 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
             tracksAnim.snapTo(page.uniqueTracks.toFloat())
         } else {
             delay(650)
-            tracksAnim.animateTo(page.uniqueTracks.toFloat(), tween(1600, easing = FastOutSlowInEasing))
+            tracksAnim.animateTo(
+                page.uniqueTracks.toFloat(),
+                tween(1600, easing = FastOutSlowInEasing)
+            )
         }
     }
 
@@ -173,7 +179,9 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                     Spacer(modifier = Modifier.width(6.dp * dimens.scale))
                     Text(
                         text = stringResource(R.string.spotlight_music_universe),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = dimens.textTitle),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = dimens.textTitle
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -182,7 +190,11 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
 
             // Main counters — two large cards
             EnterAnimation(delay = 300) {
-                val targetArtistsText = String.format(java.util.Locale.US, "%,d", page.uniqueArtists)
+                val targetArtistsText = String.format(
+                    java.util.Locale.US,
+                    "%,d",
+                    page.uniqueArtists
+                )
                 val targetTracksText = String.format(java.util.Locale.US, "%,d", page.uniqueTracks)
                 val maxLen = maxOf(targetArtistsText.length, targetTracksText.length)
                 val sharedFontSize = when {
@@ -202,13 +214,21 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                         shape = RoundedCornerShape(dimens.cardCornerRadius),
                         backgroundColor = Color(0xFF8B5CF6).copy(alpha = 0.12f),
                         borderColor = Color(0xFF8B5CF6).copy(alpha = 0.3f),
-                        contentPadding = PaddingValues(vertical = 20.dp * dimens.scale, horizontal = 8.dp * dimens.scale)
+                        contentPadding = PaddingValues(
+                            vertical = 20.dp * dimens.scale,
+                            horizontal =
+                            8.dp * dimens.scale
+                        )
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            val artistsText = String.format(java.util.Locale.US, "%,d", artistsAnim.value.toInt())
+                            val artistsText = String.format(
+                                java.util.Locale.US,
+                                "%,d",
+                                artistsAnim.value.toInt()
+                            )
                             Text(
                                 text = artistsText,
                                 style = MaterialTheme.typography.displaySmall.copy(
@@ -222,7 +242,12 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                             Spacer(modifier = Modifier.height(6.dp * dimens.scale))
                             Text(
                                 text = stringResource(R.string.spotlight_artists),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = (
+                                        dimens.textBody.value *
+                                            0.85f
+                                        ).sp
+                                ),
                                 color = Color.White.copy(alpha = 0.75f),
                                 fontWeight = FontWeight.Medium
                             )
@@ -235,13 +260,21 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                         shape = RoundedCornerShape(dimens.cardCornerRadius),
                         backgroundColor = Color(0xFF06B6D4).copy(alpha = 0.12f),
                         borderColor = Color(0xFF06B6D4).copy(alpha = 0.3f),
-                        contentPadding = PaddingValues(vertical = 20.dp * dimens.scale, horizontal = 8.dp * dimens.scale)
+                        contentPadding = PaddingValues(
+                            vertical = 20.dp * dimens.scale,
+                            horizontal =
+                            8.dp * dimens.scale
+                        )
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            val tracksText = String.format(java.util.Locale.US, "%,d", tracksAnim.value.toInt())
+                            val tracksText = String.format(
+                                java.util.Locale.US,
+                                "%,d",
+                                tracksAnim.value.toInt()
+                            )
                             Text(
                                 text = tracksText,
                                 style = MaterialTheme.typography.displaySmall.copy(
@@ -255,7 +288,12 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                             Spacer(modifier = Modifier.height(6.dp * dimens.scale))
                             Text(
                                 text = stringResource(R.string.spotlight_unique_songs),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = (
+                                        dimens.textBody.value *
+                                            0.85f
+                                        ).sp
+                                ),
                                 color = Color.White.copy(alpha = 0.75f),
                                 fontWeight = FontWeight.Medium
                             )
@@ -283,7 +321,11 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                         modifier = Modifier.wrapContentSize(),
                         shape = TempoShapes.pill,
                         backgroundColor = Color(0xFF34D399).copy(alpha = 0.15f),
-                        contentPadding = PaddingValues(horizontal = 18.dp * dimens.scale, vertical = 8.dp * dimens.scale)
+                        contentPadding = PaddingValues(
+                            horizontal = 18.dp * dimens.scale,
+                            vertical =
+                            8.dp * dimens.scale
+                        )
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -294,8 +336,17 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                             )
                             Spacer(modifier = Modifier.width(6.dp * dimens.scale))
                             Text(
-                                text = stringResource(R.string.spotlight_new_artists_chip, page.newArtistsThisPeriod, page.timeRangeLabel),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                text = stringResource(
+                                    R.string.spotlight_new_artists_chip,
+                                    page.newArtistsThisPeriod,
+                                    page.timeRangeLabel
+                                ),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = (
+                                        dimens.textBody.value *
+                                            0.85f
+                                        ).sp
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF34D399)
                             )
@@ -316,8 +367,16 @@ fun DiscoveryCountPage(page: SpotlightStoryPage.DiscoveryCount, modifier: Modifi
                                 color = Color(0xFF06B6D4).copy(alpha = 0.2f),
                                 shape = TempoShapes.pill
                             )
-                            .border(1.dp * dimens.scale, Color(0xFF22D3EE).copy(alpha = 0.4f), TempoShapes.pill)
-                            .padding(horizontal = 20.dp * dimens.scale, vertical = 10.dp * dimens.scale)
+                            .border(
+                                1.dp * dimens.scale,
+                                Color(0xFF22D3EE).copy(alpha = 0.4f),
+                                TempoShapes.pill
+                            )
+                            .padding(
+                                horizontal = 20.dp * dimens.scale,
+                                vertical =
+                                10.dp * dimens.scale
+                            )
                     ) {
                         Text(
                             text = page.comparativeText,
@@ -363,8 +422,12 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
     val isWeekendDominant = page.dominantSide == "weekend"
     val accentColor = if (isWeekendDominant) Color(0xFFF59E0B) else Color(0xFF60A5FA)
     val dayNamesRes = listOf(
-        R.string.spotlight_day_mon, R.string.spotlight_day_tue, R.string.spotlight_day_wed,
-        R.string.spotlight_day_thu, R.string.spotlight_day_fri, R.string.spotlight_day_sat,
+        R.string.spotlight_day_mon,
+        R.string.spotlight_day_tue,
+        R.string.spotlight_day_wed,
+        R.string.spotlight_day_thu,
+        R.string.spotlight_day_fri,
+        R.string.spotlight_day_sat,
         R.string.spotlight_day_sun
     )
     val isWeekend = listOf(false, false, false, false, false, true, true)
@@ -406,10 +469,16 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
                     SolidCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(dimens.cardCornerRadius),
-                        backgroundColor = if (!isWeekendDominant) Color(0xFF60A5FA).copy(alpha = 0.12f)
-                                         else Color.White.copy(alpha = 0.04f),
-                        borderColor = if (!isWeekendDominant) Color(0xFF60A5FA).copy(alpha = 0.35f)
-                                     else Color.White.copy(alpha = 0.12f),
+                        backgroundColor = if (!isWeekendDominant) {
+                            Color(0xFF60A5FA).copy(alpha = 0.12f)
+                        } else {
+                            Color.White.copy(alpha = 0.04f)
+                        },
+                        borderColor = if (!isWeekendDominant) {
+                            Color(0xFF60A5FA).copy(alpha = 0.35f)
+                        } else {
+                            Color.White.copy(alpha = 0.12f)
+                        },
                         contentPadding = PaddingValues(12.dp * dimens.scale)
                     ) {
                         Column(
@@ -422,26 +491,47 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
                                     fontSize = dimens.textHeadline,
                                     fontWeight = FontWeight.Black
                                 ),
-                                color = if (!isWeekendDominant) Color(0xFF93C5FD) else Color.White.copy(alpha = 0.65f),
+                                color = if (!isWeekendDominant) {
+                                    Color(
+                                        0xFF93C5FD
+                                    )
+                                } else {
+                                    Color.White.copy(alpha = 0.65f)
+                                },
                                 maxLines = 1
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_min_per_day),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.6f)
                             )
                             Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                             Text(
                                 text = stringResource(R.string.spotlight_weekdays),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = (
+                                        dimens.textBody.value *
+                                            0.85f
+                                        ).sp
+                                ),
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
                             Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                             Text(
                                 text = page.weekdayLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
-                                color = if (!isWeekendDominant) Color(0xFF93C5FD) else Color.Transparent,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = dimens.textLabel
+                                ),
+                                color = if (!isWeekendDominant) {
+                                    Color(
+                                        0xFF93C5FD
+                                    )
+                                } else {
+                                    Color.Transparent
+                                },
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -451,10 +541,16 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
                     SolidCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(dimens.cardCornerRadius),
-                        backgroundColor = if (isWeekendDominant) Color(0xFFF59E0B).copy(alpha = 0.12f)
-                                         else Color.White.copy(alpha = 0.04f),
-                        borderColor = if (isWeekendDominant) Color(0xFFF59E0B).copy(alpha = 0.35f)
-                                     else Color.White.copy(alpha = 0.12f),
+                        backgroundColor = if (isWeekendDominant) {
+                            Color(0xFFF59E0B).copy(alpha = 0.12f)
+                        } else {
+                            Color.White.copy(alpha = 0.04f)
+                        },
+                        borderColor = if (isWeekendDominant) {
+                            Color(0xFFF59E0B).copy(alpha = 0.35f)
+                        } else {
+                            Color.White.copy(alpha = 0.12f)
+                        },
                         contentPadding = PaddingValues(12.dp * dimens.scale)
                     ) {
                         Column(
@@ -467,26 +563,47 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
                                     fontSize = dimens.textHeadline,
                                     fontWeight = FontWeight.Black
                                 ),
-                                color = if (isWeekendDominant) Color(0xFFFCD34D) else Color.White.copy(alpha = 0.65f),
+                                color = if (isWeekendDominant) {
+                                    Color(
+                                        0xFFFCD34D
+                                    )
+                                } else {
+                                    Color.White.copy(alpha = 0.65f)
+                                },
                                 maxLines = 1
                             )
                             Text(
                                 text = stringResource(R.string.spotlight_min_per_day),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = dimens.textLabel),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = dimens.textLabel
+                                ),
                                 color = Color.White.copy(alpha = 0.6f)
                             )
                             Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                             Text(
                                 text = stringResource(R.string.spotlight_weekends),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = (
+                                        dimens.textBody.value *
+                                            0.85f
+                                        ).sp
+                                ),
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
                             Spacer(modifier = Modifier.height(4.dp * dimens.scale))
                             Text(
                                 text = page.weekendLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
-                                color = if (isWeekendDominant) Color(0xFFFCD34D) else Color.Transparent,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = dimens.textLabel
+                                ),
+                                color = if (isWeekendDominant) {
+                                    Color(
+                                        0xFFFCD34D
+                                    )
+                                } else {
+                                    Color.Transparent
+                                },
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -530,16 +647,27 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
                                     modifier = Modifier
                                         .fillMaxWidth(0.7f)
                                         .height(barMaxHeight * intensity)
-                                        .clip(RoundedCornerShape(topStart = 6.dp * dimens.scale, topEnd = 6.dp * dimens.scale))
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = 6.dp * dimens.scale,
+                                                topEnd =
+                                                6.dp * dimens.scale
+                                            )
+                                        )
                                         .background(barColor)
                                 )
                                 Spacer(modifier = Modifier.height(6.dp * dimens.scale))
                                 Text(
                                     text = stringResource(dayRes),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = dimens.textLabel
+                                    ),
                                     fontWeight = FontWeight.Medium,
-                                    color = if (isWknd) Color(0xFFB45309)
-                                            else Color(0xFF64748B),
+                                    color = if (isWknd) {
+                                        Color(0xFFB45309)
+                                    } else {
+                                        Color(0xFF64748B)
+                                    },
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -561,4 +689,3 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend, modifier: Mo
         }
     }
 }
-
