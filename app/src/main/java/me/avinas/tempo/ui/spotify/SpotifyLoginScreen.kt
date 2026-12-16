@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -191,7 +190,7 @@ fun SpotifyLoginScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                shape = TempoShapes.radius12,
+                shape = MaterialTheme.shapes.medium,
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
@@ -228,7 +227,7 @@ fun SpotifyLoginScreen(
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     disabledContentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                shape = RoundedCornerShape(28.dp),
+                shape = TempoShapes.pill,
                 enabled = authState !is SpotifyAuthManager.AuthState.Connecting
             ) {
                 if (authState is SpotifyAuthManager.AuthState.Connecting) {
@@ -281,15 +280,21 @@ fun SpotifyLoginScreen(
 }
 
 @Composable
-private fun BenefitItem(icon: ImageVector, title: String, description: String, accentColor: Color) {
+private fun BenefitItem(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(TempoShapes.radius12)
+                .clip(MaterialTheme.shapes.medium)
                 .background(accentColor.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
@@ -335,7 +340,7 @@ fun SpotifyUpgradePrompt(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = TempoShapes.radius16,
+        shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -373,7 +378,7 @@ fun SpotifyUpgradePrompt(
 
             OutlinedButton(
                 onClick = onConnectClick,
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.largeIncreased,
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = spotifyGreen
                 )
@@ -399,7 +404,7 @@ fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
 
     Surface(
         modifier = modifier,
-        shape = TempoShapes.radius4,
+        shape = MaterialTheme.shapes.extraSmall,
         color = spotifyGreen.copy(alpha = 0.15f)
     ) {
         Row(

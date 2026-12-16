@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -68,7 +68,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import java.text.NumberFormat
 import me.avinas.tempo.R
 import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.theme.GlassBorderMedium
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.LastFmRed
@@ -82,13 +81,16 @@ import me.avinas.tempo.ui.util.observableLocale
  * Helper data class for destructuring in ImportProgressContent
  */
 @Composable
-internal fun ImportCompletionContent(result: LastFmImportService.ImportResult, onDone: () -> Unit) {
+internal fun ImportCompletionContent(
+    result: LastFmImportService.ImportResult,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { NumberFormat.getNumberInstance(locale) }
 
     Column(
-        modifier =
-        Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,7 +101,7 @@ internal fun ImportCompletionContent(result: LastFmImportService.ImportResult, o
             modifier =
             Modifier
                 .size(80.dp)
-                .clip(RoundedCornerShape(40.dp))
+                .clip(CircleShape)
                 .background(TempoSuccess.copy(alpha = 0.2f)),
             contentAlignment = Alignment.Center
         ) {
@@ -213,7 +215,7 @@ internal fun ImportCompletionContent(result: LastFmImportService.ImportResult, o
             Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = TempoShapes.radius12
+            shape = MaterialTheme.shapes.medium
         ) {
             Text(
                 text = "Done",
@@ -234,11 +236,11 @@ internal fun ConnectedContent(
     onSyncNow: () -> Unit,
     onSetFrequency: (String) -> Unit,
     onDisconnect: () -> Unit,
-    onClearError: () -> Unit
+    onClearError: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier =
-        Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -254,7 +256,7 @@ internal fun ConnectedContent(
                     modifier =
                     Modifier
                         .size(72.dp)
-                        .clip(RoundedCornerShape(36.dp))
+                        .clip(CircleShape)
                         .background(LastFmRed.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -356,7 +358,7 @@ internal fun ConnectedContent(
                         Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = TempoShapes.radius12
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         if (isSyncing) {
                             CircularProgressIndicator(
@@ -400,7 +402,7 @@ internal fun ConnectedContent(
                             modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(TempoShapes.radius8)
+                                .clip(MaterialTheme.shapes.small)
                                 .clickable { onSetFrequency(value) }
                                 .background(
                                     if (syncFrequency == value) {
@@ -448,8 +450,9 @@ internal fun ConnectedContent(
 }
 
 @Composable
-internal fun StatItem(label: String, value: String) {
+internal fun StatItem(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -467,9 +470,14 @@ internal fun StatItem(label: String, value: String) {
 }
 
 @Composable
-private fun ResultRow(label: String, value: String, description: String) {
+private fun ResultRow(
+    label: String,
+    value: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -523,7 +531,7 @@ internal fun GlassCard(
         CardDefaults.cardColors(
             containerColor = backgroundColor
         ),
-        shape = TempoShapes.radius16,
+        shape = MaterialTheme.shapes.large,
         border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
     ) {
         content()

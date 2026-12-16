@@ -1,69 +1,72 @@
 package me.avinas.tempo.ui.onboarding
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.theme.TempoDarkBackground
-import me.avinas.tempo.ui.theme.TempoRed
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.utils.adaptiveSize
-import me.avinas.tempo.ui.utils.adaptiveTextUnit
-import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
-import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
-import me.avinas.tempo.ui.utils.isSmallScreen
-import me.avinas.tempo.ui.utils.isCompactScreen
-import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
-import me.avinas.tempo.ui.utils.scaledSize
-import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
-import androidx.compose.ui.res.stringResource
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.clay.ClayTokens
+import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
+import me.avinas.tempo.ui.theme.rememberReducedMotion
+import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
+import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
+import me.avinas.tempo.ui.utils.isSmallScreen
+import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
+import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
 
 /**
  * Privacy-focused onboarding screen that reassures users about data safety.
  * Explains: local-only storage, no accounts, music-only notification reading, open source.
  */
 @Composable
-fun PrivacyExplainerScreen(
-    onNext: () -> Unit,
-    onSkip: () -> Unit
-) {
-    me.avinas.tempo.ui.components.DeepOceanBackground(
-        modifier = Modifier
+fun PrivacyExplainerScreen(onNext: () -> Unit, onSkip: () -> Unit, modifier: Modifier = Modifier) {
+    DeepOceanBackground(
+        modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -121,21 +124,31 @@ fun PrivacyExplainerScreen(
                 // leaf subscribes, so the screen body composes once. No loop
                 // at all under reduced motion.
                 val shieldContainerSize = rememberClampedHeightPercentage(0.10f, 70.dp, 95.dp)
-                val reducedMotion = me.avinas.tempo.ui.theme.rememberReducedMotion()
+                val reducedMotion = rememberReducedMotion()
                 val shieldEntry = remember { Animatable(if (reducedMotion) 1f else 0f) }
                 val breathState: State<Float> =
                     if (reducedMotion) {
                         remember { mutableFloatStateOf(0f) }
                     } else {
-                        me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "shield_breath").animateFloat(
-                            0f, 1f,
+                        rememberMotionAwareInfiniteTransition(label = "shield_breath").animateFloat(
+                            0f,
+                            1f,
                             infiniteRepeatable(tween(3200, easing = LinearEasing)),
                             label = "breath"
                         )
                     }
                 LaunchedEffect(reducedMotion) {
-                    if (reducedMotion) shieldEntry.snapTo(1f)
-                    else shieldEntry.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy))
+                    if (reducedMotion) {
+                        shieldEntry.snapTo(1f)
+                    } else {
+                        shieldEntry.animateTo(
+                            1f,
+                            spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                dampingRatio = Spring.DampingRatioNoBouncy
+                            )
+                        )
+                    }
                 }
 
                 ShieldWithBreath(
@@ -149,7 +162,11 @@ fun PrivacyExplainerScreen(
                 // Header
                 Text(
                     text = stringResource(R.string.privacy_title),
-                    style = if (isSmallScreen()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                    style = if (isSmallScreen()) {
+                        MaterialTheme.typography.headlineSmall
+                    } else {
+                        MaterialTheme.typography.headlineMedium
+                    },
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -171,9 +188,11 @@ fun PrivacyExplainerScreen(
                 // Privacy points with staggered animation
                 val listVisible = remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { listVisible.value = true }
-                
+
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(rememberScreenHeightPercentage(0.014f))
+                    verticalArrangement = Arrangement.spacedBy(
+                        rememberScreenHeightPercentage(0.014f)
+                    )
                 ) {
                     // Item 1
                     AnimatedOpacity(delay = 200, visible = listVisible.value) {
@@ -224,7 +243,7 @@ fun PrivacyExplainerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(MaterialTheme.shapes.largeIncreased)
                             .background(Color.White)
                             .padding(
                                 horizontal = adaptiveSizeByCategory(18.dp, 16.dp, 14.dp),
@@ -260,18 +279,20 @@ fun PrivacyExplainerScreen(
 private fun ShieldWithBreath(
     size: Dp,
     entry: Float,
-    breath: State<Float>
+    breath: State<Float>,
+    modifier: Modifier = Modifier
 ) {
     // This leaf alone re-enters composition on every breath frame.
     val b = breath.value
     val breathScale = 1f + 0.03f * kotlin.math.sin(b * 2f * kotlin.math.PI).toFloat()
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(size)
             .graphicsLayer {
                 alpha = entry
                 val s = (0.85f + 0.15f * entry) * breathScale
-                scaleX = s; scaleY = s
+                scaleX = s
+                scaleY = s
             },
         contentAlignment = Alignment.Center
     ) {
@@ -288,16 +309,20 @@ private fun PrivacyPoint(
     kind: ClayKind,
     iconColor: Color,
     title: String,
-    description: String
+    description: String,
+    modifier: Modifier = Modifier
 ) {
     // Clamped card height for consistency
     val cardVerticalPadding = rememberClampedHeightPercentage(0.012f, 8.dp, 12.dp)
     val checkboxSize = rememberClampedHeightPercentage(0.044f, 32.dp, 40.dp)
-    
+
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         backgroundColor = iconColor.copy(alpha = 0.08f),
-        contentPadding = PaddingValues(horizontal = adaptiveSizeByCategory(14.dp, 12.dp, 10.dp), vertical = cardVerticalPadding)
+        contentPadding = PaddingValues(
+            horizontal = adaptiveSizeByCategory(14.dp, 12.dp, 10.dp),
+            vertical = cardVerticalPadding
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically

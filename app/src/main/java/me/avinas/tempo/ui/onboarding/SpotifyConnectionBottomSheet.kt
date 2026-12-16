@@ -1,39 +1,62 @@
 package me.avinas.tempo.ui.onboarding
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mood
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
+import me.avinas.tempo.ui.theme.SpotifyGreen
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.ui.theme.TempoSurfaceDialog
+import me.avinas.tempo.ui.theme.TextPrimary
+import me.avinas.tempo.ui.theme.TextQuaternary
+import me.avinas.tempo.ui.theme.TextSecondary
+import me.avinas.tempo.ui.theme.TextTertiary
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
 import me.avinas.tempo.ui.utils.isSmallScreen
 import me.avinas.tempo.ui.utils.scaledSize
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import me.avinas.tempo.ui.theme.*
 
 @Composable
 fun SpotifyConnectionBottomSheet(
     onConnect: () -> Unit,
-    onMaybeLater: () -> Unit
+    onMaybeLater: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isSmall = isSmallScreen()
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(TempoSurfaceDialog)
             .navigationBarsPadding()
@@ -47,7 +70,7 @@ fun SpotifyConnectionBottomSheet(
             modifier = Modifier
                 .width(40.dp)
                 .height(4.dp)
-                .background(TextQuaternary, RoundedCornerShape(2.dp))
+                .background(TextQuaternary, CircleShape)
         )
 
         Spacer(modifier = Modifier.height(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp)))
@@ -57,9 +80,9 @@ fun SpotifyConnectionBottomSheet(
             modifier = Modifier
                 .background(
                     color = TempoSuccess.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = MaterialTheme.shapes.largeIncreased
                 )
-                .padding(horizontal = 16.dp, vertical = 6.dp) 
+                .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Text(
                 text = stringResource(R.string.spotify_works_any_app),
@@ -73,7 +96,11 @@ fun SpotifyConnectionBottomSheet(
 
         Text(
             text = stringResource(R.string.spotify_get_art),
-            style = if (isSmall) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            style = if (isSmall) {
+                MaterialTheme.typography.titleSmall
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
             fontSize = adaptiveTextUnitByCategory(18.sp, 17.sp, 16.sp)
@@ -91,12 +118,21 @@ fun SpotifyConnectionBottomSheet(
         Spacer(modifier = Modifier.height(adaptiveSizeByCategory(12.dp, 10.dp, 8.dp)))
 
         // Benefits (Using compact version)
-        BenefitItem(icon = Icons.Default.GraphicEq, text = stringResource(R.string.spotify_reliable_art))
-        BenefitItem(icon = Icons.Default.Mood, text = stringResource(R.string.spotify_accurate_genre))
-        BenefitItem(icon = Icons.Default.Bolt, text = stringResource(R.string.spotify_mood_energy))
+        BenefitItem(
+            icon = Icons.Default.GraphicEq,
+            text = stringResource(R.string.spotify_reliable_art)
+        )
+        BenefitItem(
+            icon = Icons.Default.Mood,
+            text = stringResource(R.string.spotify_accurate_genre)
+        )
+        BenefitItem(
+            icon = Icons.Default.Bolt,
+            text = stringResource(R.string.spotify_mood_energy)
+        )
 
         Spacer(modifier = Modifier.height(adaptiveSizeByCategory(12.dp, 10.dp, 8.dp)))
-        
+
         // Clarification note
         Text(
             text = stringResource(R.string.spotify_optional),
@@ -118,7 +154,7 @@ fun SpotifyConnectionBottomSheet(
                 containerColor = SpotifyGreen,
                 contentColor = Color.White
             ),
-            shape = RoundedCornerShape(14.dp)
+            shape = MaterialTheme.shapes.large
         ) {
             Text(
                 text = stringResource(R.string.spotify_connect),
@@ -135,15 +171,15 @@ fun SpotifyConnectionBottomSheet(
                 fontWeight = FontWeight.Normal
             )
         }
-        
+
         Spacer(modifier = Modifier.height(adaptiveSizeByCategory(16.dp, 12.dp, 8.dp)))
     }
 }
 
 @Composable
-private fun BenefitItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+private fun BenefitItem(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp), // Reduced padding
         verticalAlignment = Alignment.CenterVertically
