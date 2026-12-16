@@ -8,11 +8,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,10 +45,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoIcons
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.GoldPrimary
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TempoSurfaceDialog
+import me.avinas.tempo.ui.theme.TextOnAccent
+import me.avinas.tempo.ui.theme.TextPrimary
+import me.avinas.tempo.ui.theme.TextQuaternary
+import me.avinas.tempo.ui.theme.TextSecondary
 
 /**
  * Bottom sheet prompting the user for a 1-5 star rating before opening Google Play.
@@ -40,13 +67,15 @@ import me.avinas.tempo.ui.theme.*
 fun RateAppBottomSheet(
     onDismiss: () -> Unit,
     onRate: () -> Unit,
-    isSubmitting: Boolean = false
+    isSubmitting: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     var selectedRating by remember { mutableIntStateOf(5) }
     val haptic = LocalHapticFeedback.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = modifier,
         containerColor = TempoSurfaceDialog,
         dragHandle = {
             Box(
@@ -73,9 +102,9 @@ fun RateAppBottomSheet(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(TempoShapes.radius16)
                     .background(GoldPrimary.copy(alpha = 0.08f))
-                    .border(1.dp, GoldPrimary.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
+                    .border(1.dp, GoldPrimary.copy(alpha = 0.18f), TempoShapes.radius16),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -133,14 +162,18 @@ fun RateAppBottomSheet(
                         modifier = Modifier
                             .size(44.dp)
                             .scale(scale)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(TempoShapes.radius12)
                             .background(
-                                if (isFilled) GoldPrimary.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.02f)
+                                if (isFilled) {
+                                    GoldPrimary.copy(alpha = 0.06f)
+                                } else {
+                                    Color.White.copy(alpha = 0.02f)
+                                }
                             )
                             .border(
                                 0.5.dp,
                                 if (isFilled) GoldPrimary.copy(alpha = 0.20f) else GlassBorderSoft,
-                                RoundedCornerShape(12.dp)
+                                TempoShapes.radius12
                             )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -152,7 +185,11 @@ fun RateAppBottomSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (isFilled) TempoIcons.StarFilled else TempoIcons.StarOutline,
+                            imageVector = if (isFilled) {
+                                TempoIcons.StarFilled
+                            } else {
+                                TempoIcons.StarOutline
+                            },
                             contentDescription = "Rate $starIndex stars",
                             tint = starColor,
                             modifier = Modifier.size(22.dp)
@@ -228,9 +265,9 @@ fun RateAppBottomSheet(
 private fun TrustBadge(text: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(TempoShapes.radius8)
             .background(Color.White.copy(alpha = 0.05f))
-            .border(0.5.dp, GlassBorderSoft, RoundedCornerShape(8.dp))
+            .border(0.5.dp, GlassBorderSoft, TempoShapes.radius8)
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(

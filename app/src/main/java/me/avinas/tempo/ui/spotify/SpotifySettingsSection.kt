@@ -1,13 +1,36 @@
 package me.avinas.tempo.ui.spotify
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,14 +38,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.TempoError
 
 /**
  * Spotify settings section for managing Spotify connection.
@@ -39,10 +63,10 @@ fun SpotifySettingsSection(
     modifier: Modifier = Modifier
 ) {
     val spotifyGreen = Color(0xFF1DB954)
-    
+
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = TempoShapes.radius16,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -67,9 +91,9 @@ fun SpotifySettingsSection(
                         modifier = Modifier.size(20.dp)
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.width(12.dp))
-                
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Spotify Integration",
@@ -81,10 +105,14 @@ fun SpotifySettingsSection(
                     Text(
                         text = if (isConnected) "Connected" else "Not connected",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isConnected) spotifyGreen else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = if (isConnected) {
+                            spotifyGreen
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        }
                     )
                 }
-                
+
                 // Status indicator
                 Box(
                     modifier = Modifier
@@ -93,12 +121,12 @@ fun SpotifySettingsSection(
                         .background(if (isConnected) spotifyGreen else Color.Gray)
                 )
             }
-            
+
             if (isConnected) {
                 Spacer(modifier = Modifier.height(16.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Connected user info
                 if (userDisplayName != null) {
                     Row(
@@ -121,7 +149,7 @@ fun SpotifySettingsSection(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                
+
                 // Enrichment stats
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -141,7 +169,7 @@ fun SpotifySettingsSection(
                         color = spotifyGreen
                     )
                 }
-                
+
                 if (pendingTracksCount > 0) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
@@ -173,14 +201,14 @@ fun SpotifySettingsSection(
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Disconnect button
                 OutlinedButton(
                     onClick = onDisconnectClick,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = TempoShapes.radius12,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
@@ -195,16 +223,16 @@ fun SpotifySettingsSection(
                 }
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Benefits preview
                 Text(
                     text = "Connect to unlock:",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
-                
+
                 Spacer(modifier = Modifier.height(8.dp))
-                
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -214,14 +242,14 @@ fun SpotifySettingsSection(
                     FeatureChip("Danceability")
                     FeatureChip("Tempo")
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 // Connect button
                 Button(
                     onClick = onConnectClick,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = TempoShapes.radius12,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = spotifyGreen,
                         contentColor = Color.White
@@ -243,7 +271,7 @@ fun SpotifySettingsSection(
 @Composable
 private fun FeatureChip(text: String) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = TempoShapes.radius16,
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
     ) {
         Text(
@@ -261,10 +289,11 @@ private fun FeatureChip(text: String) {
 @Composable
 fun SpotifyDisconnectDialog(
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        TempoDialogSurface {
+        TempoDialogSurface(modifier = modifier) {
             TempoDialogIcon(
                 icon = TempoIcons.AlertCircle,
                 tint = TempoError,
@@ -274,7 +303,8 @@ fun SpotifyDisconnectDialog(
             TempoDialogTitle(text = "Disconnect Spotify?")
             Spacer(modifier = Modifier.height(8.dp))
             TempoDialogBody(
-                text = "This will remove audio feature data. Your listening history will remain, but advanced stats like mood and energy analysis will no longer be available."
+                text = "This will remove audio feature data. Your listening history will remain, " +
+                    "but advanced stats like mood and energy analysis will no longer be available."
             )
             Spacer(modifier = Modifier.height(24.dp))
             TempoDialogDangerButton(
@@ -294,17 +324,14 @@ fun SpotifyDisconnectDialog(
  * Success message after connecting Spotify.
  */
 @Composable
-fun SpotifyConnectedSnackbar(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun SpotifyConnectedSnackbar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val spotifyGreen = Color(0xFF1DB954)
-    
+
     Snackbar(
         modifier = modifier.padding(16.dp),
         containerColor = spotifyGreen,
         contentColor = Color.White,
-        shape = RoundedCornerShape(12.dp),
+        shape = TempoShapes.radius12,
         action = {
             TextButton(
                 onClick = onDismiss,
