@@ -177,11 +177,7 @@ fun SpotifyConnectionBottomSheet(
 }
 
 @Composable
-private fun BenefitItem(
-    icon: ImageVector,
-    text: String,
-    modifier: Modifier = Modifier
-) {
+private fun BenefitItem(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
