@@ -612,7 +612,8 @@ private fun CompactArtistRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${artist.playCount} ${if (artist.playCount == 1) "play" else "plays"} today",
+                text = "${artist.playCount} " +
+                    "${if (artist.playCount == 1) "play" else "plays"} today",
                 style = CaptionSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -665,7 +666,11 @@ private fun CompactRecapFooter(
             )
             val artistsCount = todayOverview?.uniqueArtistsCount ?: 0
             Text(
-                text = if (artistsCount > 0) "$artistsCount artists active today" else "Today's recap",
+                text = if (artistsCount > 0) {
+                    "$artistsCount artists active today"
+                } else {
+                    "Today's recap"
+                },
                 style = CaptionSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

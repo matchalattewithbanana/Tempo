@@ -213,7 +213,8 @@ fun BackgroundProtectionScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Autostart is disabled. Tempo may stop working in the background.",
+                                text = "Autostart is disabled. " +
+                                    "Tempo may stop working in the background.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -232,7 +233,8 @@ fun BackgroundProtectionScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Xiaomi devices aggressively kill background apps. Complete these steps to ensure Tempo works reliably.",
+                    text = "Xiaomi devices aggressively kill background apps. " +
+                        "Complete these steps to ensure Tempo works reliably.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

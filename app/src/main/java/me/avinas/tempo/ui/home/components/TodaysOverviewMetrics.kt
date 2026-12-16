@@ -333,7 +333,8 @@ internal fun PeakHoursCard(
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
-                            text = "${formatHourLabel(peak.hour)} · ${peak.playCount} ${if (peak.playCount == 1) "play" else "plays"}",
+                            text = "${formatHourLabel(peak.hour)} · ${peak.playCount} " +
+                                if (peak.playCount == 1) "play" else "plays",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,

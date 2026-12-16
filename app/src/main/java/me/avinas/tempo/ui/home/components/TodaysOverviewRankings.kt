@@ -403,7 +403,8 @@ internal fun ArtistRankRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${artist.uniqueTracks} ${if (artist.uniqueTracks == 1) "track" else "tracks"} today",
+                text = "${artist.uniqueTracks} " +
+                    "${if (artist.uniqueTracks == 1) "track" else "tracks"} today",
                 style = CaptionSmall,
                 fontSize = 11.5.sp,
                 color = todayMutedText(),

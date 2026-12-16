@@ -98,7 +98,17 @@ fun StatsShareDialog(
         }
         if (onShared != null) onShared() else onDismiss()
     }
-    val text = statsShareText(context, tab, timeRange, items, totals, config, appearance.statsDuration, appearance.statsDurationPrecision, appearance.statsSummary)
+    val text = statsShareText(
+        context,
+        tab,
+        timeRange,
+        items,
+        totals,
+        config,
+        appearance.statsDuration,
+        appearance.statsDurationPrecision,
+        appearance.statsSummary
+    )
 
     val contentToShare: @Composable () -> Unit = {
         CompositionLocalProvider(LocalTempoAppearance provides appearance) {

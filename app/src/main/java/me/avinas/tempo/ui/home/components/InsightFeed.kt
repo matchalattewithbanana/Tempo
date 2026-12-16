@@ -98,6 +98,7 @@ import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.GoldPrimary
+import me.avinas.tempo.ui.theme.InsightDanceability
 
 
 @Composable
