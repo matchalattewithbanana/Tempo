@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Check
@@ -262,7 +261,7 @@ private fun ConfigPanel(
     // grouped segmented controls, theme strip + summary pill) with Tempo
     // tokens for the sheet and selection — dark sheet, teal pill, gradient
     // theme swatches — plus the mockup's intended off-white segmented track.
-    val sheetShape = RoundedCornerShape(24.dp)
+    val sheetShape = MaterialTheme.shapes.extraLarge
     Column(
         modifier =
             modifier
@@ -408,7 +407,7 @@ private fun SegmentedTrack(
     Row(
         modifier =
             modifier
-                .clip(RoundedCornerShape(14.dp))
+                .clip(MaterialTheme.shapes.large)
                 .background(LocalTempoPalette.current.surfaceSunken)
                 .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -430,7 +429,7 @@ private fun RowScope.SegmentedIconCell(
             Modifier
                 .weight(1f)
                 .height(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(if (selected) appearancePalette.accent else Color.Transparent)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -456,7 +455,7 @@ private fun RowScope.SegmentedTextCell(
             Modifier
                 .weight(1f)
                 .height(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(if (selected) appearancePalette.accent else Color.Transparent)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -480,7 +479,7 @@ private fun SummaryToggle(
         modifier =
             Modifier
                 .height(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(if (enabled) appearancePalette.accent else appearancePalette.elevatedSurface)
                 .clickable { onToggle(!enabled) }
                 .padding(horizontal = 14.dp),

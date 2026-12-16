@@ -448,9 +448,9 @@ internal fun DayQuadrantRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
-            .border(0.5.dp, GlassBorderSoft, RoundedCornerShape(12.dp))
+            .border(0.5.dp, GlassBorderSoft, MaterialTheme.shapes.medium)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

@@ -87,7 +87,7 @@ fun TodaysListenWidget(
                 enabled = overviewAction != null,
                 onClickLabel = "Open today's overview"
             ) { overviewAction?.invoke() },
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         accentColor = MaterialTheme.colorScheme.primary,
         accentStrength = 0.05f,
         variant = GlassCardVariant.Obsidian,
@@ -405,7 +405,7 @@ private fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .then(
                 if (onClick != null) {
                     Modifier.premiumClickable(onClick = onClick, pressedScale = 0.98f)
@@ -421,9 +421,9 @@ private fun CompactTrackRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
         ) {
             CachedAsyncImage(
                 imageUrl = track.albumArtUrl,
@@ -536,7 +536,7 @@ private fun CompactArtistRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .then(
                 if (onClick != null) {
                     Modifier.premiumClickable(onClick = onClick, pressedScale = 0.98f)

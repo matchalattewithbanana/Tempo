@@ -133,9 +133,9 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -179,9 +179,9 @@ internal fun MoodVisualizer(valence: Float, energy: Float, color: Color) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -524,9 +524,9 @@ internal fun BingeVisualizer(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -551,9 +551,9 @@ internal fun BingeVisualizer(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -623,9 +623,9 @@ internal fun DiscoveryVisualizer(newArtistsCount: Int, trends: List<DiscoveryTre
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(color.copy(alpha = 0.12f))
-                    .border(0.6.dp, color.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+                    .border(0.6.dp, color.copy(alpha = 0.25f), MaterialTheme.shapes.small)
                     .padding(horizontal = 7.dp, vertical = 3.dp)
             ) {
                 Box(modifier = Modifier.size(4.dp).background(color, CircleShape))

@@ -103,7 +103,7 @@ internal fun TopTracksSection(
 ) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         variant = GlassCardVariant.QuietGlass,
         accentColor = accent,
         borderColor = GlassBorderSoft,
@@ -176,7 +176,7 @@ internal fun TrackRankRow(
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(accent.copy(alpha = 0.10f))
         ) {
             CachedAsyncImage(
@@ -268,7 +268,7 @@ internal fun TopArtistsSection(
 ) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         variant = GlassCardVariant.QuietGlass,
         accentColor = accent,
         borderColor = GlassBorderSoft,

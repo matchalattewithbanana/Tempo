@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
@@ -479,7 +478,7 @@ fun HomeAppBar(
                 .widthIn(max = 288.dp)
                 .heightIn(min = if (showTitle) 72.dp else 64.dp)
                 .semantics { contentDescription = profileLabel },
-            shape = RoundedCornerShape(28.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainer,
             contentColor = colors.onSurface,
             border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline.copy(alpha = 0.85f)),
@@ -646,7 +645,7 @@ fun InsightCard(
         accentColor = color,
         accentStrength = 0.08f,
         variant = GlassCardVariant.Obsidian,
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
         contentPadding = PaddingValues(18.dp)
@@ -752,9 +751,9 @@ fun InsightCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .background(Color.White.copy(alpha = 0.025f))
-                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), MaterialTheme.shapes.large)
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 when (val payload = insight.payload) {

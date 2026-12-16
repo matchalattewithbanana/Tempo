@@ -161,7 +161,7 @@ fun BackgroundProtectionScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = TempoError.copy(alpha = 0.2f)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
