@@ -1,13 +1,71 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.displayClockDuration
-import me.avinas.tempo.ui.util.capitalizeForObservableLocale
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.stats.AlbumDetails
+import me.avinas.tempo.data.stats.TrackWithStats
+import me.avinas.tempo.ui.components.AlbumArtImage
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.PillSurface
+import me.avinas.tempo.ui.theme.PillTextPrimary
+import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TextQuaternary
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.capitalizeForObservableLocale
+import me.avinas.tempo.ui.util.displayClockDuration
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · AlbumDetails · Editorial album listening profile.
  * Shares the SongDetails design language: art-as-atmosphere background,
@@ -16,90 +74,17 @@ import me.avinas.tempo.ui.effects.tempoListMotion
  * the album's track sheet and inline edit mode.
  */
 
-import me.avinas.tempo.ui.components.ShareSnapshot
-import me.avinas.tempo.ui.components.SnapshotShareDialog
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.*
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.hilt.navigation.compose.hiltViewModel
-import me.avinas.tempo.R
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.stats.AlbumDetails
-import me.avinas.tempo.data.stats.TrackWithStats
-import me.avinas.tempo.ui.components.AlbumArtImage
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.theme.*
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoIcons
-import java.util.Locale
-
 @Composable
 internal fun AlbumHeroEditorialStage(
     albumDetails: AlbumDetails,
     dominantColor: Color,
     onNavigateToArtist: (Long) -> Unit,
     onTitlePositioned: (Float) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -171,7 +156,6 @@ internal fun AlbumHeroEditorialStage(
             )
         }
 
-
         // Release-style metadata: hairline divider over a kicker meta line,
         // matching the artist hero treatment.
         val metaParts = listOfNotNull(
@@ -225,6 +209,7 @@ internal fun AlbumHeroEditorialStage(
 internal fun AlbumStatMasthead(
     albumDetails: AlbumDetails,
     dominantColor: Color,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val hasPlays = albumDetails.totalPlayCount > 0
@@ -246,8 +231,8 @@ internal fun AlbumStatMasthead(
     }
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
         variant = GlassCardVariant.Obsidian,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
@@ -332,10 +317,11 @@ internal fun AlbumTrackSheetHeader(
     trackCount: Int,
     isEditMode: Boolean,
     onAddClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -366,11 +352,11 @@ internal fun AlbumTrackSheetHeader(
 }
 
 @Composable
-internal fun AlbumEmptyTracksCard(tint: Color) {
+internal fun AlbumEmptyTracksCard(tint: Color, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.QuietGlass,
         accentColor = tint,
         contentPadding = PaddingValues(24.dp),
@@ -423,6 +409,7 @@ internal fun AlbumTrackRow(
     isFirst: Boolean,
     isLast: Boolean,
     onNavigateToSong: (Long) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val rowShape = RoundedCornerShape(
@@ -432,7 +419,7 @@ internal fun AlbumTrackRow(
         bottomStart = if (isLast) 20.dp else 0.dp,
     )
 
-    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp)) {
+    Box(modifier = modifier.padding(start = 16.dp, end = 16.dp)) {
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             shape = rowShape,
@@ -446,7 +433,9 @@ internal fun AlbumTrackRow(
                         .fillMaxWidth()
                         .then(
                             if (isEditMode) Modifier
-                            else Modifier.premiumClickable(onClick = { onNavigateToSong(track.track.id) })
+                            else Modifier.premiumClickable(
+                                onClick = { onNavigateToSong(track.track.id) }
+                            )
                         )
                         .padding(horizontal = 16.dp, vertical = 11.2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -503,7 +492,8 @@ internal fun AlbumTrackRow(
                             color = appearancePalette.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.details_plays).uppercase(observableLocale()),
+                            text = stringResource(R.string.details_plays)
+                                .uppercase(observableLocale()),
                             style = CaptionSmall,
                             color = appearancePalette.mutedText,
                         )
@@ -532,10 +522,10 @@ internal fun AlbumTrackRow(
 }
 
 @Composable
-private fun AddSongPill(onClick: () -> Unit) {
+private fun AddSongPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
             .background(PillSurface)
             .premiumClickable(onClick = onClick, pressedScale = 0.96f)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -562,10 +552,10 @@ private fun AddSongPill(onClick: () -> Unit) {
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun AlbumDetailsFooter() {
+internal fun AlbumDetailsFooter(modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
