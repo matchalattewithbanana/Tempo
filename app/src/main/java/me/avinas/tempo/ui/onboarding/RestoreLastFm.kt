@@ -2,104 +2,69 @@
 
 package me.avinas.tempo.ui.onboarding
 
-import me.avinas.tempo.ui.util.observableLocale
-import android.app.Activity
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import me.avinas.tempo.R
-import me.avinas.tempo.data.drive.DriveBackupInfo
-import me.avinas.tempo.data.drive.DriveRestoreResult
-import me.avinas.tempo.data.importexport.ImportConflictStrategy
-import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.data.spotify.SpotifyJsonImportService
-import me.avinas.tempo.data.youtube.YouTubeMusicImportService
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.lastfm.LastFmUiState
-import me.avinas.tempo.ui.lastfm.LastFmViewModel
-import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
-import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
-import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
-import me.avinas.tempo.ui.onboarding.restore.RestoreTopBar
-import me.avinas.tempo.ui.settings.BackupRestoreViewModel
-import me.avinas.tempo.ui.settings.DriveOperationState
-import me.avinas.tempo.ui.spotify.SpotifyJsonImportUiState
-import me.avinas.tempo.ui.spotify.SpotifyJsonImportViewModel
-import me.avinas.tempo.ui.theme.*
-import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
-import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
-import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
-import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
-import me.avinas.tempo.ui.utils.scaledSize
-import me.avinas.tempo.ui.youtube.TakeoutGuideDialog
-import me.avinas.tempo.ui.youtube.YouTubeMusicImportUiState
-import me.avinas.tempo.ui.youtube.YouTubeMusicImportViewModel
-import me.avinas.tempo.utils.FormatUtils.formatBytes
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun LastFmImportCard(
@@ -114,7 +79,7 @@ fun LastFmImportCard(
     modifier: Modifier = Modifier,
     // ponytail: hoisted accordion state; null = self-managed (legacy callers)
     expanded: Boolean? = null,
-    onExpandedChange: ((Boolean) -> Unit)? = null,
+    onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
     val lastFmPurple = Color(0xFF8B5CF6) // Last.fm red
     var username by remember { mutableStateOf("") }
@@ -138,7 +103,9 @@ fun LastFmImportCard(
 
     // Auto-expand when there's discovery result or import in progress
     LaunchedEffect(uiState.discoveryResult, uiState.isImporting, uiState.importResult) {
-        if (uiState.discoveryResult != null || uiState.isImporting || uiState.importResult != null) {
+        if (uiState.discoveryResult != null || uiState.isImporting ||
+            uiState.importResult != null
+            ) {
             setExpanded(true)
         }
     }
@@ -149,7 +116,7 @@ fun LastFmImportCard(
     GlassCard(
         modifier = modifier.fillMaxWidth(),
         variant = GlassCardVariant.LowProminence,
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp)
     ) {
         Column {
             // Header row - always visible
@@ -162,14 +129,14 @@ fun LastFmImportCard(
                                 setExpanded(!isExpanded)
                             }
                         }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier =
                         Modifier
                             .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
                             .background(lastFmPurple.copy(alpha = 0.2f), CircleShape),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_lastfm),
@@ -189,12 +156,12 @@ fun LastFmImportCard(
                         text = "Last.fm",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Import years of listening history",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -208,7 +175,7 @@ fun LastFmImportCard(
                                 Icons.Default.KeyboardArrowDown
                             },
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -218,12 +185,12 @@ fun LastFmImportCard(
                 visible = isExpanded,
                 enter =
                     expandVertically(expandFrom = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()) +
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
                         fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
                 exit =
                     shrinkVertically(shrinkTowards = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()) +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
+                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
             ) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -233,7 +200,7 @@ fun LastFmImportCard(
                         uiState.importResult != null -> {
                             LastFmImportComplete(
                                 result = uiState.importResult!!,
-                                onDone = onFinishImport,
+                                onDone = onFinishImport
                             )
                         }
 
@@ -241,7 +208,7 @@ fun LastFmImportCard(
                         uiState.isImporting -> {
                             LastFmImportProgress(
                                 progress = importProgress,
-                                onCancel = onCancelImport,
+                                onCancel = onCancelImport
                             )
                         }
 
@@ -250,7 +217,7 @@ fun LastFmImportCard(
                             LastFmTierSelection(
                                 discovery = uiState.discoveryResult!!,
                                 onSelectTier = onSelectTier,
-                                onBack = onCancel,
+                                onBack = onCancel
                             )
                         }
 
@@ -261,18 +228,18 @@ fun LastFmImportCard(
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(24.dp),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     CircularProgressIndicator(
                                         color = lastFmPurple,
-                                        modifier = Modifier.size(32.dp),
+                                        modifier = Modifier.size(32.dp)
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = "Discovering your account...",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -287,7 +254,7 @@ fun LastFmImportCard(
                                     if (uiState.error != null) onClearError()
                                 },
                                 error = uiState.error,
-                                onSubmit = { onUsernameSubmit(username.trim()) },
+                                onSubmit = { onUsernameSubmit(username.trim()) }
                             )
                         }
                     }
@@ -303,9 +270,10 @@ private fun LastFmUsernameInput(
     onUsernameChange: (String) -> Unit,
     error: String?,
     onSubmit: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = modifier.padding(16.dp)
     ) {
         OutlinedTextField(
             value = username,
@@ -328,9 +296,9 @@ private fun LastFmUsernameInput(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedLabelColor = MaterialTheme.colorScheme.primary,
                     unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    cursorColor = MaterialTheme.colorScheme.primary,
+                    cursorColor = MaterialTheme.colorScheme.primary
                 ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -341,10 +309,10 @@ private fun LastFmUsernameInput(
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF8B5CF6),
-                    disabledContainerColor = Color(0xFF8B5CF6).copy(alpha = 0.5f),
+                    disabledContainerColor = Color(0xFF8B5CF6).copy(alpha = 0.5f)
                 ),
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = MaterialTheme.shapes.medium
         ) {
             Text("Connect", fontWeight = FontWeight.SemiBold)
         }
@@ -356,24 +324,25 @@ private fun LastFmTierSelection(
     discovery: LastFmImportService.DiscoveryResult,
     onSelectTier: (LastFmImportService.TierConfig) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
 
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = modifier.padding(16.dp)
     ) {
         Text(
             text = "Welcome, ${discovery.username}!",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Bold
         )
 
         Text(
             text = "${numberFormat.format(discovery.totalScrobbles)} total scrobbles",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -381,12 +350,12 @@ private fun LastFmTierSelection(
         Text(
             text = "Your complete history is imported.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = "Choose which tracks power your leaderboards:",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -397,7 +366,7 @@ private fun LastFmTierSelection(
             description = "Recent 3 months in leaderboards",
             icon = Icons.Default.Bolt,
             isRecommended = false,
-            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.QUICK) },
+            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.QUICK) }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -407,7 +376,7 @@ private fun LastFmTierSelection(
             description = "Last year + top tracks in leaderboards",
             icon = Icons.Default.Star,
             isRecommended = true, // Standard is recommended for most users
-            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.STANDARD) },
+            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.STANDARD) }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -417,7 +386,7 @@ private fun LastFmTierSelection(
             description = "Last 2 years + more tracks in leaderboards",
             icon = Icons.Default.BarChart,
             isRecommended = false,
-            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.DEEP) },
+            onClick = { onSelectTier(LastFmImportService.Companion.Tiers.DEEP) }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -428,18 +397,18 @@ private fun LastFmTierSelection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         TextButton(
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
             Text(
                 text = "Use different account",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -453,6 +422,7 @@ private fun LastFmTierOption(
     icon: ImageVector,
     isRecommended: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -463,45 +433,50 @@ private fun LastFmTierOption(
         },
         shape = MaterialTheme.shapes.large,
         color = if (isRecommended) scheme.tertiaryContainer else scheme.surfaceContainerLow,
-        contentColor = if (isRecommended) scheme.onTertiaryContainer else scheme.onSurface,
+        contentColor = if (isRecommended) scheme.onTertiaryContainer else scheme.onSurface
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = MaterialTheme.shapes.medium,
                 color = if (isRecommended) scheme.tertiary else scheme.secondaryContainer,
-                contentColor = if (isRecommended) scheme.onTertiary else scheme.onSecondaryContainer,
+                contentColor = if (isRecommended) scheme.onTertiary else scheme.onSecondaryContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                        )
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = if (isRecommended) scheme.onTertiaryContainer else scheme.onSurface,
+                    color = if (isRecommended) scheme.onTertiaryContainer else scheme.onSurface
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isRecommended) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
+                    color = if (isRecommended) scheme.onTertiaryContainer
+                        else scheme.onSurfaceVariant
                 )
             }
             if (isRecommended) {
                 Surface(
                     color = scheme.tertiary,
                     contentColor = scheme.onTertiary,
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.large
                 ) {
                     Text(
                         text = "Recommended",
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     )
                 }
             }
@@ -513,6 +488,7 @@ private fun LastFmTierOption(
 private fun LastFmImportProgress(
     progress: LastFmImportService.ImportProgress,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
@@ -522,7 +498,11 @@ private fun LastFmImportProgress(
     val progressData =
         when (progress) {
             is LastFmImportService.ImportProgress.Importing -> {
-                val percent = if (progress.total > 0) ((progress.current * 100) / progress.total).toInt() else 0
+                val percent = if (progress.total > 0) {
+                    ((progress.current * 100) / progress.total).toInt()
+                    } else {
+                    0
+                    }
                 ProgressData(
                     percent = percent,
                     phase = progress.phase,
@@ -530,7 +510,7 @@ private fun LastFmImportProgress(
                     total = progress.total,
                     eventsCreated = progress.eventsCreated,
                     archived = progress.archived,
-                    isEverythingTier = progress.tierName == "EVERYTHING",
+                    isEverythingTier = progress.tierName == "EVERYTHING"
                 )
             }
 
@@ -549,29 +529,29 @@ private fun LastFmImportProgress(
 
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Circular progress with percentage
         Box(
             modifier = Modifier.size(80.dp),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
                 progress = { (progressData.percent / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize(),
                 color = lastFmRed,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeWidth = 6.dp,
+                strokeWidth = 6.dp
             )
 
             Text(
                 text = "${progressData.percent}%",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -582,23 +562,24 @@ private fun LastFmImportProgress(
             text = progressData.phase,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold
         )
 
         // Progress text
         if (progressData.total > 0) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "${numberFormat.format(progressData.current)} of ${numberFormat.format(progressData.total)} scrobbles",
+                text = "${numberFormat.format(progressData.current)} of " +
+                    "${numberFormat.format(progressData.total)} scrobbles",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "This may take a few minutes",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -610,13 +591,13 @@ private fun LastFmImportProgress(
             ImportStatItem(
                 label = "Imported",
                 value = numberFormat.format(progressData.eventsCreated),
-                color = Color(0xFF4CAF50),
+                color = Color(0xFF4CAF50)
             )
         } else {
             // Tiered import: show active vs archived breakdown
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 ImportStatItem(
                     label = "Active",
@@ -637,7 +618,7 @@ private fun LastFmImportProgress(
         TextButton(onClick = onCancel) {
             Text(
                 text = "Cancel",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -651,7 +632,7 @@ private data class ProgressData(
     val total: Long,
     val eventsCreated: Long,
     val archived: Long,
-    val isEverythingTier: Boolean,
+    val isEverythingTier: Boolean
 )
 
 @Composable
@@ -659,20 +640,22 @@ private fun ImportStatItem(
     label: String,
     value: String,
     color: Color,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             color = color,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Bold
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -681,22 +664,23 @@ private fun ImportStatItem(
 private fun LastFmImportComplete(
     result: LastFmImportService.ImportResult,
     onDone: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
 
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = Icons.Default.Check,
             contentDescription = null,
             tint = Color(0xFF27AE60),
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(48.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -705,7 +689,7 @@ private fun LastFmImportComplete(
             text = "Import Complete!",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Bold
         )
 
         Text(
@@ -713,14 +697,15 @@ private fun LastFmImportComplete(
             // import of "0 scrobbles".
             text =
                 when {
-                    result.totalImported > 0 -> "${numberFormat.format(result.totalImported)} scrobbles imported"
+                    result.totalImported > 0 ->
+                        "${numberFormat.format(result.totalImported)} scrobbles imported"
 
                     result.alreadyImported -> "Nothing new — your history is already in Tempo"
 
                     else -> "No new scrobbles found this time"
                 },
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (result.skippedPages > 0) {
@@ -733,7 +718,7 @@ private fun LastFmImportComplete(
                         "skipped. Re-run the import to fill the gaps.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFE74C3C),
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
         }
 
@@ -743,12 +728,11 @@ private fun LastFmImportComplete(
             onClick = onDone,
             colors =
                 ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF8B5CF6),
+                    containerColor = Color(0xFF8B5CF6)
                 ),
-            shape = MaterialTheme.shapes.medium,
+            shape = MaterialTheme.shapes.medium
         ) {
             Text("Continue", fontWeight = FontWeight.SemiBold)
         }
     }
 }
-

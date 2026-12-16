@@ -2,116 +2,98 @@
 
 package me.avinas.tempo.ui.onboarding
 
-import me.avinas.tempo.ui.util.observableLocale
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.SimpleDateFormat
+import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
-import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.data.spotify.SpotifyJsonImportService
-import me.avinas.tempo.data.youtube.YouTubeMusicImportService
+import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.lastfm.LastFmUiState
+import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.lastfm.LastFmViewModel
 import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
-import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
-import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
+import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
+import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
 import me.avinas.tempo.ui.onboarding.restore.RestoreTopBar
 import me.avinas.tempo.ui.settings.BackupRestoreViewModel
 import me.avinas.tempo.ui.settings.DriveOperationState
 import me.avinas.tempo.ui.spotify.SpotifyJsonImportUiState
 import me.avinas.tempo.ui.spotify.SpotifyJsonImportViewModel
-import me.avinas.tempo.ui.theme.*
-import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
+import me.avinas.tempo.ui.util.observableLocale
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
-import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
 import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
-import me.avinas.tempo.ui.utils.scaledSize
-import me.avinas.tempo.ui.youtube.TakeoutGuideDialog
 import me.avinas.tempo.ui.youtube.YouTubeMusicImportUiState
 import me.avinas.tempo.ui.youtube.YouTubeMusicImportViewModel
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import java.text.SimpleDateFormat
-import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestoreScreen(
     onFinish: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: BackupRestoreViewModel = hiltViewModel(),
     lastFmViewModel: LastFmViewModel = hiltViewModel(),
     spotifyJsonImportViewModel: SpotifyJsonImportViewModel = hiltViewModel(),
-    youTubeMusicImportViewModel: YouTubeMusicImportViewModel = hiltViewModel(),
+    youTubeMusicImportViewModel: YouTubeMusicImportViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -149,11 +131,14 @@ fun RestoreScreen(
 
     // Spotify JSON Import State
     val spotifyJsonImportUiState by spotifyJsonImportViewModel.uiState.collectAsStateWithLifecycle()
-    val spotifyJsonImportState by spotifyJsonImportViewModel.importState.collectAsStateWithLifecycle()
+    val spotifyJsonImportState by spotifyJsonImportViewModel.importState
+        .collectAsStateWithLifecycle()
 
     // YouTube Music Import State
-    val youTubeMusicImportUiState by youTubeMusicImportViewModel.uiState.collectAsStateWithLifecycle()
-    val youTubeMusicImportState by youTubeMusicImportViewModel.importState.collectAsStateWithLifecycle()
+    val youTubeMusicImportUiState by youTubeMusicImportViewModel.uiState
+        .collectAsStateWithLifecycle()
+    val youTubeMusicImportState by youTubeMusicImportViewModel.importState
+        .collectAsStateWithLifecycle()
 
     val isOperationActive =
         driveOperation is DriveOperationState.Downloading ||
@@ -189,7 +174,7 @@ fun RestoreScreen(
     // Consent Flow Launcher
     val consentLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.StartIntentSenderForResult(),
+            contract = ActivityResultContracts.StartIntentSenderForResult()
         ) { result ->
             viewModel.onConsentComplete(result.resultCode == Activity.RESULT_OK)
         }
@@ -220,7 +205,9 @@ fun RestoreScreen(
             val pendingIntent = viewModel.getDriveConsentPendingIntent()
             if (pendingIntent != null) {
                 try {
-                    val intentSenderRequest = IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                    val intentSenderRequest = IntentSenderRequest.Builder(
+                        pendingIntent.intentSender
+                        ).build()
                     consentLauncher.launch(intentSenderRequest)
                 } catch (e: Exception) {
                     snackbarHostState.showSnackbar("Failed to open consent screen: ${e.message}")
@@ -268,29 +255,29 @@ fun RestoreScreen(
     // Local Backup Picker
     val importLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.OpenDocument(),
+            contract = ActivityResultContracts.OpenDocument()
         ) { uri: Uri? ->
             uri?.let { viewModel.startImport(it) }
         }
 
     // ponytail: no Scaffold — its content padding double-applies the system-bar
     // insets under edge-to-edge (every other onboarding screen skips Scaffold).
-    me.avinas.tempo.ui.components.DeepOceanBackground(
+    DeepOceanBackground(
         modifier =
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
         ) {
             // Fixed top bar — never scrolls away
             RestoreTopBar(
                 onBack = onBack,
                 onSkip = safeOnFinish,
                 skipEnabled = !isOperationActive,
-                backEnabled = !isOperationActive,
+                backEnabled = !isOperationActive
             )
 
             // Scrollable content
@@ -300,13 +287,13 @@ fun RestoreScreen(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 RestoreHeader(
                     title = "Bring your history",
-                    subtitle = "Import from another service or restore a Tempo backup.",
+                    subtitle = "Import from another service or restore a Tempo backup."
                 )
 
                 Spacer(modifier = Modifier.height(rememberScreenHeightPercentage(0.03f)))
@@ -327,7 +314,7 @@ fun RestoreScreen(
                         safeOnFinish()
                     },
                     expanded = expandedId == "lastfm",
-                    onExpandedChange = { open -> expandedId = if (open) "lastfm" else null },
+                    onExpandedChange = { open -> expandedId = if (open) "lastfm" else null }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -347,7 +334,7 @@ fun RestoreScreen(
                         safeOnFinish()
                     },
                     expanded = expandedId == "spotify",
-                    onExpandedChange = { open -> expandedId = if (open) "spotify" else null },
+                    onExpandedChange = { open -> expandedId = if (open) "spotify" else null }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -367,7 +354,7 @@ fun RestoreScreen(
                         safeOnFinish()
                     },
                     expanded = expandedId == "youtube",
-                    onExpandedChange = { open -> expandedId = if (open) "youtube" else null },
+                    onExpandedChange = { open -> expandedId = if (open) "youtube" else null }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -379,7 +366,8 @@ fun RestoreScreen(
                     title = "Google Drive",
                     subtitle =
                         if (isSignedIn && driveBackups.isNotEmpty()) {
-                            "${driveBackups.size} backup${if (driveBackups.size == 1) "" else "s"} found"
+                            "${driveBackups.size} backup" +
+                                "${if (driveBackups.size == 1) "" else "s"} found"
                         } else {
                             "Restore from the cloud"
                         },
@@ -387,13 +375,13 @@ fun RestoreScreen(
                     icon = Icons.Default.Cloud,
                     expanded = expandedId == "drive",
                     onToggle = { toggleExpanded("drive") },
-                    interactionEnabled = !isOperationActive,
+                    interactionEnabled = !isOperationActive
                 ) {
                     if (!isSignedIn) {
                         Text(
                             text = "Sign in to list backups from your Google Drive.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
@@ -402,17 +390,19 @@ fun RestoreScreen(
                             colors =
                                 ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = MaterialTheme.shapes.medium
                         ) {
                             Text("Connect Google Account", fontWeight = FontWeight.SemiBold)
                         }
                     } else {
-                        if (driveOperation is DriveOperationState.Loading || driveOperation is DriveOperationState.SigningIn) {
+                        if (driveOperation is DriveOperationState.Loading ||
+                            driveOperation is DriveOperationState.SigningIn
+                            ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) {
                                 TempoCircularLoadingIndicator(modifier = Modifier.size(24.dp))
                             }
@@ -425,34 +415,39 @@ fun RestoreScreen(
                                                 .fillMaxWidth()
                                                 .clickable { viewModel.startDriveRestore(backup) }
                                                 .padding(vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text =
                                                     SimpleDateFormat(
                                                         "MMM dd, yyyy",
-                                                        observableLocale(),
+                                                        observableLocale()
                                                     ).format(Date(backup.createdAt)),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                fontSize = adaptiveTextUnitByCategory(16.sp, 15.sp, 14.sp),
+                                                fontSize = adaptiveTextUnitByCategory(
+                                                    16.sp, 15.sp, 14.sp)
                                             )
                                             Text(
-                                                text = formatBytes(backup.sizeBytes) + (backup.deviceName?.let { " • $it" } ?: ""),
+                                                text = formatBytes(backup.sizeBytes) +
+                                                    (backup.deviceName?.let { " • $it" } ?: ""),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                fontSize = adaptiveTextUnitByCategory(14.sp, 13.sp, 12.sp),
+                                                fontSize = adaptiveTextUnitByCategory(
+                                                    14.sp, 13.sp, 12.sp)
                                             )
                                         }
                                         Icon(
                                             Icons.Default.CloudDownload,
                                             contentDescription = "Restore",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                     if (index < driveBackups.lastIndex) {
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                     }
                                 }
                             }
@@ -460,7 +455,7 @@ fun RestoreScreen(
                             Text(
                                 text = "No backups found on Drive.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -476,30 +471,32 @@ fun RestoreScreen(
                     icon = Icons.Default.FolderOpen,
                     expanded = expandedId == "local",
                     onToggle = { toggleExpanded("local") },
-                    interactionEnabled = !isOperationActive,
+                    interactionEnabled = !isOperationActive
                 ) {
                     Text(
                         text = "Pick a .zip backup file previously exported from Tempo.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
                         onClick = {
-                            importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                            importLauncher.launch(
+                                arrayOf("application/zip", "application/octet-stream")
+                                )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(
                             Icons.Default.FolderOpen,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Select backup file", fontWeight = FontWeight.SemiBold)
@@ -512,34 +509,36 @@ fun RestoreScreen(
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         variant = GlassCardVariant.LowProminence,
-                        contentPadding = PaddingValues(12.dp),
+                        contentPadding = PaddingValues(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "You can do this later from Settings.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f)
                             )
                             IconButton(
                                 onClick = { showLaterNote = false },
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.a11y_dismiss_restore_note),
+                                    contentDescription = stringResource(
+                                        R.string.a11y_dismiss_restore_note
+                                        ),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -554,7 +553,7 @@ fun RestoreScreen(
             OnboardingFooter(
                 text = "Start Tracking",
                 onClick = safeOnFinish,
-                enabled = !isOperationActive,
+                enabled = !isOperationActive
             )
         }
 
@@ -564,7 +563,7 @@ fun RestoreScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 80.dp),
-            snackbar = { TempoSnackbar(it) },
+            snackbar = { TempoSnackbar(it) }
         )
     }
 
@@ -576,14 +575,16 @@ fun RestoreScreen(
                 else R.string.restore_processing
             ),
             status = progress.phase,
-            progress = progress.percentage.takeIf { !progress.isIndeterminate && progress.total > 0 },
+            progress = progress.percentage.takeIf {
+                !progress.isIndeterminate && progress.total > 0
+                }
         )
     } else {
         val cloudTitle = stringResource(R.string.restore_from_cloud)
         when (val operation = driveOperation) {
             is DriveOperationState.Downloading -> RestoreProgressDialog(
                 title = cloudTitle,
-                progress = operation.progress,
+                progress = operation.progress
             )
             DriveOperationState.Restoring -> RestoreProgressDialog(title = cloudTitle)
             else -> Unit
@@ -594,7 +595,7 @@ fun RestoreScreen(
         RestoreConflictDialog(
             onCancel = viewModel::cancelImport,
             onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
-            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
         )
     }
 
@@ -602,7 +603,7 @@ fun RestoreScreen(
         DriveRestoreConfirmationDialog(
             backup = backup,
             onCancel = viewModel::cancelDriveRestore,
-            onRestore = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) },
+            onRestore = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }
         )
     }
 }
