@@ -5,16 +5,38 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,7 +45,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TextQuaternary
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
@@ -35,6 +61,7 @@ fun MergeSearchDialog(
     sourceTrackId: Long,
     onDismiss: () -> Unit,
     onTrackSelected: (Track) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: MergeTrackViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
@@ -58,7 +85,7 @@ fun MergeSearchDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(max = 560.dp)
                 .clip(TempoDialogShape.shape)
@@ -98,7 +125,8 @@ fun MergeSearchDialog(
 
             // Info text
             Text(
-                text = "Search for the correct track to merge into. All listening history will be combined.",
+                text = "Search for the correct track to merge into. " +
+                    "All listening history will be combined.",
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )
@@ -111,9 +139,15 @@ fun MergeSearchDialog(
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search for the correct version...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
+                },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = appearancePalette.onSurface,
                     unfocusedTextColor = appearancePalette.onSurface,
@@ -168,7 +202,7 @@ fun MergeSearchDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.large)
                         .background(appearancePalette.surfaceSunken)
                         .padding(16.dp)
                 ) {
@@ -180,7 +214,8 @@ fun MergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merge into \"${uiState.pendingMergeTarget!!.title}\" by ${uiState.pendingMergeTarget!!.artist}?",
+                        text = "Merge into \"${uiState.pendingMergeTarget!!.title}\" " +
+                            "by ${uiState.pendingMergeTarget!!.artist}?",
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText,
                         maxLines = 2,
@@ -188,7 +223,8 @@ fun MergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "This action cannot be undone. All listening history will be combined.",
+                        text = "This action cannot be undone. " +
+                            "All listening history will be combined.",
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )
@@ -225,12 +261,12 @@ fun MergeSearchDialog(
 }
 
 @Composable
-fun TrackSearchItem(track: Track, onClick: () -> Unit) {
+fun TrackSearchItem(track: Track, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val appearancePalette = LocalTempoPalette.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
             .clickable(onClick = onClick)
             .padding(12.dp),

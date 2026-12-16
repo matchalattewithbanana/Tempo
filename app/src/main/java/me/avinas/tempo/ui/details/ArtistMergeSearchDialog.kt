@@ -5,7 +5,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -13,8 +24,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +51,11 @@ import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TextQuaternary
 
 /**
  * Dialog for searching and selecting an artist to merge into.
@@ -40,6 +66,7 @@ fun ArtistMergeSearchDialog(
     sourceArtistName: String,
     onDismiss: () -> Unit,
     onMergeComplete: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: MergeArtistViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
@@ -62,7 +89,7 @@ fun ArtistMergeSearchDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(max = 560.dp)
                 .clip(TempoDialogShape.shape)
@@ -110,7 +137,8 @@ fun ArtistMergeSearchDialog(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Search for the correct artist to merge into. All listening history will be combined.",
+                text = "Search for the correct artist to merge into. " +
+                    "All listening history will be combined.",
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )
@@ -123,9 +151,15 @@ fun ArtistMergeSearchDialog(
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search for target artist...", color = appearancePalette.mutedText) },
-                leadingIcon = { Icon(painter = painterResource(R.drawable.material_symbol_search), contentDescription = null, tint = appearancePalette.mutedText) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.material_symbol_search),
+                        contentDescription = null,
+                        tint = appearancePalette.mutedText
+                    )
+                },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = appearancePalette.onSurface,
                     unfocusedTextColor = appearancePalette.onSurface,
@@ -191,7 +225,7 @@ fun ArtistMergeSearchDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MaterialTheme.shapes.large)
                         .background(appearancePalette.surfaceSunken)
                         .padding(16.dp)
                 ) {
@@ -203,13 +237,15 @@ fun ArtistMergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merge \"$sourceArtistName\" into \"${uiState.pendingMergeTarget!!.name}\"?",
+                        text = "Merge \"$sourceArtistName\" into " +
+                            "\"${uiState.pendingMergeTarget!!.name}\"?",
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "This action cannot be undone. All listening history will be combined.",
+                        text = "This action cannot be undone. " +
+                            "All listening history will be combined.",
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )
@@ -263,13 +299,14 @@ fun ArtistMergeSearchDialog(
 @Composable
 private fun ArtistSearchItem(
     artist: Artist,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
             .clickable(onClick = onClick)
             .padding(12.dp),
