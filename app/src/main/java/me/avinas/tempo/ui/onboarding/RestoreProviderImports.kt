@@ -118,20 +118,20 @@ fun SpotifyJsonImportCard(
         Column {
             Row(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (uiState !is SpotifyJsonImportUiState.Importing) {
-                                setExpanded(!isExpanded)
-                            }
-                        }.padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (uiState !is SpotifyJsonImportUiState.Importing) {
+                            setExpanded(!isExpanded)
+                        }
+                    }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier =
-                        Modifier
-                            .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
-                            .background(spotifyGreen.copy(alpha = 0.2f), CircleShape),
+                    Modifier
+                        .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
+                        .background(spotifyGreen.copy(alpha = 0.2f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -159,8 +159,11 @@ fun SpotifyJsonImportCard(
 
                 if (uiState !is SpotifyJsonImportUiState.Importing) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp
-                            else Icons.Default.KeyboardArrowDown,
+                        imageVector = if (isExpanded) {
+                            Icons.Default.KeyboardArrowUp
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -170,41 +173,45 @@ fun SpotifyJsonImportCard(
             AnimatedVisibility(
                 visible = isExpanded,
                 enter =
-                    expandVertically(expandFrom = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
                 exit =
-                    shrinkVertically(shrinkTowards = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
+                shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     when (uiState) {
                         is SpotifyJsonImportUiState.Idle -> {
                             Text(
                                 text =
-                                    buildAnnotatedString {
-                                        append("Get your data from ")
-                                        withLink(
-                                            LinkAnnotation.Url(
-                                                url = "https://spotify.com/account/privacy",
-                                                styles =
-                                                    TextLinkStyles(
-                                                        style =
-                                                            SpanStyle(
-                                                                color = Color(0xFF1DB954),
-                                                                textDecoration = Underline
-                                                            )
-                                                    )
+                                buildAnnotatedString {
+                                    append("Get your data from ")
+                                    withLink(
+                                        LinkAnnotation.Url(
+                                            url = "https://spotify.com/account/privacy",
+                                            styles =
+                                            TextLinkStyles(
+                                                style =
+                                                SpanStyle(
+                                                    color = Color(0xFF1DB954),
+                                                    textDecoration = Underline
+                                                )
                                             )
-                                        ) {
-                                            append("spotify.com/account/privacy")
-                                        }
-                                        append(
-                                            ", then select the JSON files. " +
+                                        )
+                                    ) {
+                                        append("spotify.com/account/privacy")
+                                    }
+                                    append(
+                                        ", then select the JSON files. " +
                                             "You can also do this later from Settings."
-                                            )
-                                    },
+                                    )
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -215,7 +222,7 @@ fun SpotifyJsonImportCard(
                                 onClick = {
                                     filePickerLauncher.launch(
                                         arrayOf("application/json", "text/plain", "*/*")
-                                        )
+                                    )
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen),
                                 modifier = Modifier.fillMaxWidth(),
@@ -225,7 +232,7 @@ fun SpotifyJsonImportCard(
                                     Icons.Default.FolderOpen,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
-                                    )
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Select JSON Files")
                             }
@@ -256,14 +263,18 @@ fun SpotifyJsonImportCard(
                                 when (importState) {
                                     is SpotifyJsonImportService.ImportState.Parsing -> {
                                         "Parsing ${importState.fileName}..." to
-                                            (importState.filesProcessed.toFloat() /
-                                                importState.totalFiles.coerceAtLeast(1))
+                                            (
+                                                importState.filesProcessed.toFloat() /
+                                                    importState.totalFiles.coerceAtLeast(1)
+                                                )
                                     }
 
                                     is SpotifyJsonImportService.ImportState.Importing -> {
                                         "Importing ${importState.current}/${importState.total}" to
-                                            (importState.current.toFloat() /
-                                                importState.total.coerceAtLeast(1))
+                                            (
+                                                importState.current.toFloat() /
+                                                    importState.total.coerceAtLeast(1)
+                                                )
                                     }
 
                                     else -> {
@@ -434,20 +445,20 @@ fun YouTubeMusicImportCard(
         Column {
             Row(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (uiState !is YouTubeMusicImportUiState.Importing) {
-                                setExpanded(!isExpanded)
-                            }
-                        }.padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (uiState !is YouTubeMusicImportUiState.Importing) {
+                            setExpanded(!isExpanded)
+                        }
+                    }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier =
-                        Modifier
-                            .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
-                            .background(youTubeRed.copy(alpha = 0.2f), CircleShape),
+                    Modifier
+                        .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
+                        .background(youTubeRed.copy(alpha = 0.2f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -476,8 +487,11 @@ fun YouTubeMusicImportCard(
 
                 if (uiState !is YouTubeMusicImportUiState.Importing) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp
-                            else Icons.Default.KeyboardArrowDown,
+                        imageVector = if (isExpanded) {
+                            Icons.Default.KeyboardArrowUp
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -487,45 +501,49 @@ fun YouTubeMusicImportCard(
             AnimatedVisibility(
                 visible = isExpanded,
                 enter =
-                    expandVertically(expandFrom = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
                 exit =
-                    shrinkVertically(shrinkTowards = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
+                shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     when (uiState) {
                         is YouTubeMusicImportUiState.Idle -> {
                             Text(
                                 text =
-                                    buildAnnotatedString {
-                                        append("Get your data from ")
-                                        withLink(
-                                            LinkAnnotation.Url(
-                                                url = "https://takeout.google.com",
-                                                styles =
-                                                    TextLinkStyles(
-                                                        style = SpanStyle(
-                                                            color = youTubeRed,
-                                                            textDecoration = Underline
-                                                            )
-                                                    )
+                                buildAnnotatedString {
+                                    append("Get your data from ")
+                                    withLink(
+                                        LinkAnnotation.Url(
+                                            url = "https://takeout.google.com",
+                                            styles =
+                                            TextLinkStyles(
+                                                style = SpanStyle(
+                                                    color = youTubeRed,
+                                                    textDecoration = Underline
+                                                )
                                             )
-                                        ) {
-                                            append("takeout.google.com")
-                                        }
-                                        append(
-                                            ", deselect all → select only " +
-                                                "\"YouTube and YouTube Music\" → only " +
-                                                "\"history\" → JSON format. Download the ZIP " +
-                                                "and select it here directly (if Takeout split " +
-                                                "the export into several ZIPs, " +
-                                                "select all of them). You can also do this " +
-                                                "later from Settings."
                                         )
-                                    },
+                                    ) {
+                                        append("takeout.google.com")
+                                    }
+                                    append(
+                                        ", deselect all → select only " +
+                                            "\"YouTube and YouTube Music\" → only " +
+                                            "\"history\" → JSON format. Download the ZIP " +
+                                            "and select it here directly (if Takeout split " +
+                                            "the export into several ZIPs, " +
+                                            "select all of them). You can also do this " +
+                                            "later from Settings."
+                                    )
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -556,9 +574,12 @@ fun YouTubeMusicImportCard(
                                 onClick = {
                                     filePickerLauncher.launch(
                                         arrayOf(
-                                            "application/zip", "application/x-zip",
-                                            "application/json", "text/plain", "*/*"
-                                            )
+                                            "application/zip",
+                                            "application/x-zip",
+                                            "application/json",
+                                            "text/plain",
+                                            "*/*"
+                                        )
                                     )
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = youTubeRed),
@@ -569,7 +590,7 @@ fun YouTubeMusicImportCard(
                                     Icons.Default.FolderOpen,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
-                                    )
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Select File")
                             }
@@ -580,14 +601,18 @@ fun YouTubeMusicImportCard(
                                 when (importState) {
                                     is YouTubeMusicImportService.ImportState.Parsing -> {
                                         "Parsing ${importState.fileName}..." to
-                                            (importState.filesProcessed.toFloat() /
-                                                importState.totalFiles.coerceAtLeast(1))
+                                            (
+                                                importState.filesProcessed.toFloat() /
+                                                    importState.totalFiles.coerceAtLeast(1)
+                                                )
                                     }
 
                                     is YouTubeMusicImportService.ImportState.Importing -> {
                                         "Importing ${importState.current}/${importState.total}" to
-                                            (importState.current.toFloat() /
-                                                importState.total.coerceAtLeast(1))
+                                            (
+                                                importState.current.toFloat() /
+                                                    importState.total.coerceAtLeast(1)
+                                                )
                                     }
 
                                     else -> {

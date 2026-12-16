@@ -207,7 +207,7 @@ fun RestoreScreen(
                 try {
                     val intentSenderRequest = IntentSenderRequest.Builder(
                         pendingIntent.intentSender
-                        ).build()
+                    ).build()
                     consentLauncher.launch(intentSenderRequest)
                 } catch (e: Exception) {
                     snackbarHostState.showSnackbar("Failed to open consent screen: ${e.message}")
@@ -264,10 +264,10 @@ fun RestoreScreen(
     // insets under edge-to-edge (every other onboarding screen skips Scaffold).
     DeepOceanBackground(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -283,10 +283,10 @@ fun RestoreScreen(
             // Scrollable content
             Column(
                 modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp),
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -365,12 +365,12 @@ fun RestoreScreen(
                 ExpandableRestoreCard(
                     title = "Google Drive",
                     subtitle =
-                        if (isSignedIn && driveBackups.isNotEmpty()) {
-                            "${driveBackups.size} backup" +
-                                "${if (driveBackups.size == 1) "" else "s"} found"
-                        } else {
-                            "Restore from the cloud"
-                        },
+                    if (isSignedIn && driveBackups.isNotEmpty()) {
+                        "${driveBackups.size} backup" +
+                            "${if (driveBackups.size == 1) "" else "s"} found"
+                    } else {
+                        "Restore from the cloud"
+                    },
                     accent = Color(0xFF4285F4),
                     icon = Icons.Default.Cloud,
                     expanded = expandedId == "drive",
@@ -388,10 +388,10 @@ fun RestoreScreen(
                             onClick = { viewModel.requestSignIn() },
                             modifier = Modifier.fillMaxWidth(),
                             colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Text("Connect Google Account", fontWeight = FontWeight.SemiBold)
@@ -399,7 +399,7 @@ fun RestoreScreen(
                     } else {
                         if (driveOperation is DriveOperationState.Loading ||
                             driveOperation is DriveOperationState.SigningIn
-                            ) {
+                        ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
@@ -411,23 +411,26 @@ fun RestoreScreen(
                                 driveBackups.forEachIndexed { index, backup ->
                                     Row(
                                         modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clickable { viewModel.startDriveRestore(backup) }
-                                                .padding(vertical = 12.dp),
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable { viewModel.startDriveRestore(backup) }
+                                            .padding(vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text =
-                                                    SimpleDateFormat(
-                                                        "MMM dd, yyyy",
-                                                        observableLocale()
-                                                    ).format(Date(backup.createdAt)),
+                                                SimpleDateFormat(
+                                                    "MMM dd, yyyy",
+                                                    observableLocale()
+                                                ).format(Date(backup.createdAt)),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontSize = adaptiveTextUnitByCategory(
-                                                    16.sp, 15.sp, 14.sp)
+                                                    16.sp,
+                                                    15.sp,
+                                                    14.sp
+                                                )
                                             )
                                             Text(
                                                 text = formatBytes(backup.sizeBytes) +
@@ -435,7 +438,10 @@ fun RestoreScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontSize = adaptiveTextUnitByCategory(
-                                                    14.sp, 13.sp, 12.sp)
+                                                    14.sp,
+                                                    13.sp,
+                                                    12.sp
+                                                )
                                             )
                                         }
                                         Icon(
@@ -447,7 +453,7 @@ fun RestoreScreen(
                                     if (index < driveBackups.lastIndex) {
                                         HorizontalDivider(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                        )
                                     }
                                 }
                             }
@@ -483,14 +489,14 @@ fun RestoreScreen(
                         onClick = {
                             importLauncher.launch(
                                 arrayOf("application/zip", "application/octet-stream")
-                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
                         shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(
@@ -536,7 +542,7 @@ fun RestoreScreen(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = stringResource(
                                         R.string.a11y_dismiss_restore_note
-                                        ),
+                                    ),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -560,9 +566,9 @@ fun RestoreScreen(
         SnackbarHost(
             hostState = snackbarHostState,
             modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 80.dp),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp),
             snackbar = { TempoSnackbar(it) }
         )
     }
@@ -571,13 +577,16 @@ fun RestoreScreen(
     if (progress != null) {
         RestoreProgressDialog(
             title = stringResource(
-                if (progress.phase.contains("Import")) R.string.restore_restoring
-                else R.string.restore_processing
+                if (progress.phase.contains("Import")) {
+                    R.string.restore_restoring
+                } else {
+                    R.string.restore_processing
+                }
             ),
             status = progress.phase,
             progress = progress.percentage.takeIf {
                 !progress.isIndeterminate && progress.total > 0
-                }
+            }
         )
     } else {
         val cloudTitle = stringResource(R.string.restore_from_cloud)

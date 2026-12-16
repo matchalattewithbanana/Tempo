@@ -105,7 +105,7 @@ fun LastFmImportCard(
     LaunchedEffect(uiState.discoveryResult, uiState.isImporting, uiState.importResult) {
         if (uiState.discoveryResult != null || uiState.isImporting ||
             uiState.importResult != null
-            ) {
+        ) {
             setExpanded(true)
         }
     }
@@ -122,20 +122,20 @@ fun LastFmImportCard(
             // Header row - always visible
             Row(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (!uiState.isImporting && !uiState.isLoading) {
-                                setExpanded(!isExpanded)
-                            }
-                        }.padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (!uiState.isImporting && !uiState.isLoading) {
+                            setExpanded(!isExpanded)
+                        }
+                    }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier =
-                        Modifier
-                            .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
-                            .background(lastFmPurple.copy(alpha = 0.2f), CircleShape),
+                    Modifier
+                        .size(adaptiveSizeByCategory(48.dp, 44.dp, 40.dp))
+                        .background(lastFmPurple.copy(alpha = 0.2f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -143,9 +143,9 @@ fun LastFmImportCard(
                         contentDescription = "Last.fm",
                         tint = lastFmPurple,
                         modifier =
-                            Modifier
-                                .size(24.dp)
-                                .offset(y = (-1).dp), // Visual correction
+                        Modifier
+                            .size(24.dp)
+                            .offset(y = (-1).dp) // Visual correction
                     )
                 }
 
@@ -169,11 +169,11 @@ fun LastFmImportCard(
                 if (!uiState.isImporting && !uiState.isLoading) {
                     Icon(
                         imageVector =
-                            if (isExpanded) {
-                                Icons.Default.KeyboardArrowUp
-                            } else {
-                                Icons.Default.KeyboardArrowDown
-                            },
+                        if (isExpanded) {
+                            Icons.Default.KeyboardArrowUp
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -184,13 +184,17 @@ fun LastFmImportCard(
             AnimatedVisibility(
                 visible = isExpanded,
                 enter =
-                    expandVertically(expandFrom = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
                 exit =
-                    shrinkVertically(shrinkTowards = Alignment.Top,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()) +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
+                shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                ) +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
             ) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -225,9 +229,9 @@ fun LastFmImportCard(
                         uiState.isLoading -> {
                             Box(
                                 modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(24.dp),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -283,21 +287,21 @@ private fun LastFmUsernameInput(
             singleLine = true,
             isError = error != null,
             supportingText =
-                if (error != null) {
-                    { Text(error, color = MaterialTheme.colorScheme.error) }
-                } else {
-                    null
-                },
+            if (error != null) {
+                { Text(error, color = MaterialTheme.colorScheme.error) }
+            } else {
+                null
+            },
             colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    cursorColor = MaterialTheme.colorScheme.primary
-                ),
+            OutlinedTextFieldDefaults.colors(
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.primary
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -307,10 +311,10 @@ private fun LastFmUsernameInput(
             onClick = onSubmit,
             enabled = username.isNotBlank(),
             colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF8B5CF6),
-                    disabledContainerColor = Color(0xFF8B5CF6).copy(alpha = 0.5f)
-                ),
+            ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF8B5CF6),
+                disabledContainerColor = Color(0xFF8B5CF6).copy(alpha = 0.5f)
+            ),
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
         ) {
@@ -451,7 +455,7 @@ private fun LastFmTierOption(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp)
-                        )
+                    )
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -463,8 +467,11 @@ private fun LastFmTierOption(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isRecommended) scheme.onTertiaryContainer
-                        else scheme.onSurfaceVariant
+                    color = if (isRecommended) {
+                        scheme.onTertiaryContainer
+                    } else {
+                        scheme.onSurfaceVariant
+                    }
                 )
             }
             if (isRecommended) {
@@ -500,9 +507,9 @@ private fun LastFmImportProgress(
             is LastFmImportService.ImportProgress.Importing -> {
                 val percent = if (progress.total > 0) {
                     ((progress.current * 100) / progress.total).toInt()
-                    } else {
+                } else {
                     0
-                    }
+                }
                 ProgressData(
                     percent = percent,
                     phase = progress.phase,
@@ -529,9 +536,9 @@ private fun LastFmImportProgress(
 
     Column(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+        modifier
+            .fillMaxWidth()
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Circular progress with percentage
@@ -602,12 +609,12 @@ private fun LastFmImportProgress(
                 ImportStatItem(
                     label = "Active",
                     value = numberFormat.format(progressData.eventsCreated),
-                    color = Color(0xFF4CAF50), // Green for active tracks
+                    color = Color(0xFF4CAF50) // Green for active tracks
                 )
                 ImportStatItem(
                     label = "Archived",
                     value = numberFormat.format(progressData.archived),
-                    color = Color(0xFF9E9E9E), // Gray for archived
+                    color = Color(0xFF9E9E9E) // Gray for archived
                 )
             }
         }
@@ -671,9 +678,9 @@ private fun LastFmImportComplete(
 
     Column(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+        modifier
+            .fillMaxWidth()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
@@ -696,14 +703,14 @@ private fun LastFmImportComplete(
             // A re-run whose scrobbles are already in the library must not read as a failed
             // import of "0 scrobbles".
             text =
-                when {
-                    result.totalImported > 0 ->
-                        "${numberFormat.format(result.totalImported)} scrobbles imported"
+            when {
+                result.totalImported > 0 ->
+                    "${numberFormat.format(result.totalImported)} scrobbles imported"
 
-                    result.alreadyImported -> "Nothing new — your history is already in Tempo"
+                result.alreadyImported -> "Nothing new — your history is already in Tempo"
 
-                    else -> "No new scrobbles found this time"
-                },
+                else -> "No new scrobbles found this time"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -714,8 +721,8 @@ private fun LastFmImportComplete(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text =
-                    "${result.skippedPages} page(s) of history could not be fetched and were " +
-                        "skipped. Re-run the import to fill the gaps.",
+                "${result.skippedPages} page(s) of history could not be fetched and were " +
+                    "skipped. Re-run the import to fill the gaps.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFE74C3C),
                 textAlign = TextAlign.Center
@@ -727,9 +734,9 @@ private fun LastFmImportComplete(
         Button(
             onClick = onDone,
             colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF8B5CF6)
-                ),
+            ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF8B5CF6)
+            ),
             shape = MaterialTheme.shapes.medium
         ) {
             Text("Continue", fontWeight = FontWeight.SemiBold)

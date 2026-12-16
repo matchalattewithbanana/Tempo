@@ -64,11 +64,7 @@ import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
  * Explains: local-only storage, no accounts, music-only notification reading, open source.
  */
 @Composable
-fun PrivacyExplainerScreen(
-    onNext: () -> Unit,
-    onSkip: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun PrivacyExplainerScreen(onNext: () -> Unit, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     DeepOceanBackground(
         modifier = modifier
             .fillMaxSize()
@@ -135,20 +131,24 @@ fun PrivacyExplainerScreen(
                         remember { mutableFloatStateOf(0f) }
                     } else {
                         rememberMotionAwareInfiniteTransition(label = "shield_breath").animateFloat(
-                            0f, 1f,
+                            0f,
+                            1f,
                             infiniteRepeatable(tween(3200, easing = LinearEasing)),
                             label = "breath"
                         )
                     }
                 LaunchedEffect(reducedMotion) {
-                    if (reducedMotion) shieldEntry.snapTo(1f)
-                    else shieldEntry.animateTo(
-                        1f,
-                        spring(
-                        stiffness = Spring.StiffnessMediumLow,
-                        dampingRatio = Spring.DampingRatioNoBouncy
+                    if (reducedMotion) {
+                        shieldEntry.snapTo(1f)
+                    } else {
+                        shieldEntry.animateTo(
+                            1f,
+                            spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                dampingRatio = Spring.DampingRatioNoBouncy
+                            )
                         )
-                        )
+                    }
                 }
 
                 ShieldWithBreath(
@@ -164,9 +164,9 @@ fun PrivacyExplainerScreen(
                     text = stringResource(R.string.privacy_title),
                     style = if (isSmallScreen()) {
                         MaterialTheme.typography.headlineSmall
-                        } else {
+                    } else {
                         MaterialTheme.typography.headlineMedium
-                        },
+                    },
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -192,7 +192,7 @@ fun PrivacyExplainerScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(
                         rememberScreenHeightPercentage(0.014f)
-                        )
+                    )
                 ) {
                     // Item 1
                     AnimatedOpacity(delay = 200, visible = listVisible.value) {
@@ -291,7 +291,8 @@ private fun ShieldWithBreath(
             .graphicsLayer {
                 alpha = entry
                 val s = (0.85f + 0.15f * entry) * breathScale
-                scaleX = s; scaleY = s
+                scaleX = s
+                scaleY = s
             },
         contentAlignment = Alignment.Center
     ) {
@@ -321,7 +322,7 @@ private fun PrivacyPoint(
         contentPadding = PaddingValues(
             horizontal = adaptiveSizeByCategory(14.dp, 12.dp, 10.dp),
             vertical = cardVerticalPadding
-            )
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
