@@ -1,11 +1,87 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Timeline
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.palette.graphics.Palette
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.data.stats.TrackEngagement
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.PillSurface
+import me.avinas.tempo.ui.theme.PillTextPrimary
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.ui.theme.TempoSurfaceWhiteGray
+import me.avinas.tempo.ui.theme.TempoSurfaceWhiteGrayChip
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TextOnAccent
+import me.avinas.tempo.ui.theme.TextPrimary
+import me.avinas.tempo.ui.theme.TextSecondary
+import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -15,138 +91,10 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
 
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Timeline
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.palette.graphics.Palette
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.avinas.tempo.R
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.data.repository.TrackAudioFeatures
-import me.avinas.tempo.data.stats.DailyListening
-import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
-import me.avinas.tempo.data.stats.TrackDetails
-import me.avinas.tempo.data.stats.TrackEngagement
-import me.avinas.tempo.ui.components.AlbumArtImage
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.SongShareCard
-import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
-
 @Composable
 fun ListenerAffinitySection(
     engagement: TrackEngagement,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val score = engagement.engagementScore
@@ -155,68 +103,72 @@ fun ListenerAffinitySection(
             Icons.Rounded.AutoAwesome,
             stringResource(R.string.details_tier_top_status),
             stringResource(R.string.details_tier_top_name),
-            stringResource(R.string.details_tier_top_desc),
+            stringResource(R.string.details_tier_top_desc)
         )
         score >= 80 -> AffinityTierInfo(
             Icons.Rounded.LocalFireDepartment,
             stringResource(R.string.details_tier_heavy_status),
             stringResource(R.string.details_tier_heavy_name),
-            stringResource(R.string.details_tier_heavy_desc),
+            stringResource(R.string.details_tier_heavy_desc)
         )
         score >= 70 -> AffinityTierInfo(
             Icons.Rounded.Speed,
             stringResource(R.string.details_tier_regular_status),
             stringResource(R.string.details_tier_regular_name),
-            stringResource(R.string.details_tier_regular_desc),
+            stringResource(R.string.details_tier_regular_desc)
         )
         score >= 55 -> AffinityTierInfo(
             Icons.Rounded.MusicNote,
             stringResource(R.string.details_tier_moderate_status),
             stringResource(R.string.details_tier_moderate_name),
-            stringResource(R.string.details_tier_moderate_desc),
+            stringResource(R.string.details_tier_moderate_desc)
         )
         score >= 40 -> AffinityTierInfo(
             Icons.Rounded.Headphones,
             stringResource(R.string.details_tier_occasional_status),
             stringResource(R.string.details_tier_occasional_name),
-            stringResource(R.string.details_tier_occasional_desc),
+            stringResource(R.string.details_tier_occasional_desc)
         )
         score >= 25 -> AffinityTierInfo(
             Icons.Rounded.GraphicEq,
             stringResource(R.string.details_tier_background_status),
             stringResource(R.string.details_tier_background_name),
-            stringResource(R.string.details_tier_background_desc),
+            stringResource(R.string.details_tier_background_desc)
         )
         else -> AffinityTierInfo(
             Icons.Rounded.Timeline,
             stringResource(R.string.details_tier_rare_status),
             stringResource(R.string.details_tier_rare_name),
-            stringResource(R.string.details_tier_rare_desc),
+            stringResource(R.string.details_tier_rare_desc)
         )
     }
 
     // Affinity tier badge and engagement score
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(TempoSurfaceWhiteGray)
-            .border(0.8.dp, appearancePalette.border.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+            .border(
+                0.8.dp,
+                appearancePalette.border.copy(alpha = 0.65f),
+                MaterialTheme.shapes.large
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
                 .background(TempoSurfaceWhiteGrayChip),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = tier.icon,
                 contentDescription = null,
                 tint = appearancePalette.mutedText,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(16.dp)
             )
         }
 
@@ -226,15 +178,15 @@ fun ListenerAffinitySection(
             Text(
                 text = tier.name,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DisplayFontFamily,
+                    fontFamily = DisplayFontFamily
                 ),
                 fontWeight = FontWeight.Bold,
-                color = appearancePalette.onSurface,
+                color = appearancePalette.onSurface
             )
             Text(
                 text = tier.status.uppercase(observableLocale()),
                 style = KickerSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
         }
 
@@ -242,15 +194,16 @@ fun ListenerAffinitySection(
             Text(
                 text = "$score",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DisplayFontFamily,
+                    fontFamily = DisplayFontFamily
                 ),
                 fontWeight = FontWeight.Bold,
-                color = appearancePalette.onSurface,
+                color = appearancePalette.onSurface
             )
             Text(
-                text = stringResource(R.string.details_engagement_score).uppercase(observableLocale()),
+                text = stringResource(R.string.details_engagement_score)
+                    .uppercase(observableLocale()),
                 style = KickerSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
         }
     }
@@ -260,7 +213,7 @@ private data class AffinityTierInfo(
     val icon: ImageVector,
     val status: String,
     val name: String,
-    val description: String,
+    val description: String
 )
 
 // ──────────────────────────────────────────────────────────────
@@ -274,21 +227,21 @@ internal data class FlatTimelineInk(
     val title: Color,
     val value: Color,
     val icon: Color,
-    val divider: Color,
+    val divider: Color
 )
 
 internal val DarkRoomInk = FlatTimelineInk(
     title = TextTertiary,
     value = TextPrimary,
     icon = TextSecondary,
-    divider = GlassBorderSoft,
+    divider = GlassBorderSoft
 )
 
 internal val BrightRoomInk = FlatTimelineInk(
     title = TextOnAccent.copy(alpha = 0.55f),
     value = TextOnAccent,
     icon = TextOnAccent.copy(alpha = 0.78f),
-    divider = TextOnAccent.copy(alpha = 0.14f),
+    divider = TextOnAccent.copy(alpha = 0.14f)
 )
 
 @Composable
@@ -299,6 +252,7 @@ fun ListeningOdysseySection(
     habitualHourOfDay: Int? = null,
     tint: Color = LocalTempoPalette.current.accent,
     sectionNumber: String = "01",
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val firstListen = trackDetails.firstPlayed ?: engagement?.firstPlayedTimestamp
@@ -310,23 +264,23 @@ fun ListeningOdysseySection(
             OdysseyMilestone(
                 icon = Icons.Rounded.AutoAwesome,
                 title = stringResource(R.string.details_stat_first_played),
-                value = formatFlowDate(it),
+                value = formatFlowDate(it)
             )
         },
         habitualHour?.let {
             OdysseyMilestone(
                 icon = habitualHourIcon(habitualHourOfDay),
                 title = stringResource(R.string.details_most_active),
-                value = it,
+                value = it
             )
         },
         lastListen?.let {
             OdysseyMilestone(
                 icon = Icons.Rounded.Headphones,
                 title = stringResource(R.string.details_timeline_latest),
-                value = formatFlowDate(it),
+                value = formatFlowDate(it)
             )
-        },
+        }
     )
     if (milestones.isEmpty()) return
 
@@ -337,14 +291,14 @@ fun ListeningOdysseySection(
             title = appearancePalette.mutedText,
             value = appearancePalette.onSurface,
             icon = appearancePalette.mutedText,
-            divider = appearancePalette.border.copy(alpha = 0.45f),
+            divider = appearancePalette.border.copy(alpha = 0.45f)
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         SectionCatalogKicker(
             number = sectionNumber,
-            label = stringResource(R.string.details_timeline_title),
+            label = stringResource(R.string.details_timeline_title)
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -352,7 +306,7 @@ fun ListeningOdysseySection(
         // Horizontal connecting milestone line
         TimeFlowRibbon(
             stationCount = milestones.size,
-            ink = ink,
+            ink = ink
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -362,7 +316,7 @@ fun ListeningOdysseySection(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 8.dp),
+                        .padding(end = 8.dp)
                 ) {
                     FlatMilestoneRow(milestone = milestone, ink = ink)
                 }
@@ -378,11 +332,12 @@ fun ListeningOdysseySection(
 internal fun TimeFlowRibbon(
     stationCount: Int,
     ink: FlatTimelineInk,
+    modifier: Modifier = Modifier
 ) {
     Canvas(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(10.dp),
+            .height(10.dp)
     ) {
         val cy = size.height / 2f
         val arrowLen = 5.dp.toPx()
@@ -394,12 +349,12 @@ internal fun TimeFlowRibbon(
             brush = Brush.horizontalGradient(
                 colors = listOf(ink.divider, ink.icon.copy(alpha = 0.55f)),
                 startX = 0f,
-                endX = endX,
+                endX = endX
             ),
             start = Offset(0f, cy),
             end = Offset(endX, cy),
             strokeWidth = 1.2.dp.toPx(),
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
 
         // End chevron
@@ -409,14 +364,14 @@ internal fun TimeFlowRibbon(
             start = Offset(chevronBase - 2.6.dp.toPx(), cy - 3.dp.toPx()),
             end = Offset(chevronBase, cy),
             strokeWidth = 1.2.dp.toPx(),
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
         drawLine(
             color = ink.icon,
             start = Offset(chevronBase - 2.6.dp.toPx(), cy + 3.dp.toPx()),
             end = Offset(chevronBase, cy),
             strokeWidth = 1.2.dp.toPx(),
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
 
         // Milestone dots
@@ -424,7 +379,7 @@ internal fun TimeFlowRibbon(
             drawCircle(
                 color = if (index == stationCount - 1) ink.value else ink.icon,
                 radius = 2.8.dp.toPx(),
-                center = Offset(index * step, cy),
+                center = Offset(index * step, cy)
             )
             if (index == 0 && stationCount > 1) {
                 // Outer ring for first milestone
@@ -432,7 +387,7 @@ internal fun TimeFlowRibbon(
                     color = ink.icon.copy(alpha = 0.45f),
                     radius = 5.2.dp.toPx(),
                     center = Offset(0f, cy),
-                    style = Stroke(width = 1.dp.toPx()),
+                    style = Stroke(width = 1.dp.toPx())
                 )
             }
         }
@@ -442,7 +397,7 @@ internal fun TimeFlowRibbon(
 internal data class OdysseyMilestone(
     val icon: ImageVector,
     val title: String,
-    val value: String,
+    val value: String
 )
 
 /**
@@ -464,24 +419,25 @@ private fun habitualHourIcon(hourOfDay: Int?): ImageVector = when (hourOfDay) {
 internal fun FlatMilestoneRow(
     milestone: OdysseyMilestone,
     ink: FlatTimelineInk,
+    modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = milestone.icon,
                 contentDescription = null,
                 tint = ink.icon,
-                modifier = Modifier.size(11.dp),
+                modifier = Modifier.size(11.dp)
             )
             Text(
                 text = milestone.title.uppercase(observableLocale()),
                 style = KickerSmall,
                 color = ink.title,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Spacer(modifier = Modifier.height(5.dp))
@@ -491,7 +447,7 @@ internal fun FlatMilestoneRow(
             fontWeight = FontWeight.SemiBold,
             color = ink.value,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -505,6 +461,7 @@ fun PlaybackFidelitySection(
     engagement: TrackEngagement,
     tint: Color = LocalTempoPalette.current.accent,
     sectionNumber: String = "04",
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val total = engagement.playCount.coerceAtLeast(1)
@@ -513,16 +470,16 @@ fun PlaybackFidelitySection(
     val skipsRatio = (engagement.skipsCount.toFloat() / total).coerceIn(0f, 1f)
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.QuietGlass,
         accentColor = tint,
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionCatalogKicker(
                 number = sectionNumber,
-                label = stringResource(R.string.details_playback_title),
+                label = stringResource(R.string.details_playback_title)
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -542,21 +499,21 @@ fun PlaybackFidelitySection(
                         drawRect(
                             color = TempoSuccess,
                             topLeft = Offset(0f, 0f),
-                            size = Size(w * fullPlaysRatio, size.height),
+                            size = Size(w * fullPlaysRatio, size.height)
                         )
                     }
                     if (partialPlaysRatio > 0f) {
                         drawRect(
                             color = TempoWarning,
                             topLeft = Offset(w * fullPlaysRatio, 0f),
-                            size = Size(w * partialPlaysRatio, size.height),
+                            size = Size(w * partialPlaysRatio, size.height)
                         )
                     }
                     if (skipsRatio > 0f) {
                         drawRect(
                             color = TempoError,
                             topLeft = Offset(w * (fullPlaysRatio + partialPlaysRatio), 0f),
-                            size = Size(w * skipsRatio, size.height),
+                            size = Size(w * skipsRatio, size.height)
                         )
                     }
                 }
@@ -567,19 +524,19 @@ fun PlaybackFidelitySection(
             // Legend with Typographical Ranges
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 FidelityLegendItem(
                     color = TempoSuccess,
-                    label = stringResource(R.string.details_playback_full_label),
+                    label = stringResource(R.string.details_playback_full_label)
                 )
                 FidelityLegendItem(
                     color = TempoWarning,
-                    label = stringResource(R.string.details_playback_partial_label),
+                    label = stringResource(R.string.details_playback_partial_label)
                 )
                 FidelityLegendItem(
                     color = TempoError,
-                    label = stringResource(R.string.details_playback_skipped_label),
+                    label = stringResource(R.string.details_playback_skipped_label)
                 )
             }
 
@@ -589,12 +546,12 @@ fun PlaybackFidelitySection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
+                    .height(IntrinsicSize.Min)
             ) {
                 TelemetryMiniCell(
                     label = stringResource(R.string.details_stat_replays),
                     value = "${engagement.replayCount}",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
 
                 Box(
@@ -607,7 +564,7 @@ fun PlaybackFidelitySection(
                 TelemetryMiniCell(
                     label = stringResource(R.string.details_telemetry_pauses),
                     value = String.format(observableLocale(), "%.1f", engagement.averagePauseCount),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
 
                 Box(
@@ -620,7 +577,7 @@ fun PlaybackFidelitySection(
                 TelemetryMiniCell(
                     label = stringResource(R.string.details_telemetry_sessions),
                     value = "${engagement.uniqueSessionsCount}",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -631,6 +588,7 @@ fun PlaybackFidelitySection(
 private fun FidelityLegendItem(
     color: Color,
     label: String,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
@@ -646,7 +604,7 @@ private fun FidelityLegendItem(
         Text(
             text = label,
             style = CaptionSmall,
-            color = appearancePalette.mutedText,
+            color = appearancePalette.mutedText
         )
     }
 }
@@ -655,26 +613,26 @@ private fun FidelityLegendItem(
 internal fun TelemetryMiniCell(
     label: String,
     value: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label.uppercase(observableLocale()),
             style = KickerSmall,
-            color = appearancePalette.mutedText,
+            color = appearancePalette.mutedText
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = DisplayFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             ),
-            color = appearancePalette.onSurface,
+            color = appearancePalette.onSurface
         )
     }
 }
@@ -686,12 +644,13 @@ internal fun TelemetryMiniCell(
 @Composable
 fun StreamingHubSection(
     onShare: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     // Share card button
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(PillSurface)
             .premiumClickable(onClick = onShare, pressedScale = 0.98f)
             .padding(vertical = 14.dp),
@@ -699,7 +658,7 @@ fun StreamingHubSection(
     ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.material_symbol_share),
@@ -712,7 +671,7 @@ fun StreamingHubSection(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = PillTextPrimary,
-                    letterSpacing = 0.3.sp,
+                    letterSpacing = 0.3.sp
                 )
             }
         }
@@ -726,25 +685,25 @@ fun StreamingHubSection(
 internal fun SectionCatalogKicker(
     number: String,
     label: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = number,
             style = KickerSmall,
             fontWeight = FontWeight.Bold,
-            color = appearancePalette.onSurface,
+            color = appearancePalette.onSurface
         )
         Box(
             modifier = Modifier
                 .width(10.dp)
                 .height(0.8.dp)
-                .background(appearancePalette.border.copy(alpha = 0.65f)),
+                .background(appearancePalette.border.copy(alpha = 0.65f))
         )
         Text(
             text = label.uppercase(observableLocale()),
@@ -752,7 +711,7 @@ internal fun SectionCatalogKicker(
             color = appearancePalette.mutedText,
             letterSpacing = 1.2.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -760,4 +719,3 @@ internal fun SectionCatalogKicker(
 // ──────────────────────────────────────────────────────────────
 // Dialogs: Edit Title & Delete Song
 // ──────────────────────────────────────────────────────────────
-

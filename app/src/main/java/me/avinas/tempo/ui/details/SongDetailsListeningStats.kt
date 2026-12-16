@@ -1,10 +1,75 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Date
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.DailyListening
+import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.data.stats.TrackEngagement
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -14,141 +79,12 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
 
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Timeline
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.palette.graphics.Palette
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.avinas.tempo.R
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.data.repository.TrackAudioFeatures
-import me.avinas.tempo.data.stats.DailyListening
-import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
-import me.avinas.tempo.data.stats.TrackDetails
-import me.avinas.tempo.data.stats.TrackEngagement
-import me.avinas.tempo.ui.components.AlbumArtImage
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.SongShareCard
-import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
-
 @Composable
 fun MasterStatMasthead(
     trackDetails: TrackDetails,
     engagement: TrackEngagement?,
     dominantColor: Color,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     val formattedTime = me.avinas.tempo.ui.stats.displayStatsDuration(trackDetails.totalTimeMs)
@@ -173,20 +109,22 @@ fun MasterStatMasthead(
     }
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
         variant = GlassCardVariant.Obsidian,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp)
+            ) {
                 MastheadHeroMetric(
                     label = stringResource(R.string.details_total_plays),
                     value = String.format(observableLocale(), "%,d", trackDetails.playCount),
                     suffix = stringResource(R.string.details_together_suffix, formattedTime),
-                    accentTint = dominantColor,
+                    accentTint = dominantColor
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -203,20 +141,20 @@ fun MasterStatMasthead(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     MastheadSecondaryStat(
                         label = stringResource(R.string.details_peak_position),
                         value = rankText,
                         subtext = rankSubtext,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
 
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(0.8.dp)
-                            .background(appearancePalette.border.copy(alpha = 0.45f)),
+                            .background(appearancePalette.border.copy(alpha = 0.45f))
                     )
 
                     MastheadSecondaryStat(
@@ -228,7 +166,7 @@ fun MasterStatMasthead(
                             loyaltyRate >= 70 -> TempoSuccess
                             else -> TempoWarning
                         },
-                        modifier = Modifier.weight(1f).padding(start = 16.dp),
+                        modifier = Modifier.weight(1f).padding(start = 16.dp)
                     )
                 }
             }
@@ -243,18 +181,18 @@ internal fun EditorialStatBlock(
     subtext: String,
     accentTint: Color,
     modifier: Modifier = Modifier,
-    isCompact: Boolean = false,
+    isCompact: Boolean = false
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.padding(
             horizontal = 18.dp,
             vertical = if (isCompact) 14.dp else 18.dp
-        ),
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -265,7 +203,7 @@ internal fun EditorialStatBlock(
             Text(
                 text = label.uppercase(observableLocale()),
                 style = KickerSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
         }
 
@@ -276,19 +214,19 @@ internal fun EditorialStatBlock(
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontFamily = DisplayFontFamily,
                 fontSize = if (isCompact) 22.sp else 28.sp,
-                letterSpacing = (-0.5).sp,
+                letterSpacing = (-0.5).sp
             ),
             fontWeight = FontWeight.Bold,
             color = appearancePalette.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
 
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = subtext,
             style = CaptionSmall,
-            color = appearancePalette.mutedText,
+            color = appearancePalette.mutedText
         )
     }
 }
@@ -303,44 +241,47 @@ internal fun MastheadHeroMetric(
     value: String,
     suffix: String,
     accentTint: Color,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(accentTint)
-        )
-        Text(
-            text = label.uppercase(observableLocale()),
-            style = KickerSmall,
-            color = appearancePalette.mutedText,
-        )
-    }
+    Column(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(accentTint)
+            )
+            Text(
+                text = label.uppercase(observableLocale()),
+                style = KickerSmall,
+                color = appearancePalette.mutedText
+            )
+        }
 
-    Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = DisplayFontFamily,
-                letterSpacing = (-1).sp,
-            ),
-            fontWeight = FontWeight.Bold,
-            color = appearancePalette.onSurface,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = suffix,
-            style = MaterialTheme.typography.bodySmall,
-            color = appearancePalette.mutedText,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = DisplayFontFamily,
+                    letterSpacing = (-1).sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = appearancePalette.onSurface
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = suffix,
+                style = MaterialTheme.typography.bodySmall,
+                color = appearancePalette.mutedText,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
     }
 }
 
@@ -354,14 +295,14 @@ internal fun MastheadSecondaryStat(
     value: String,
     subtext: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = LocalTempoPalette.current.onSurface,
+    valueColor: Color = LocalTempoPalette.current.onSurface
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(modifier = modifier) {
         Text(
             text = label.uppercase(observableLocale()),
             style = KickerSmall,
-            color = appearancePalette.mutedText,
+            color = appearancePalette.mutedText
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
@@ -372,7 +313,7 @@ internal fun MastheadSecondaryStat(
                     SpanStyle(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        color = appearancePalette.mutedText,
+                        color = appearancePalette.mutedText
                     )
                 ) {
                     append(subtext)
@@ -382,7 +323,7 @@ internal fun MastheadSecondaryStat(
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -397,35 +338,36 @@ fun TemporalRhythmSection(
     peakBinge: Pair<String, Int>?,
     tint: Color = LocalTempoPalette.current.accent,
     sectionNumber: String = "02",
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
         variant = GlassCardVariant.QuietGlass,
         accentColor = tint,
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(18.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 SectionCatalogKicker(
                     number = sectionNumber,
-                    label = stringResource(R.string.details_listening_trends),
+                    label = stringResource(R.string.details_listening_trends)
                 )
                 if (peakBinge != null && peakBinge.second > 1) {
                     Text(
                         text = stringResource(
                             R.string.details_trends_peak,
                             peakBinge.second,
-                            formatChartDate(peakBinge.first),
+                            formatChartDate(peakBinge.first)
                         ),
                         style = CaptionSmall,
                         color = appearancePalette.mutedText,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -435,7 +377,7 @@ fun TemporalRhythmSection(
             ScrubbableRhythmChart(
                 history = history,
                 peakBinge = peakBinge,
-                tint = tint,
+                tint = tint
             )
         }
     }
@@ -446,6 +388,7 @@ private fun ScrubbableRhythmChart(
     history: List<DailyListening>,
     peakBinge: Pair<String, Int>?,
     tint: Color,
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
@@ -475,23 +418,23 @@ private fun ScrubbableRhythmChart(
             R.string.details_trends_day_summary,
             formatSongDate(parseIsoToTimestamp(inspectedItem.date)),
             inspectedItem.playCount,
-            timeStr,
+            timeStr
         )
     } else {
         stringResource(R.string.details_trends_scrub_hint)
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         // Summary metrics (active days, daily average, peak day)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+                .height(IntrinsicSize.Min)
         ) {
             TelemetryMiniCell(
                 label = stringResource(R.string.details_trends_active_days),
                 value = activeDays.toString(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
 
             Box(
@@ -504,7 +447,7 @@ private fun ScrubbableRhythmChart(
             TelemetryMiniCell(
                 label = stringResource(R.string.details_trends_daily_avg),
                 value = stringResource(R.string.details_trends_per_day, avgPerActiveDay),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
 
             Box(
@@ -517,7 +460,7 @@ private fun ScrubbableRhythmChart(
             TelemetryMiniCell(
                 label = stringResource(R.string.details_trends_peak_day),
                 value = (peakBinge?.second ?: maxPlays).toString(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
         }
 
@@ -533,7 +476,8 @@ private fun ScrubbableRhythmChart(
                     detectDragGestures(
                         onDragStart = { offset ->
                             clearJob?.cancel()
-                            val idx = ((offset.x / size.width) * history.size).toInt().coerceIn(0, history.size - 1)
+                            val idx = ((offset.x / size.width) * history.size).toInt()
+                                .coerceIn(0, history.size - 1)
                             if (selectedIndex != idx) {
                                 selectedIndex = idx
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -541,7 +485,8 @@ private fun ScrubbableRhythmChart(
                         },
                         onDrag = { change, _ ->
                             change.consume()
-                            val idx = ((change.position.x / size.width) * history.size).toInt().coerceIn(0, history.size - 1)
+                            val idx = ((change.position.x / size.width) * history.size).toInt()
+                                .coerceIn(0, history.size - 1)
                             if (selectedIndex != idx) {
                                 selectedIndex = idx
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -561,7 +506,8 @@ private fun ScrubbableRhythmChart(
                 .pointerInput(history) {
                     detectTapGestures { offset ->
                         clearJob?.cancel()
-                        val idx = ((offset.x / size.width) * history.size).toInt().coerceIn(0, history.size - 1)
+                        val idx = ((offset.x / size.width) * history.size).toInt()
+                                .coerceIn(0, history.size - 1)
                         selectedIndex = idx
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         clearJob = scope.launch {
@@ -577,14 +523,15 @@ private fun ScrubbableRhythmChart(
                 val totalHeight = size.height
                 val barSpacing = 2.dp.toPx()
                 val availableWidth = totalWidth - (barSpacing * (barCount - 1).coerceAtLeast(0))
-                val barWidth = (availableWidth / barCount.coerceAtLeast(1)).coerceIn(2.5.dp.toPx(), 14.dp.toPx())
+                val barWidth = (availableWidth / barCount.coerceAtLeast(1))
+                    .coerceIn(2.5.dp.toPx(), 14.dp.toPx())
 
                 // Baseline
                 drawLine(
                     color = appearancePalette.border.copy(alpha = 0.45f),
                     start = Offset(0f, totalHeight),
                     end = Offset(totalWidth, totalHeight),
-                    strokeWidth = 1.dp.toPx(),
+                    strokeWidth = 1.dp.toPx()
                 )
 
                 history.forEachIndexed { index, item ->
@@ -595,9 +542,13 @@ private fun ScrubbableRhythmChart(
                     if (item.playCount == 0) {
                         // Empty-day indicator dot on baseline
                         drawCircle(
-                            color = if (isSelected) appearancePalette.onSurface else appearancePalette.border.copy(alpha = 0.65f),
+                            color = if (isSelected) {
+                                appearancePalette.onSurface
+                            } else {
+                                appearancePalette.border.copy(alpha = 0.65f)
+                            },
                             radius = 1.5.dp.toPx(),
-                            center = Offset(x + barWidth / 2f, totalHeight - 1.5.dp.toPx()),
+                            center = Offset(x + barWidth / 2f, totalHeight - 1.5.dp.toPx())
                         )
                         return@forEachIndexed
                     }
@@ -619,7 +570,7 @@ private fun ScrubbableRhythmChart(
                             color = barColor.copy(alpha = 0.20f),
                             topLeft = Offset(x - 1.5.dp.toPx(), barTop - 2.dp.toPx()),
                             size = Size(barWidth + 3.dp.toPx(), barHeight + 2.dp.toPx()),
-                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                         )
                     }
 
@@ -628,14 +579,14 @@ private fun ScrubbableRhythmChart(
                         brush = Brush.verticalGradient(
                             colors = listOf(
                                 barColor,
-                                barColor.copy(alpha = 0.45f),
+                                barColor.copy(alpha = 0.45f)
                             ),
                             startY = barTop,
-                            endY = totalHeight,
+                            endY = totalHeight
                         ),
                         topLeft = Offset(x, barTop),
                         size = Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx()),
+                        cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx())
                     )
 
                     // Cap dot indicator above selected bar
@@ -643,7 +594,7 @@ private fun ScrubbableRhythmChart(
                         drawCircle(
                             color = appearancePalette.onSurface,
                             radius = 2.dp.toPx(),
-                            center = Offset(x + barWidth / 2f, barTop - 5.dp.toPx()),
+                            center = Offset(x + barWidth / 2f, barTop - 5.dp.toPx())
                         )
                     }
                 }
@@ -653,9 +604,10 @@ private fun ScrubbableRhythmChart(
             inspectedItem?.let { item ->
                 val timeStr = me.avinas.tempo.ui.stats.displayStatsDuration(item.totalTimeMs)
                 val playsLabel = stringResource(
-                    if (item.playCount == 1) R.string.details_trends_hud_one else R.string.details_trends_hud_many,
+                    if (item.playCount == 1) R.string.details_trends_hud_one
+                    else R.string.details_trends_hud_many,
                     item.playCount,
-                    timeStr,
+                    timeStr
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -663,25 +615,29 @@ private fun ScrubbableRhythmChart(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 6.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(appearancePalette.elevatedSurface)
-                        .border(0.8.dp, appearancePalette.border.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                        .border(
+                            0.8.dp,
+                            appearancePalette.border.copy(alpha = 0.65f),
+                            MaterialTheme.shapes.small
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = formatSongDate(parseIsoToTimestamp(item.date)),
                         style = KickerSmall,
-                        color = appearancePalette.onSurface,
+                        color = appearancePalette.onSurface
                     )
                     Text(
                         text = "·",
                         style = CaptionSmall,
-                        color = appearancePalette.mutedText,
+                        color = appearancePalette.mutedText
                     )
                     Text(
                         text = playsLabel,
                         style = KickerSmall,
-                        color = tint,
+                        color = tint
                     )
                 }
             }
@@ -698,28 +654,26 @@ private fun ScrubbableRhythmChart(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = formatChartDate(history.first().date),
                 style = CaptionSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
             if (midDate != null) {
                 Text(
                     text = midDate,
                     style = CaptionSmall,
                     color = appearancePalette.mutedText,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center
                 )
             }
             Text(
                 text = formatChartDate(history.last().date),
                 style = CaptionSmall,
-                color = appearancePalette.mutedText,
+                color = appearancePalette.mutedText
             )
         }
     }
 }
-
-
