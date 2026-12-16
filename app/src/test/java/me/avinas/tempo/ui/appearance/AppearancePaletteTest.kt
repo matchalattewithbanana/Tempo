@@ -1,10 +1,10 @@
 package me.avinas.tempo.ui.appearance
 
+import androidx.compose.ui.graphics.Color
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import androidx.compose.ui.graphics.Color
-import kotlin.math.pow
 import org.junit.Test
 
 class AppearancePaletteTest {
@@ -39,10 +39,14 @@ class AppearancePaletteTest {
         assertEquals(androidx.compose.ui.graphics.Color(0xFF0A0E0E), abyss.background)
         assertEquals(androidx.compose.ui.graphics.Color(0xFF2FDBB8), abyss.accent)
     }
+
     @Test fun `all dark presets use high contrast text and buttons`() {
         AppearancePreset.entries.forEach { preset ->
             val palette = AppearancePaletteResolver.forPreset(preset)
-            assertTrue("$preset primary text", contrast(palette.onSurface, palette.background) >= 7.0)
+            assertTrue(
+                "$preset primary text",
+                contrast(palette.onSurface, palette.background) >= 7.0
+            )
             assertTrue("$preset muted text", contrast(palette.mutedText, palette.surface) >= 4.5)
             assertTrue("$preset button label", contrast(palette.onAccent, palette.accent) >= 4.5)
         }
@@ -51,10 +55,21 @@ class AppearancePaletteTest {
     @Test fun `light previews and OLED preserve readable labels`() {
         AppearancePreset.entries.forEach { preset ->
             listOf(AppearanceTone.LIGHT, AppearanceTone.OLED).forEach { tone ->
-                val palette = AppearancePaletteResolver.resolve(AppearanceSettings(preset = preset, tone = tone))
-                assertTrue("$preset $tone text", contrast(palette.onSurface, palette.background) >= 7.0)
-                assertTrue("$preset $tone muted", contrast(palette.mutedText, palette.surface) >= 4.5)
-                assertTrue("$preset $tone button", contrast(palette.onAccent, palette.accent) >= 4.5)
+                val palette = AppearancePaletteResolver.resolve(
+                    AppearanceSettings(preset = preset, tone = tone)
+                )
+                assertTrue(
+                    "$preset $tone text",
+                    contrast(palette.onSurface, palette.background) >= 7.0
+                )
+                assertTrue(
+                    "$preset $tone muted",
+                    contrast(palette.mutedText, palette.surface) >= 4.5
+                )
+                assertTrue(
+                    "$preset $tone button",
+                    contrast(palette.onAccent, palette.accent) >= 4.5
+                )
             }
         }
     }
@@ -71,41 +86,79 @@ class AppearancePaletteTest {
     }
 
     @Test fun `opt in beta tones survive live settings`() {
-        assertEquals(AppearanceTone.LIGHT, AppearanceSettings(tone = AppearanceTone.LIGHT).forLiveApp().tone)
-        assertEquals(AppearanceTone.SYSTEM, AppearanceSettings(tone = AppearanceTone.SYSTEM).forLiveApp().tone)
-        assertEquals(AppearanceTone.OLED, AppearanceSettings(tone = AppearanceTone.OLED).forLiveApp().tone)
+        assertEquals(
+            AppearanceTone.LIGHT,
+            AppearanceSettings(tone = AppearanceTone.LIGHT).forLiveApp().tone
+        )
+        assertEquals(
+            AppearanceTone.SYSTEM,
+            AppearanceSettings(tone = AppearanceTone.SYSTEM).forLiveApp().tone
+        )
+        assertEquals(
+            AppearanceTone.OLED,
+            AppearanceSettings(tone = AppearanceTone.OLED).forLiveApp().tone
+        )
     }
 
     @Test fun `light presets have distinct surfaces and readable muted text`() {
         val palettes = AppearancePreset.entries.map {
-            AppearancePaletteResolver.resolve(AppearanceSettings(preset = it, tone = AppearanceTone.LIGHT))
+            AppearancePaletteResolver.resolve(
+                AppearanceSettings(preset = it, tone = AppearanceTone.LIGHT)
+            )
         }
         assertEquals(palettes.size, palettes.map { it.background }.distinct().size)
         assertEquals(palettes.size, palettes.map { it.surface }.distinct().size)
         palettes.forEach { palette ->
-            for (surface in listOf(palette.surface, palette.elevatedSurface, palette.surfaceSunken)) {
-                assertTrue("${palette.preset} muted text", contrast(palette.mutedText, surface) >= 4.5)
-                assertTrue("${palette.preset} accent text", contrast(palette.accent, surface) >= 4.5)
+            for (surface in listOf(
+                palette.surface,
+                palette.elevatedSurface,
+                palette.surfaceSunken
+            )) {
+                assertTrue(
+                    "${palette.preset} muted text",
+                    contrast(palette.mutedText, surface) >= 4.5
+                )
+                assertTrue(
+                    "${palette.preset} accent text",
+                    contrast(palette.accent, surface) >= 4.5
+                )
             }
         }
     }
 
     @Test fun `custom accents adapt to each tone without replacing preset surfaces`() {
-        val settings = AppearanceSettings(preset = AppearancePreset.AURORA, accentSource = AppearanceAccentSource.CUSTOM)
+        val settings =
+            AppearanceSettings(
+                preset = AppearancePreset.AURORA,
+                accentSource = AppearanceAccentSource.CUSTOM
+            )
         for (systemDark in listOf(false, true)) {
             for (tone in AppearanceTone.entries) {
                 val base = AppearancePaletteResolver.resolve(settings.copy(tone = tone), systemDark)
                 val custom = AppearancePaletteResolver.resolve(
-                    settings.copy(tone = tone, customAccent = if (base.isDark) "000000" else "FFFFFF"),
-                    systemDark,
+                    settings.copy(
+                        tone = tone,
+                        customAccent = if (base.isDark) "000000" else "FFFFFF"
+                    ),
+                    systemDark
                 )
                 assertEquals(base.background, custom.background)
                 assertEquals(base.surface, custom.surface)
-                for (surface in listOf(custom.surface, custom.elevatedSurface, custom.surfaceSunken)) {
+                for (surface in listOf(
+                    custom.surface,
+                    custom.elevatedSurface,
+                    custom.surfaceSunken
+                )) {
                     assertTrue("$tone custom text", contrast(custom.accent, surface) >= 4.5)
                 }
                 assertTrue("$tone custom button", contrast(custom.onAccent, custom.accent) >= 4.5)
-                assertEquals(base, AppearancePaletteResolver.resolve(settings.copy(tone = tone, customAccent = "invalid"), systemDark))
+                assertEquals(
+                    base,
+                    AppearancePaletteResolver.resolve(
+                        settings.copy(tone = tone, customAccent = "invalid"),
+                        systemDark
+                    )
+                )
             }
         }
         assertEquals("ABCDEF", normalizeAccentHex(" #abcdef "))
@@ -115,13 +168,14 @@ class AppearancePaletteTest {
     @Test fun `optional palette seeds do not alter listening surfaces and maintain contrast`() {
         for (tone in listOf(AppearanceTone.DARK, AppearanceTone.LIGHT, AppearanceTone.OLED)) {
             val baseSettings = AppearanceSettings(
-                preset = AppearancePreset.LAGOON, tone = tone,
+                preset = AppearancePreset.LAGOON,
+                tone = tone,
                 accentSource = AppearanceAccentSource.CUSTOM,
-                customAccent = "537CF2",
+                customAccent = "537CF2"
             )
             val base = AppearancePaletteResolver.resolve(baseSettings)
             val custom = AppearancePaletteResolver.resolve(
-                baseSettings.copy(customSecondary = "FF0000", customTertiary = "003900"),
+                baseSettings.copy(customSecondary = "FF0000", customTertiary = "003900")
             )
             assertEquals(base.background, custom.background)
             assertEquals(base.surface, custom.surface)
@@ -137,8 +191,9 @@ class AppearancePaletteTest {
         val invalid = AppearancePaletteResolver.resolve(
             AppearanceSettings(
                 accentSource = AppearanceAccentSource.CUSTOM,
-                customSecondary = "not-hex", customTertiary = "#FFFFAAAA",
-            ),
+                customSecondary = "not-hex",
+                customTertiary = "#FFFFAAAA"
+            )
         )
         assertEquals(null, invalid.secondaryAccent)
         assertEquals(null, invalid.tertiaryAccent)
@@ -149,9 +204,13 @@ class AppearancePaletteTest {
             AppearanceTone.entries.forEach { tone ->
                 val scheme = AppearancePaletteResolver.resolve(
                     AppearanceSettings(preset = preset, tone = tone),
-                    systemDark = false,
+                    systemDark = false
                 ).materialColorScheme()
-                assertNotEquals("$preset $tone card surface", scheme.surface, scheme.surfaceContainer)
+                assertNotEquals(
+                    "$preset $tone card surface",
+                    scheme.surface,
+                    scheme.surfaceContainer
+                )
             }
         }
     }
@@ -161,19 +220,87 @@ class AppearancePaletteTest {
             AppearanceTone.entries.forEach { tone ->
                 val scheme = AppearancePaletteResolver.resolve(
                     AppearanceSettings(preset = preset, tone = tone),
-                    systemDark = false,
+                    systemDark = false
                 ).materialColorScheme()
-                assertTrue("$preset $tone inverse action",
-                    contrast(scheme.inversePrimary, scheme.inverseSurface) >= 4.5)
-                assertTrue("$preset $tone inverse text",
-                    contrast(scheme.inverseOnSurface, scheme.inverseSurface) >= 4.5)
-                assertTrue("$preset $tone tertiary container",
-                    contrast(scheme.onTertiaryContainer, scheme.tertiaryContainer) >= 4.5)
+                assertTrue(
+                    "$preset $tone inverse action",
+                    contrast(scheme.inversePrimary, scheme.inverseSurface) >= 4.5
+                )
+                assertTrue(
+                    "$preset $tone inverse text",
+                    contrast(scheme.inverseOnSurface, scheme.inverseSurface) >= 4.5
+                )
+                assertTrue(
+                    "$preset $tone tertiary container",
+                    contrast(scheme.onTertiaryContainer, scheme.tertiaryContainer) >= 4.5
+                )
             }
         }
     }
 
-        private fun contrast(first: Color, second: Color): Double {
+    @Test fun `reminder dialog foregrounds contrast against their containers`() {
+        for (preset in AppearancePreset.entries) {
+            for (tone in AppearanceTone.entries) {
+                for (systemDark in listOf(false, true)) {
+                    val scheme = AppearancePaletteResolver.resolve(
+                        AppearanceSettings(preset = preset, tone = tone),
+                        systemDark = systemDark
+                    ).materialColorScheme()
+                    val label = "$preset $tone systemDark=$systemDark"
+                    assertTrue(
+                        "$label title",
+                        contrast(scheme.onSurface, scheme.surfaceContainerHigh) >= 4.5
+                    )
+                    assertTrue(
+                        "$label subtitle",
+                        contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHigh) >= 4.5
+                    )
+                    assertTrue(
+                        "$label feature chip",
+                        contrast(scheme.onSurface, scheme.surfaceContainerLow) >= 4.5
+                    )
+                    assertTrue(
+                        "$label primary action",
+                        contrast(scheme.onPrimary, scheme.primary) >= 4.5
+                    )
+                    assertTrue(
+                        "$label secondary accent action",
+                        contrast(scheme.onSecondary, scheme.secondary) >= 4.5
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun `reminder actions preserve contrast with custom accent seeds`() {
+        for (tone in AppearanceTone.entries) {
+            for (systemDark in listOf(false, true)) {
+                for (seed in listOf("000000", "FFFFFF", "FF0000", "003900")) {
+                    val scheme = AppearancePaletteResolver.resolve(
+                        AppearanceSettings(
+                            preset = AppearancePreset.AURORA,
+                            tone = tone,
+                            accentSource = AppearanceAccentSource.CUSTOM,
+                            customAccent = seed,
+                            customSecondary = seed
+                        ),
+                        systemDark = systemDark
+                    ).materialColorScheme()
+                    val label = "$tone systemDark=$systemDark seed=$seed"
+                    assertTrue(
+                        "$label primary",
+                        contrast(scheme.onPrimary, scheme.primary) >= 4.5
+                    )
+                    assertTrue(
+                        "$label secondary",
+                        contrast(scheme.onSecondary, scheme.secondary) >= 4.5
+                    )
+                }
+            }
+        }
+    }
+
+    private fun contrast(first: Color, second: Color): Double {
         fun luma(color: Color): Double {
             fun channel(value: Float): Double {
                 val v = value.toDouble()
@@ -186,5 +313,4 @@ class AppearancePaletteTest {
         val b = luma(second)
         return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
     }
-
 }

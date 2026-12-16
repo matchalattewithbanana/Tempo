@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -49,14 +47,7 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
-import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.KickerSmall
-import me.avinas.tempo.ui.theme.TempoAccent
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextSecondary
-import me.avinas.tempo.ui.theme.TextTertiary
 
 enum class SpotlightReminderType {
     WEEKLY,
@@ -94,26 +85,38 @@ fun SpotlightReminderPopup(
         SpotlightPeriodFormatter.viewStoryText(context, targetTimeRange)
     }
 
-    val (kickerText, title, subtitle, accentColor) = when (type) {
-        SpotlightReminderType.WEEKLY -> Quad(
+    val scheme = MaterialTheme.colorScheme
+    val accentColor = if (type ==
+        SpotlightReminderType.MONTHLY
+    ) {
+        scheme.secondary
+    } else {
+        scheme.primary
+    }
+    val onAccentColor = if (type ==
+        SpotlightReminderType.MONTHLY
+    ) {
+        scheme.onSecondary
+    } else {
+        scheme.onPrimary
+    }
+    val (kickerText, title, subtitle) = when (type) {
+        SpotlightReminderType.WEEKLY -> Triple(
             "WEEKLY STORY",
             "Your Weekly Wrapped",
-            "Your listening journey from $targetPeriodLabel is ready to explore.",
-            TempoPrimary
+            "Your listening journey from $targetPeriodLabel is ready to explore."
         )
 
-        SpotlightReminderType.MONTHLY -> Quad(
+        SpotlightReminderType.MONTHLY -> Triple(
             "MONTHLY MILESTONE",
             "Your Monthly Wrapped",
-            "Your listening story from $targetPeriodLabel is now unlocked.",
-            TempoAccent
+            "Your listening story from $targetPeriodLabel is now unlocked."
         )
 
-        SpotlightReminderType.YEARLY -> Quad(
+        SpotlightReminderType.YEARLY -> Triple(
             "ANNUAL WRAPPED",
             "Your Yearly Wrapped",
-            "Dive into your complete $targetPeriodLabel sonic journey.",
-            TempoPrimary
+            "Dive into your complete $targetPeriodLabel sonic journey."
         )
     }
 
@@ -183,7 +186,7 @@ fun SpotlightReminderPopup(
                             Box(
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.largeIncreased)
-                                    .background(accentColor.copy(alpha = 0.08f))
+                                    .background(accentColor)
                                     .border(
                                         1.dp,
                                         accentColor.copy(alpha = 0.20f),
@@ -194,7 +197,7 @@ fun SpotlightReminderPopup(
                                 Text(
                                     text = kickerText,
                                     style = KickerSmall,
-                                    color = accentColor,
+                                    color = onAccentColor,
                                     letterSpacing = 0.8.sp
                                 )
                             }
@@ -228,7 +231,7 @@ fun SpotlightReminderPopup(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = TextPrimary,
+                                color = scheme.onSurface,
                                 textAlign = TextAlign.Center,
                                 fontWeight = FontWeight.Bold
                             )
@@ -239,7 +242,7 @@ fun SpotlightReminderPopup(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary,
+                                color = scheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 lineHeight = 21.sp,
                                 modifier = Modifier.padding(horizontal = 8.dp)
@@ -264,7 +267,7 @@ fun SpotlightReminderPopup(
                                 onClick = { dismissAnimated(onViewStory) },
                                 icon = TempoIcons.SparkleBurst,
                                 containerColor = accentColor,
-                                contentColor = TextOnAccent
+                                contentColor = onAccentColor
                             )
 
                             Spacer(modifier = Modifier.height(6.dp))
@@ -286,17 +289,15 @@ private fun SpotlightFeatureChip(text: String) {
     Box(
         modifier = Modifier
             .clip(MaterialTheme.shapes.small)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(0.5.dp, GlassBorderSoft, MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = TextTertiary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium
         )
     }
 }
-
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
