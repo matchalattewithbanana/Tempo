@@ -7,7 +7,7 @@ ignoring that setting.
 
 Safety: MaterialTheme.shapes is @Composable, so it only compiles in composition. The tool tracks braces and only
 rewrites sites whose nearest enclosing `fun` is @Composable and which are not inside remember/derivedStateOf/
-draw/Canvas/graphicsLayer/effect lambdas. Pills (50% / >=90dp) become TempoShapes.pill, which is safe anywhere.
+draw/Canvas/graphicsLayer/effect lambdas. Only exact 50% pills become TempoShapes.pill, which is safe anywhere. Large fixed radii are reported for manual review.
 Everything else is reported, not changed.
 
 Usage (from repo root):
@@ -122,7 +122,7 @@ def convert(path, apply):
     stats, edits = Counter(), []
     uses_theme = uses_pill = False
     for start, end, val, is_dp, safe in sites:
-        if (not is_dp and val == 50) or (is_dp and val >= 90):
+        if not is_dp and val == 50:
             edits.append((start, end, "TempoShapes.pill"))
             stats["pill"] += 1
             uses_pill = True

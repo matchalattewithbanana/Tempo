@@ -2,9 +2,6 @@
 
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import kotlin.math.roundToLong
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +14,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +63,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +78,16 @@ import androidx.palette.graphics.Palette
 import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -88,15 +105,12 @@ import me.avinas.tempo.ui.details.conditionedAccent
 import me.avinas.tempo.ui.profile.readableProfileColor
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
-import me.avinas.tempo.ui.theme.*
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoAccentBright
 
 @Composable
 internal fun MastheadSecondaryStat(
@@ -108,13 +122,13 @@ internal fun MastheadSecondaryStat(
 ) {
     Column(
         modifier = modifier.padding(horizontal = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
             text = label,
             style = KickerSmall,
             color = todayMutedText(),
-            maxLines = 2,
+            maxLines = 2
         )
         // The setting-controlled duration can be longer than a count. Keep the
         // full value readable instead of concatenating it with its caption
@@ -126,24 +140,21 @@ internal fun MastheadSecondaryStat(
             color = valueColor,
             maxLines = 3,
             softWrap = true,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = subtext,
             style = MaterialTheme.typography.labelSmall,
             color = todayMutedText(),
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 /** Comparison bar showing today's listening time relative to yesterday. */
 @Composable
-internal fun TodayVsYesterdayBar(
-    periodComparison: PeriodComparison?,
-    accent: Color
-) {
+internal fun TodayVsYesterdayBar(periodComparison: PeriodComparison?, accent: Color) {
     if (periodComparison == null) return
     val currentMs = periodComparison.currentPeriodTimeMs.coerceAtLeast(0L)
     val previousMs = periodComparison.previousPeriodTimeMs.coerceAtLeast(0L)
@@ -186,7 +197,10 @@ internal fun TodayVsYesterdayBar(
                         .background(accent)
                 )
                 Text(
-                    text = stringResource(R.string.daily_comparison_today_value, me.avinas.tempo.ui.stats.displayStatsDuration(currentMs)),
+                    text = stringResource(
+                        R.string.daily_comparison_today_value,
+                        me.avinas.tempo.ui.stats.displayStatsDuration(currentMs)
+                    ),
                     style = KickerSmall,
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -196,7 +210,10 @@ internal fun TodayVsYesterdayBar(
             }
 
             Text(
-                text = stringResource(R.string.daily_comparison_yesterday_value, me.avinas.tempo.ui.stats.displayStatsDuration(previousMs)),
+                text = stringResource(
+                    R.string.daily_comparison_yesterday_value,
+                    me.avinas.tempo.ui.stats.displayStatsDuration(previousMs)
+                ),
                 style = KickerSmall,
                 fontSize = 8.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -208,10 +225,7 @@ internal fun TodayVsYesterdayBar(
 }
 
 @Composable
-internal fun DayOverDayChip(
-    periodComparison: PeriodComparison?,
-    accent: Color
-) {
+internal fun DayOverDayChip(periodComparison: PeriodComparison?, accent: Color) {
     val comparison = periodComparison ?: return
     val change = dailyTimeChange(comparison.currentPeriodTimeMs, comparison.previousPeriodTimeMs)
     val icon = when {
@@ -226,18 +240,38 @@ internal fun DayOverDayChip(
             val amount = kotlin.math.abs(change.deltaMs)
             val duration = when {
                 amount < 1000L -> stringResource(R.string.daily_comparison_subsecond)
-                amount < 60000L -> stringResource(R.string.stats_clock_seconds_value, amount / 1000L)
+                amount < 60000L -> stringResource(
+                    R.string.stats_clock_seconds_value,
+                    amount / 1000L
+                )
                 else -> me.avinas.tempo.ui.stats.displayStatsDuration(amount)
             }
-            stringResource(if (change.deltaMs > 0) R.string.daily_comparison_more else R.string.daily_comparison_less, duration)
+            val label = if (change.deltaMs > 0) {
+                R.string.daily_comparison_more
+            } else {
+                R.string.daily_comparison_less
+            }
+            stringResource(label, duration)
         }
         DailyChangeKind.PERCENT -> stringResource(
-            if (change.deltaMs > 0) R.string.daily_comparison_percent_more else R.string.daily_comparison_percent_less,
-            kotlin.math.abs(requireNotNull(change.percent)).roundToLong(),
+            if (change.deltaMs > 0) {
+                R.string.daily_comparison_percent_more
+            } else {
+                R.string.daily_comparison_percent_less
+            },
+            kotlin.math.abs(requireNotNull(change.percent)).roundToLong()
         )
     }
-    TrendChip(iconVector = if (change.kind == DailyChangeKind.SAME) Icons.AutoMirrored.Rounded.TrendingFlat else icon,
-        text = text, color = if (change.deltaMs > 0) accent else todayMutedText())
+    val trendIcon = if (change.kind == DailyChangeKind.SAME) {
+        Icons.AutoMirrored.Rounded.TrendingFlat
+    } else {
+        icon
+    }
+    TrendChip(
+        iconVector = trendIcon,
+        text = text,
+        color = if (change.deltaMs > 0) accent else todayMutedText()
+    )
 }
 
 @Composable
@@ -274,10 +308,7 @@ internal fun TrendChip(iconVector: ImageVector, text: String, color: Color) {
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun PeakHoursCard(
-    hourlyDistribution: List<HourlyDistribution>,
-    accent: Color
-) {
+internal fun PeakHoursCard(hourlyDistribution: List<HourlyDistribution>, accent: Color) {
     val peak = remember(hourlyDistribution) {
         hourlyDistribution.filter { it.playCount > 0 }.maxByOrNull { it.playCount }
     }
@@ -286,11 +317,11 @@ internal fun PeakHoursCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -312,14 +343,21 @@ internal fun PeakHoursCard(
                             .border(0.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
+                        val peakIcon = if (isDay) {
+                            Icons.Rounded.WbSunny
+                        } else {
+                            Icons.Rounded.NightsStay
+                        }
                         Icon(
-                            imageVector = if (isDay) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                            imageVector = peakIcon,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(11.dp)
                         )
+                        val playLabel = if (peak.playCount == 1) "play" else "plays"
+                        val hourLabel = formatHourLabel(peak.hour)
                         Text(
-                            text = "${formatHourLabel(peak.hour)} · ${peak.playCount} ${if (peak.playCount == 1) "play" else "plays"}",
+                            text = "$hourLabel · ${peak.playCount} $playLabel",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -377,8 +415,11 @@ internal fun TodaysHoursChart(
                     modifier = Modifier
                         .weight(1f)
                         .then(
-                            if (playCount > 0) Modifier.fillMaxHeight(heightPercent)
-                            else Modifier.height(2.5.dp)
+                            if (playCount > 0) {
+                                Modifier.fillMaxHeight(heightPercent)
+                            } else {
+                                Modifier.height(2.5.dp)
+                            }
                         )
                         .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                         .background(
@@ -421,10 +462,7 @@ internal fun TodaysHoursChart(
 
 /** Compact 4-cell row showing listening volume distributed across the 4 day quadrants. */
 @Composable
-internal fun DayQuadrantRow(
-    hourlyDistribution: List<HourlyDistribution>,
-    accent: Color
-) {
+internal fun DayQuadrantRow(hourlyDistribution: List<HourlyDistribution>, accent: Color) {
     val nightPlays = remember(hourlyDistribution) {
         hourlyDistribution.filter { it.hour in 0..5 }.sumOf { it.playCount }
     }
@@ -448,9 +486,9 @@ internal fun DayQuadrantRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
-            .border(0.5.dp, GlassBorderSoft, RoundedCornerShape(12.dp))
+            .border(0.5.dp, GlassBorderSoft, MaterialTheme.shapes.medium)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -469,10 +507,16 @@ internal fun DayQuadrantRow(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${q.plays}",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = DisplayFontFamily),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = DisplayFontFamily
+                    ),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = if (q.plays > 0) LocalTempoPalette.current.onSurface else todayMutedText()
+                    color = if (q.plays > 0) {
+                        LocalTempoPalette.current.onSurface
+                    } else {
+                        todayMutedText()
+                    }
                 )
             }
         }
@@ -484,4 +528,3 @@ private data class QuadrantData(val label: String, val window: String, val plays
 // ──────────────────────────────────────────────────────────────
 // 5. Section 02: Top Tracks (TopSongsPanel Layout)
 // ──────────────────────────────────────────────────────────────
-
