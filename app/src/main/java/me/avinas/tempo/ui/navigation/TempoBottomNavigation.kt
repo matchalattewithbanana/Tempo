@@ -199,21 +199,23 @@ fun TempoBottomNavigation(
                                         }
                                     )
                                 }
-                                if (showLabels) Text(
-                                    text = destination.third,
-                                    style = if (selected) {
-                                        MaterialTheme.typography.labelLargeEmphasized
-                                    } else {
-                                        MaterialTheme.typography.labelLarge
-                                    },
-                                    color = if (selected) {
-                                        scheme.onSurface
-                                    } else {
-                                        scheme.onSurfaceVariant
-                                    },
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                if (showLabels) {
+                                    Text(
+                                        text = destination.third,
+                                        style = if (selected) {
+                                            MaterialTheme.typography.labelLargeEmphasized
+                                        } else {
+                                            MaterialTheme.typography.labelLarge
+                                        },
+                                        color = if (selected) {
+                                            scheme.onSurface
+                                        } else {
+                                            scheme.onSurfaceVariant
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -248,8 +250,8 @@ fun TempoBottomNavigation(
                                         role = Role.Tab,
                                         onClick = {
                                             haptics.performHapticFeedback(
-                                            HapticFeedbackType.TextHandleMove
-                                        )
+                                                HapticFeedbackType.TextHandleMove
+                                            )
                                             actions[index]()
                                         }
                                     ),
@@ -264,42 +266,53 @@ fun TempoBottomNavigation(
                                         modifier = Modifier
                                             .clip(MaterialTheme.shapes.extraLarge)
                                             .background(
-                                                if (selected) scheme.secondaryContainer
-                                                else Color.Transparent
+                                                if (selected) {
+                                                    scheme.secondaryContainer
+                                                } else {
+                                                    Color.Transparent
+                                                }
                                             )
                                             .padding(horizontal = 20.dp, vertical = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             painter = painterResource(
-                                        if (selected) {
-                                                destination.second.first
-                                            } else {
-                                                destination.second.second
-                                            }
-                                    ),
+                                                if (selected) {
+                                                    destination.second.first
+                                                } else {
+                                                    destination.second.second
+                                                }
+                                            ),
                                             contentDescription = if (showLabels) {
-                                        null
-                                    } else {
-                                        destination.third
-                                    },
-                                            tint = if (selected) scheme.onSecondaryContainer
-                                                else scheme.onSurfaceVariant,
+                                                null
+                                            } else {
+                                                destination.third
+                                            },
+                                            tint = if (selected) {
+                                                scheme.onSecondaryContainer
+                                            } else {
+                                                scheme.onSurfaceVariant
+                                            },
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
-                                    if (showLabels) Text(
-                                        text = destination.third,
-                                        style = if (selected) {
-                                    MaterialTheme.typography.labelLargeEmphasized
-                                } else {
-                                    MaterialTheme.typography.labelMedium
-                                },
-                                        color = if (selected) scheme.onSurface
-                                            else scheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    if (showLabels) {
+                                        Text(
+                                            text = destination.third,
+                                            style = if (selected) {
+                                                MaterialTheme.typography.labelLargeEmphasized
+                                            } else {
+                                                MaterialTheme.typography.labelMedium
+                                            },
+                                            color = if (selected) {
+                                                scheme.onSurface
+                                            } else {
+                                                scheme.onSurfaceVariant
+                                            },
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -319,15 +332,22 @@ internal fun CompactNowPlayingStrip(modifier: Modifier = Modifier) {
     val checkedAtMs = rememberPlaybackLabelTime(current.updatedAtMs)
     if (!shouldShowCompactStrip(
             AppearanceNowListening.COMPACT,
-            current.title, current.updatedAtMs, checkedAtMs
+            current.title,
+            current.updatedAtMs,
+            checkedAtMs
         )
-    ) return
+    ) {
+        return
+    }
 
     val artworkViewModel: NowPlayingArtworkViewModel = hiltViewModel()
     val artwork by artworkViewModel.artwork.collectAsStateWithLifecycle()
     val choice = artwork?.takeIf {
         it.identity == NowPlayingArtworkIdentity(
-            current.packageName, current.title, current.artist, current.album
+            current.packageName,
+            current.title,
+            current.artist,
+            current.album
         )
     }
     val preferredArtwork = current.albumArtUri ?: choice?.localUrl
