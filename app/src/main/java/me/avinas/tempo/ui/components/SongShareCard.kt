@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -481,7 +480,7 @@ fun SongShareCard(
                             Modifier
                                 .width(3.dp)
                                 .height(h)
-                                .clip(RoundedCornerShape(2.dp))
+                                .clip(MaterialTheme.shapes.extraSmall)
                                 .background(
                                     if (palette.isDark) {
                                         palette.accent.copy(alpha = 0.5f)
