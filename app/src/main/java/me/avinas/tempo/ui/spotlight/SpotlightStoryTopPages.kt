@@ -664,7 +664,8 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                      ) {
                          gridItems.chunked(2).forEachIndexed { rowIndex, rowItems ->
                              Row(
-                                 modifier = Modifier.fillMaxWidth().weight(1f), // Each row gets equal height
+                                 // Each row gets equal height
+                                 modifier = Modifier.fillMaxWidth().weight(1f),
                                  horizontalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
                              ) {
                                  rowItems.forEachIndexed { colIndex, item ->
@@ -717,7 +718,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                          }
                                      }
                                  }
-                                 // If row has only 1 item (shouldn't happen with logic but safe-guard), add spacer
+                                 // Keep the grid balanced when a row has only one item.
                                  if (rowItems.size == 1) {
                                      Spacer(modifier = Modifier.weight(1f))
                                  }
@@ -903,7 +904,11 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres, modifier: Modifier = Modif
                                     } else {
                                         -(20.dp * dimens.scale)
                                     }
-                                    val baseY = if (index < 2) 20.dp * dimens.scale else -(20.dp * dimens.scale)
+                                    val baseY = if (index < 2) {
+                                        20.dp * dimens.scale
+                                    } else {
+                                        -(20.dp * dimens.scale)
+                                    }
                                     val y = baseY + otherFloatOffset.dp
                                     IntOffset(x.roundToPx(), y.roundToPx())
                                 }

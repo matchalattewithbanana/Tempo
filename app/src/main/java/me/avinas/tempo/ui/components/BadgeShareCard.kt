@@ -393,7 +393,11 @@ fun BadgeShareCard(
                             )
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
-                                text = if (badge.isMaxed) "5 of 5 Stars" else "${badge.stars} of 5 Stars",
+                                text = if (badge.isMaxed) {
+                                    "5 of 5 Stars"
+                                } else {
+                                    "${badge.stars} of 5 Stars"
+                                },
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = palette.textSecondary,
                             )
@@ -426,7 +430,11 @@ fun BadgeShareCard(
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = palette.headlineWeight ?: FontWeight.Bold,
-                                color = if (palette.isDark) Color(0xFFFBBF24) else palette.textPrimary,
+                                color = if (palette.isDark) {
+                                    Color(0xFFFBBF24)
+                                } else {
+                                    palette.textPrimary
+                                },
                             )
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(

@@ -209,13 +209,27 @@ fun ArtistShareCard(
                             val (badgeText, badgeEmoji, badgeColor) =
                                 if (percentile != null) {
                                     when {
-                                        percentile == 0.0 -> Triple("#1 Artist", "👑", Color(0xFFFFD700))
-                                        percentile <= 1.0 -> Triple(stringResource(R.string.fan_status_top_1), "👑", Color(0xFFFFD700))
-                                        percentile <= 5.0 -> Triple(stringResource(R.string.fan_status_top_5), "🌟", Color(0xFFF59E0B))
-                                        percentile <= 10.0 -> Triple(stringResource(R.string.fan_status_top_10), "🔥", Color(0xFFEF4444))
-                                        percentile <= 25.0 -> Triple(stringResource(R.string.fan_status_top_25), "🎧", Color(0xFF3B82F6))
-                                        percentile <= 50.0 -> Triple(stringResource(R.string.fan_status_top_50), "🎵", Color(0xFF8B5CF6))
-                                        else -> Triple(stringResource(R.string.fan_status_listener), "🎵", Color(0xFF94A3B8))
+                                        percentile == 0.0 -> {
+                                            Triple("#1 Artist", "👑", Color(0xFFFFD700))
+                                        }
+                                        percentile <= 1.0 -> {
+                                            Triple(stringResource(R.string.fan_status_top_1), "👑", Color(0xFFFFD700))
+                                        }
+                                        percentile <= 5.0 -> {
+                                            Triple(stringResource(R.string.fan_status_top_5), "🌟", Color(0xFFF59E0B))
+                                        }
+                                        percentile <= 10.0 -> {
+                                            Triple(stringResource(R.string.fan_status_top_10), "🔥", Color(0xFFEF4444))
+                                        }
+                                        percentile <= 25.0 -> {
+                                            Triple(stringResource(R.string.fan_status_top_25), "🎧", Color(0xFF3B82F6))
+                                        }
+                                        percentile <= 50.0 -> {
+                                            Triple(stringResource(R.string.fan_status_top_50), "🎵", Color(0xFF8B5CF6))
+                                        }
+                                        else -> {
+                                            Triple(stringResource(R.string.fan_status_listener), "🎵", Color(0xFF94A3B8))
+                                        }
                                     }
                                 } else {
                                     when {
@@ -259,7 +273,11 @@ fun ArtistShareCard(
                                     text = "$badgeEmoji $badgeText",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (palette.isDark) badgeColor else palette.textStrong,
+                                    color = if (palette.isDark) {
+                                        badgeColor
+                                    } else {
+                                        palette.textStrong
+                                    },
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 )
                             }
@@ -335,7 +353,11 @@ fun ArtistShareCard(
                                 Icon(
                                     imageVector = Icons.Default.GraphicEq,
                                     contentDescription = null,
-                                    tint = if (palette.isDark) Color(0xFFF472B6) else palette.accent,
+                                    tint = if (palette.isDark) {
+                                        Color(0xFFF472B6)
+                                    } else {
+                                        palette.accent
+                                    },
                                     modifier = Modifier.size(12.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -379,7 +401,11 @@ fun ArtistShareCard(
                                 Icon(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
-                                    tint = if (palette.isDark) Color(0xFFC084FC) else palette.accent,
+                                    tint = if (palette.isDark) {
+                                        Color(0xFFC084FC)
+                                    } else {
+                                        palette.accent
+                                    },
                                     modifier = Modifier.size(12.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -392,7 +418,9 @@ fun ArtistShareCard(
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
-                            val formattedTime = displayStatsDuration(artistDetails.personalTotalTimeMs)
+                            val formattedTime = displayStatsDuration(
+                                artistDetails.personalTotalTimeMs
+                            )
                             Text(
                                 text = formattedTime,
                                 style = MaterialTheme.typography.titleLarge,
@@ -424,7 +452,11 @@ fun ArtistShareCard(
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
-                                    tint = if (palette.isDark) Color(0xFF38BDF8) else palette.accent,
+                                    tint = if (palette.isDark) {
+                                        Color(0xFF38BDF8)
+                                    } else {
+                                        palette.accent
+                                    },
                                     modifier = Modifier.size(12.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))

@@ -253,7 +253,8 @@ fun PersonalityPage(page: SpotlightStoryPage.Personality, modifier: Modifier = M
                         lineHeightFactor = 1.05f
                     )
 
-                    Spacer(modifier = Modifier.height(if (isShortScreen) dimens.spacerMedium else dimens.spacerLarge))
+                    val personalitySpacer = if (isShortScreen) dimens.spacerMedium else dimens.spacerLarge
+                    Spacer(modifier = Modifier.height(personalitySpacer))
 
                     // Description - intimate, left-aligned
                     Text(
@@ -587,7 +588,11 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock, modifier: Modifi
                     // Center label
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = if (isNightOwl) Icons.Default.Nightlight else Icons.Default.WbSunny,
+                            imageVector = if (isNightOwl) {
+                                Icons.Default.Nightlight
+                            } else {
+                                Icons.Default.WbSunny
+                            },
                             contentDescription = null,
                             tint = accentColor,
                             modifier = Modifier.size(28.dp * dimens.scale)

@@ -143,45 +143,6 @@ jobs:
           ./gradlew spotlessCheck -Ptempo.formatBase="${PR_BASE:-origin/main}"
           git diff --binary -- '*.kt' '*.kts' > "$RUNNER_TEMP/tempo-formatting.patch"
 
-      # Temporary diagnostic for this draft only; remove before merge.
-      # Keep the strict formatting check and verified patch logic unchanged.
-      - name: Diagnose remaining formatter line lengths
-        if: failure() && steps.formatting.outcome == 'failure' && github.event.pull_request.number == 201
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp build.gradle.kts "$RUNNER_TEMP/tempo-build-original"
-          trap 'cp "$RUNNER_TEMP/tempo-build-original" build.gradle.kts' EXIT
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("build.gradle.kts")
-          text = p.read_text()
-          marker = 'ktlint("1.7.1")'
-          assert text.count(marker) == 2
-          p.write_text(text.replace(marker, marker + '.editorConfigOverride(mapOf("ktlint_standard_max-line-length" to "disabled"))', 1))
-          PY
-          ./gradlew --no-daemon --no-configuration-cache --no-build-cache --rerun-tasks spotlessKotlinApply -Ptempo.formatBase="$PR_BASE"
-          cp "$RUNNER_TEMP/tempo-build-original" build.gradle.kts
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("app/src/main/java/me/avinas/tempo/ui")
-          files = [
-              "components/ArtistShareCard.kt",
-              "components/BadgeShareCard.kt",
-              "spotlight/SpotlightStoryIdentityPages.kt",
-              "spotlight/SpotlightStoryTopPages.kt",
-              "spotlight/SpotlightStorySessionPages.kt",
-              "spotlight/SpotlightStoryAchievementPages.kt",
-              "spotlight/SpotlightStoryDiscoveryPages.kt",
-          ]
-          for name in files:
-              for i, line in enumerate((root / name).read_text().splitlines(), 1):
-                  if len(line) > 100:
-                      print(f"FORMAT_DIAGNOSTIC {name}:{i}: {line}")
-          PY
-
       - name: Retain formatting patch
         if: failure() && steps.formatting.outcome == 'failure'
         uses: actions/upload-artifact@v4
