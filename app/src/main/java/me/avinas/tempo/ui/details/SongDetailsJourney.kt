@@ -92,10 +92,7 @@ import me.avinas.tempo.ui.util.observableLocale
  */
 
 @Composable
-fun ListenerAffinitySection(
-    engagement: TrackEngagement,
-    modifier: Modifier = Modifier
-) {
+fun ListenerAffinitySection(engagement: TrackEngagement, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     val score = engagement.engagementScore
     val tier = when {
@@ -287,12 +284,16 @@ fun ListeningOdysseySection(
     // Pick high-contrast text color based on background luminance
     val ink = remember(tint, appearancePalette) {
         val backdrop = lerp(tint, appearancePalette.background, 0.65f)
-        if (backdrop.luminance() > 0.25f) BrightRoomInk else FlatTimelineInk(
-            title = appearancePalette.mutedText,
-            value = appearancePalette.onSurface,
-            icon = appearancePalette.mutedText,
-            divider = appearancePalette.border.copy(alpha = 0.45f)
-        )
+        if (backdrop.luminance() > 0.25f) {
+            BrightRoomInk
+        } else {
+            FlatTimelineInk(
+                title = appearancePalette.mutedText,
+                value = appearancePalette.onSurface,
+                icon = appearancePalette.mutedText,
+                divider = appearancePalette.border.copy(alpha = 0.45f)
+            )
+        }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -394,20 +395,16 @@ internal fun TimeFlowRibbon(
     }
 }
 
-internal data class OdysseyMilestone(
-    val icon: ImageVector,
-    val title: String,
-    val value: String
-)
+internal data class OdysseyMilestone(val icon: ImageVector, val title: String, val value: String)
 
 /**
  * Returns an icon representing the time of day for the given hour (0..23).
  */
 private fun habitualHourIcon(hourOfDay: Int?): ImageVector = when (hourOfDay) {
-    in 5..7 -> Icons.Rounded.WbTwilight       // Dawn (5-7 AM)
-    in 8..11 -> Icons.Rounded.LightMode       // Morning (8-11 AM)
-    in 12..16 -> Icons.Rounded.WbSunny        // Afternoon (12-4 PM)
-    in 17..21 -> Icons.Rounded.WbTwilight     // Evening (5-9 PM)
+    in 5..7 -> Icons.Rounded.WbTwilight // Dawn (5-7 AM)
+    in 8..11 -> Icons.Rounded.LightMode // Morning (8-11 AM)
+    in 12..16 -> Icons.Rounded.WbSunny // Afternoon (12-4 PM)
+    in 17..21 -> Icons.Rounded.WbTwilight // Evening (5-9 PM)
     in 22..23, in 0..4 -> Icons.Rounded.DarkMode // Night (10 PM - 4 AM)
     else -> Icons.Rounded.DarkMode
 }
@@ -585,11 +582,7 @@ fun PlaybackFidelitySection(
 }
 
 @Composable
-private fun FidelityLegendItem(
-    color: Color,
-    label: String,
-    modifier: Modifier = Modifier
-) {
+private fun FidelityLegendItem(color: Color, label: String, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -610,11 +603,7 @@ private fun FidelityLegendItem(
 }
 
 @Composable
-internal fun TelemetryMiniCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
+internal fun TelemetryMiniCell(label: String, value: String, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
@@ -642,10 +631,7 @@ internal fun TelemetryMiniCell(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-fun StreamingHubSection(
-    onShare: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun StreamingHubSection(onShare: () -> Unit, modifier: Modifier = Modifier) {
     // Share card button
     Box(
         modifier = modifier
@@ -656,25 +642,25 @@ fun StreamingHubSection(
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.material_symbol_share),
-                    contentDescription = null,
-                    tint = PillTextPrimary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = stringResource(R.string.details_action_share_card),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = PillTextPrimary,
-                    letterSpacing = 0.3.sp
-                )
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.material_symbol_share),
+                contentDescription = null,
+                tint = PillTextPrimary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(R.string.details_action_share_card),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = PillTextPrimary,
+                letterSpacing = 0.3.sp
+            )
         }
+    }
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -682,11 +668,7 @@ fun StreamingHubSection(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-internal fun SectionCatalogKicker(
-    number: String,
-    label: String,
-    modifier: Modifier = Modifier
-) {
+internal fun SectionCatalogKicker(number: String, label: String, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         modifier = modifier,

@@ -507,7 +507,7 @@ private fun ScrubbableRhythmChart(
                     detectTapGestures { offset ->
                         clearJob?.cancel()
                         val idx = ((offset.x / size.width) * history.size).toInt()
-                                .coerceIn(0, history.size - 1)
+                            .coerceIn(0, history.size - 1)
                         selectedIndex = idx
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         clearJob = scope.launch {
@@ -604,8 +604,11 @@ private fun ScrubbableRhythmChart(
             inspectedItem?.let { item ->
                 val timeStr = me.avinas.tempo.ui.stats.displayStatsDuration(item.totalTimeMs)
                 val playsLabel = stringResource(
-                    if (item.playCount == 1) R.string.details_trends_hud_one
-                    else R.string.details_trends_hud_many,
+                    if (item.playCount == 1) {
+                        R.string.details_trends_hud_one
+                    } else {
+                        R.string.details_trends_hud_many
+                    },
                     item.playCount,
                     timeStr
                 )
