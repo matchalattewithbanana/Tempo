@@ -79,10 +79,7 @@ import me.avinas.tempo.utils.OemBackgroundHelper
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackgroundProtectionScreen(
-    onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
