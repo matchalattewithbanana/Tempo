@@ -124,12 +124,16 @@ fun ListeningJourneySection(
     // accent-derived backdrop gets bright.
     val ink = remember(tint, appearancePalette) {
         val backdrop = lerp(tint, appearancePalette.background, 0.65f)
-        if (backdrop.luminance() > 0.25f) BrightRoomInk else FlatTimelineInk(
-            title = appearancePalette.mutedText,
-            value = appearancePalette.onSurface,
-            icon = appearancePalette.mutedText,
-            divider = appearancePalette.border.copy(alpha = 0.45f)
-        )
+        if (backdrop.luminance() > 0.25f) {
+            BrightRoomInk
+        } else {
+            FlatTimelineInk(
+                title = appearancePalette.mutedText,
+                value = appearancePalette.onSurface,
+                icon = appearancePalette.mutedText,
+                divider = appearancePalette.border.copy(alpha = 0.45f)
+            )
+        }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -367,12 +371,10 @@ internal fun rememberArtistAccentColor(imageUrl: String?): Color = rememberArtwo
 // Formatting helpers (formatListeningTime is used by other screens)
 // ──────────────────────────────────────────────────────────────
 
-fun formatCount(count: Long): String {
-    return when {
-        count >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", count / 1_000_000.0)
-        count >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", count / 1_000.0)
-        else -> count.toString()
-    }
+fun formatCount(count: Long): String = when {
+    count >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", count / 1_000_000.0)
+    count >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", count / 1_000.0)
+    else -> count.toString()
 }
 
 fun formatListeningTime(millis: Long): String {
@@ -419,4 +421,3 @@ private fun formatRibbonDate(timestamp: Long): String {
     val sdf = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
     return sdf.format(Date(timestamp))
 }
-
