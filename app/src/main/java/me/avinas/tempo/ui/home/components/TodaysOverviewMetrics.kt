@@ -332,9 +332,10 @@ internal fun PeakHoursCard(
                             tint = accent,
                             modifier = Modifier.size(11.dp)
                         )
+                        val playLabel = if (peak.playCount == 1) "play" else "plays"
+                        val hourLabel = formatHourLabel(peak.hour)
                         Text(
-                            text = "${formatHourLabel(peak.hour)} · ${peak.playCount} " +
-                                if (peak.playCount == 1) "play" else "plays",
+                            text = "$hourLabel · ${peak.playCount} $playLabel",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,

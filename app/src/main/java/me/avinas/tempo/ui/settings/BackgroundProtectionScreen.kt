@@ -350,7 +350,11 @@ private fun SettingsStep(
             modifier = Modifier
                 .size(32.dp)
                 .background(
-                    color = if (isCompleted) TempoSuccess else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                    color = if (isCompleted) {
+                        TempoSuccess
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                    },
                     shape = RoundedCornerShape(16.dp)
                 ),
             contentAlignment = Alignment.Center
