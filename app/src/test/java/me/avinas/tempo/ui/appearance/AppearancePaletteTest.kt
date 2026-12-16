@@ -173,7 +173,26 @@ class AppearancePaletteTest {
         }
     }
 
-        private fun contrast(first: Color, second: Color): Double {
+    @Test fun `reminder dialog foregrounds contrast against their containers`() {
+        for (preset in AppearancePreset.entries) {
+            for (tone in AppearanceTone.entries) {
+                for (systemDark in listOf(false, true)) {
+                    val scheme = AppearancePaletteResolver.resolve(
+                        AppearanceSettings(preset = preset, tone = tone),
+                        systemDark = systemDark,
+                    ).materialColorScheme()
+                    val label = "$preset $tone systemDark=$systemDark"
+                    assertTrue("$label title", contrast(scheme.onSurface, scheme.surfaceContainerHigh) >= 4.5)
+                    assertTrue("$label subtitle", contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHigh) >= 4.5)
+                    assertTrue("$label feature chip", contrast(scheme.onSurface, scheme.surfaceContainerLow) >= 4.5)
+                    assertTrue("$label primary action", contrast(scheme.onPrimary, scheme.primary) >= 4.5)
+                    assertTrue("$label secondary accent action", contrast(scheme.onSecondary, scheme.secondary) >= 4.5)
+                }
+            }
+        }
+    }
+
+    private fun contrast(first: Color, second: Color): Double {
         fun luma(color: Color): Double {
             fun channel(value: Float): Double {
                 val v = value.toDouble()
