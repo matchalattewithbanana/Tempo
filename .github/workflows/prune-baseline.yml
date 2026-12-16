@@ -1,0 +1,35 @@
+name: Prune architecture baseline
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Test baseline compaction
+        run: python3 -m unittest discover -s scripts -p 'test_prune_architecture_baseline.py'
+      - name: Export current architecture findings
+        run: ./gradlew :app:testDebugUnitTest --rerun --tests '*TempoArchitectureTest*' --stacktrace
+      - name: Prune baseline
+        run: python3 scripts/prune_architecture_baseline.py
+      - name: Open compaction PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: bot/prune-architecture-baseline
+          title: "chore: prune architecture baseline"
+          body: "Automated compaction of fixed violations. Only lowers counts."
+          commit-message: "chore: prune architecture baseline"
+          delete-branch: true
