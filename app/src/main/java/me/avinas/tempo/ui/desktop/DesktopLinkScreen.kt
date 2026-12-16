@@ -1,36 +1,45 @@
 package me.avinas.tempo.ui.desktop
 
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +47,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,14 +60,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.*
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoSuccessBright
+import me.avinas.tempo.ui.theme.TempoWarningBright
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesktopLinkScreen(
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: DesktopLinkViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -83,18 +97,23 @@ fun DesktopLinkScreen(
             scannerKey = uiState.scannerKey,
             errorMessage = uiState.errorMessage,
             onQrDetected = viewModel::onQrScanned,
-            onCancel = viewModel::cancelScanning
+            onCancel = viewModel::cancelScanning,
+            modifier = modifier
         )
         return
     }
 
     // ── Normal scrollable view ────────────────────────────────────────────────
     Scaffold(
+        modifier = modifier,
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(R.string.desktop_link_title), color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        stringResource(R.string.desktop_link_title),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -191,11 +210,13 @@ fun DesktopLinkScreen(
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
+                            .semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
 
-                if (uiState.phase == PairingPhase.UNPAIRED || uiState.phase == PairingPhase.PAIRED) {
+                if (uiState.phase == PairingPhase.UNPAIRED ||
+                    uiState.phase == PairingPhase.PAIRED
+                ) {
                     Spacer(modifier = Modifier.height(24.dp))
                     DesktopAppDownloadButton(context = context)
                 }
@@ -207,7 +228,7 @@ fun DesktopLinkScreen(
 }
 
 @Composable
-private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState) {
+private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState, modifier: Modifier = Modifier) {
     val isConnected = uiState.phase == PairingPhase.PAIRED
     val statusColor = when {
         uiState.isBatteryCritical -> TempoError
@@ -217,7 +238,7 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState) {
     }
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(0.dp),
         variant = GlassCardVariant.HighProminence
     ) {
@@ -259,7 +280,11 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState) {
                     }
 
                     StatusPill(
-                        text = if (uiState.isBatteryCritical) "Battery Low" else if (isConnected) "Paired" else "Ready",
+                        text = when {
+                            uiState.isBatteryCritical -> "Battery Low"
+                            isConnected -> "Paired"
+                            else -> "Ready"
+                        },
                         color = statusColor
                     )
                 }
@@ -279,12 +304,23 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState) {
                         modifier = Modifier.weight(1f),
                         icon = Icons.Filled.Wifi,
                         title = stringResource(R.string.desktop_phone_address),
-                        subtitle = if (uiState.phoneIp.isNotBlank()) "${uiState.phoneIp}:${uiState.phonePort}" else "-"
+                        subtitle = if (uiState.phoneIp.isNotBlank()) {
+                            "${uiState.phoneIp}:${uiState.phonePort}"
+                        } else {
+                            "-"
+                        }
                     )
                     MiniInfoTile(
                         modifier = Modifier.weight(1f),
-                        icon = if (uiState.isServerRunning) Icons.Filled.CheckCircle else Icons.Filled.PauseCircle,
-                        title = stringResource(R.string.desktop_receiver_running, uiState.phonePort),
+                        icon = if (uiState.isServerRunning) {
+                            Icons.Filled.CheckCircle
+                        } else {
+                            Icons.Filled.PauseCircle
+                        },
+                        title = stringResource(
+                            R.string.desktop_receiver_running,
+                            uiState.phonePort
+                        ),
                         subtitle = if (uiState.isServerRunning) "Listening" else "Offline"
                     )
                 }
@@ -296,10 +332,11 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState) {
 @Composable
 internal fun StatusPill(
     text: String,
-    color: Color
+    color: Color,
+    modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(CircleShape)
             .background(color.copy(alpha = 0.18f))
             .border(1.dp, color.copy(alpha = 0.45f), CircleShape)
@@ -323,13 +360,18 @@ private fun MiniInfoTile(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(GlassFrostSoft)
-            .border(1.dp, GlassBorderSoft, RoundedCornerShape(12.dp))
+            .border(1.dp, GlassBorderSoft, MaterialTheme.shapes.medium)
             .padding(10.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -352,4 +394,3 @@ private fun MiniInfoTile(
 // ─────────────────────────────────────────────────────────────────────────────
 // Full-screen scanner overlay
 // ─────────────────────────────────────────────────────────────────────────────
-
