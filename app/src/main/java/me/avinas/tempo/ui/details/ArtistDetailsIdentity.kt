@@ -1,11 +1,68 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.ArtistDetails
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
+import me.avinas.tempo.ui.stats.displayStatsDuration
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
 
 /* Tempo · ArtistDetails · Listening Profile.
  * Mirrors the SongDetails editorial system:
@@ -16,79 +73,6 @@ import me.avinas.tempo.ui.effects.tempoListMotion
  * - Zero emojis, 100% vector icons
  */
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import me.avinas.tempo.R
-import me.avinas.tempo.data.stats.ArtistDetails
-import me.avinas.tempo.data.stats.TopAlbum
-import me.avinas.tempo.data.stats.TopTrack
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.LocalHideStreaks
-import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.ArtistShareCard
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
 @Composable
 fun ArtistHeroSection(
     artistDetails: ArtistDetails,
@@ -97,10 +81,11 @@ fun ArtistHeroSection(
     isRefreshingImage: Boolean = false,
     onShowRenameDialog: () -> Unit = {},
     onNamePositioned: (Float) -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Soft accent halo — ties the extracted tint to the hero and gives
@@ -149,7 +134,10 @@ fun ArtistHeroSection(
                                 .fillMaxSize()
                                 .background(
                                     Brush.linearGradient(
-                                        colors = listOf(accent.copy(alpha = 0.45f), accent.copy(alpha = 0.20f))
+                                        colors = listOf(
+                                            accent.copy(alpha = 0.45f),
+                                            accent.copy(alpha = 0.20f)
+                                        )
                                     )
                                 ),
                             contentAlignment = Alignment.Center,
@@ -201,7 +189,9 @@ fun ArtistHeroSection(
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.details_refresh_artist_image),
+                            contentDescription = stringResource(
+                                R.string.details_refresh_artist_image
+                            ),
                             tint = appearancePalette.onSurface,
                             modifier = Modifier.size(16.dp),
                         )
@@ -308,11 +298,15 @@ fun ArtistHeroSection(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-fun ArtistStatMasthead(artistDetails: ArtistDetails, accent: Color = LocalTempoPalette.current.accent) {
+fun ArtistStatMasthead(
+    artistDetails: ArtistDetails,
+    accent: Color = LocalTempoPalette.current.accent,
+    modifier: Modifier = Modifier
+) {
     val appearancePalette = LocalTempoPalette.current
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
         variant = GlassCardVariant.Obsidian,
         borderColor = appearancePalette.border.copy(alpha = 0.45f),
         borderWidth = 0.8.dp,
@@ -325,7 +319,7 @@ fun ArtistStatMasthead(artistDetails: ArtistDetails, accent: Color = LocalTempoP
                 value = String.format(observableLocale(), "%,d", artistDetails.personalPlayCount),
                 suffix = stringResource(
                     R.string.details_together_suffix,
-                    me.avinas.tempo.ui.stats.displayStatsDuration(artistDetails.personalTotalTimeMs),
+                    displayStatsDuration(artistDetails.personalTotalTimeMs),
                 ),
                 accentTint = accent,
             )
@@ -364,7 +358,6 @@ fun ArtistStatMasthead(artistDetails: ArtistDetails, accent: Color = LocalTempoP
     }
 }
 
-
 // ──────────────────────────────────────────────────────────────
 // 3. Fan Standing
 // ──────────────────────────────────────────────────────────────
@@ -374,6 +367,7 @@ fun FanStandingCard(
     playCount: Int,
     percentile: Double? = null,
     accent: Color = LocalTempoPalette.current.accent,
+    modifier: Modifier = Modifier
 ) {
     val tier = if (percentile != null) {
         when {
@@ -462,7 +456,7 @@ fun FanStandingCard(
         palette, tierAccent, iconContainer,
     )
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = container,
         contentColor = scheme.onSurface,
