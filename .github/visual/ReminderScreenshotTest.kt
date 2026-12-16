@@ -1,12 +1,15 @@
 package me.avinas.tempo.ui.components
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.appearance.AppearanceRuntimePolicy
 import me.avinas.tempo.ui.appearance.AppearanceSettings
@@ -63,8 +66,9 @@ class ReminderScreenshotTest {
         // The dialog window exists before LaunchedEffect reveals its content.
         compose.waitForIdle()
         compose.onNodeWithText("WEEKLY STORY").assertIsDisplayed()
-        compose.onNode(isDialog()).captureRoboImage(
-            filePath = "src/test/screenshots/components/spotlight-reminder-$label.png"
-        )
+        val image = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File("src/test/screenshots/components/spotlight-reminder-$label.png").outputStream().use {
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
     }
 }
