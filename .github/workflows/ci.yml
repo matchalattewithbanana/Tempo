@@ -117,6 +117,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Test dependency inventory comparison
+        run: python3 .github/scripts/test_compare_verification_inventories.py
+
       - name: Test CI retry classification
         run: python3 .github/scripts/test_gradle_ci.py
 
