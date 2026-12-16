@@ -1,5 +1,20 @@
 # Repository architecture
 
+Tempo is a local-first Android listening journal with an optional browser companion. The Android app owns the local library and statistics; external providers and browser observations are inputs, not the authoritative playback system. This describes the current source tree, not a proposed module split or a guarantee about a published release.
+
+## Gradle modules
+
+[`settings.gradle.kts`](../settings.gradle.kts) includes four Gradle projects:
+
+| Project | Responsibility |
+| --- | --- |
+| [`:app`](../app/) | Android application, tracking, storage, providers and feature UI |
+| [`:core:designsystem`](../core/designsystem/) | Shared design-system code used by the app |
+| [`:baselineprofile`](../baselineprofile/) | Baseline profile capture and associated provenance |
+| [`:lint-rules`](../lint-rules/) | Custom lint checks |
+
+The [browser companion](../browser-extension/README.md) is a separate TypeScript/Node project, not a Gradle module. Android's data, domain and feature packages remain within `:app`; they are not independent Gradle modules.
+
 ## Top-level ownership
 
 | Path | Responsibility |
@@ -30,7 +45,15 @@
 | `widget/` | Home-screen widget rendering/update work |
 | `di/`, `utils/` | Dependency wiring and shared helpers |
 
-The current tree is an incremental MVVM/repository architecture, not a completed strict module split. Keep provider logic out of Composables and blocking I/O out of lifecycle callbacks. Reuse current repositories before introducing parallel implementations.
+The current tree is an incremental MVVM/repository architecture, not a completed strict module split. `TempoApplication` supplies Hilt/WorkManager integration; `di/` wires dependencies. Screen ViewModels typically consume repositories and expose state, while repositories coordinate Room DAOs and other data sources. Android services, receivers, workers and desktop ingestion are additional entry points, not children of the UI. Preferences and files also hold state outside Room. Keep provider logic out of Composables and blocking I/O out of lifecycle callbacks. Reuse current repositories before introducing parallel implementations.
+
+## Key data flows
+
+1. **Live Android tracking:** MediaSession, notifications and optional Spotify broadcasts feed `MusicTrackingService`. Policy and `PlaybackSession` distinguish playback observations from an eligible finalized event. `MusicTrackingManager` batches events through `ListeningRepository`; `RoomListeningRepository` uses the DAO's authority-ranked reconciliation transaction. Active-session checkpoints and the separate offline event store support recovery; staging failures are logged and are not a guarantee of durability. Successful writes trigger stats invalidation and refresh. Now Playing remains provisional rather than a committed history row. See [live tracking](REALTIME_TRACKING_PIPELINE.md) and [tracking and import accuracy](TRACKING_AND_IMPORT_ACCURACY.md).
+2. **Imports and provider data:** Provider-specific code under `data/` and workers under `worker/` handle supported history imports, Spotify polling and enrichment. Imported and live records can overlap, so reconciliation and source authority matter; an imported estimate is not equivalent to observed listening time. Provider access and background work are optional and source-dependent. See [tracking and import accuracy](TRACKING_AND_IMPORT_ACCURACY.md).
+3. **Browser sync:** Extension content probes send player observations to the background tracker, which maintains playback state and queues records in browser storage. Sync sends batches to the paired phone's `DesktopSatelliteServer`; `DesktopPlayIngestionService` validates and resolves tracks, reconciles plays and coordinates refresh/enrichment. Sync can be deferred or fail; the extension retains queued/failed records for retry. The LAN protocol uses authentication and supported encrypted payloads, but is not TLS; the [v4 security plan](desktop-sync-v4-security-plan.md) is a proposal, not an implemented guarantee. See the [companion source map](../browser-extension/README.md#source-map).
+4. **Statistics and presentation:** Room history and metadata feed DAO query families and `StatsRepository`; caches and `RefreshCoordinator` help coordinate updates after changes. ViewModels and loaders turn repository results into screen state. Widgets and background statistics work are other consumers of the local data.
+5. **Backup and restore:** `ImportExportManager` orchestrates a streamed export or staged restore. The Room restore is transactional, but preferences, artwork and cache work span separate stores and post-commit steps; a partial-restore warning is possible. The detailed ownership is below; optional Drive setup is documented [here](GOOGLE_DRIVE_SETUP.md).
 
 ## Change boundaries
 
@@ -107,7 +130,7 @@ Large remaining files should be reduced by information-hiding boundaries and beh
 by arbitrary line-count splits. A file split is not considered an architectural improvement when
 callers still need to understand the same mutable state or policy details.
 
-Generated `build/`, `.gradle/` and `node_modules/` output stays outside version control. The extension keeps selected generated Chrome and Firefox files under `browser-extension/dist/`. Rebuilding those packages in the checkout can update the committed copies. Historical audits describe their original revision.
+Generated `build/`, `.gradle/`, `node_modules/` and browser extension `dist/` output are not tracked on this branch. Build the extension from its source as described in its [README](../browser-extension/README.md#build-from-source). Historical audits describe their original revision.
 
 ## Architecture checks in CI
 
@@ -115,4 +138,4 @@ The Konsist test in `:app:testDebugUnitTest` checks production Kotlin in `:app`
 and `:core:designsystem` for DAO imports from UI, ViewModel `Context` fields,
 `GlobalScope` and non-lifecycle state collection. The app also checks raw color,
 shape and motion definitions, which belong in the design system. App baseline
-entries must shrink as violations are fixed.
+findings must not exceed the checked-in baseline. See [`TempoArchitectureTest`](../app/src/test/java/me/avinas/tempo/architecture/TempoArchitectureTest.kt), [quality checks](QUALITY_CHECKS.md) and the [development guide](DEVELOPMENT.md) for verification guidance.

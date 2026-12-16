@@ -1,82 +1,70 @@
 # Release procedure
 
-## Version and channel
+This runbook covers the GitHub Android APK and browser-extension bundle. It does not publish to Google Play or browser stores. Release publication requires explicit authorization; do not treat a green test run as authorization to publish.
 
-Use **`MAJOR.MINOR.PATCH-beta`** for beta display versions and **`vMAJOR.MINOR.PATCH-beta`** for GitHub tags. Beta titles are `Tempo X.Y.Z Beta — Description`. Stable versions omit `-beta` and use `Tempo X.Y.Z — Description`. There is one named beta per base version; if another public beta is necessary, assign a new bounded base version rather than publishing `beta.1` or `beta.2`. Historical numbered beta and `4.8.16-fork.*` tags remain unchanged and readable.
+## Prepare the candidate
 
-For new releases, use **bounded carry-over versioning**. The patch component
-ranges from **0 through 99**; each full 100 patches increments the minor
-component by one and keeps the remainder. The minor component ranges from
-**0 through 10 inclusive**; when it would become 11, increment the major and
-reset the minor to zero. Preserve any patch remainder. The rule is enforced
-by `.github/scripts/tempo_versioning.py` and checked during release validation.
+1. Agree on scope and checks, including physical-device, accessibility, tracking, battery, upgrade and backup/restore checks appropriate to the changes. Record what was actually tested and what remains untested; emulator results are not device validation.
+2. Calculate the version from commits since the last stable tag, measured **before** release-preparation commits: `git rev-list --count LAST_STABLE_TAG..main` includes merged commits. Normalize the candidate using the bounded carry-over rule below. Once prepared, retain its base version for fixes unless a new version is explicitly chosen.
+3. Set `appVersionName` and a monotonically increasing `appVersionCode` in `app/build.gradle.kts`. Check previously distributed builds, including betas, when choosing the code; the validator only checks that it is positive, not that it is newer. Keep the package ID, signing identity, OAuth callbacks and stored-data compatibility intact.
+4. Synchronize `browser-extension/manifest.json` (`version` and `version_name`), `browser-extension/package.json`, and both the top-level and root-package versions in `browser-extension/package-lock.json`. Update `Changelog.md`, add `docs/releases/vVERSION.md`, and maintain [the release catalog](releases/README.md). Notes should identify scope, minimum Android version, APK type, upgrade/signing considerations, validation and known limitations. The workflow appends links to the source commit and validation run.
+5. Review and merge the candidate to `main`. Confirm the intended commit and CI results before dispatching; a release run checks out and tags its own triggering SHA, not an arbitrary prior validation run. Avoid overlapping release requests and changes to `main` while preparing publication.
 
-Examples:
-- `4.9.125` normalizes to `4.10.25`.
-- `4.10.125` normalizes to `5.0.25`.
-- `5.0.205` normalizes to `5.2.5`.
-- `4.10.99 + 1 patch` becomes `5.0.0`.
+### Version rules
 
-Continue to determine the patch increment from **commits since the last stable
-tag, measured before release-preparation commits**. Use
-`git rev-list --count LAST_STABLE_TAG..main` and include merged commits.
-Before publishing a release candidate, calculate and **normalize** the
-candidate version. For example, `v4.9.9..main` was **116 commits** before
-the 21 November 2026 preparation: `4.9.(9 + 116) = 4.9.125` normalizes
-to `4.10.25-beta`. The browser extension uses `4.10.25.0`; Android
-uses monotonically increasing `versionCode=4821` (independent of the
-display version). Once a candidate is prepared, subsequent fixes should
-retain its base version unless an explicit new version is chosen.
+New beta display versions are `MAJOR.MINOR.PATCH-beta` and tags are `vMAJOR.MINOR.PATCH-beta`; stable omits `-beta`. There is one named beta per base version: use a new base version for another public beta, not `beta.1`. Historical numbered beta and `4.8.16-fork.*` tags remain unchanged.
 
-These bounds apply to **new releases**, not published historical tags;
-never rename or retag old APKs or silently change signing identity.
+Patch ranges from 0 to 99 and minor from 0 to 10 inclusive: carry each 100 patches into minor, then each 11 minors into major, retaining the remainder. For example, `4.9.125` becomes `4.10.25`, `4.10.125` becomes `5.0.25`, and `4.10.99` plus one patch becomes `5.0.0`. Components must be numeric, without leading zeroes, and at most 65535. `.github/scripts/tempo_versioning.py` and `.github/scripts/release-bundle.py` enforce the release format and normalization; Android versionCode is independent.
 
-Browser extension manifests require a numeric version, even though Android
-and public GitHub tags use the unnumbered `-beta` label. To preserve forward
-update ordering, use **`X.Y.Z.0` internally for beta manifests** and
-**`X.Y.Z.1` for the subsequent stable manifest**. These numeric fourth
-components are **not beta release numbers**. Set the source manifest's
-`version_name` to the corresponding public `X.Y.Z-beta` or `X.Y.Z` label.
-The Chromium bundle retains `version_name`; the Firefox bundle strips the
-unsupported field and Tempo's popup displays the human-readable version.
-The npm `package.json` and root lockfile version use actual SemVer:
-`X.Y.Z-beta` for a beta, `X.Y.Z` for stable. The release validator verifies
-both manifest and package versions. This prevents a stable extension being
-treated as an older version than the beta.
+Browser manifest versions are numeric: use `X.Y.Z.0` for beta and `X.Y.Z.1` for stable, with public `X.Y.Z-beta` or `X.Y.Z` in source `version_name`. The fourth component is not a numbered beta. npm package and lockfile versions use the public SemVer label. Chromium retains `version_name`; the Firefox build strips it. The stable numeric version must sort after the beta.
 
-For the current candidate: Android `4.10.25-beta`, versionCode `4821`,
-browser manifest `4.10.25.0`, browser npm package `4.10.25-beta`.
-The future stable manifest would be `4.10.25.1` and stable npm package
-`4.10.25`; the stable APK must use a **newer Android versionCode**.
+## Signing prerequisites
 
-Android versionCode increases for each new installable build. Do not change package ID, OAuth callbacks, signing identity or stored-data formats as a release-label cleanup.
+GitHub releases use `:app:assembleDebug`, not the Gradle release variant or an AAB. Configure the established keystore as Actions secrets `TEMPO_DEBUG_KEYSTORE_BASE64`, `TEMPO_DEBUG_STORE_PASSWORD`, `TEMPO_DEBUG_KEY_ALIAS`, and `TEMPO_DEBUG_KEY_PASSWORD`. Never publish the keystore, passwords or tokens. The optional repository variable `GOOGLE_WEB_CLIENT_ID` is passed to the build; Google Android OAuth configuration must match the installed APK's signer.
 
-## Prepare
+Obtain the SHA-256 certificate fingerprint independently from a trusted previously distributed APK with `apksigner verify --print-certs trusted.apk`. Stable pins `fa14beee34664d2c41bc5db00f630b564992da649fa66cb4e62c523915c95407` in the workflow. Beta defaults to the same fingerprint, but the repository variable `TEMPO_BETA_SIGNER_SHA256` can override it; use 64 hexadecimal digits, optionally colon-separated. An override is not a stable signer change: confirm in-place upgrade and OAuth implications before intentionally changing identity, and do not bypass the stable pin.
 
-1. Resolve the intended scope against `main`; distinguish fixes from open proposals.
-2. Update Android's version/versionCode, the companion version, `Changelog.md`, and the versioned note under `docs/releases/`. The workflow reads these version fields and checks the generated APK and browser manifests.
-3. Document source commit, minimum Android version, APK type, signing continuity, upgrade steps, checks actually performed and remaining device limitations.
-4. Configure the established keystore in GitHub Actions secrets `TEMPO_DEBUG_KEYSTORE_BASE64`, `TEMPO_DEBUG_STORE_PASSWORD`, `TEMPO_DEBUG_KEY_ALIAS`, and `TEMPO_DEBUG_KEY_PASSWORD`. Obtain the expected public certificate fingerprint from a trusted previously distributed APK with `apksigner verify --print-certs trusted.apk`. The stable workflow pins that fingerprint. The beta workflow reads it from `TEMPO_BETA_SIGNER_SHA256`. Use 64 hexadecimal digits, with optional colon separators.
+For publication, `beta-signing.sh check-config` requires all four secrets and a valid expected fingerprint; `verify` verifies the APK and requires the expected single signer. Verification happens after assembly and again on the downloaded bundle. A validation-only run may use a runner debug signer if the keystore is absent; it verifies the signature but does **not** establish signer continuity. Do not distribute that artifact as a publishable build.
 
-## Validate and publish
+## Validate
 
-Build/CI and publication require the relevant explicit request. Ordinary main commits run neither. Manually dispatch validation from main, inspect unit/lint/platform/extension results and keep test artifacts. Device visual, accessibility, tracking and battery checks are separate from green automation.
+From the repository root, the lightweight metadata checks can be run before requesting Actions:
 
-Only publish after the requested checks succeed and publication is authorized. The stable workflow's `publish_stable` input and the beta workflow's `publish_beta` input control publication. Keep the relevant input false for validation only. Publication requires the established signing configuration and checks the single APK signer after assembly and again after downloading the artifact. For throwaway debug APKs use the separate **Build debug APK (manual)** workflow. Google Play publication is a separate decision.
+```sh
+python3 .github/scripts/test_tempo_versioning.py
+python3 .github/scripts/test_release_bundle_metadata.py
+python3 .github/scripts/release-bundle.py beta
+# For a stable candidate, use: python3 .github/scripts/release-bundle.py stable
+```
 
-Create one new release containing the APK, Chromium ZIP, Firefox ZIP, and a
-`SHA256SUMS.txt` entry for each asset. Set the prerelease status correctly and
-identify the matching source commit. Keep the historical tags and their assets
-attached to their original builds.
+The metadata validator checks the Android version/code, channel and normalized version, browser manifest and npm/lockfile versions, and presence of the matching notes. It does not build the app or prove upgrades. The staging mode additionally checks browser ZIP integrity, manifests and referenced files, then creates `release-bundle/` and checksums; it expects that directory not to exist already.
 
-A public commit SHA identifies the source revision. Asset SHA-256 checksums
-let users check the bytes they downloaded, and the public Android certificate
-fingerprint identifies the signer. Keep the private signing key, keystore
-contents, passwords, and tokens in GitHub Actions secrets. An asset checksum
-by itself provides no proof of who built or signed the asset.
+Dispatch the appropriate release workflow on **main** with its publication input false for validation only. Both workflows run version and metadata tests, Android debug unit tests and lint, assemble one debug APK and check its signature, package ID, version name and code, then run extension `npm ci`, typecheck, clean/build and smoke checks. They stage the APK and two validated browser ZIPs as the `tempo-release-bundle` artifact (retained seven days). A separate API 35 Pixel 6 emulator job runs `:app:connectedDebugAndroidTest`. Stable also runs the signing-verification tests. Inspect both jobs and the retained unit, lint, Room schema and platform reports, not just the bundle.
 
-## Catalog and corrections
+Publication runs additionally require `check_room_schema.py` after compilation: the current compiler export must match `HEAD` and the schema directory must have no unexpected changes. Review and commit a correct export and migration when needed; do not suppress the guard. Validation-only dispatches skip this publication guard and the established-signer requirement.
 
-Maintain [the release catalog](releases/README.md). Correct misleading titles, links or notes without claiming the attached binary changed. Record the date of substantive metadata corrections. Older previews stay visible as historical prereleases, not competing current recommendations.
+CI is separate: `.github/workflows/ci.yml` runs for PRs to `main`, merge groups, pushes to `main`, on schedule and by manual dispatch. Review its `CI gate` and relevant reports for the candidate as well; release workflows do not depend on CI. The separate **Build debug APK (manual)** workflow produces a debug artifact, not a GitHub release.
 
-Published artifacts reflect their tagged source. An unreleased documentation/copy fix is not part of an older APK. No store listing, Play Console declaration, provider OAuth setting or upstream website is updated by changing repository documents.
+## Request publication
+
+After checks and explicit authorization, select `main` in Actions and choose:
+
+- **Beta release (manual, main only)**: dispatch with `publish_beta=true`. With `false`, only validation runs. Beta has no push trigger; concurrent beta runs are not cancelled in progress.
+- **Stable release (explicit request, main only)**: dispatch with `publish_stable=true`, or commit an explicitly authorized change to `.github/stable-release-request.json` on `main`. A matching push requests publication automatically; the JSON must contain exactly `{"channel": "stable", "version": "X.Y.Z", "publish": true}` with the version matching candidate metadata. An unchanged file does not create a path-change trigger. A dispatch with `publish_stable=false` only validates. A newer stable request for the same ref cancels an in-progress stable run.
+
+Both publication jobs require successful validation and platform jobs. They download the bundle, check `SHA256SUMS.txt` and the APK signer, reject an existing release **or tag**, then create a new tag at the run's `GITHUB_SHA`. Beta is a GitHub prerelease; stable is marked latest. Assets are `Tempo-VERSION.apk`, `Tempo-Stats-Chromium-VERSION.zip`, `Tempo-Stats-Firefox-VERSION.zip`, and `SHA256SUMS.txt`. The workflow title is `Tempo VERSION`; release notes come from `docs/releases/vVERSION.md` plus source/run links.
+
+After publication, inspect the release, tag target, prerelease/latest status, notes and all four assets. Download the assets and run `sha256sum --check --strict SHA256SUMS.txt` from their directory; independently compare the APK certificate with the trusted fingerprint. Checksums detect mismatched bytes but do not themselves authenticate the publisher. Record the source SHA, run and outstanding manual checks in the catalog or release notes without claiming tests that were not performed.
+
+## Promote beta to stable
+
+Promotion is a **new build and release**, not flipping the existing prerelease flag or reusing its APK. After beta feedback and the agreed gates are satisfied, prepare the stable metadata on `main`: remove `-beta`, increment Android versionCode beyond the beta, change the browser manifest from `.0` to `.1`, synchronize npm/lockfile versions and add stable notes. Revalidate the resulting stable commit and authorize its publication using the stable workflow. Verify signer continuity and test upgrade from beta; a different signer cannot normally update the installed package in place. Do not move the beta tag or replace its assets.
+
+## Failure and recovery
+
+- **Validation, emulator, schema or signing failure:** stop publication, inspect the failed step and retained reports, fix the cause on `main`, and run validation again for the new SHA. For schema failures review the compiler export and migration before committing. For signer failures verify the secrets and trusted fingerprint; never substitute a fresh key just to make the check pass.
+- **Cancelled or failed publication:** inspect the run and check both the GitHub release and remote tag before retrying; a partial attempt may have created one. A rerun uses the original event/SHA, while a new dispatch uses the selected ref's current SHA. Confirm it is the intended candidate. A changed stable request can cancel an in-progress stable run.
+- **Tag or release already exists:** the workflow intentionally refuses to overwrite it. Inspect its target, assets and run; do not move/delete a historical tag or replace published binaries/checksums to make a retry pass. If an incomplete or incorrect publication needs intervention, preserve evidence and decide on an authorized recovery; normally prepare a new version and versionCode, validate and publish a new release. Communicate any withdrawal or known-bad release clearly.
+- **Bad public build:** stop recommending it, document the impact and safe upgrade/backup guidance, fix forward with a new version, and validate before publishing. Changing notes does not change an attached binary. If signing identity must change, plan data backup/restore and OAuth reconfiguration explicitly rather than promising an in-place update.
+
+Correct misleading catalog titles, links or notes with dated substantive corrections, keeping historical tags and assets attached to their original builds. Repository edits do not update store listings, Play Console declarations, provider OAuth settings or upstream websites.
