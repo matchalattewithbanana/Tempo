@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -245,7 +244,7 @@ fun SpotifyJsonImportCard(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.medium,
                             ) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -264,7 +263,7 @@ fun SpotifyJsonImportCard(
                                     onClick = { onImport(selectedUris) },
                                     colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen),
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = MaterialTheme.shapes.medium,
                                 ) {
                                     Text("Start Import", fontWeight = FontWeight.SemiBold)
                                 }
@@ -334,7 +333,7 @@ fun SpotifyJsonImportCard(
                             Button(
                                 onClick = onFinish,
                                 colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.medium,
                             ) {
                                 Text("Continue", fontWeight = FontWeight.SemiBold)
                             }
@@ -563,7 +562,7 @@ fun YouTubeMusicImportCard(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = youTubeRed),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.medium,
                             ) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
