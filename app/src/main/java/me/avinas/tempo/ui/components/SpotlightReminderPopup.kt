@@ -86,8 +86,20 @@ fun SpotlightReminderPopup(
     }
 
     val scheme = MaterialTheme.colorScheme
-    val accentColor = if (type == SpotlightReminderType.MONTHLY) scheme.secondary else scheme.primary
-    val onAccentColor = if (type == SpotlightReminderType.MONTHLY) scheme.onSecondary else scheme.onPrimary
+    val accentColor = if (type ==
+        SpotlightReminderType.MONTHLY
+    ) {
+        scheme.secondary
+    } else {
+        scheme.primary
+    }
+    val onAccentColor = if (type ==
+        SpotlightReminderType.MONTHLY
+    ) {
+        scheme.onSecondary
+    } else {
+        scheme.onPrimary
+    }
     val (kickerText, title, subtitle) = when (type) {
         SpotlightReminderType.WEEKLY -> Triple(
             "WEEKLY STORY",
