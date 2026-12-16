@@ -1,27 +1,52 @@
 package me.avinas.tempo.ui.profile
 
-import me.avinas.tempo.ui.util.observableLocale
-import me.avinas.tempo.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,17 +60,30 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CelebrationParticlesCanvas
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.LocalHideStreaks
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.CaptionSmall
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoAccent
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TempoWarningBright
+import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
+import me.avinas.tempo.ui.theme.rememberReducedMotion
+import me.avinas.tempo.ui.util.observableLocale
 
 /**
  * Fullscreen celebration overlay shown when the user reaches a new level.
@@ -60,7 +98,8 @@ fun LevelUpCelebrationOverlay(
     totalXp: Long = 0,
     currentStreak: Int = 0,
     onDismiss: () -> Unit,
-    onShareMilestone: (() -> Unit)? = null
+    onShareMilestone: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalTempoPalette.current
     val tierAccent = remember(level) { getLevelTierAccent(level) }
@@ -78,7 +117,7 @@ fun LevelUpCelebrationOverlay(
     val contentOffsetY = remember { Animatable(if (reducedMotion) 0f else 48f) }
 
     // Rotating orbital ray animation
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "orbitalRays")
+    val infiniteTransition = rememberMotionAwareInfiniteTransition(label = "orbitalRays")
     val orbitAngle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
@@ -100,7 +139,10 @@ fun LevelUpCelebrationOverlay(
                 contentOffsetY.animateTo(24f, tween(150, easing = FastOutLinearInEasing))
             }
             launch {
-                crestScale.animateTo(if (reducedMotion) 0.80f else 0.35f, tween(180, easing = FastOutLinearInEasing))
+                crestScale.animateTo(
+                    if (reducedMotion) 0.80f else 0.35f,
+                    tween(180, easing = FastOutLinearInEasing)
+                )
                 crestAlpha.animateTo(0f, tween(170, easing = FastOutLinearInEasing))
                 auraScale.animateTo(0.20f, tween(180, easing = FastOutLinearInEasing))
             }
@@ -150,9 +192,9 @@ fun LevelUpCelebrationOverlay(
     ProfileModal(
         title = stringResource(R.string.profile_level_progress),
         onDismiss = { dismissSmoothly() },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .background(palette.surface),
+            .background(palette.surface)
     ) {
         // High-energy particle celebration burst
         CelebrationParticlesCanvas(
@@ -318,9 +360,9 @@ fun LevelUpCelebrationOverlay(
                         .align(Alignment.BottomCenter)
                         .offset(y = 12.dp)
                         .graphicsLayer { alpha = contentAlpha.value }
-                        .clip(RoundedCornerShape(50))
+                        .clip(TempoShapes.pill)
                         .background(palette.surface)
-                        .border(1.dp, tierAccent, RoundedCornerShape(50))
+                        .border(1.dp, tierAccent, TempoShapes.pill)
                         .padding(horizontal = 14.dp, vertical = 5.dp)
                 ) {
                     Text(
@@ -371,7 +413,8 @@ fun LevelUpCelebrationOverlay(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "You've advanced to Level $level. Your listening rhythm is unmatched.",
+                        text = "You've advanced to Level $level. " +
+                            "Your listening rhythm is unmatched.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.mutedText,
                         textAlign = TextAlign.Center
@@ -381,7 +424,7 @@ fun LevelUpCelebrationOverlay(
                 // Milestone Perks Glass Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.largeIncreased,
                     borderColor = tierAccent.copy(alpha = 0.35f),
                     borderWidth = 0.8.dp,
                     contentPadding = PaddingValues(16.dp),
@@ -474,7 +517,7 @@ fun LevelUpCelebrationOverlay(
                 // Stats Overview Pill Card
                 GlassCard(
                     variant = GlassCardVariant.Obsidian,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     contentPadding = PaddingValues(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -514,7 +557,11 @@ fun LevelUpCelebrationOverlay(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = if (currentStreak > 0) "$currentStreak days" else "Active",
+                                    text = if (currentStreak > 0) {
+                                        "$currentStreak days"
+                                    } else {
+                                        "Active"
+                                    },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.onSurface
@@ -537,7 +584,7 @@ fun LevelUpCelebrationOverlay(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onShareMilestone()
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.large,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
                                 profileIndicatorColor(palette.border, palette.surface)
@@ -567,7 +614,7 @@ fun LevelUpCelebrationOverlay(
                     Button(
                         onClick = { dismissSmoothly() },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = actionSurface,
                             contentColor = actionText
