@@ -189,9 +189,9 @@ fun DashboardCosmicClockCard(
                     // Fill subtle darkness in the center
                     drawCircle(
                         brush = Brush.radialGradient(
-                           colors = listOf(Color(0xFF1E293B), Color(0xFF020617)),
-                           center = center,
-                           radius = radius
+                            colors = listOf(Color(0xFF1E293B), Color(0xFF020617)),
+                            center = center,
+                            radius = radius
                         ),
                         radius = radius - 4.dp.toPx()
                     )
@@ -222,7 +222,7 @@ fun DashboardCosmicClockCard(
 
                         // Numeric Labels for Major Hours
                         if (isMajor) {
-                            val text = when(i) {
+                            val text = when (i) {
                                 0 -> "0"
                                 6 -> "6"
                                 12 -> "12"
@@ -250,15 +250,15 @@ fun DashboardCosmicClockCard(
 
                     // 30 Muhurta Ticks (Inner Ring)
                     for (j in 0 until 30) {
-                         val angleDeg = (j * 12f) - 90f
-                         val angleRad = angleDeg * (PI / 180f).toFloat()
-                         val isMajor = j % 5 == 0 // Every 5 muhurtas (every 4 hours)
+                        val angleDeg = (j * 12f) - 90f
+                        val angleRad = angleDeg * (PI / 180f).toFloat()
+                        val isMajor = j % 5 == 0 // Every 5 muhurtas (every 4 hours)
 
-                         // Visual: Small ticks floating inside
-                         val markerStartR = radius * 0.65f
-                         val markerEndR = radius * 0.70f
+                        // Visual: Small ticks floating inside
+                        val markerStartR = radius * 0.65f
+                        val markerEndR = radius * 0.70f
 
-                         drawLine(
+                        drawLine(
                             color = GoldenAmber.copy(alpha = if (isMajor) 0.6f else 0.3f),
                             start = Offset(
                                 center.x + markerStartR * cos(angleRad),
@@ -269,13 +269,13 @@ fun DashboardCosmicClockCard(
                                 center.y + markerEndR * sin(angleRad)
                             ),
                             strokeWidth = 1.dp.toPx()
-                         )
+                        )
                     }
 
                     // 3. The Galactic Rhythm (Data Waveform)
                     val path = Path()
                     val dataRadiusBase = radius * 0.45f // Base of the chart
-                    val dataRadiusMax = radius * 0.75f  // Top of the highest peak
+                    val dataRadiusMax = radius * 0.75f // Top of the highest peak
 
                     val points = mutableListOf<Offset>()
 
@@ -347,37 +347,37 @@ fun DashboardCosmicClockCard(
                     )
                     drawPath(
                         path = gnomonPath,
-                        color = Color.White.copy(alpha=0.1f),
+                        color = Color.White.copy(alpha = 0.1f),
                         style = Stroke(width = 1.dp.toPx())
                     )
                 }
 
                 // Draw shadow indicator pointing to peak listening hour
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                     val currentRotation = animatedRotation.value
-                     val angleRad = (currentRotation + 180f) * (PI / 180f).toFloat()
-                     val shadowLen = size.minDimension / 2 * 0.85f
-                     val endX = center.x + shadowLen * cos(angleRad)
-                     val endY = center.y + shadowLen * sin(angleRad)
+                    val currentRotation = animatedRotation.value
+                    val angleRad = (currentRotation + 180f) * (PI / 180f).toFloat()
+                    val shadowLen = size.minDimension / 2 * 0.85f
+                    val endX = center.x + shadowLen * cos(angleRad)
+                    val endY = center.y + shadowLen * sin(angleRad)
 
-                     drawLine(
-                         brush = Brush.linearGradient(
-                             colors = listOf(GoldenAmber.copy(alpha=0f), GoldenAmber),
-                             start = center,
-                             end = Offset(endX, endY)
-                         ),
-                         start = center,
-                         end = Offset(endX, endY),
-                         strokeWidth = 3.dp.toPx(),
-                         cap = StrokeCap.Round
-                     )
+                    drawLine(
+                        brush = Brush.linearGradient(
+                            colors = listOf(GoldenAmber.copy(alpha = 0f), GoldenAmber),
+                            start = center,
+                            end = Offset(endX, endY)
+                        ),
+                        start = center,
+                        end = Offset(endX, endY),
+                        strokeWidth = 3.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
 
-                     // Tip
-                     drawCircle(
-                         color = GoldenAmber,
-                         radius = 3.dp.toPx(),
-                         center = Offset(endX, endY)
-                     )
+                    // Tip
+                    drawCircle(
+                        color = GoldenAmber,
+                        radius = 3.dp.toPx(),
+                        center = Offset(endX, endY)
+                    )
                 }
 
                 // Center Information Display
@@ -416,41 +416,41 @@ fun DashboardCosmicClockCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                 // Day
-                 Row(verticalAlignment = Alignment.CenterVertically) {
-                     Box(modifier = Modifier.size(8.dp).background(GoldenAmber, CircleShape))
-                     Spacer(modifier = Modifier.width(8.dp))
-                     Column {
-                         Text(
-                             "DAY (${data.dayPercentage}%)",
-                             style = MaterialTheme.typography.labelSmall,
-                             color = Color.White
-                         )
-                         Text(
-                             "Solar Power",
-                             style = MaterialTheme.typography.bodySmall,
-                             color = Color(0xFF94A3B8)
-                         )
-                     }
-                 }
+                // Day
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).background(GoldenAmber, CircleShape))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "DAY (${data.dayPercentage}%)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                        Text(
+                            "Solar Power",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
 
-                 // Night
-                 Row(verticalAlignment = Alignment.CenterVertically) {
-                     Box(modifier = Modifier.size(8.dp).background(Color(0xFFC084FC), CircleShape))
-                     Spacer(modifier = Modifier.width(8.dp))
-                     Column(horizontalAlignment = Alignment.End) {
-                         Text(
-                             "NIGHT (${data.nightPercentage}%)",
-                             style = MaterialTheme.typography.labelSmall,
-                             color = Color.White
-                         )
-                         Text(
-                             "Lunar Calm",
-                             style = MaterialTheme.typography.bodySmall,
-                             color = Color(0xFF94A3B8)
-                         )
-                     }
-                 }
+                // Night
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFC084FC), CircleShape))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "NIGHT (${data.nightPercentage}%)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                        Text(
+                            "Lunar Calm",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
             }
         }
     }
