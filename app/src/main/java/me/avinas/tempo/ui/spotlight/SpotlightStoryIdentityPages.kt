@@ -253,7 +253,11 @@ fun PersonalityPage(page: SpotlightStoryPage.Personality, modifier: Modifier = M
                         lineHeightFactor = 1.05f
                     )
 
-                    val personalitySpacer = if (isShortScreen) dimens.spacerMedium else dimens.spacerLarge
+                    val personalitySpacer = if (isShortScreen) {
+                        dimens.spacerMedium
+                    } else {
+                        dimens.spacerLarge
+                    }
                     Spacer(modifier = Modifier.height(personalitySpacer))
 
                     // Description - intimate, left-aligned

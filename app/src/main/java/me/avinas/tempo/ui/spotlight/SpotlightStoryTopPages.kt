@@ -658,6 +658,17 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                     contentAlignment = Alignment.Center
                 ) {
                      val gridItems = page.topSongs.drop(1).take(8) // Rank 2 to 9
+                     val gridRankStyle = MaterialTheme.typography.labelSmall.copy(
+                         fontSize = dimens.textLabel
+                     )
+                     val gridTitleStyle = MaterialTheme.typography.bodyMedium.copy(
+                         fontSize = (dimens.textBody.value * 0.85f).sp
+                     )
+                     val gridArtistStyle = MaterialTheme.typography.labelSmall.copy(
+                         fontSize = (dimens.textLabel.value * 0.8f).sp
+                     )
+                     val gridArtModifier = Modifier.size(dimens.imageList * 0.8f)
+                         .clip(RoundedCornerShape(6.dp * dimens.scale))
                      Column(
                          modifier = Modifier.fillMaxSize(),
                          verticalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
@@ -684,7 +695,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                              ) {
                                                  Text(
                                                      text = "#${item.rank}",
-                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = dimens.textLabel),
+                                                     style = gridRankStyle,
                                                      fontWeight = FontWeight.Bold,
                                                      color = Color.White.copy(alpha = 0.6f),
                                                      modifier = Modifier.width(20.dp * dimens.scale)
@@ -692,7 +703,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                                  CachedAsyncImage(
                                                      imageUrl = item.imageUrl,
                                                      contentDescription = null,
-                                                     modifier = Modifier.size(dimens.imageList * 0.8f).clip(RoundedCornerShape(6.dp * dimens.scale)),
+                                                     modifier = gridArtModifier,
                                                      contentScale = ContentScale.Crop,
                                                      allowHardware = false
                                                  )
@@ -700,7 +711,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                                  Column(modifier = Modifier.weight(1f)) {
                                                      Text(
                                                          text = item.title,
-                                                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = (dimens.textBody.value * 0.85f).sp),
+                                                         style = gridTitleStyle,
                                                          fontWeight = FontWeight.Bold,
                                                          color = Color.White,
                                                          maxLines = 1,
@@ -708,7 +719,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs, modifier: Modifier = Modifie
                                                      )
                                                      Text(
                                                          text = item.artist,
-                                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = (dimens.textLabel.value * 0.8f).sp),
+                                                         style = gridArtistStyle,
                                                          color = Color.White.copy(alpha = 0.7f),
                                                          maxLines = 1,
                                                          overflow = TextOverflow.Ellipsis

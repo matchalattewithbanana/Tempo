@@ -213,22 +213,46 @@ fun ArtistShareCard(
                                             Triple("#1 Artist", "👑", Color(0xFFFFD700))
                                         }
                                         percentile <= 1.0 -> {
-                                            Triple(stringResource(R.string.fan_status_top_1), "👑", Color(0xFFFFD700))
+                                            Triple(
+                                                stringResource(R.string.fan_status_top_1),
+                                                "👑",
+                                                Color(0xFFFFD700),
+                                            )
                                         }
                                         percentile <= 5.0 -> {
-                                            Triple(stringResource(R.string.fan_status_top_5), "🌟", Color(0xFFF59E0B))
+                                            Triple(
+                                                stringResource(R.string.fan_status_top_5),
+                                                "🌟",
+                                                Color(0xFFF59E0B),
+                                            )
                                         }
                                         percentile <= 10.0 -> {
-                                            Triple(stringResource(R.string.fan_status_top_10), "🔥", Color(0xFFEF4444))
+                                            Triple(
+                                                stringResource(R.string.fan_status_top_10),
+                                                "🔥",
+                                                Color(0xFFEF4444),
+                                            )
                                         }
                                         percentile <= 25.0 -> {
-                                            Triple(stringResource(R.string.fan_status_top_25), "🎧", Color(0xFF3B82F6))
+                                            Triple(
+                                                stringResource(R.string.fan_status_top_25),
+                                                "🎧",
+                                                Color(0xFF3B82F6),
+                                            )
                                         }
                                         percentile <= 50.0 -> {
-                                            Triple(stringResource(R.string.fan_status_top_50), "🎵", Color(0xFF8B5CF6))
+                                            Triple(
+                                                stringResource(R.string.fan_status_top_50),
+                                                "🎵",
+                                                Color(0xFF8B5CF6),
+                                            )
                                         }
                                         else -> {
-                                            Triple(stringResource(R.string.fan_status_listener), "🎵", Color(0xFF94A3B8))
+                                            Triple(
+                                                stringResource(R.string.fan_status_listener),
+                                                "🎵",
+                                                Color(0xFF94A3B8),
+                                            )
                                         }
                                     }
                                 } else {
@@ -258,7 +282,11 @@ fun ArtistShareCard(
                                         }
 
                                         else -> {
-                                            Triple(stringResource(R.string.fan_status_regular), "🎧", Color(0xFF3B82F6))
+                                            Triple(
+                                                stringResource(R.string.fan_status_regular),
+                                                "🎧",
+                                                Color(0xFF3B82F6),
+                                            )
                                         }
                                     }
                                 }
@@ -297,6 +325,7 @@ fun ArtistShareCard(
                         artistDetails.topGenres,
                         hideStreaks,
                     ) {
+                        val firstDiscoveryTime = artistDetails.firstDiscovery?.firstListenTimestamp
                         resolveArtistFlexPill(
                             listeningStreakDays = if (hideStreaks) {
                                 0
@@ -304,7 +333,7 @@ fun ArtistShareCard(
                                 artistDetails.listeningStreakDays
                             },
                             firstListenedDate = artistDetails.firstListenedDate,
-                            firstDiscoveryTimestamp = artistDetails.firstDiscovery?.firstListenTimestamp,
+                            firstDiscoveryTimestamp = firstDiscoveryTime,
                             topGenre = artistDetails.topGenres.firstOrNull(),
                         )
                     }
