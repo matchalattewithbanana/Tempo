@@ -306,11 +306,7 @@ fun ArtistMergeSearchDialog(
  * Individual artist item in search results.
  */
 @Composable
-private fun ArtistSearchItem(
-    artist: Artist,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun ArtistSearchItem(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         modifier = modifier
