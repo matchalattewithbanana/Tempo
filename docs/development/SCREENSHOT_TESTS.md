@@ -21,6 +21,11 @@ The test reference directory contains `settings-about-light.png` and
 `content-override-light.png` and `content-override-dark.png`, rendered by
 `ContentOverrideScreenshotTest`. The latter pair uses checksum-verified reviewed
 images from [capture run 49665397545](https://github.com/matchalattewithbanana/Tempo/actions/runs/49665397545).
+`ShareCardsScreenshotTest` adds six references under `components/` for artist,
+badge, and song share cards in light/SOFT and dark/SHARP. They were imported
+from the after-images of [capture run 49773901688](https://github.com/matchalattewithbanana/Tempo/actions/runs/49773901688),
+with the artifact checksums verified before import. The reminder-dialog images
+from that run are review evidence only, not CI-verified references.
 See [Settings shape evidence](../design/settings-shape-evidence.md).
 The repository tree at the P0 plan's starting revision (`0330f16`) contains
 no older image-based test references. The eight images under `Screenshots/`

@@ -71,7 +71,9 @@ class ShareCardsScreenshotTest {
     fun artistDarkSharp() = dark("artist") { ArtistShareCard(artist, percentile = 2.0, theme = it) }
 
     @Test
-    fun artistLightSoft() = light("artist") { ArtistShareCard(artist, percentile = 2.0, theme = it) }
+    fun artistLightSoft() = light("artist") {
+        ArtistShareCard(artist, percentile = 2.0, theme = it)
+    }
 
     @Test
     fun badgeDarkSharp() = dark("badge") { BadgeShareCard(badge, userName = "Alex", theme = it) }
