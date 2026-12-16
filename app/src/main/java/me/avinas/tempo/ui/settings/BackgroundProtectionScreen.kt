@@ -79,7 +79,10 @@ import me.avinas.tempo.utils.OemBackgroundHelper
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackgroundProtectionScreen(onNavigateBack: () -> Unit) {
+fun BackgroundProtectionScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -106,6 +109,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit) {
     }
 
     Scaffold(
+        modifier = modifier,
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(

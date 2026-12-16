@@ -509,6 +509,7 @@ fun HomeAppBar(
     profileImagePath: String?,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    modifier: Modifier = Modifier,
     userLevel: Int? = null,
     levelProgress: Float = 0f,
     levelTitle: String? = null,
@@ -519,7 +520,7 @@ fun HomeAppBar(
     val showLevel = isGamificationEnabled && userLevel != null
     val showTitle = showLevel && !levelTitle.isNullOrBlank()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

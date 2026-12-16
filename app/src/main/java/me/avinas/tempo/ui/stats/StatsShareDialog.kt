@@ -78,6 +78,7 @@ fun StatsShareDialog(
     items: List<Any>,
     totals: CombinedBasicStats?,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     // Optional subtle share nudge context (shown quietly above the share button).
     nudgeCaption: String? = null,
     nudgeHint: String? = null,
@@ -131,7 +132,7 @@ fun StatsShareDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // 1. Hidden capture source — rendered at the SAME fixed design size as the
             //    preview to guarantee WYSIWYG. The bitmap is captured at the device's
             //    pixel density (e.g. 1080x1920 at 3x), perfectly matching the preview.
