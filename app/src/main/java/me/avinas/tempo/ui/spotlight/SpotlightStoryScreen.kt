@@ -100,6 +100,7 @@ import me.avinas.tempo.ui.components.CaptureWrapper
 import me.avinas.tempo.ui.components.rememberCaptureController
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.utils.ShareUtils
+import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -173,7 +174,7 @@ fun SpotlightStoryScreen(
             val url = page?.previewUrl
             when {
                 url == null -> audioController.fadeOutAndStop()
-                page is SpotlightStoryPage.TopTrackSetup -> audioController.playSetup(url)
+                page is StoryPage.TopTrackSetup -> audioController.playSetup(url)
                 else -> audioController.playHighlight(url)
             }
         }
@@ -188,98 +189,98 @@ fun SpotlightStoryScreen(
     val currentPage = storyPages.getOrNull(pagerState.currentPage)
     val (primaryColor, secondaryColor, tertiaryColor) = when (currentPage) {
         // ACT 1: SETUP - Cool, introspective blues/purples
-        is SpotlightStoryPage.ListeningMinutes -> Triple(
+        is StoryPage.ListeningMinutes -> Triple(
             Color(0xFF6366F1), // Indigo - curiosity
             Color(0xFF818CF8), // Light Indigo
             Color(0xFF4F46E5)  // Deep Indigo
         )
-        is SpotlightStoryPage.ListeningStreak -> Triple(
+        is StoryPage.ListeningStreak -> Triple(
             Color(0xFF7C3AED), // Violet - building momentum
             Color(0xFF8B5CF6), // Light Violet
             Color(0xFF6D28D9)  // Deep Violet
         )
-        is SpotlightStoryPage.ListeningClock -> Triple(
+        is StoryPage.ListeningClock -> Triple(
             Color(0xFF1E1B4B), // Deep Indigo (night)
             Color(0xFF3730A3), // Indigo
             Color(0xFF4338CA)  // Bright Indigo
         )
 
         // ACT 2: DISCOVERIES - Warm, exciting ambers/pinks
-        is SpotlightStoryPage.TopArtist -> Triple(
+        is StoryPage.TopArtist -> Triple(
             Color(0xFFEC4899), // Pink - passion
             Color(0xFFF472B6), // Light Pink
             Color(0xFFBE185D)  // Dark Pink
         )
-        is SpotlightStoryPage.TopAlbum -> Triple(
+        is StoryPage.TopAlbum -> Triple(
             Color(0xFFD97706), // Amber - warmth
             Color(0xFFF59E0B), // Light Amber
             Color(0xFFB45309)  // Dark Amber
         )
-        is SpotlightStoryPage.TopSongs -> Triple(
+        is StoryPage.TopSongs -> Triple(
             Color(0xFFF59E0B), // Amber - energy
             Color(0xFFFBBF24), // Light Amber
             Color(0xFFD97706)  // Dark Amber
         )
-        is SpotlightStoryPage.TopTrackSetup -> Triple(
+        is StoryPage.TopTrackSetup -> Triple(
             Color(0xFFFB923C), // Orange - anticipation
             Color(0xFFFDBA74), // Light Orange
             Color(0xFFEA580C)  // Dark Orange
         )
-        is SpotlightStoryPage.TopGenres -> Triple(
+        is StoryPage.TopGenres -> Triple(
             Color(0xFF10B981), // Emerald - exploration
             Color(0xFF34D399), // Light Emerald
             Color(0xFF059669)  // Dark Emerald
         )
-        is SpotlightStoryPage.DiscoveryCount -> Triple(
+        is StoryPage.DiscoveryCount -> Triple(
             Color(0xFF06B6D4), // Cyan - discovery
             Color(0xFF22D3EE), // Light Cyan
             Color(0xFF0891B2)  // Dark Cyan
         )
-        is SpotlightStoryPage.WeekdayVsWeekend -> Triple(
+        is StoryPage.WeekdayVsWeekend -> Triple(
             Color(0xFF0284C7), // Sky blue - patterns
             Color(0xFF38BDF8), // Light Sky
             Color(0xFF0369A1)  // Dark Sky
         )
-        is SpotlightStoryPage.BingeSession -> Triple(
+        is StoryPage.BingeSession -> Triple(
             Color(0xFFE11D48), // Rose - intensity
             Color(0xFFFB7185), // Light Rose
             Color(0xFFBE123C)  // Dark Rose
         )
-        is SpotlightStoryPage.TimeOfDayVibes -> Triple(
+        is StoryPage.TimeOfDayVibes -> Triple(
             Color(0xFF8B5CF6), // Violet - moods
             Color(0xFFA78BFA), // Light Violet
             Color(0xFF7C3AED)  // Dark Violet
         )
 
         // ACT 3: CLIMAX - Bold, celebratory reds/golds
-        is SpotlightStoryPage.AudioMood -> Triple(
+        is StoryPage.AudioMood -> Triple(
             Color(0xFFDC2626), // Red - emotional peak
             Color(0xFFEF4444), // Light Red
             Color(0xFFB91C1C)  // Dark Red
         )
-        is SpotlightStoryPage.Personality -> Triple(
+        is StoryPage.Personality -> Triple(
             Color(0xFFEAB308), // Gold - REVELATION
             Color(0xFFFDE047), // Light Gold
             Color(0xFFCA8A04)  // Dark Gold
         )
-        is SpotlightStoryPage.BadgesEarned -> Triple(
+        is StoryPage.BadgesEarned -> Triple(
             Color(0xFFD97706), // Amber - achievement
             Color(0xFFF59E0B), // Light Amber
             Color(0xFFB45309)  // Dark Amber
         )
 
         // ACT 4: RESOLUTION - Serene, reflective teals/whites
-        is SpotlightStoryPage.LevelUp -> Triple(
+        is StoryPage.LevelUp -> Triple(
             Color(0xFF14B8A6), // Teal - growth
             Color(0xFF2DD4BF), // Light Teal
             Color(0xFF0F766E)  // Dark Teal
         )
-        is SpotlightStoryPage.TitleEarned -> Triple(
+        is StoryPage.TitleEarned -> Triple(
             Color(0xFF0D9488), // Dark Teal - identity
             Color(0xFF5EEAD4), // Light Teal
             Color(0xFF115E59)  // Deep Teal
         )
-        is SpotlightStoryPage.Conclusion -> Triple(
+        is StoryPage.Conclusion -> Triple(
             Color(0xFF64748B), // Slate - reflection
             Color(0xFF94A3B8), // Light Slate
             Color(0xFF475569)  // Dark Slate
@@ -305,11 +306,18 @@ fun SpotlightStoryScreen(
             captureController.capture()
             captured.await()
         }
-        val success = bitmap != null && ShareUtils.shareBitmap(
-            context, bitmap, launchChooser = { chooser ->
-            sharing = true
-            shareLauncher.launch(chooser)
-        })
+        val success = if (bitmap == null) {
+            false
+        } else {
+            ShareUtils.shareBitmap(
+                context = context,
+                bitmap = bitmap,
+                launchChooser = { chooser ->
+                    sharing = true
+                    shareLauncher.launch(chooser)
+                }
+            )
+        }
         if (!success) {
             sharing = false
             Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
@@ -394,42 +402,39 @@ fun SpotlightStoryScreen(
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 when (page) {
-                                    is SpotlightStoryPage.ListeningMinutes -> {
+                                    is StoryPage.ListeningMinutes ->
                                         ListeningMinutesPage(page)
-                                    }
-                                    is SpotlightStoryPage.ListeningStreak -> {
+                                    is StoryPage.ListeningStreak ->
                                         ListeningStreakPage(page)
-                                    }
-                                    is SpotlightStoryPage.ListeningClock -> {
+                                    is StoryPage.ListeningClock -> {
                                         ListeningClockPage(page)
                                     }
-                                    is SpotlightStoryPage.TopArtist -> TopArtistPage(page)
-                                    is SpotlightStoryPage.TopAlbum -> TopAlbumPage(page)
-                                    is SpotlightStoryPage.TopTrackSetup -> {
+                                    is StoryPage.TopArtist -> TopArtistPage(page)
+                                    is StoryPage.TopAlbum -> TopAlbumPage(page)
+                                    is StoryPage.TopTrackSetup -> {
                                         TopTrackSetupPage(page)
                                     }
-                                    is SpotlightStoryPage.TopSongs -> TopSongsPage(page)
-                                    is SpotlightStoryPage.DiscoveryCount -> {
+                                    is StoryPage.TopSongs -> TopSongsPage(page)
+                                    is StoryPage.DiscoveryCount -> {
                                         DiscoveryCountPage(page)
                                     }
-                                    is SpotlightStoryPage.AudioMood -> AudioMoodPage(page)
-                                    is SpotlightStoryPage.WeekdayVsWeekend -> {
+                                    is StoryPage.AudioMood -> AudioMoodPage(page)
+                                    is StoryPage.WeekdayVsWeekend ->
                                         WeekdayVsWeekendPage(page)
-                                    }
-                                    is SpotlightStoryPage.BingeSession -> {
+                                    is StoryPage.BingeSession -> {
                                         BingeSessionPage(page)
                                     }
-                                    is SpotlightStoryPage.TimeOfDayVibes -> {
+                                    is StoryPage.TimeOfDayVibes -> {
                                         TimeOfDayVibesPage(page)
                                     }
-                                    is SpotlightStoryPage.BadgesEarned -> {
+                                    is StoryPage.BadgesEarned -> {
                                         BadgesEarnedPage(page)
                                     }
-                                    is SpotlightStoryPage.LevelUp -> LevelUpPage(page)
-                                    is SpotlightStoryPage.TitleEarned -> TitleEarnedPage(page)
-                                    is SpotlightStoryPage.TopGenres -> TopGenresPage(page)
-                                    is SpotlightStoryPage.Personality -> PersonalityPage(page)
-                                    is SpotlightStoryPage.Conclusion -> ConclusionPage(page)
+                                    is StoryPage.LevelUp -> LevelUpPage(page)
+                                    is StoryPage.TitleEarned -> TitleEarnedPage(page)
+                                    is StoryPage.TopGenres -> TopGenresPage(page)
+                                    is StoryPage.Personality -> PersonalityPage(page)
+                                    is StoryPage.Conclusion -> ConclusionPage(page)
                                 }
                             }
                         }
@@ -756,42 +761,39 @@ fun ShadowStoryRenderer(
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 when (page) {
-                                    is SpotlightStoryPage.ListeningMinutes -> {
+                                    is StoryPage.ListeningMinutes ->
                                         ListeningMinutesPage(page)
-                                    }
-                                    is SpotlightStoryPage.ListeningStreak -> {
+                                    is StoryPage.ListeningStreak ->
                                         ListeningStreakPage(page)
-                                    }
-                                    is SpotlightStoryPage.ListeningClock -> {
+                                    is StoryPage.ListeningClock -> {
                                         ListeningClockPage(page)
                                     }
-                                    is SpotlightStoryPage.TopArtist -> TopArtistPage(page)
-                                    is SpotlightStoryPage.TopAlbum -> TopAlbumPage(page)
-                                    is SpotlightStoryPage.TopTrackSetup -> {
+                                    is StoryPage.TopArtist -> TopArtistPage(page)
+                                    is StoryPage.TopAlbum -> TopAlbumPage(page)
+                                    is StoryPage.TopTrackSetup -> {
                                         TopTrackSetupPage(page)
                                     }
-                                    is SpotlightStoryPage.TopSongs -> TopSongsPage(page)
-                                    is SpotlightStoryPage.DiscoveryCount -> {
+                                    is StoryPage.TopSongs -> TopSongsPage(page)
+                                    is StoryPage.DiscoveryCount -> {
                                         DiscoveryCountPage(page)
                                     }
-                                    is SpotlightStoryPage.AudioMood -> AudioMoodPage(page)
-                                    is SpotlightStoryPage.WeekdayVsWeekend -> {
+                                    is StoryPage.AudioMood -> AudioMoodPage(page)
+                                    is StoryPage.WeekdayVsWeekend ->
                                         WeekdayVsWeekendPage(page)
-                                    }
-                                    is SpotlightStoryPage.BingeSession -> {
+                                    is StoryPage.BingeSession -> {
                                         BingeSessionPage(page)
                                     }
-                                    is SpotlightStoryPage.TimeOfDayVibes -> {
+                                    is StoryPage.TimeOfDayVibes -> {
                                         TimeOfDayVibesPage(page)
                                     }
-                                    is SpotlightStoryPage.BadgesEarned -> {
+                                    is StoryPage.BadgesEarned -> {
                                         BadgesEarnedPage(page)
                                     }
-                                    is SpotlightStoryPage.LevelUp -> LevelUpPage(page)
-                                    is SpotlightStoryPage.TitleEarned -> TitleEarnedPage(page)
-                                    is SpotlightStoryPage.TopGenres -> TopGenresPage(page)
-                                    is SpotlightStoryPage.Personality -> PersonalityPage(page)
-                                    is SpotlightStoryPage.Conclusion -> ConclusionPage(page)
+                                    is StoryPage.LevelUp -> LevelUpPage(page)
+                                    is StoryPage.TitleEarned -> TitleEarnedPage(page)
+                                    is StoryPage.TopGenres -> TopGenresPage(page)
+                                    is StoryPage.Personality -> PersonalityPage(page)
+                                    is StoryPage.Conclusion -> ConclusionPage(page)
                                 }
 
                                 Box(
