@@ -189,3 +189,22 @@ internal class CanonicalArtistRanking(
         )
     }
 }
+
+/**
+ * One canonical aggregation and its derived rankings share a single cache
+ * lifetime. Sort only the modes requested, and reserve their worst-case
+ * retention cost up front so lazy materialization cannot bypass the budget.
+ */
+internal class ArtistRankingSnapshot(
+    canonical: List<TopArtist>,
+    sort: (List<TopArtist>, SortBy) -> List<TopArtist>,
+) {
+    private val rankings = SortBy.values().associateWith { mode ->
+        lazy { sort(canonical, mode) }
+    }
+
+    val retainedWeight: Int =
+        (canonical.size.toLong() * (1L + rankings.size)).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+
+    fun ranked(mode: SortBy): List<TopArtist> = rankings.getValue(mode).value
+}
