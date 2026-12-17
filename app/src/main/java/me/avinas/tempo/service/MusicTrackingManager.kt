@@ -111,49 +111,46 @@ class MusicTrackingManager(
 
         restoreJob.join()
 
-        // Check for duplicates atomically using compute
         val eventHash = generateEventHash(event, sessionId)
-        val now = System.currentTimeMillis()
-        
-        var isDuplicate = false
-        recentEventHashes.compute(eventHash) { _, lastSeen ->
-            if (lastSeen != null && (now - lastSeen) < DEDUP_WINDOW_MS) {
-                isDuplicate = true
-                lastSeen // Keep existing timestamp
-            } else {
-                now // Update/Insert new timestamp
-            }
-        }
-        
-        if (isDuplicate) {
-            Log.d(TAG, "Duplicate event detected (atomic), skipping: trackId=${event.track_id} for session $sessionId")
-            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
-            return false
-        }
-        
-        cleanupOldDeduplicationEntries(now)
-        
-        // Queue the event
-        val pendingEvent = PendingEvent(
-            event = event,
-            sessionId = sessionId,
-            queuedAt = now,
-            retryCount = 0
-        )
-        
-        // Durably stage before the 750ms batch window; process kills cannot erase it.
-        withContext(Dispatchers.IO) {
+        val pendingEvent = withContext(Dispatchers.IO) {
             synchronized(offlineStorageLock) {
-                offlineQueue[pendingEvent.key()] = pendingEvent
+                // Claim and stage in the same non-suspending critical section. A
+                // cancellation before entering IO must not leave a phantom dedup claim.
+                val now = System.currentTimeMillis()
+                var isDuplicate = false
+                recentEventHashes.compute(eventHash) { _, lastSeen ->
+                    if (lastSeen != null && (now - lastSeen) < DEDUP_WINDOW_MS) {
+                        isDuplicate = true
+                        lastSeen
+                    } else {
+                        now
+                    }
+                }
+                if (isDuplicate) return@synchronized null
+
+                cleanupOldDeduplicationEntries(now)
+                val pending = PendingEvent(
+                    event = event,
+                    sessionId = sessionId,
+                    queuedAt = now,
+                    retryCount = 0
+                )
+                offlineQueue[pending.key()] = pending
                 try {
-                    offlineEventStore?.stage(pendingEvent)
+                    offlineEventStore?.stage(pending)
                 } catch (e: Exception) {
                     // Keep the in-memory play eligible for immediate insert and later checkpoint.
                     Log.w(TAG, "Failed to stage offline event", e)
                 }
                 // Wake even if cancellation prevents the normal channel send.
                 offlineWakeup.trySend(Unit)
+                pending
             }
+        }
+        if (pendingEvent == null) {
+            Log.d(TAG, "Duplicate event detected (atomic), skipping: trackId=${event.track_id} for session $sessionId")
+            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
+            return false
         }
         eventChannel.send(pendingEvent)
         updateMetrics { it.copy(eventsQueued = it.eventsQueued + 1) }
