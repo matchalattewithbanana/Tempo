@@ -269,4 +269,48 @@ class StatsResultCacheTest {
         assertEquals(2, old.await())
         assertEquals(2, cache.getOrCompute("today") { -1 })
     }
+
+    @Test
+    fun artistOrdersShareOneExpiryAndReserveTheirRetentionCost() = runTest {
+        var now = 0L
+        var reads = 0
+        var sorts = 0
+        val cache = StatsResultCache(
+            maxEntries = 4,
+            ttlMillis = 100,
+            maxWeight = 16,
+            weigh = ::estimateStatsResultWeight,
+        ) { now }
+        suspend fun ranked(mode: SortBy): List<me.avinas.tempo.data.stats.TopArtist> {
+            val snapshot = cache.getOrCompute("artist_ranking") {
+                reads++
+                val canonical = listOf(me.avinas.tempo.data.stats.TopArtist(
+                    artist = "Artist $reads",
+                    playCount = reads,
+                    totalTimeMs = 60_000L,
+                    uniqueTracks = 1,
+                    firstPlayed = 1L,
+                    lastPlayed = 2L,
+                ))
+                ArtistRankingSnapshot(canonical) { artists, _ ->
+                    sorts++
+                    artists.map { it.copy(rank = 1) }
+                }
+            }
+            assertEquals(4, estimateStatsResultWeight(snapshot))
+            return snapshot.ranked(mode)
+        }
+        assertEquals(1, ranked(SortBy.PLAY_COUNT).single().playCount)
+        now = 99
+        assertEquals(1, ranked(SortBy.TOTAL_TIME).single().playCount)
+        assertEquals(1, ranked(SortBy.TOTAL_TIME).single().playCount)
+        assertEquals(1, reads)
+        assertEquals(2, sorts)
+
+        now = 101
+        assertEquals(2, ranked(SortBy.TOTAL_TIME).single().playCount)
+        assertEquals(2, ranked(SortBy.COMBINED_SCORE).single().playCount)
+        assertEquals(2, reads)
+        assertEquals(4, sorts)
+    }
 }
