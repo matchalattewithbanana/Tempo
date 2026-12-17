@@ -39,6 +39,7 @@ internal class StatsResultCache(
     private val entries = LinkedHashMap<Key, Entry>(16, 0.75f, true)
     private val flights = mutableMapOf<Key, CompletableDeferred<Any?>>()
     private var retainedWeight = 0L
+    private var retentionEpoch = Any()
 
     suspend fun <T> getOrCompute(key: String, compute: suspend () -> T): T =
         getOrCompute(key, StatsHistoryWindow(), compute)
@@ -53,6 +54,7 @@ internal class StatsResultCache(
         while (true) {
             currentCoroutineContext().ensureActive()
             var ownsFlight = false
+            var retentionAtStart: Any? = null
             val flight = synchronized(lock) {
                 val cached = entries[key]
                 if (cached != null) {
@@ -62,6 +64,7 @@ internal class StatsResultCache(
                 flights[key] ?: CompletableDeferred<Any?>().also {
                     flights[key] = it
                     ownsFlight = true
+                    retentionAtStart = retentionEpoch
                 }
             }
 
@@ -85,7 +88,7 @@ internal class StatsResultCache(
                     if (flights[key] !== flight) {
                         false
                     } else {
-                        if (weight <= maxWeight) {
+                        if (retentionAtStart === retentionEpoch && weight <= maxWeight) {
                             val now = nowMillis()
                             // Expired entries can be more recently accessed than valid
                             // ones. Reclaim them first rather than evicting useful data.
@@ -125,6 +128,15 @@ internal class StatsResultCache(
             } finally {
                 retire(key, flight)
             }
+        }
+    }
+
+    /** Release retained values without retiring valid in-flight queries. */
+    fun releaseRetainedResults() {
+        synchronized(lock) {
+            entries.clear()
+            retainedWeight = 0
+            retentionEpoch = Any()
         }
     }
 

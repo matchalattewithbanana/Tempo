@@ -223,4 +223,50 @@ class StatsResultCacheTest {
         assertEquals(true, max.intersects(2, 1))
         assertEquals(true, StatsHistoryWindow(9, 1).intersects(0, 0))
     }
+
+    @Test
+    fun memoryTrimReleasesRetainedResultsAndWeightBudget() = runTest {
+        val cache = StatsResultCache(4, 1_000, maxWeight = 4, weigh = ::estimateStatsResultWeight) {
+            testScheduler.currentTime
+        }
+        cache.getOrCompute("old") { listOf(1, 2, 3, 4) }
+        cache.releaseRetainedResults()
+
+        cache.getOrCompute("new") { listOf(5, 6, 7) }
+        assertEquals(listOf(8), cache.getOrCompute("old") { listOf(8) })
+        assertEquals(listOf(5, 6, 7), cache.getOrCompute("new") { emptyList<Int>() })
+    }
+
+    @Test
+    fun memoryTrimDoesNotCancelReadersOrRetainPreTrimComputation() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val gate = CompletableDeferred<Unit>()
+        var calls = 0
+        val leader = async { cache.getOrCompute("year") { calls++; gate.await(); 42 } }
+        runCurrent()
+        val follower = async { cache.getOrCompute("year") { calls++; -1 } }
+        runCurrent()
+        cache.releaseRetainedResults()
+        gate.complete(Unit)
+
+        assertEquals(42, leader.await())
+        assertEquals(42, follower.await())
+        assertEquals(1, calls)
+        assertEquals(43, cache.getOrCompute("year") { 43 })
+        assertEquals(43, cache.getOrCompute("year") { -1 })
+    }
+
+    @Test
+    fun trimDoesNotAffectPostTrimFlightsOrDataInvalidation() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val slow = CompletableDeferred<Unit>()
+        val old = async { cache.getOrCompute("today") { slow.await(); 1 } }
+        runCurrent()
+        cache.releaseRetainedResults()
+        cache.invalidateAll()
+        assertEquals(2, cache.getOrCompute("today") { 2 })
+        slow.complete(Unit)
+        assertEquals(2, old.await())
+        assertEquals(2, cache.getOrCompute("today") { -1 })
+    }
 }

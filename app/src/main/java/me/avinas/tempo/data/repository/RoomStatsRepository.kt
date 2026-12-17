@@ -64,6 +64,7 @@ class RoomStatsRepository @Inject constructor(
     private val artistAliasDao: ArtistAliasDao,
     private val applicationScope: CoroutineScope,
     private val scrobbleArchiveDao: ScrobbleArchiveDao,
+    statsCacheStore: StatsCacheStore = StatsCacheStore(),
 ) : StatsRepository {
 
     companion object {
@@ -73,12 +74,7 @@ class RoomStatsRepository @Inject constructor(
         private const val USER_PREFS_TTL_MS = 5_000L // memoize content-filter preference reads
     }
 
-    private val cache = StatsResultCache(
-        maxEntries = 64,
-        ttlMillis = 5 * 60 * 1000L,
-        maxWeight = 16_384,
-        weigh = ::estimateStatsResultWeight,
-    )
+    private val cache = statsCacheStore.results
     private val artistRanking = CanonicalArtistRanking(artistDao, artistAliasDao)
 
     // Share one preference read among concurrent dashboard sections. Using the
@@ -249,9 +245,9 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getInsights(timeRange: TimeRange, withLeeway: Boolean): List<InsightCardData> {
         val prefs = getCachedUserPrefs()
         val key = "insights_${timeRange.name}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
-            val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
-            try {
+        return try {
+            getCached(key) {
+                val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
                 val moodStats = calculateMoodAggregates(statsDao, startTime, endTime)
 
                 val bingeSessions = statsDao.getBingeListeningSessions(startTime, endTime)
@@ -275,12 +271,13 @@ class RoomStatsRepository @Inject constructor(
                     engagementStats = engagementStats,
                     timeRange = timeRange
                 )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                Log.w(TAG, "Unable to calculate listening insights", e)
-                emptyList()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            // Return a recoverable empty UI result, but never retain it as a successful cache entry.
+            Log.w(TAG, "Unable to calculate listening insights", e)
+            emptyList()
         }
     }
     
@@ -436,15 +433,18 @@ class RoomStatsRepository @Inject constructor(
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         // The live end bound is the current instant, so including it would defeat cache reuse.
         // History invalidation and TTL control freshness, just like the other ranking queries.
-        val key = "artist_ranking_${timeRange.name}_${startTime}_${sortBy.name}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key, StatsHistoryWindow(start = startTime)) {
-            // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
-            // not individual listening events. A play-count cap loses duration winners
-            // and collaboration/alias contributions before canonical aggregation.
-            val raw = statsDao.getAllArtistStatsRawFiltered(
-                startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, -1,
-            )
-            artistRanking.sort(artistRanking.aggregate(raw), sortBy)
+        val key = "artist_ranking_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
+        return getCached("${key}_${sortBy.name}", StatsHistoryWindow(start = startTime)) {
+            val canonical = getCached("${key}_canonical", StatsHistoryWindow(start = startTime)) {
+                // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
+                // not individual listening events. Share identity aggregation across
+                // sort modes while retaining the existing cache budget and invalidation.
+                val raw = statsDao.getAllArtistStatsRawFiltered(
+                    startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, -1,
+                )
+                artistRanking.aggregate(raw)
+            }
+            artistRanking.sort(canonical, sortBy)
         }
     }
 

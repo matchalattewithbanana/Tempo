@@ -129,7 +129,7 @@ class TopArtistStatsAggregationTest {
 
         val aliasDao = createDaoProxy<ArtistAliasDao> { method, _ ->
             when (method) {
-                "getAllSync" -> emptyList<ArtistAlias>()
+                "findAliasesByNormalizedNames" -> emptyList<ArtistAlias>()
                 "findAlias" -> null
                 else -> null
             }
@@ -197,7 +197,7 @@ class TopArtistStatsAggregationTest {
         }
         val aliasDao = createDaoProxy<ArtistAliasDao> { method, _ ->
             when (method) {
-                "getAllSync" -> emptyList<ArtistAlias>()
+                "findAliasesByNormalizedNames" -> emptyList<ArtistAlias>()
                 else -> null
             }
         }
@@ -286,7 +286,7 @@ class TopArtistStatsAggregationTest {
 
         val aliasDao = createDaoProxy<ArtistAliasDao> { method, _ ->
             when (method) {
-                "getAllSync" -> listOf(alias)
+                "findAliasesByNormalizedNames" -> listOf(alias)
                 else -> null
             }
         }
@@ -379,7 +379,7 @@ class TopArtistStatsAggregationTest {
         val repository = createRepository(
             statsDao = statsDao,
             artistDao = artistDao,
-            aliasDao = createDaoProxy { method, _ -> if (method == "getAllSync") emptyList<ArtistAlias>() else null }
+            aliasDao = createDaoProxy { method, _ -> if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null }
         )
 
         val searchResults = repository.searchTopArtists(
@@ -477,7 +477,7 @@ class TopArtistStatsAggregationTest {
         val repository = createRepository(
             statsDao = statsDao,
             artistDao = artistDao,
-            aliasDao = createDaoProxy { method, _ -> if (method == "getAllSync") emptyList<ArtistAlias>() else null }
+            aliasDao = createDaoProxy { method, _ -> if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null }
         )
 
         val result = repository.getTopArtists(
@@ -548,7 +548,7 @@ class TopArtistStatsAggregationTest {
                 }
             },
             aliasDao = createDaoProxy { method, _ ->
-                if (method == "getAllSync") emptyList<ArtistAlias>() else null
+                if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null
             },
         )
         val first = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
@@ -570,6 +570,17 @@ class TopArtistStatsAggregationTest {
         val refreshed = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
         assertEquals(replacementImage, refreshed.items.first().imageUrl)
         assertEquals(first.items.first().copy(imageUrl = replacementImage), refreshed.items.first())
+
+        val byCount = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.PLAY_COUNT, 0, 10, false)
+        val combined = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.COMBINED_SCORE, 0, 10, false)
+        assertEquals(130, byCount.totalCount)
+        assertEquals(1L, byCount.items.first().artistId)
+        assertEquals(130, combined.totalCount)
+        assertEquals(1, combined.items.first().rank)
         assertEquals(1, rawQueries)
+
+        repository.invalidateMetadataCache()
+        repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
+        assertEquals(2, rawQueries)
     }
 }
