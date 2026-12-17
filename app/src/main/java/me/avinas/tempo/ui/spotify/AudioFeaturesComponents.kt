@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +43,7 @@ import me.avinas.tempo.designsystem.TempoShapes
 fun AudioFeaturesSummaryCard(audioFeatures: SpotifyAudioFeatures, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = TempoShapes.radius16,
+        shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -119,7 +119,7 @@ fun AudioFeatureCircle(label: String, value: Float, color: Color, modifier: Modi
         Box(
             modifier = Modifier
                 .size(60.dp)
-                .clip(RoundedCornerShape(30.dp))
+                .clip(CircleShape)
                 .background(color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
@@ -146,9 +146,9 @@ fun AudioFeatureCircle(label: String, value: Float, color: Color, modifier: Modi
  * Row for displaying a labeled audio feature.
  */
 @Composable
-private fun AudioFeatureRow(label: String, value: String) {
+private fun AudioFeatureRow(label: String, value: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
@@ -170,10 +170,10 @@ private fun AudioFeatureRow(label: String, value: String) {
  * Tag for boolean audio features.
  */
 @Composable
-private fun AudioFeatureTag(text: String) {
+private fun AudioFeatureTag(text: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
-            .clip(TempoShapes.radius4)
+        modifier = modifier
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
@@ -233,7 +233,7 @@ fun PeriodAudioStatsCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = TempoShapes.radius16,
+        shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -314,8 +314,14 @@ fun PeriodAudioStatsCard(
  * Stat with a progress bar.
  */
 @Composable
-private fun StatWithBar(label: String, description: String, percentage: Int, color: Color) {
-    Column {
+private fun StatWithBar(
+    label: String,
+    description: String,
+    percentage: Int,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -372,7 +378,7 @@ private fun StatWithBar(label: String, description: String, percentage: Int, col
 fun AudioInsightCard(title: String, insight: String, emoji: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        shape = TempoShapes.radius16,
+        shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
