@@ -33,19 +33,25 @@ class StatsHistoryChangesIntegrationTest {
                 )
             }
             val changes = StatsHistoryChanges(db)
-            assertEquals(StatsHistoryChanges.Change.Unknown, changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
             changes.reset()
-            assertEquals(StatsHistoryChanges.Change.Unknown, changes.drain())
-            assertEquals(StatsHistoryChanges.Change.None, changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
 
             insert(1, 100)
             insert(2, 200)
-            assertEquals(StatsHistoryChanges.Change.Range(100, 200), changes.drain())
+            val callbackFailure = IllegalStateException("invalidation failed")
+            val failed = runCatching { changes.consume { throw callbackFailure } }
+            org.junit.Assert.assertSame(callbackFailure, failed.exceptionOrNull())
+            var observed: StatsHistoryChanges.Change? = null
+            assertEquals(StatsHistoryChanges.Change.Range(100, 200), changes.consume { observed = it })
+            assertEquals(StatsHistoryChanges.Change.Range(100, 200), observed)
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
 
             insert(1, 900)
-            assertEquals(StatsHistoryChanges.Change.Range(100, 900), changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Range(100, 900), changes.consume {})
             sql.execSQL("UPDATE OR REPLACE listening_events SET id = 1, timestamp = 500 WHERE id = 2")
-            assertEquals(StatsHistoryChanges.Change.Range(200, 900), changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Range(200, 900), changes.consume {})
 
             runCatching {
                 db.withTransaction {
@@ -53,14 +59,14 @@ class StatsHistoryChangesIntegrationTest {
                     error("fixture rollback")
                 }
             }
-            assertEquals(StatsHistoryChanges.Change.None, changes.drain())
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
             sql.execSQL("UPDATE listening_events SET playDuration = 1 WHERE id = 1")
-            assertEquals(StatsHistoryChanges.Change.Range(500, 500), changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Range(500, 500), changes.consume {})
 
             sql.execSQL("DELETE FROM tracks WHERE id = ?", arrayOf<Any>(track))
-            assertEquals(StatsHistoryChanges.Change.Range(500, 500), changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Range(500, 500), changes.consume {})
             sql.execSQL("DROP TRIGGER stats_history_update_v1")
-            assertEquals(StatsHistoryChanges.Change.Unknown, changes.drain())
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
         } finally {
             db.close()
         }
