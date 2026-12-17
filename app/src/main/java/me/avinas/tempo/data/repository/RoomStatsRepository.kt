@@ -245,9 +245,9 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getInsights(timeRange: TimeRange, withLeeway: Boolean): List<InsightCardData> {
         val prefs = getCachedUserPrefs()
         val key = "insights_${timeRange.name}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
-            val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
-            try {
+        return try {
+            getCached(key) {
+                val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
                 val moodStats = calculateMoodAggregates(statsDao, startTime, endTime)
 
                 val bingeSessions = statsDao.getBingeListeningSessions(startTime, endTime)
@@ -271,12 +271,13 @@ class RoomStatsRepository @Inject constructor(
                     engagementStats = engagementStats,
                     timeRange = timeRange
                 )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                Log.w(TAG, "Unable to calculate listening insights", e)
-                emptyList()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            // Return a recoverable empty UI result, but never retain it as a successful cache entry.
+            Log.w(TAG, "Unable to calculate listening insights", e)
+            emptyList()
         }
     }
     
