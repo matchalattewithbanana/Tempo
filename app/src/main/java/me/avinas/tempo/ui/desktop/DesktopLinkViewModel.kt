@@ -27,7 +27,6 @@ import me.avinas.tempo.desktop.DesktopPairingManager
 import me.avinas.tempo.desktop.DesktopQrData
 import me.avinas.tempo.desktop.DesktopSatelliteServer
 import me.avinas.tempo.desktop.TokenEncryptor
-import me.avinas.tempo.utils.BatteryUtils
 import javax.inject.Inject
 
 /** Which step of the pairing lifecycle the screen is currently in. */
@@ -49,7 +48,7 @@ enum class PairingPhase {
  *
  * `session` is the active [DesktopPairingSession], or null while unpaired;
  * `batteryLevel` is 0-100, or -1 when unavailable; `isBatteryCritical` means the
- * device is unplugged and at or below 20% and desktop sync is disabled.
+ * device is unplugged and at or below the configured desktop battery threshold.
  */
 @Immutable
 data class DesktopLinkUiState(
@@ -104,12 +103,12 @@ class DesktopLinkViewModel @Inject constructor(
 
             if (existing != null) {
                 // Restore — restart the receiver if it isn't already running
-                val canRunServer = !BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)
+                val canRunServer = !server.isBatteryCritical(forceRefresh = true)
                 if (canRunServer && !server.isRunning) {
                     server.start(DesktopPairingManager.SERVER_PORT)
                 }
                 // Register mDNS so desktop can auto-discover this phone
-                if (canRunServer) {
+                if (canRunServer && server.isRunning) {
                     mdnsManager.register(DesktopPairingManager.SERVER_PORT)
                 }
                 _uiState.update {
@@ -119,7 +118,7 @@ class DesktopLinkViewModel @Inject constructor(
                         phoneIp = phoneIp,
                         session = existing,
                         errorMessage = if (!canRunServer)
-                            "Desktop sync is paused while battery is 20% or below."
+                            "Desktop sync is paused while unplugged at ${server.getBatteryThreshold()}% or below."
                         else null
                     )
                 }
@@ -220,11 +219,11 @@ class DesktopLinkViewModel @Inject constructor(
         _uiState.update { it.copy(phase = PairingPhase.PROCESSING, errorMessage = null) }
         var sessionCreated = false
         try {
-            if (BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)) {
+            if (server.isBatteryCritical(forceRefresh = true)) {
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.UNPAIRED,
-                        errorMessage = "Desktop sync is unavailable while battery is 20% or below. Charge your phone and try again."
+                        errorMessage = "Desktop sync is unavailable while unplugged at ${server.getBatteryThreshold()}% or below. Connect power and try again."
                     )
                 }
                 return
@@ -338,20 +337,23 @@ class DesktopLinkViewModel @Inject constructor(
         viewModelScope.launch {
             while (true) {
                 try {
-                    val isCritical = BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)
-                    val batteryLevel = BatteryUtils.getBatteryLevel(appContext)
+                    val power = server.batteryState()
+                    val isCritical = power.isCritical(server.getBatteryThreshold())
+                    val batteryLevel = power.level
                     _uiState.update {
                         it.copy(
                             batteryLevel = batteryLevel,
                             isBatteryCritical = isCritical,
                             isServerRunning = server.isRunning,
                             errorMessage = if (isCritical && it.phase == PairingPhase.PAIRED)
-                                "Desktop sync is paused while battery is 20% or below."
+                                "Desktop sync is paused while unplugged at ${server.getBatteryThreshold()}% or below."
                             else if (!isCritical && it.errorMessage?.contains("battery", ignoreCase = true) == true)
                                 null
                             else it.errorMessage
                         )
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     // Silently ignore battery check errors; continue monitoring
                 }
