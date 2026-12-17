@@ -17,6 +17,7 @@ class MusicTrackingManagerSessionDedupTest {
 
     private val insertedRows = mutableListOf<ListeningEvent>()
     private var failWrites = false
+    private var rejectSingleWrite = false
 
     @Suppress("UNCHECKED_CAST")
     private fun fakeRepository(): ListeningRepository =
@@ -33,6 +34,7 @@ class MusicTrackingManagerSessionDedupTest {
                 }
                 "insert" -> {
                     if (failWrites) error("fixture write failure")
+                    if (rejectSingleWrite) return@newProxyInstance -1L
                     insertedRows.add(args[0] as ListeningEvent)
                     insertedRows.size.toLong()
                 }
@@ -189,5 +191,47 @@ class MusicTrackingManagerSessionDedupTest {
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
         assertTrue(runCatching { manager.flushAll() }.isFailure)
+    }
+
+    @Test
+    fun `negative offline insert result remains durable for retry`() = runTest {
+        rejectSingleWrite = true
+        val restored = pending(event(sessionId = "restored"))
+        var durable = listOf(restored)
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = Unit
+            override fun save(events: Collection<PendingEvent>) {
+                durable = events.toList()
+            }
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        manager.flushAll()
+
+        assertTrue(insertedRows.isEmpty())
+        assertEquals(restored.event, durable.single().event)
+        assertTrue(durable.single().retryCount > 0)
+        assertEquals(0, manager.metrics.value.duplicatesSkipped)
+    }
+
+    @Test
+    fun `restored pending play is not overwritten by a repeated queue request`() = runTest {
+        val restored = pending(event(sessionId = "restored"))
+        var durable = listOf(restored)
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) {
+                error("Existing durable play must not be replaced")
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                durable = events.toList()
+            }
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        assertEquals(false, manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored"))
+        manager.flushAll()
+
+        assertEquals(listOf(restored.event), insertedRows)
+        assertTrue(durable.isEmpty())
     }
 }
