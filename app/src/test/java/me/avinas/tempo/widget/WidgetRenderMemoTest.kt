@@ -11,7 +11,7 @@ class WidgetRenderMemoTest {
         artwork = listOf("image:revision1"),
         configuration = "light/en",
         sizes = "100,100",
-        day = "2026-12-05",
+        day = "2026-12-05"
     )
 
     @Test
@@ -37,7 +37,7 @@ class WidgetRenderMemoTest {
             snapshot.copy(artwork = listOf("image:revision2")),
             snapshot.copy(configuration = "dark/en"),
             snapshot.copy(sizes = "200,100"),
-            snapshot.copy(day = "2026-12-06"),
+            snapshot.copy(day = "2026-12-06")
         )
         for (change in changes) {
             assertFalse(memo.matches(1, change))

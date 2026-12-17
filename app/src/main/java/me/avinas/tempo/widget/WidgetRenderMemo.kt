@@ -6,7 +6,7 @@ internal data class WidgetRenderFingerprint(
     val artwork: List<String>,
     val configuration: String,
     val sizes: String,
-    val day: String,
+    val day: String
 )
 
 /** Retain only successfully requested renders for currently installed widget IDs. */
