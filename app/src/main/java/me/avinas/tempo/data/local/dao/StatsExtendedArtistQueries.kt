@@ -221,6 +221,40 @@ interface StatsExtendedArtistQueries {
     )
     suspend fun getArtistImageByArtistId(artistId: Long): String?
 
+    /** Observe only canonical artist artwork, without joining listening events. */
+    @Query(
+        """
+        SELECT a.id AS artistId, COALESCE(
+            NULLIF(TRIM(a.image_url), ''),
+            (SELECT COALESCE(
+                NULLIF(em.spotify_artist_image_url, ''),
+                NULLIF(em.itunes_artist_image_url, ''),
+                NULLIF(em.lastfm_artist_image_url, ''),
+                NULLIF(em.deezer_artist_image_url, '')
+            )
+            FROM enriched_metadata em
+            INNER JOIN track_artists ta ON ta.track_id = em.track_id
+            WHERE ta.artist_id = a.id AND ta.role = 'PRIMARY'
+              AND (
+                  (a.spotify_id IS NOT NULL AND em.spotify_artist_id = a.spotify_id)
+                  OR (a.spotify_id IS NULL AND
+                      (SELECT COUNT(*) FROM track_artists ta2 WHERE ta2.track_id = ta.track_id) = 1)
+              )
+              AND COALESCE(
+                  NULLIF(em.spotify_artist_image_url, ''),
+                  NULLIF(em.itunes_artist_image_url, ''),
+                  NULLIF(em.lastfm_artist_image_url, ''),
+                  NULLIF(em.deezer_artist_image_url, '')
+              ) IS NOT NULL
+            ORDER BY em.track_id
+            LIMIT 1)
+        ) AS artworkUrl
+        FROM artists a
+        WHERE a.id IN (:artistIds)
+        """
+    )
+    fun observeArtistArtwork(artistIds: List<Long>): kotlinx.coroutines.flow.Flow<List<ArtistArtworkRow>>
+
     @Query(
         """
         SELECT 
@@ -332,3 +366,5 @@ interface StatsExtendedArtistQueries {
     )
     suspend fun getTrackAudioFeaturesRaw(trackId: Long): TrackAudioFeaturesRaw?
 }
+
+data class ArtistArtworkRow(val artistId: Long, val artworkUrl: String?)

@@ -74,4 +74,54 @@ class HomeDashboardSectionTest {
         assertEquals(listOf(artist), result.todayTopArtists)
         assertEquals(preview, result.todayTopArtist)
     }
+
+    @Test
+    fun changingPeriodClearsOldRankingsBeforeNewTotalsArrive() {
+        val track = me.avinas.tempo.data.stats.TopTrack(
+            trackId = 1L,
+            title = "Previous period",
+            artist = "Listener",
+            album = null,
+            albumArtUrl = null,
+            playCount = 5,
+            totalTimeMs = 120_000L,
+            firstPlayed = 1L,
+            lastPlayed = 2L
+        )
+        val artist = me.avinas.tempo.data.stats.TopArtist(
+            artist = "Listener",
+            playCount = 5,
+            totalTimeMs = 120_000L,
+            uniqueTracks = 1,
+            firstPlayed = 1L,
+            lastPlayed = 2L
+        )
+        val initial = HomeUiState(
+            selectedTimeRange = TimeRange.THIS_WEEK,
+            hasLoadedTotals = true,
+            hasData = true,
+            totalListeningTimeMs = 120_000L,
+            topTrack = track,
+            topArtist = artist,
+            spotlightTopTrack = track,
+            todayTopTrack = track,
+            todayTopArtist = artist,
+            todayTopTracks = listOf(track),
+            userName = "Listener"
+        )
+        val selected = initial.forSelectedRange(TimeRange.THIS_MONTH)
+        assertFalse(selected.hasLoadedTotals)
+        assertFalse(selected.hasData)
+        assertEquals(TimeRange.THIS_MONTH, selected.selectedTimeRange)
+        val loaded = selected.withDashboardSection(
+            HomeDashboardLoader.Section.Totals(CombinedBasicStats(60_000L, 1, 1, 1, 1))
+        )
+        assertEquals(null, loaded.topTrack)
+        assertEquals(null, loaded.topArtist)
+        assertEquals(track, loaded.spotlightTopTrack)
+        assertEquals(track, loaded.todayTopTrack)
+        assertEquals(artist, loaded.todayTopArtist)
+        assertEquals(listOf(track), loaded.todayTopTracks)
+        assertEquals("Listener", loaded.userName)
+    }
 }
