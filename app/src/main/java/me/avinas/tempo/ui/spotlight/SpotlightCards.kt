@@ -1,60 +1,61 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package me.avinas.tempo.ui.spotlight
 
-import me.avinas.tempo.R
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.ui.theme.*
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import kotlin.random.Random
-
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.Fill
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.GlassCard
-import androidx.compose.animation.core.*
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.rotate
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.ui.graphics.drawscope.withTransform
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.abs
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.nativeCanvas
 import kotlinx.coroutines.delay
+import me.avinas.tempo.R
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.theme.GoldenAmber
+import me.avinas.tempo.ui.theme.TempoDarkSurface
 
 @Composable
 fun DashboardHeader(
@@ -62,10 +63,11 @@ fun DashboardHeader(
     title: String,
     iconColor: Color,
     showShareButton: Boolean = true,
+    modifier: Modifier = Modifier,
     onShareClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {
@@ -74,7 +76,7 @@ fun DashboardHeader(
             modifier = Modifier
                 .background(
                     color = iconColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
@@ -93,7 +95,7 @@ fun DashboardHeader(
                 letterSpacing = 1.sp
             )
         }
-        
+
         if (showShareButton) {
             IconButton(
                 onClick = onShareClick,
@@ -118,19 +120,21 @@ fun DashboardHeader(
 fun DashboardCosmicClockCard(
     data: SpotlightCardData.CosmicClock,
     showShareButton: Boolean = true,
+    modifier: Modifier = Modifier,
     onShareClick: () -> Unit = {}
 ) {
     // Data-driven function: Point to Peak Activity Time
     val peakHour = remember(data.hourlyLevels) {
-        data.hourlyLevels.indices.maxByOrNull { data.hourlyLevels[it] } ?: 12 // Default to noon if empty
+        data.hourlyLevels.indices.maxByOrNull { data.hourlyLevels[it] }
+            ?: 12 // Default to noon if empty
     }
-    
+
     // Animation state
     val animatedRotation = remember { Animatable(-180f) }
     val targetRotation = (peakHour - 18) * 15f
-    
+
     LaunchedEffect(targetRotation) {
-        delay(300) 
+        delay(300)
         animatedRotation.animateTo(
             targetValue = targetRotation,
             animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing)
@@ -138,8 +142,8 @@ fun DashboardCosmicClockCard(
     }
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         backgroundColor = TempoDarkSurface.copy(alpha = 0.9f),
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -151,9 +155,9 @@ fun DashboardCosmicClockCard(
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
             )
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -164,7 +168,7 @@ fun DashboardCosmicClockCard(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val center = center
                     val radius = size.minDimension / 2
-                    
+
                     // 1. The Sky Cycle (Background Ring)
                     val skyGradient = Brush.sweepGradient(
                         0.0f to Color(0xFF0F172A), // Midnight (Top/00:00) - Slate 900
@@ -174,20 +178,20 @@ fun DashboardCosmicClockCard(
                         1.0f to Color(0xFF0F172A), // Midnight
                         center = center
                     )
-                    
+
                     // Draw the Sky Track
                     drawCircle(
                         brush = skyGradient,
                         radius = radius,
                         style = Stroke(width = 4.dp.toPx())
                     )
-                    
+
                     // Fill subtle darkness in the center
                     drawCircle(
                         brush = Brush.radialGradient(
-                           colors = listOf(Color(0xFF1E293B), Color(0xFF020617)),
-                           center = center,
-                           radius = radius
+                            colors = listOf(Color(0xFF1E293B), Color(0xFF020617)),
+                            center = center,
+                            radius = radius
                         ),
                         radius = radius - 4.dp.toPx()
                     )
@@ -198,21 +202,27 @@ fun DashboardCosmicClockCard(
                         // Formula: (i * 15) - 90
                         val angleDeg = (i * 15f) - 90f
                         val angleRad = angleDeg * (PI / 180f).toFloat()
-                        val isMajor = i % 6 == 0 
-                        
+                        val isMajor = i % 6 == 0
+
                         val startR = if (isMajor) radius * 0.88f else radius * 0.92f
                         val endR = radius * 0.98f
-                        
+
                         drawLine(
                             color = if (isMajor) GoldenAmber else Color.White.copy(alpha = 0.2f),
-                            start = Offset(center.x + startR * cos(angleRad), center.y + startR * sin(angleRad)),
-                            end = Offset(center.x + endR * cos(angleRad), center.y + endR * sin(angleRad)),
+                            start = Offset(
+                                center.x + startR * cos(angleRad),
+                                center.y + startR * sin(angleRad)
+                            ),
+                            end = Offset(
+                                center.x + endR * cos(angleRad),
+                                center.y + endR * sin(angleRad)
+                            ),
                             strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx()
                         )
-                        
+
                         // Numeric Labels for Major Hours
                         if (isMajor) {
-                            val text = when(i) {
+                            val text = when (i) {
                                 0 -> "0"
                                 6 -> "6"
                                 12 -> "12"
@@ -221,61 +231,68 @@ fun DashboardCosmicClockCard(
                             }
                             drawContext.canvas.nativeCanvas.apply {
                                 val textPaint = android.graphics.Paint().apply {
-                                    color = android.graphics.Color.parseColor("#94A3B8") // Slate 400
+                                    // Slate 400
+                                    color = android.graphics.Color.parseColor("#94A3B8")
                                     textSize = 12.dp.toPx()
                                     textAlign = android.graphics.Paint.Align.CENTER
                                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                                 }
                                 val labelR = radius * 0.82f
                                 drawText(
-                                    text, 
-                                    center.x + labelR * cos(angleRad), 
-                                    center.y + labelR * sin(angleRad) + (textPaint.textSize / 3), 
+                                    text,
+                                    center.x + labelR * cos(angleRad),
+                                    center.y + labelR * sin(angleRad) + (textPaint.textSize / 3),
                                     textPaint
                                 )
                             }
                         }
                     }
-                    
+
                     // 30 Muhurta Ticks (Inner Ring)
                     for (j in 0 until 30) {
-                         val angleDeg = (j * 12f) - 90f
-                         val angleRad = angleDeg * (PI / 180f).toFloat()
-                         val isMajor = j % 5 == 0 // Every 5 muhurtas (every 4 hours)
-                         
-                         // Visual: Small ticks floating inside
-                         val markerStartR = radius * 0.65f
-                         val markerEndR = radius * 0.70f 
-                         
-                         drawLine(
+                        val angleDeg = (j * 12f) - 90f
+                        val angleRad = angleDeg * (PI / 180f).toFloat()
+                        val isMajor = j % 5 == 0 // Every 5 muhurtas (every 4 hours)
+
+                        // Visual: Small ticks floating inside
+                        val markerStartR = radius * 0.65f
+                        val markerEndR = radius * 0.70f
+
+                        drawLine(
                             color = GoldenAmber.copy(alpha = if (isMajor) 0.6f else 0.3f),
-                            start = Offset(center.x + markerStartR * cos(angleRad), center.y + markerStartR * sin(angleRad)),
-                            end = Offset(center.x + markerEndR * cos(angleRad), center.y + markerEndR * sin(angleRad)),
+                            start = Offset(
+                                center.x + markerStartR * cos(angleRad),
+                                center.y + markerStartR * sin(angleRad)
+                            ),
+                            end = Offset(
+                                center.x + markerEndR * cos(angleRad),
+                                center.y + markerEndR * sin(angleRad)
+                            ),
                             strokeWidth = 1.dp.toPx()
-                         )
+                        )
                     }
 
                     // 3. The Galactic Rhythm (Data Waveform)
                     val path = Path()
-                    val dataRadiusBase = radius * 0.45f // Base of the chart 
-                    val dataRadiusMax = radius * 0.75f  // Top of the highest peak
-                    
+                    val dataRadiusBase = radius * 0.45f // Base of the chart
+                    val dataRadiusMax = radius * 0.75f // Top of the highest peak
+
                     val points = mutableListOf<Offset>()
-                    
+
                     data.hourlyLevels.forEachIndexed { index, level ->
                         val angleDeg = (index * 15f) - 90f
                         val angleRad = angleDeg * (PI / 180f).toFloat()
-                        
+
                         // Smooth data a bit? No, raw fidelity is better for "truth".
                         // Normalize 0-100 to 0.0-1.0
                         val normalized = level / 100f
                         val r = dataRadiusBase + (normalized * (dataRadiusMax - dataRadiusBase))
-                        
+
                         val x = center.x + r * cos(angleRad)
                         val y = center.y + r * sin(angleRad)
                         points.add(Offset(x, y))
                     }
-                    
+
                     // Build smooth path (Catmull-Rom or simple LineTo)
                     // Straight-line segments to close waveform loop
                     if (points.isNotEmpty()) {
@@ -284,7 +301,7 @@ fun DashboardCosmicClockCard(
                             path.lineTo(points[i].x, points[i].y)
                         }
                         path.close() // Close the loop
-                        
+
                         // Fill Area
                         drawPath(
                             path = path,
@@ -298,11 +315,15 @@ fun DashboardCosmicClockCard(
                         drawPath(
                             path = path,
                             color = GoldenAmber,
-                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            style = Stroke(
+                                width = 2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
                         )
                     }
                 }
-                
+
                 // 4. The Samrat Yantra Gnomon (Physical Structure)
                 Canvas(modifier = Modifier.size(80.dp)) {
                     val gnomonPath = Path().apply {
@@ -310,14 +331,14 @@ fun DashboardCosmicClockCard(
                         // Center is (40, 40)
                         val cx = size.width / 2
                         val cy = size.height / 2
-                        
+
                         moveTo(cx, cy - 30.dp.toPx()) // Tip pointing Top
                         lineTo(cx + 10.dp.toPx(), cy + 20.dp.toPx()) // Base Right
                         lineTo(cx, cy + 10.dp.toPx()) // Inner notch
                         lineTo(cx - 10.dp.toPx(), cy + 20.dp.toPx()) // Base Left
                         close()
                     }
-                    
+
                     drawPath(
                         path = gnomonPath,
                         brush = Brush.verticalGradient(
@@ -326,58 +347,58 @@ fun DashboardCosmicClockCard(
                     )
                     drawPath(
                         path = gnomonPath,
-                        color = Color.White.copy(alpha=0.1f),
+                        color = Color.White.copy(alpha = 0.1f),
                         style = Stroke(width = 1.dp.toPx())
                     )
                 }
 
                 // Draw shadow indicator pointing to peak listening hour
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                     val currentRotation = animatedRotation.value
-                     val angleRad = (currentRotation + 180f) * (PI / 180f).toFloat()
-                     val shadowLen = size.minDimension / 2 * 0.85f
-                     val endX = center.x + shadowLen * cos(angleRad)
-                     val endY = center.y + shadowLen * sin(angleRad)
-                     
-                     drawLine(
-                         brush = Brush.linearGradient(
-                             colors = listOf(GoldenAmber.copy(alpha=0f), GoldenAmber),
-                             start = center,
-                             end = Offset(endX, endY)
-                         ),
-                         start = center,
-                         end = Offset(endX, endY),
-                         strokeWidth = 3.dp.toPx(),
-                         cap = StrokeCap.Round
-                     )
-                     
-                     // Tip
-                     drawCircle(
-                         color = GoldenAmber,
-                         radius = 3.dp.toPx(),
-                         center = Offset(endX, endY)
-                     )
+                    val currentRotation = animatedRotation.value
+                    val angleRad = (currentRotation + 180f) * (PI / 180f).toFloat()
+                    val shadowLen = size.minDimension / 2 * 0.85f
+                    val endX = center.x + shadowLen * cos(angleRad)
+                    val endY = center.y + shadowLen * sin(angleRad)
+
+                    drawLine(
+                        brush = Brush.linearGradient(
+                            colors = listOf(GoldenAmber.copy(alpha = 0f), GoldenAmber),
+                            start = center,
+                            end = Offset(endX, endY)
+                        ),
+                        start = center,
+                        end = Offset(endX, endY),
+                        strokeWidth = 3.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+
+                    // Tip
+                    drawCircle(
+                        color = GoldenAmber,
+                        radius = 3.dp.toPx(),
+                        center = Offset(endX, endY)
+                    )
                 }
 
                 // Center Information Display
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(modifier = Modifier.height(60.dp)) // Push down below Gnomon
-                    
+
                     // Archetype
                     Text(
                         text = data.sunListenerType.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFBAE6FD), 
+                        color = Color(0xFFBAE6FD),
                         letterSpacing = 2.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    
+
                     // Peak Time Display
                     val amPm = if (peakHour < 12) "AM" else "PM"
                     val hour12 = if (peakHour % 12 == 0) 12 else peakHour % 12
-                    
+
                     Text(
-                        text = "$hour12 $amPm", 
+                        text = "$hour12 $amPm",
                         style = MaterialTheme.typography.displaySmall.copy(
                             shadow = Shadow(color = GoldenAmber, blurRadius = 24f)
                         ),
@@ -386,40 +407,51 @@ fun DashboardCosmicClockCard(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Insight Summary
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                 // Day
-                 Row(verticalAlignment = Alignment.CenterVertically) {
-                     Box(modifier = Modifier.size(8.dp).background(GoldenAmber, CircleShape))
-                     Spacer(modifier = Modifier.width(8.dp))
-                     Column {
-                         Text("DAY (${data.dayPercentage}%)", style = MaterialTheme.typography.labelSmall, color = Color.White)
-                         Text("Solar Power", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
-                     }
-                 }
-                 
-                 // Night
-                 Row(verticalAlignment = Alignment.CenterVertically) {
-                     Box(modifier = Modifier.size(8.dp).background(Color(0xFFC084FC), CircleShape))
-                     Spacer(modifier = Modifier.width(8.dp))
-                     Column(horizontalAlignment = Alignment.End) {
-                         Text("NIGHT (${data.nightPercentage}%)", style = MaterialTheme.typography.labelSmall, color = Color.White)
-                         Text("Lunar Calm", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
-                     }
-                 }
+                // Day
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).background(GoldenAmber, CircleShape))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "DAY (${data.dayPercentage}%)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                        Text(
+                            "Solar Power",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
+
+                // Night
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFC084FC), CircleShape))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "NIGHT (${data.nightPercentage}%)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                        Text(
+                            "Lunar Calm",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+                }
             }
         }
     }
 }
-
-
-
-
-// 2. Weekend Warrior (3D Isometric Constructivism)

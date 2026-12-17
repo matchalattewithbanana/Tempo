@@ -2,21 +2,29 @@
 
 package me.avinas.tempo.ui.spotlight
 
-import me.avinas.tempo.ui.util.observableLocale
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,36 +36,65 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.components.*
+import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.ui.components.FrostedIconButton
+import me.avinas.tempo.ui.components.LocalHideStreaks
+import me.avinas.tempo.ui.components.TimePeriodSelector
 import me.avinas.tempo.ui.navigation.Screen
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.spotlight.SpotlightCardData as CardData
+import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TextPrimary
+import me.avinas.tempo.ui.theme.TextSecondary
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 fun SpotlightScreen(
     navController: NavController,
     viewModel: SpotlightViewModel = hiltViewModel(),
     initialTimeRange: TimeRange? = null,
-    directLaunch: Boolean = false
+    directLaunch: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -81,7 +118,12 @@ fun SpotlightScreen(
 
     // Direct launch fallback: if the story can't be played (locked or no data),
     // dismiss the overlay to reveal the dashboard instead of being stuck on a spinner.
-    LaunchedEffect(directLaunch, uiState.storyLoading, uiState.isStoryLocked, uiState.storyPages.isEmpty()) {
+    LaunchedEffect(
+        directLaunch,
+        uiState.storyLoading,
+        uiState.isStoryLocked,
+        uiState.storyPages.isEmpty()
+    ) {
         if (!directLaunch) return@LaunchedEffect
         if (uiState.storyLoading) return@LaunchedEffect
         if (uiState.isStoryLocked || uiState.storyPages.isEmpty()) {
@@ -89,9 +131,9 @@ fun SpotlightScreen(
         }
     }
 
-    val onShareCard: (SpotlightCardData) -> Unit = { card ->
+    val onShareCard: (CardData) -> Unit = { card ->
         val snapshot = when (card) {
-            is SpotlightCardData.CosmicClock -> card.copy(hourlyLevels = ArrayList(card.hourlyLevels))
+            is CardData.CosmicClock -> card.copy(hourlyLevels = ArrayList(card.hourlyLevels))
             else -> card
         }
         navController.navigate(Screen.ShareCanvas.createRoute(card.id, uiState.selectedTimeRange))
@@ -110,28 +152,30 @@ fun SpotlightScreen(
     val leadArtUrl: String? = remember(uiState.cards, uiState.storyPages) {
         val storyArt: String? = uiState.storyPages.firstNotNullOfOrNull { page ->
             when (page) {
-                is SpotlightStoryPage.TopSongs -> page.topSongImageUrl?.takeIf { it.isNotBlank() }
-                is SpotlightStoryPage.TopTrackSetup -> page.topSongImageUrl?.takeIf { it.isNotBlank() }
-                is SpotlightStoryPage.TopAlbum -> page.albumArtUrl?.takeIf { it.isNotBlank() }
-                is SpotlightStoryPage.TopArtist -> page.topArtistImageUrl?.takeIf { it.isNotBlank() }
-                is SpotlightStoryPage.Conclusion -> page.topSongs.firstOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
-                    ?: page.topArtists.firstOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
+                is StoryPage.TopSongs -> page.topSongImageUrl?.takeIf { it.isNotBlank() }
+                is StoryPage.TopTrackSetup -> page.topSongImageUrl?.takeIf { it.isNotBlank() }
+                is StoryPage.TopAlbum -> page.albumArtUrl?.takeIf { it.isNotBlank() }
+                is StoryPage.TopArtist -> page.topArtistImageUrl?.takeIf { it.isNotBlank() }
+                is StoryPage.Conclusion -> {
+                    page.topSongs.firstOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
+                        ?: page.topArtists.firstOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
+                }
                 else -> null
             }
         }
         storyArt ?: uiState.cards.firstNotNullOfOrNull { card ->
             when (card) {
-                is SpotlightCardData.ForgottenFavorite -> card.albumArtUrl?.takeIf { it.isNotBlank() }
-                is SpotlightCardData.NewObsession -> card.artistImageUrl?.takeIf { it.isNotBlank() }
-                is SpotlightCardData.EarlyAdopter -> card.artistImageUrl?.takeIf { it.isNotBlank() }
-                is SpotlightCardData.ArtistLoyalty -> card.artistImageUrl?.takeIf { it.isNotBlank() }
+                is CardData.ForgottenFavorite -> card.albumArtUrl?.takeIf { it.isNotBlank() }
+                is CardData.NewObsession -> card.artistImageUrl?.takeIf { it.isNotBlank() }
+                is CardData.EarlyAdopter -> card.artistImageUrl?.takeIf { it.isNotBlank() }
+                is CardData.ArtistLoyalty -> card.artistImageUrl?.takeIf { it.isNotBlank() }
                 else -> null
             }
         }
     }
 
     // Root AppNavigation already renders the selected Appearance backdrop.
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = Color.Transparent,
@@ -174,11 +218,15 @@ fun SpotlightScreen(
                             item(key = "story_hero") {
                                 AnimatedVisibility(
                                     visible = true,
-                                    enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                                            slideInVertically(
-                                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>(),
-                                                initialOffsetY = { 20 },
-                                            )
+                                    enter = fadeIn(
+                                        animationSpec = MaterialTheme.motionScheme
+                                            .fastEffectsSpec<Float>()
+                                    ) +
+                                        slideInVertically(
+                                            animationSpec = MaterialTheme.motionScheme
+                                                .defaultSpatialSpec<IntOffset>(),
+                                            initialOffsetY = { 20 }
+                                        )
                                 ) {
                                     SpotlightStoryHeroCard(
                                         onClick = {
@@ -202,46 +250,52 @@ fun SpotlightScreen(
                             ) { card ->
                                 AnimatedVisibility(
                                     visible = true,
-                                    enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                                            slideInVertically(
-                                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>(),
-                                                initialOffsetY = { 40 },
-                                            )
+                                    enter = fadeIn(
+                                        animationSpec = MaterialTheme.motionScheme
+                                            .fastEffectsSpec<Float>()
+                                    ) +
+                                        slideInVertically(
+                                            animationSpec = MaterialTheme.motionScheme
+                                                .defaultSpatialSpec<IntOffset>(),
+                                            initialOffsetY = { 40 }
+                                        )
                                 ) {
                                     when (card) {
-                                        is SpotlightCardData.CosmicClock -> DashboardCosmicClockCard(
+                                        is CardData.CosmicClock -> DashboardCosmicClockCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.WeekendWarrior -> DashboardWeekendWarriorCard(
+                                        is CardData.WeekendWarrior -> DashboardWeekendWarriorCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.ForgottenFavorite -> DashboardForgottenFavoriteCard(
+                                        is CardData.ForgottenFavorite -> {
+                                            DashboardForgottenFavoriteCard(
+                                                data = card,
+                                                onShareClick = { onShareCard(card) }
+                                            )
+                                        }
+                                        is CardData.DeepDive -> DashboardDeepDiveCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.DeepDive -> DashboardDeepDiveCard(
+                                        is CardData.NewObsession -> DashboardNewObsessionCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.NewObsession -> DashboardNewObsessionCard(
+                                        is CardData.EarlyAdopter -> DashboardEarlyAdopterCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.EarlyAdopter -> DashboardEarlyAdopterCard(
+                                        is CardData.ListeningPeak -> DashboardListeningPeakCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.ListeningPeak -> DashboardListeningPeakCard(
+                                        is CardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
-                                        is SpotlightCardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is SpotlightCardData.Discovery -> DashboardDiscoveryCard(
+                                        is CardData.Discovery -> DashboardDiscoveryCard(
                                             data = card,
                                             onShareClick = { onShareCard(card) }
                                         )
@@ -257,7 +311,12 @@ fun SpotlightScreen(
             TimePeriodSelector(
                 selectedRange = uiState.selectedTimeRange,
                 onRangeSelected = viewModel::onTimeRangeSelected,
-                availableRanges = listOf(TimeRange.THIS_WEEK, TimeRange.THIS_MONTH, TimeRange.THIS_YEAR, TimeRange.ALL_TIME),
+                availableRanges = listOf(
+                    TimeRange.THIS_WEEK,
+                    TimeRange.THIS_MONTH,
+                    TimeRange.THIS_YEAR,
+                    TimeRange.ALL_TIME
+                ),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -273,7 +332,9 @@ fun SpotlightScreen(
             }
             AnimatedVisibility(
                 visible = showStory,
-                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
+                enter = fadeIn(
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                ),
                 exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>())
             ) {
                 if (uiState.storyLoading) {
@@ -320,8 +381,8 @@ fun SpotlightScreen(
                     // The streak page is generated with the rest of the story; it is dropped here
                     // rather than at generation so turning the setting off needs no regeneration.
                     val storyPages =
-                        if (me.avinas.tempo.ui.components.LocalHideStreaks.current) {
-                            uiState.storyPages.filterNot { it is SpotlightStoryPage.ListeningStreak }
+                        if (LocalHideStreaks.current) {
+                            uiState.storyPages.filterNot { it is StoryPage.ListeningStreak }
                         } else {
                             uiState.storyPages
                         }
@@ -381,9 +442,9 @@ private fun SpotlightTopBar(
         // Active Period Pill Chip
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
+                .clip(TempoShapes.pill)
                 .background(GlassFrostMedium)
-                .border(0.8.dp, GlassBorderSoft, RoundedCornerShape(999.dp))
+                .border(0.8.dp, GlassBorderSoft, TempoShapes.pill)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -419,12 +480,12 @@ fun SpotlightStoryHeroCard(
     val container by androidx.compose.animation.animateColorAsState(
         targetValue = if (isLocked) scheme.surfaceContainerLow else scheme.tertiaryContainer,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "spotlightStoryContainer",
+        label = "spotlightStoryContainer"
     )
     val foreground by androidx.compose.animation.animateColorAsState(
         targetValue = if (isLocked) scheme.onSurface else scheme.onTertiaryContainer,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "spotlightStoryForeground",
+        label = "spotlightStoryForeground"
     )
     Surface(
         onClick = onClick,
@@ -432,13 +493,13 @@ fun SpotlightStoryHeroCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraExtraLarge,
         color = container,
-        contentColor = foreground,
+        contentColor = foreground
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp)
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // The irregular shape belongs to this decorative glyph, never to
             // the text container; artwork keeps a predictable crop.
@@ -450,39 +511,43 @@ fun SpotlightStoryHeroCard(
             Box(
                 modifier = Modifier.size(56.dp).clip(avatarShape)
                     .background(if (isLocked) scheme.surfaceContainerHigh else scheme.tertiary),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 when {
                     isLocked -> Icon(
                         Icons.Default.Lock,
                         contentDescription = null,
                         tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(26.dp)
                     )
                     !leadArtUrl.isNullOrBlank() -> CachedAsyncImage(
                         imageUrl = leadArtUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize()
                     )
                     else -> Icon(
                         Icons.Rounded.PlayArrow,
                         contentDescription = null,
                         tint = scheme.onTertiary,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isLocked) stringResource(R.string.spotlight_story_locked_title) else buttonText,
+                    text = if (isLocked) {
+                        stringResource(R.string.spotlight_story_locked_title)
+                    } else {
+                        buttonText
+                    },
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = foreground,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = when {
@@ -495,7 +560,7 @@ fun SpotlightStoryHeroCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = foreground.copy(alpha = 0.84f),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (!isLocked) {
@@ -503,19 +568,19 @@ fun SpotlightStoryHeroCard(
                     modifier = Modifier.size(42.dp)
                         .clip(CircleShape)
                         .background(scheme.tertiary),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (storyLoading) {
                         androidx.compose.material3.CircularWavyProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = scheme.onTertiary,
+                            color = scheme.onTertiary
                         )
                     } else {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = scheme.onTertiary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -528,10 +593,7 @@ fun SpotlightStoryHeroCard(
  * Loading indicator shown while analytical cards are generated.
  */
 @Composable
-private fun SpotlightLoadingView(
-    periodLabel: String,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightLoadingView(periodLabel: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.padding(horizontal = 32.dp),
         contentAlignment = Alignment.Center
@@ -569,10 +631,7 @@ private fun SpotlightLoadingView(
  * Empty state shown when no listening data exists for the selected period.
  */
 @Composable
-private fun SpotlightEmptyView(
-    periodLabel: String,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightEmptyView(periodLabel: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -583,7 +642,7 @@ private fun SpotlightEmptyView(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -619,7 +678,8 @@ private fun SpotlightEmptyView(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Keep listening to your favorite tracks or switch time periods below to see your music visualized.",
+                    text = "Keep listening to your favorite tracks or switch time " +
+                        "periods below to see your music visualized.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -638,7 +698,8 @@ fun SpotlightStoryButton(
     onClick: () -> Unit,
     buttonText: String,
     isLocked: Boolean = false,
-    lockMessage: String = ""
+    lockMessage: String = "",
+    modifier: Modifier = Modifier
 ) {
     SpotlightStoryHeroCard(
         onClick = onClick,
@@ -646,6 +707,7 @@ fun SpotlightStoryButton(
         isLocked = isLocked,
         lockMessage = lockMessage,
         leadArtUrl = null,
-        storyLoading = false
+        storyLoading = false,
+        modifier = modifier
     )
 }
