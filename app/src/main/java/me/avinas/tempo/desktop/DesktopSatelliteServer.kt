@@ -15,7 +15,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import me.avinas.tempo.utils.BatteryUtils
 import me.avinas.tempo.utils.BatteryPowerState
@@ -70,6 +73,7 @@ class DesktopSatelliteServer @Inject constructor(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val batteryWakeup = Channel<Unit>(Channel.CONFLATED)
 
     private val pairConfirmAttempts = ConcurrentHashMap<String, LongArray>()
     private val playsAttempts = ConcurrentHashMap<String, LongArray>()
@@ -96,7 +100,7 @@ class DesktopSatelliteServer @Inject constructor(
             .edit()
             .putInt(KEY_BATTERY_THRESHOLD, threshold.coerceIn(5, 50))
             .apply()
-        scope.launch { reconcileBatteryState() }
+        batteryWakeup.trySend(Unit)
     }
 
     private val batteryReceiver = object : BroadcastReceiver() {
@@ -105,9 +109,7 @@ class DesktopSatelliteServer @Inject constructor(
             BatteryUtils.observeBroadcast(context, event)
             // Re-evaluate the shared snapshot on IO instead of acting on a stale
             // transition captured before a queued coroutine runs.
-            scope.launch {
-                reconcileBatteryState()
-            }
+            batteryWakeup.trySend(Unit)
         }
     }
 
@@ -192,12 +194,27 @@ class DesktopSatelliteServer @Inject constructor(
         staleNonces.forEach { nonceCache.remove(it) }
     }
 
+    /** Deactivate before stopping so the watchdog cannot restart an unpaired server. */
+    suspend fun unpair() = withContext(Dispatchers.IO) {
+        batteryReconcileMutex.withLock {
+            pairingManager.deactivate()
+            try {
+                mdnsManager.unregister()
+            } finally {
+                stop()
+            }
+        }
+    }
+
     private suspend fun reconcileBatteryState() = batteryReconcileMutex.withLock {
         if (isBatteryCritical()) {
             if (isRunning) {
                 Log.i(TAG, "Battery critical — stopping server to save power")
-                mdnsManager.unregister()
-                stop()
+                try {
+                    mdnsManager.unregister()
+                } finally {
+                    stop()
+                }
             }
         } else if (!isRunning && pairingManager.getActiveSession() != null) {
             Log.i(TAG, "Battery recovered — restarting server")
@@ -208,17 +225,19 @@ class DesktopSatelliteServer @Inject constructor(
 
     private fun startBatteryWatchdog() {
         scope.launch {
-            while (true) {
-                try {
+            while (isActive) {
+                val pollInterval = try {
                     reconcileBatteryState()
                     cleanupRateLimitMaps()
+                    if (batteryState().externallyPowered) 60_000L else 15_000L
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "Battery watchdog error", e)
+                    15_000L
                 }
-                val pollInterval = if (batteryState().externallyPowered) 60_000L else 15_000L
-                delay(pollInterval)
+                // Broadcasts and threshold changes share a single pending wakeup.
+                withTimeoutOrNull(pollInterval) { batteryWakeup.receive() }
             }
         }
     }
