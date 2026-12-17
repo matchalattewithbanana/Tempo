@@ -155,7 +155,7 @@ class HistoryViewModel @Inject constructor(
                     !state.searchPending && !state.isRefreshing && !state.isMarking &&
                     !suppressObserverRefresh
                 ) {
-                    loadHistory()
+                    loadHistory(retainArchive = true)
                     historyLoadJob?.join()
                     archiveLoadJob?.join()
                     groupedArchiveJob?.join()
@@ -195,7 +195,10 @@ class HistoryViewModel @Inject constructor(
     private suspend fun fetchHistoryForRefresh(generation: Long) {
         val read = readStamp()
         var loadingLastFm = false
-        loadGroupedArchive(isLoadMore = false)
+        loadGroupedArchive(
+            isLoadMore = false,
+            retainItems = _uiState.value.archiveItems.size <= 50,
+        )
         try {
             val currentState = _uiState.value
             val prefs = userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities.UserPreferences()
@@ -400,11 +403,16 @@ class HistoryViewModel @Inject constructor(
      * In SEPARATED mode: Loads "Recent Activity" (non-Last.fm events)
      * In UNIFIED mode: Loads all events combined
      */
-    private fun loadHistory(isLoadMore: Boolean = false) {
+    private fun loadHistory(
+        isLoadMore: Boolean = false,
+        retainArchive: Boolean = false,
+    ) {
         if (!isLoadMore) invalidateHistoryLoads()
         val generation = loadGeneration
         val read = readStamp()
-        if (!isLoadMore) loadGroupedArchive(isLoadMore = false)
+        if (!isLoadMore) {
+            loadGroupedArchive(isLoadMore = false, retainItems = retainArchive)
+        }
         historyLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value
@@ -576,28 +584,20 @@ class HistoryViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isLoading || state.isRefreshing || state.searchPending || state.isLoadingArchive) return
         if (!state.hasMoreArchive && !state.archiveLoadFailed) return
-        loadGroupedArchive(isLoadMore = state.archiveItems.isNotEmpty())
+        val append = state.shouldAppendArchive()
+        loadGroupedArchive(isLoadMore = append, retainItems = !append)
     }
 
-    private fun loadGroupedArchive(isLoadMore: Boolean) {
+    private fun loadGroupedArchive(isLoadMore: Boolean, retainItems: Boolean = false) {
         groupedArchiveJob?.cancel()
         val generation = loadGeneration
         val state = _uiState.value
-        if (!isLoadMore) {
-            groupedArchiveStart = state.rangeStart()
-            groupedArchiveMaxId = null
-        }
-        val start = groupedArchiveStart
-        val maxId = groupedArchiveMaxId
+        val start = if (isLoadMore) groupedArchiveStart else state.rangeStart()
+        val maxId = if (isLoadMore) groupedArchiveMaxId else null
         val cursor = if (isLoadMore) state.archiveItems.lastOrNull()?.let {
             GroupedArchiveCursor(it.timestamp, it.archiveId)
         } else null
-        _uiState.update { it.copy(
-            isLoadingArchive = true,
-            archiveLoadFailed = false,
-            archiveItems = if (isLoadMore) it.archiveItems else emptyList(),
-            hasMoreArchive = if (isLoadMore) it.hasMoreArchive else false,
-        ) }
+        _uiState.update { it.beginArchiveLoad(isLoadMore || retainItems) }
         groupedArchiveJob = viewModelScope.launch {
             try {
                 if (!isLoadMore) {
@@ -610,7 +610,15 @@ class HistoryViewModel @Inject constructor(
                         archiveTotalPlays = summary.plays,
                     ) }
                     if (summary.tracks == 0) {
-                        _uiState.update { it.copy(isLoadingArchive = false) }
+                        groupedArchiveStart = start
+                        groupedArchiveMaxId = null
+                        _uiState.update {
+                            it.copy(
+                                archiveItems = emptyList(),
+                                hasMoreArchive = false,
+                                isLoadingArchive = false,
+                            )
+                        }
                         return@launch
                     }
                 }
@@ -623,6 +631,7 @@ class HistoryViewModel @Inject constructor(
                 )
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 if (generation != loadGeneration) return@launch
+                groupedArchiveStart = start
                 groupedArchiveMaxId = page.maxId
                 _uiState.update { current -> current.copy(
                     archiveItems = if (isLoadMore) (current.archiveItems + page.items)
@@ -635,7 +644,13 @@ class HistoryViewModel @Inject constructor(
             } catch (failure: Exception) {
                 Log.e(TAG, "Error loading grouped archive history", failure)
                 if (generation == loadGeneration) {
-                    _uiState.update { it.copy(isLoadingArchive = false, archiveLoadFailed = true) }
+                    _uiState.update {
+                        it.copy(
+                            isLoadingArchive = false,
+                            archiveLoadFailed = true,
+                            archiveRetryFromStart = !isLoadMore,
+                        )
+                    }
                 }
             }
         }

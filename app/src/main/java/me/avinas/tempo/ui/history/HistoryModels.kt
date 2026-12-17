@@ -109,6 +109,18 @@ data class HistoryUiState(
     val archiveItems: List<ArchiveHistoryItem> = emptyList(),
     val hasMoreArchive: Boolean = false,
     val isLoadingArchive: Boolean = false,
-    val archiveLoadFailed: Boolean = false
+    val archiveLoadFailed: Boolean = false,
+    val archiveRetryFromStart: Boolean = false,
 )
 
+/** Retain visible rows during a refresh, but never append to a failed replacement. */
+internal fun HistoryUiState.beginArchiveLoad(retainItems: Boolean): HistoryUiState = copy(
+    isLoadingArchive = true,
+    archiveLoadFailed = false,
+    archiveRetryFromStart = false,
+    archiveItems = if (retainItems) archiveItems else emptyList(),
+    hasMoreArchive = if (retainItems) hasMoreArchive else false,
+)
+
+internal fun HistoryUiState.shouldAppendArchive(): Boolean =
+    archiveItems.isNotEmpty() && !archiveRetryFromStart
