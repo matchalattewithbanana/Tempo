@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onCompletion
 import me.avinas.tempo.data.local.StatsHistoryChanges
 import me.avinas.tempo.data.local.StatsHistoryChanges.Change
 
@@ -45,12 +46,13 @@ internal class StatsHistoryInvalidator(
     /**
      * Invalidate before emitting. Debounce the two sources separately so a burst
      * of live events can never hide an archive notification.
-     * The owner must collect continuously and invalidate on upstream failure.
+     * The owner must collect continuously. Any termination clears the cache,
+     * including upstream errors and cancellation during the debounce window.
      */
     @OptIn(FlowPreview::class)
     fun observe(eventWrites: Flow<Boolean>, archiveWrites: Flow<Boolean>): Flow<Unit> =
         merge(
             eventWrites.debounce(120).map { onEventWrite() },
             archiveWrites.debounce(120).map { onArchiveWrite() },
-        )
+        ).onCompletion { cache.invalidateAll() }
 }
