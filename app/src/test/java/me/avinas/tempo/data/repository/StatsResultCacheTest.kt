@@ -166,4 +166,61 @@ class StatsResultCacheTest {
         assertEquals(8, waiter.await())
         assertEquals(1, calls)
     }
+
+    @Test
+    fun historyRangeInvalidationRetainsDisjointPeriodsAndRetiresUnboundedResults() = runTest {
+        val cache = StatsResultCache(10, 1_000) { testScheduler.currentTime }
+        val october = StatsHistoryWindow(100, 199)
+        val november = StatsHistoryWindow(200, 299)
+        val live = StatsHistoryWindow(start = 300)
+        cache.getOrCompute("period", october) { 1 }
+        cache.getOrCompute("period", november) { 2 }
+        cache.getOrCompute("live", live) { 3 }
+        cache.getOrCompute("all") { 4 }
+
+        cache.invalidateHistoryRange(199, 200)
+        assertEquals(5, cache.getOrCompute("period", october) { 5 })
+        assertEquals(6, cache.getOrCompute("period", november) { 6 })
+        assertEquals(3, cache.getOrCompute("live", live) { -1 })
+        assertEquals(7, cache.getOrCompute("all") { 7 })
+        cache.invalidateHistoryRange(400, 400)
+        assertEquals(8, cache.getOrCompute("live", live) { 8 })
+        assertEquals(5, cache.getOrCompute("period", october) { -1 })
+        cache.invalidate { it == "period" }
+        assertEquals(9, cache.getOrCompute("period", october) { 9 })
+        assertEquals(10, cache.getOrCompute("period", november) { 10 })
+    }
+
+    @Test
+    fun affectedFlightRetriesWhileDisjointFlightKeepsItsResult() = runTest {
+        val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
+        val oldWindow = StatsHistoryWindow(100, 200)
+        val recentWindow = StatsHistoryWindow(start = 300)
+        val gate = CompletableDeferred<Unit>()
+        val old = async { cache.getOrCompute("old", oldWindow) { gate.await(); 1 } }
+        val recent = async { cache.getOrCompute("recent", recentWindow) { gate.await(); 8 } }
+        runCurrent()
+        val waiter = async { cache.getOrCompute("old", oldWindow) { 2 } }
+        val recentWaiter = async { cache.getOrCompute("recent", recentWindow) { -1 } }
+        runCurrent()
+        cache.invalidateHistoryRange(150, 150)
+        runCurrent()
+        assertEquals(2, waiter.await())
+        gate.complete(Unit)
+        assertEquals(2, old.await())
+        assertEquals(8, recent.await())
+        assertEquals(8, recentWaiter.await())
+    }
+
+    @Test
+    fun extremeAndInvalidBoundsRemainConservative() {
+        val min = StatsHistoryWindow(end = Long.MIN_VALUE)
+        val max = StatsHistoryWindow(start = Long.MAX_VALUE)
+        assertEquals(true, min.intersects(Long.MIN_VALUE, Long.MIN_VALUE))
+        assertEquals(false, min.intersects(0, Long.MAX_VALUE))
+        assertEquals(true, max.intersects(Long.MAX_VALUE, Long.MAX_VALUE))
+        assertEquals(false, max.intersects(Long.MIN_VALUE, 0))
+        assertEquals(true, max.intersects(2, 1))
+        assertEquals(true, StatsHistoryWindow(9, 1).intersects(0, 0))
+    }
 }
