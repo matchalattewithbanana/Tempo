@@ -73,6 +73,20 @@ interface GamificationDao {
     )
     suspend fun getXpPlayCounts(): XpPlayCounts
 
+    /** Shared badge totals: one history scan and a single SQLite statement snapshot. */
+    @Query(
+        """
+        SELECT COUNT(*) AS totalPlays,
+            COALESCE(SUM(playDuration), 0) AS totalTimeMs,
+            COUNT(CASE WHEN ${LocalTimeSql.LOCAL_HOUR} >= 0
+                         AND ${LocalTimeSql.LOCAL_HOUR} < 5 THEN 1 END) AS nightPlays,
+            COUNT(CASE WHEN ${LocalTimeSql.LOCAL_HOUR} >= 5
+                         AND ${LocalTimeSql.LOCAL_HOUR} < 8 THEN 1 END) AS morningPlays
+        FROM listening_events
+        """,
+    )
+    suspend fun getBadgeListeningTotals(): BadgeListeningTotals
+
     /** Total listening time in milliseconds */
     @Query("SELECT COALESCE(SUM(playDuration), 0) FROM listening_events")
     suspend fun getTotalListeningTimeMs(): Long
@@ -450,3 +464,10 @@ interface GamificationDao {
 }
 
 data class XpPlayCounts(val fullPlays: Int, val partialPlays: Int)
+
+data class BadgeListeningTotals(
+    val totalPlays: Int,
+    val totalTimeMs: Long,
+    val nightPlays: Int,
+    val morningPlays: Int,
+)
