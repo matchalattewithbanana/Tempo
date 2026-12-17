@@ -91,10 +91,10 @@ class MusicTrackingManager(
     }
 
     /** Merge newly readable durable rows without replacing newer in-memory retry state. */
-    private fun restoreOfflineEvents() {
-        val store = offlineEventStore ?: return
+    private suspend fun restoreOfflineEvents() = processingMutex.withLock {
+        val store = offlineEventStore ?: return@withLock
         synchronized(offlineStorageLock) {
-            if (!restorePending) return
+            if (!restorePending) return@withLock
             try {
                 val restored = store.load()
                 restored.forEach { pending -> offlineQueue.putIfAbsent(pending.key(), pending) }
@@ -154,7 +154,7 @@ class MusicTrackingManager(
                     queuedAt = now,
                     retryCount = 0
                 )
-                offlineQueue[pending.key()] = pending
+                if (offlineQueue.putIfAbsent(pending.key(), pending) != null) return@synchronized null
                 try {
                     offlineEventStore?.stage(pending)
                 } catch (e: Exception) {
@@ -357,10 +357,13 @@ class MusicTrackingManager(
                 // Room rule before writing so a newly added NON_MUSIC mark takes effect.
                 //
                 // Deduplicate by (sessionId, trackId, timestamp) to prevent re-saves across restarts.
+                // A retry may have already completed or rescheduled a queued play.
+                // Only the current queue record owns the right to process it.
+                val owned = batch.filter { offlineQueue[it.key()] === it }
                 val candidates =
-                    filterSessionDuplicates(batch.filter { shouldPersistEvent(it.event) })
+                    filterSessionDuplicates(owned.filter { shouldPersistEvent(it.event) })
                 val candidateKeys = candidates.map { it.key() }.toSet()
-                batch.filterNot { it.key() in candidateKeys }.forEach { offlineQueue.remove(it.key()) }
+                owned.filterNot { it.key() in candidateKeys }.forEach { offlineQueue.remove(it.key(), it) }
                 if (candidates.isEmpty()) {
                     updateMetrics { it.copy(batchesProcessed = it.batchesProcessed + 1) }
                     Log.d(TAG, "Batch contained no events allowed by current rules")
@@ -385,21 +388,22 @@ class MusicTrackingManager(
                 candidates.forEachIndexed { index, pending ->
                     val id = ids.getOrNull(index) ?: -1L
                     if (id == 0L) {
-                        offlineQueue.remove(pending.key())
+                        offlineQueue.remove(pending.key(), pending)
                         // Room rejected this as a genuine cross-source duplicate.
                         // Retrying would only create a durable queue of duplicates.
                         updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
                     } else if (id < 0L) {
                         if (shouldPersistEvent(pending.event)) handleFailedEvent(pending)
+                        else offlineQueue.remove(pending.key(), pending)
                     } else if (shouldPersistEvent(pending.event)) {
-                        offlineQueue.remove(pending.key())
+                        offlineQueue.remove(pending.key(), pending)
                         successCount++
                         savedEvents.add(pending.event)
                     } else {
                         // Complements the pre-insert check. If NON_MUSIC was committed
                         // during insertAll(), remove the row that was just created.
                         listeningRepository.deleteById(id)
-                        offlineQueue.remove(pending.key())
+                        offlineQueue.remove(pending.key(), pending)
                         Log.d(TAG, "Removed event rejected after batch persistence: trackId=${pending.event.track_id}")
                     }
                 }
@@ -501,10 +505,11 @@ class MusicTrackingManager(
         if (offlineQueue.size >= MAX_OFFLINE_QUEUE_SIZE) {
             Log.w(TAG, "Offline queue past soft capacity; preserving unsaved events")
         }
-        offlineQueue[pending.key()] = pending.copy(
+        val retry = pending.copy(
             retryCount = (pending.retryCount + 1).coerceAtMost(64),
             nextAttemptAt = System.currentTimeMillis() + calculateRetryDelay(pending.retryCount),
         )
+        if (!offlineQueue.replace(pending.key(), pending, retry)) return
         updateMetrics { it.copy(eventsInOfflineQueue = offlineQueue.size) }
         offlineWakeup.trySend(Unit)
     }
@@ -556,84 +561,72 @@ class MusicTrackingManager(
     
     private suspend fun processOfflineQueue() {
         restoreJob.join()
-        if (offlineQueue.isEmpty()) return
+        processingMutex.withLock {
+            if (offlineQueue.isEmpty()) return@withLock
 
-        Log.d(TAG, "Processing offline queue: ${offlineQueue.size} events")
-
-        // Crash-safe: remove each event from the queue (and durable storage) only
-        // AFTER it has been successfully inserted. A durable retry may outlive a later
-        // manual classification, so current persistence rules are re-checked as well.
-        val now = System.currentTimeMillis()
-        val due = PriorityQueue<PendingEvent>(OFFLINE_RETRY_BATCH_SIZE, compareByDescending { it.nextAttemptAt })
-        for (pending in offlineQueue.values) {
-            if (pending.nextAttemptAt > now) continue
-            if (due.size < OFFLINE_RETRY_BATCH_SIZE) {
-                due.add(pending)
-            } else {
-                val latest = due.peek() ?: continue
-                if (pending.nextAttemptAt < latest.nextAttemptAt) {
-                    due.poll()
+            val now = System.currentTimeMillis()
+            val due = PriorityQueue<PendingEvent>(OFFLINE_RETRY_BATCH_SIZE, compareByDescending { it.nextAttemptAt })
+            for (pending in offlineQueue.values) {
+                if (pending.nextAttemptAt > now) continue
+                if (due.size < OFFLINE_RETRY_BATCH_SIZE) {
                     due.add(pending)
+                } else {
+                    val latest = due.peek() ?: continue
+                    if (pending.nextAttemptAt < latest.nextAttemptAt) {
+                        due.poll()
+                        due.add(pending)
+                    }
                 }
             }
-        }
-        val toProcess = due.sortedBy { it.nextAttemptAt }
 
-        for (pending in toProcess) {
             try {
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-
-                if (!shouldPersistEvent(pending.event)) {
-                    offlineQueue.remove(pending.key())
-                    Log.d(TAG, "Discarded offline event rejected by current rules: trackId=${pending.event.track_id}")
-                    continue
-                }
-
-                // Check whether the session was already written while queued offline.
-                val id =
-                    processingMutex.withLock {
-                        if (isSessionEventAlreadyPersisted(pending.event, pending.sessionId)) {
-                            Log.i(TAG, "Offline event already persisted for session ${pending.sessionId}; dropping duplicate")
-                            -1L
+                for (pending in due.sortedBy { it.nextAttemptAt }) {
+                    currentCoroutineContext().ensureActive()
+                    if (offlineQueue[pending.key()] !== pending) continue
+                    try {
+                        if (!shouldPersistEvent(pending.event)) {
+                            offlineQueue.remove(pending.key(), pending)
+                            continue
+                        }
+                        val id = if (isSessionEventAlreadyPersisted(pending.event, pending.sessionId)) {
+                            0L
                         } else {
                             listeningRepository.insert(pending.event)
                         }
+                        when {
+                            id == 0L -> {
+                                offlineQueue.remove(pending.key(), pending)
+                                updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
+                            }
+                            id < 0L -> handleFailedEvent(pending)
+                            else -> {
+                                if (!shouldPersistEvent(pending.event)) {
+                                    listeningRepository.deleteById(id)
+                                } else {
+                                    updateMetrics { it.copy(eventsSaved = it.eventsSaved + 1) }
+                                    notifyPersisted(listOf(pending.event))
+                                }
+                                offlineQueue.remove(pending.key(), pending)
+                            }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Log.w(TAG, "Offline queue retry failed", failure)
+                        if (!shouldPersistEvent(pending.event)) {
+                            offlineQueue.remove(pending.key(), pending)
+                        } else {
+                            handleFailedEvent(pending)
+                        }
                     }
-                if (id <= 0L) {
-                    // -1: session was saved earlier; 0: persisted play from
-                    // another source already occupies the same listening slot.
-                    offlineQueue.remove(pending.key())
-                    updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
-                    continue
                 }
-                if (id > 0L) {
-                    if (!shouldPersistEvent(pending.event)) {
-                        listeningRepository.deleteById(id)
-                        Log.d(TAG, "Removed offline event rejected after persistence: trackId=${pending.event.track_id}")
-                    } else {
-                        updateMetrics { it.copy(eventsSaved = it.eventsSaved + 1) }
-                        notifyPersisted(listOf(pending.event))
-                    }
-                    offlineQueue.remove(pending.key())
-                } else if (!shouldPersistEvent(pending.event)) {
-                    offlineQueue.remove(pending.key())
-                } else {
-                    handleFailedEvent(pending)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Offline queue retry failed", e)
-                if (!shouldPersistEvent(pending.event)) {
-                    offlineQueue.remove(pending.key())
-                } else {
-                    handleFailedEvent(pending)
-                }
+            } finally {
+                // Recovery cannot reload acknowledged rows between removal and
+                // checkpoint; both paths use the same processing mutex.
+                updateMetrics { it.copy(eventsInOfflineQueue = offlineQueue.size) }
+                persistOfflineQueue()
             }
         }
-
-        updateMetrics { it.copy(eventsInOfflineQueue = offlineQueue.size) }
-        persistOfflineQueue()
     }
 
     /**
