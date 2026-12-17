@@ -46,7 +46,10 @@ internal class CanonicalArtistRanking(
         }.filter { it.isNotBlank() }.distinct()
 
         // 3. Load aliases and pre-fetch matching artist entities in batch
-        val aliases = artistAliasDao.getAllSync()
+        val aliases = allNormalizedNames.chunked(400).flatMap { names ->
+            currentCoroutineContext().ensureActive()
+            artistAliasDao.findAliasesByNormalizedNames(names)
+        }
         val aliasMap = aliases.associateBy({ it.originalNameNormalized }, { it.targetArtistId })
 
         val aliasTargetIds = allNormalizedNames.mapNotNull { aliasMap[it] }.distinct()
@@ -66,6 +69,7 @@ internal class CanonicalArtistRanking(
             emptyMap()
         }
 
+        val prefetchedArtistsById = dbArtistsByNormalized.values.associateBy { it.id }
         val resolutionCache = mutableMapOf<String, ResolvedArtistInfo>()
         suspend fun resolveArtist(trimmedName: String): ResolvedArtistInfo {
             val normalizedName = Artist.normalizeName(trimmedName)
@@ -74,7 +78,7 @@ internal class CanonicalArtistRanking(
             val targetArtistId = aliasMap[normalizedName]
             val artistEntity = if (targetArtistId != null) {
                 dbArtistsById[targetArtistId]
-                    ?: dbArtistsByNormalized.values.find { it.id == targetArtistId }
+                    ?: prefetchedArtistsById[targetArtistId]
                     ?: artistDao.getArtistById(targetArtistId)
             } else {
                 dbArtistsByNormalized[normalizedName]
@@ -136,9 +140,16 @@ internal class CanonicalArtistRanking(
                 0.5 * it.playCount.toDouble() / maxPlays + 0.5 * it.totalTimeMs.toDouble() / maxTime
             }.thenByDescending { it.playCount }.thenByDescending { it.totalTimeMs }
         }
-        return artists.sortedWith(
-            primary.thenBy { Artist.normalizeName(it.artist) }.thenBy { it.artistId ?: Long.MAX_VALUE }.thenBy { it.artist }
-        ).mapIndexed { index, artist -> artist.copy(rank = index + 1) }
+        // Normalize each name once, not on every comparator invocation in tied groups.
+        return artists.map { it to Artist.normalizeName(it.artist) }
+            .sortedWith { left, right ->
+                primary.compare(left.first, right.first).takeIf { it != 0 }
+                    ?: left.second.compareTo(right.second).takeIf { it != 0 }
+                    ?: (left.first.artistId ?: Long.MAX_VALUE)
+                        .compareTo(right.first.artistId ?: Long.MAX_VALUE).takeIf { it != 0 }
+                    ?: left.first.artist.compareTo(right.first.artist)
+            }
+            .mapIndexed { index, entry -> entry.first.copy(rank = index + 1) }
     }
 
     /** Aggregator for per-artist listening metrics. */
