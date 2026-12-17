@@ -91,7 +91,7 @@ class MusicTrackingManager(
     }
 
     /** Merge newly readable durable rows without replacing newer in-memory retry state. */
-    private suspend fun restoreOfflineEvents() = processingMutex.withLock {
+    private suspend fun restoreOfflineEvents(): Unit = processingMutex.withLock {
         val store = offlineEventStore ?: return@withLock
         synchronized(offlineStorageLock) {
             if (!restorePending) return@withLock
@@ -109,6 +109,7 @@ class MusicTrackingManager(
                 Log.w(TAG, "Offline recovery temporarily unavailable; will retry", failure)
             }
         }
+        Unit
     }
 
     init {
