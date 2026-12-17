@@ -10,11 +10,32 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.retryWhen
+import me.avinas.tempo.data.local.dao.StatsDao
 import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
 
-class TrackArtworkRepository @Inject constructor(private val tracks: TrackDao) {
+class TrackArtworkRepository @Inject constructor(
+    private val tracks: TrackDao,
+    private val stats: StatsDao
+) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeArtists(artistIds: Flow<Set<Long>>): Flow<Map<Long, String?>> =
+        artistIds.distinctUntilChanged().flatMapLatest { ids ->
+            if (ids.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                val batches = ids.sorted().chunked(400).map { batch ->
+                    stats.observeArtistArtwork(batch).retryArtworkObservation()
+                }
+                combine(batches) { observed ->
+                    val urls = observed.flatMap { it }.associate { it.artistId to it.artworkUrl }
+                    ids.associateWith(urls::get)
+                }
+            }
+        }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(trackIds: Flow<Set<Long>>): Flow<Map<Long, String?>> =
         trackIds.distinctUntilChanged().flatMapLatest { ids ->
@@ -57,6 +78,15 @@ internal fun TopTrack.withCurrentArtwork(artwork: Map<Long, String?>): TopTrack 
     } else {
         this
     }
+
+internal fun TopArtist.withCurrentArtwork(artwork: Map<Long, String?>): TopArtist {
+    val id = artistId ?: return this
+    return if (artwork.containsKey(id) && artwork[id] != imageUrl) {
+        copy(imageUrl = artwork[id])
+    } else {
+        this
+    }
+}
 
 internal data class AlbumArtworkKey(val title: String, val artist: String)
 
