@@ -38,3 +38,36 @@ DesignInputSemanticsTest checks search clearing, disabled search, validation
 message visibility, caller-owned confirmation, and busy confirmation. Real
 system Back/outside-tap and modal-sheet gestures require further instrumented
 coverage.
+
+## Corner roles and fixed artwork geometry
+
+Ordinary cards, dialogs, sheets, buttons and interactive surfaces must resolve
+their corner roles from the active `MaterialTheme.shapes`. Use
+`TempoShapes.pill` for intentionally pill-shaped controls, `CircleShape` for
+circular controls, and `RectangleShape` for deliberately square surfaces.
+Keep clipping, borders and backgrounds on the same resolved shape.
+
+Fixed geometry is appropriate only when it describes the content rather than
+the app's surface. Examples reviewed during P1 include:
+
+- Spotlight illustrations, instrument dials, vinyl spines, artwork crops and
+  story progress segments whose radii depend on their track height.
+- Google Takeout and onboarding mockups depicting a device or another app's
+  interface, including the simulated phone bezel.
+- QR code frames, share artwork and badge silhouettes whose geometry is part
+  of the representation.
+- Animated shapes whose radius is driven by animation state, rather than a
+  hard-coded replacement for a component corner role.
+
+Review each retained occurrence in context; a file containing artwork is not
+a blanket exemption for its buttons, dialog containers or navigation controls.
+Keep fixed geometry at the smallest necessary scope. Avoid changing the
+appearance or crop of exported art as an incidental part of UI token adoption.
+
+The generated [adoption metrics](design/adoption-metrics.md) deliberately
+retain raw fixed-shape matches, including decorative geometry. These regex
+counters are not a count of confirmed defects. Report actual measured
+changes separately from the number of replacements (which can include legacy
+tokens and percentage pills). CI prints the current report in the build log
+and job summary; regenerate the checked-in snapshot using
+`python3 scripts/debt_report.py --markdown > docs/design/adoption-metrics.md`.
