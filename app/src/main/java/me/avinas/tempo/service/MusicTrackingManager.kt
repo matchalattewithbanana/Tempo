@@ -187,8 +187,9 @@ class MusicTrackingManager(
                 val candidate = pending?.event ?: event
                 val sessionId = pending?.sessionId ?: event.sessionId.orEmpty()
 
-                val id = when {
-                    !shouldPersistEvent(candidate) -> 0L
+                val allowed = shouldPersistEvent(candidate)
+                var id = when {
+                    !allowed -> 0L
                     isSessionEventAlreadyPersisted(candidate, sessionId) -> 0L
                     else -> listeningRepository.insert(candidate).also {
                         check(it >= 0L) { "Immediate listening event insert failed" }
@@ -196,10 +197,11 @@ class MusicTrackingManager(
                 }
                 if (id > 0L && !shouldPersistEvent(candidate)) {
                     listeningRepository.deleteById(id)
+                    id = 0L
                 } else if (id > 0L) {
                     updateMetrics { it.copy(eventsSaved = it.eventsSaved + 1) }
                     notifyPersisted(listOf(candidate))
-                } else {
+                } else if (allowed) {
                     updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
                 }
 
