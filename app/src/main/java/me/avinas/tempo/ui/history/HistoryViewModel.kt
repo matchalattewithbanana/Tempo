@@ -157,7 +157,7 @@ class HistoryViewModel @Inject constructor(
                     !state.searchPending && !state.isRefreshing && !state.isMarking &&
                     !suppressObserverRefresh
                 ) {
-                    loadHistory()
+                    loadHistory(preserveArchiveWindow = true)
                     historyLoadJob?.join()
                     archiveLoadJob?.join()
                     groupedArchiveJob?.join()
@@ -173,6 +173,7 @@ class HistoryViewModel @Inject constructor(
             viewModeInitJob?.join()
             return
         }
+        val preserveArchiveWindow = !_uiState.value.searchPending
         searchJob?.cancel()
         invalidateHistoryLoads()
         val generation = loadGeneration
@@ -182,7 +183,7 @@ class HistoryViewModel @Inject constructor(
             isLoading = it.rawItems.isEmpty() && it.lastFmItems.isEmpty() && it.archiveItems.isEmpty(),
         ) }
         try {
-            fetchHistoryForRefresh(generation)
+            fetchHistoryForRefresh(generation, preserveArchiveWindow)
         } finally {
             if (generation == loadGeneration) {
                 _uiState.update { it.copy(isRefreshing = false, isLoading = false) }
@@ -194,10 +195,10 @@ class HistoryViewModel @Inject constructor(
      * Awaitable version of history loading used by pull-to-refresh.
      * Mirrors the logic in loadHistory() / loadLastFmHistory() but runs sequentially.
      */
-    private suspend fun fetchHistoryForRefresh(generation: Long) {
+    private suspend fun fetchHistoryForRefresh(generation: Long, preserveArchiveWindow: Boolean) {
         val read = readStamp()
         var loadingLastFm = false
-        loadGroupedArchive(isLoadMore = false, preserveWindow = true)
+        loadGroupedArchive(isLoadMore = false, preserveWindow = preserveArchiveWindow)
         try {
             val currentState = _uiState.value
             val prefs = userPreferencesDao.getSync() ?: me.avinas.tempo.data.local.entities.UserPreferences()
@@ -376,13 +377,13 @@ class HistoryViewModel @Inject constructor(
     }
     
     fun retryNextPage() {
-        if (_uiState.value.isLoading || !_uiState.value.pageFailed) return
+        if (_uiState.value.let { it.isLoading || it.isRefreshing || it.searchPending || it.isLoadingMore || !it.pageFailed }) return
         _uiState.update { it.copy(pageFailed = false) }
         loadMore()
     }
 
     fun retryLastFm() {
-        if (_uiState.value.isLoading || _uiState.value.isRefreshing) return
+        if (_uiState.value.let { it.isLoading || it.isRefreshing || it.searchPending || it.isLoadingMoreLastFm }) return
         val page = _uiState.value.lastFmFailedPage ?: return
         _uiState.update { it.copy(lastFmFailedPage = null, isLoadingMoreLastFm = true) }
         loadLastFmHistory(isLoadMore = page > 0)
@@ -402,11 +403,11 @@ class HistoryViewModel @Inject constructor(
      * In SEPARATED mode: Loads "Recent Activity" (non-Last.fm events)
      * In UNIFIED mode: Loads all events combined
      */
-    private fun loadHistory(isLoadMore: Boolean = false) {
+    private fun loadHistory(isLoadMore: Boolean = false, preserveArchiveWindow: Boolean = false) {
         if (!isLoadMore) invalidateHistoryLoads()
         val generation = loadGeneration
         val read = readStamp()
-        if (!isLoadMore) loadGroupedArchive(isLoadMore = false)
+        if (!isLoadMore) loadGroupedArchive(isLoadMore = false, preserveWindow = preserveArchiveWindow)
         historyLoadJob = viewModelScope.launch {
             try {
                 val currentState = _uiState.value
