@@ -116,14 +116,14 @@ import kotlin.math.sin
 // float timeline and pure functions of it, so replaying is free.
 // ──────────────────────────────────────────────────────────────
 
-internal const val LoopSeconds = 23.0f
+internal const val LOOP_SECONDS = 23.0f
 
 /** How many times the walkthrough plays before parking under the replay scrim. */
-internal const val PlayThroughs = 2
+internal const val PLAY_THROUGHS = 2
 
 /** Where the loop parks when the system disables animations: the dialog
  *  with only "history" ticked — the single frame that answers the question. */
-internal const val ReducedMotionFreeze = 8.6f
+internal const val REDUCED_MOTION_FREEZE = 8.6f
 
 /** Screen (content) width inside the bezel — every page push uses it. */
 internal val ScreenW = 246.dp
@@ -202,7 +202,7 @@ internal fun easeIn(p: Float): Float = FastOutLinearInEasing.transform(p)
 private fun loopDim(t: Float): Float =
     when {
         t < 0.45f -> 1f - ease(t / 0.45f)
-        t > LoopSeconds - 0.7f -> ease(seg(t, LoopSeconds - 0.7f, LoopSeconds))
+        t > LOOP_SECONDS - 0.7f -> ease(seg(t, LOOP_SECONDS - 0.7f, LOOP_SECONDS))
         else -> 0f
     }
 
@@ -298,8 +298,8 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
             val start = withFrameNanos { it }
             while (true) {
                 val e = ((withFrameNanos { it } - start) / 1_000_000_000.0).toFloat()
-                if (e >= PlayThroughs * LoopSeconds) {
-                    elapsed = PlayThroughs * LoopSeconds
+                if (e >= PLAY_THROUGHS * LOOP_SECONDS) {
+                    elapsed = PLAY_THROUGHS * LOOP_SECONDS
                     break
                 }
                 elapsed = e
@@ -307,16 +307,16 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
         }
     }
 
-    val finished = !reduced && elapsed >= PlayThroughs * LoopSeconds
+    val finished = !reduced && elapsed >= PLAY_THROUGHS * LOOP_SECONDS
     val t =
         when {
-            reduced -> ReducedMotionFreeze
+            reduced -> REDUCED_MOTION_FREEZE
 
             // Park inside the seam black — blur and replay pill then fade in
             // over black, never over a frozen frame.
-            finished -> LoopSeconds
+            finished -> LOOP_SECONDS
 
-            else -> elapsed % LoopSeconds
+            else -> elapsed % LOOP_SECONDS
         }
     val active = TakeoutSteps.indexOfLast { t >= it.at }.coerceAtLeast(0)
     // Park/replay glide in and out instead of snapping.
@@ -399,7 +399,7 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
             Box(
                 modifier =
                     Modifier
-                        .fillMaxWidth(t / LoopSeconds)
+                        .fillMaxWidth(t / LOOP_SECONDS)
                         .height(3.dp)
                         .clip(CircleShape)
                         .background(GRed),

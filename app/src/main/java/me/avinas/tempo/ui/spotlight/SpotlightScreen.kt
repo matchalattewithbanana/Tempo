@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -130,7 +131,7 @@ fun SpotlightScreen(
         }
     }
 
-    val onShareCard: (SpotlightCardData) -> Unit = { card ->
+    val onShareCard: (CardData) -> Unit = { card ->
         val snapshot = when (card) {
             is CardData.CosmicClock -> card.copy(hourlyLevels = ArrayList(card.hourlyLevels))
             else -> card

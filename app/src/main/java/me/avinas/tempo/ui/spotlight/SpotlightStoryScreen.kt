@@ -105,7 +105,7 @@ import me.avinas.tempo.utils.ShareUtils
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpotlightStoryScreen(
-    storyPages: List<SpotlightStoryPage>,
+    storyPages: List<StoryPage>,
     modifier: Modifier = Modifier,
     onClose: () -> Unit
 ) {
@@ -744,7 +744,7 @@ private fun StoryControl(
 
 @Composable
 fun ShadowStoryRenderer(
-    page: SpotlightStoryPage,
+    page: StoryPage,
     primaryColor: Color,
     secondaryColor: Color,
     tertiaryColor: Color,
