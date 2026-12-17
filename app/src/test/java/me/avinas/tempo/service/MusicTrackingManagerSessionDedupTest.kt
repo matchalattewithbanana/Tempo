@@ -234,4 +234,50 @@ class MusicTrackingManagerSessionDedupTest {
         assertEquals(listOf(restored.event), insertedRows)
         assertTrue(durable.isEmpty())
     }
+
+    @Test
+    fun `failed durable stage does not acknowledge or block subsequent queue attempt`() = runTest {
+        var stages = 0
+        var durable = emptyList<PendingEvent>()
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) {
+                if (++stages == 1) error("fixture storage unavailable")
+                durable = listOf(event)
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                durable = events.toList()
+            }
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        val play = event(sessionId = "retry")
+        assertTrue(runCatching { manager.queueEvent(play, "retry") }.isFailure)
+        assertEquals(0, manager.metrics.value.eventsQueued)
+        assertTrue(manager.queueEvent(play, "retry"))
+        manager.flushAll()
+        assertEquals(2, stages)
+        assertEquals(listOf(play), insertedRows)
+        assertTrue(durable.isEmpty())
+    }
+
+    @Test
+    fun `immediate recovery prefers original staged event over stale journal snapshot`() = runTest {
+        val original = event(sessionId = "restored", playDuration = 180_000L)
+        var durable = listOf(pending(original))
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) {
+                error("Recovery must not restage the old snapshot")
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                durable = events.toList()
+            }
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        val recovered = original.copy(playDuration = 60_000L)
+        assertTrue(manager.saveEventImmediate(recovered).getOrThrow() >= 0L)
+        manager.flushAll()
+        assertEquals(listOf(original), insertedRows)
+        assertTrue(durable.isEmpty())
+    }
 }
