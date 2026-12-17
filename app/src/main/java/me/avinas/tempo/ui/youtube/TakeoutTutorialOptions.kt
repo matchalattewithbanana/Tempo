@@ -88,13 +88,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlin.math.PI
+import kotlin.math.sin
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.clay.clay
 import me.avinas.tempo.ui.onboarding.MockupStage
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.ui.theme.rememberReducedMotion
-import kotlin.math.PI
-import kotlin.math.sin
 
 // ──────────────────────────────────────────────────────────────
 // Takeout walkthrough — a phone playing the real takeout.google.com
@@ -121,7 +121,7 @@ internal fun ProductListScreen(t: Float) {
     val chips = ease(seg(t, Cue.CHIPS_IN, Cue.CHIPS_DONE))
     val ytCheck = maxOf(
         1f - productClear(t, Products.lastIndex),
-        ease(seg(t, Cue.YOUTUBE_CHECK, Cue.YOUTUBE_CHECK_DONE)),
+        ease(seg(t, Cue.YOUTUBE_CHECK, Cue.YOUTUBE_CHECK_DONE))
     )
     val selected =
         when {
@@ -134,7 +134,7 @@ internal fun ProductListScreen(t: Float) {
         StepHeader(
             badge = "1",
             title = "Select data to include",
-            trailing = "$selected of 60 selected",
+            trailing = "$selected of 60 selected"
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(GLine))
 
@@ -143,25 +143,25 @@ internal fun ProductListScreen(t: Float) {
                 Row(
                     modifier = Modifier.fillMaxWidth().height(ProductListHead)
                         .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         "Products",
                         color = GInk,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Medium
                     )
                     Spacer(Modifier.weight(1f))
                     Rippled(
                         p = ripple(t, Cue.DESELECT_TAP),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
                             "Deselect all",
                             color = GBlue,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -171,7 +171,7 @@ internal fun ProductListScreen(t: Float) {
                         product = p,
                         check = if (p.youTube) ytCheck else 1f - productClear(t, i),
                         tapAt = if (p.youTube) Cue.YOUTUBE_TAP else Float.NaN,
-                        t = t,
+                        t = t
                     )
                 }
 
@@ -179,13 +179,13 @@ internal fun ProductListScreen(t: Float) {
                 if (chips > 0.01f) {
                     Row(
                         modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(ChipsH)
-                                .padding(start = 12.dp)
-                                .alpha(chips),
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ChipsH)
+                            .padding(start = 12.dp)
+                            .alpha(chips),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Rippled(p = ripple(t, Cue.FORMATS_CHIP_TAP), shape = CircleShape) {
                             MockChip("Multiple formats", Icons.Default.FolderOpen)
@@ -204,22 +204,22 @@ internal fun ProductListScreen(t: Float) {
         Row(
             modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.End
         ) {
             Rippled(
                 p = ripple(t, Cue.NEXT_TAP),
                 shape = CircleShape,
-                modifier = Modifier.scale(press(t, Cue.NEXT_TAP)),
+                modifier = Modifier.scale(press(t, Cue.NEXT_TAP))
             ) {
                 Box(
                     modifier = Modifier.background(GBlue, CircleShape)
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                        .padding(horizontal = 16.dp, vertical = 7.dp)
                 ) {
                     Text(
                         "Next step",
                         color = Color.White,
                         fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -228,24 +228,16 @@ internal fun ProductListScreen(t: Float) {
 }
 
 /** 0→1 stagger for "Deselect all" clearing product [index]. */
-private fun productClear(
-    t: Float,
-    index: Int,
-): Float {
+private fun productClear(t: Float, index: Int): Float {
     val start = Cue.DESELECT_RUN + index * 0.045f
     return ease(seg(t, start, start + 0.6f))
 }
 
 @Composable
-private fun ProductRow(
-    product: TakeoutProduct,
-    check: Float,
-    tapAt: Float,
-    t: Float,
-) {
+private fun ProductRow(product: TakeoutProduct, check: Float, tapAt: Float, t: Float) {
     Row(
         modifier = Modifier.fillMaxWidth().height(ProductRowH).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         when {
             product.googleMark -> {
@@ -261,7 +253,7 @@ private fun ProductRow(
                     imageVector = product.icon,
                     contentDescription = null,
                     tint = product.tint,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -273,7 +265,7 @@ private fun ProductRow(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = product.desc,
@@ -281,14 +273,14 @@ private fun ProductRow(
                 fontSize = 8.sp,
                 lineHeight = 10.sp,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Spacer(Modifier.width(6.dp))
         Rippled(
             p = ripple(t, tapAt),
             shape = CircleShape,
-            modifier = Modifier.scale(press(t, tapAt)),
+            modifier = Modifier.scale(press(t, tapAt))
         ) {
             GoogleCheckbox(check, Modifier.padding(4.dp))
         }
@@ -296,18 +288,14 @@ private fun ProductRow(
 }
 
 @Composable
-internal fun StepHeader(
-    badge: String,
-    title: String,
-    trailing: String,
-) {
+internal fun StepHeader(badge: String, title: String, trailing: String) {
     Row(
         modifier = Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier.size(13.dp).clip(CircleShape).background(GWell),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Text(badge, color = GInkDim, fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
         }
@@ -337,7 +325,7 @@ private val ContentItems =
         "subscriptions",
         "support issues",
         "video metadata",
-        "videos",
+        "videos"
     )
 
 private const val HISTORY_INDEX = 2
@@ -355,19 +343,19 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
 
     Box(
         modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.32f * shown)),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier =
-                Modifier
-                    .width(208.dp)
-                    .scale(0.92f + 0.08f * shown)
-                    .alpha(shown)
-                    .shadow(12.dp, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(GFace)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .width(208.dp)
+                .scale(0.92f + 0.08f * shown)
+                .alpha(shown)
+                .shadow(12.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(GFace)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "YouTube and YouTube Music content options",
@@ -375,28 +363,28 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                lineHeight = 13.sp,
+                lineHeight = 13.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Choose specific YouTube data for your export",
                 color = GInkDim,
                 fontSize = 8.sp,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
 
             Row(Modifier.fillMaxWidth()) {
                 Rippled(
                     p = ripple(t, Cue.DIALOG_DESELECT_TAP),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = if (allOff) "Select all" else "Deselect all",
                         color = GBlue,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -413,7 +401,7 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
                             }
                         Row(
                             modifier = Modifier.fillMaxWidth().height(26.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Rippled(
                                 p = if (i == HISTORY_INDEX) ripple(t, Cue.HISTORY_TAP) else -1f,
@@ -421,9 +409,9 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
                                 modifier = Modifier.scale(
                                     press(
                                         t,
-                                        if (i == HISTORY_INDEX) Cue.HISTORY_TAP else Float.NaN,
-                                    ),
-                                ),
+                                        if (i == HISTORY_INDEX) Cue.HISTORY_TAP else Float.NaN
+                                    )
+                                )
                             ) {
                                 GoogleCheckbox(check, Modifier.padding(4.dp))
                             }
@@ -433,7 +421,7 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
                                 color = GInk,
                                 fontSize = 9.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -443,27 +431,27 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.End
             ) {
                 Text(
                     "Cancel",
                     color = GInkDim,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 Rippled(
                     p = ripple(t, Cue.OK_TAP),
                     shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.scale(press(t, Cue.OK_TAP)),
+                    modifier = Modifier.scale(press(t, Cue.OK_TAP))
                 ) {
                     Text(
                         "OK",
                         color = GBlue,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -471,20 +459,14 @@ internal fun BoxScope.ContentOptionsDialog(t: Float) {
     }
 }
 
-private fun contentClear(
-    clearing: Float,
-    index: Int,
-): Float = seg(clearing, index * 0.02f, index * 0.02f + 0.7f)
+private fun contentClear(clearing: Float, index: Int): Float =
+    seg(clearing, index * 0.02f, index * 0.02f + 0.7f)
 
 // ──────────────────────────────────────────────────────────────
 // Overlay · format editor sheet ("Multiple formats")
 // ──────────────────────────────────────────────────────────────
 
-private data class FormatRow(
-    val name: String,
-    val desc: String,
-    val value: String,
-)
+private data class FormatRow(val name: String, val desc: String, val value: String)
 
 private val FormatRows =
     listOf(
@@ -501,7 +483,7 @@ private val FormatRows =
         FormatRow("product save list", "YouTube Shopping wishlist.", "CSV"),
         FormatRow("playables metadata", "Your YouTube Playable saved games.", "CSV"),
         FormatRow("subscriptions", "Channels you're subscribed to.", "CSV"),
-        FormatRow("live chats", "Messages you sent in live chats.", "CSV"),
+        FormatRow("live chats", "Messages you sent in live chats.", "CSV")
     )
 
 private const val HISTORY_ROW = 8
@@ -527,19 +509,19 @@ internal fun BoxScope.FormatsSheet(t: Float) {
 
     Box(
         modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.32f * shown)),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier =
-                Modifier
-                    .width(208.dp)
-                    .scale(0.92f + 0.08f * shown)
-                    .alpha(shown)
-                    .shadow(12.dp, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(GFace)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .width(208.dp)
+                .scale(0.92f + 0.08f * shown)
+                .alpha(shown)
+                .shadow(12.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(GFace)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "YouTube and YouTube Music options",
@@ -547,14 +529,14 @@ internal fun BoxScope.FormatsSheet(t: Float) {
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                lineHeight = 13.sp,
+                lineHeight = 13.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Choose specific formats for your archive",
                 color = GInkDim,
                 fontSize = 8.sp,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -562,7 +544,7 @@ internal fun BoxScope.FormatsSheet(t: Float) {
                 color = GInk,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(2.dp))
 
@@ -574,7 +556,7 @@ internal fun BoxScope.FormatsSheet(t: Float) {
                             isHistory = i == HISTORY_ROW,
                             menu = menu,
                             set = t >= Cue.JSON_SET,
-                            t = t,
+                            t = t
                         )
                     }
                 }
@@ -583,27 +565,27 @@ internal fun BoxScope.FormatsSheet(t: Float) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.End
             ) {
                 Text(
                     "Cancel",
                     color = GInkDim,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 Rippled(
                     p = ripple(t, Cue.SHEET_OK_TAP),
                     shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.scale(press(t, Cue.SHEET_OK_TAP)),
+                    modifier = Modifier.scale(press(t, Cue.SHEET_OK_TAP))
                 ) {
                     Text(
                         "OK",
                         color = GBlue,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -612,20 +594,14 @@ internal fun BoxScope.FormatsSheet(t: Float) {
 }
 
 @Composable
-private fun FormatRowItem(
-    row: FormatRow,
-    isHistory: Boolean,
-    menu: Float,
-    set: Boolean,
-    t: Float,
-) {
+private fun FormatRowItem(row: FormatRow, isHistory: Boolean, menu: Float, set: Boolean, t: Float) {
     val tapAt = if (isHistory) Cue.DROPDOWN_TAP else Float.NaN
     // History starts on HTML; the whole point of the step is switching it.
     val value = if (isHistory && set) "JSON" else row.value
     Column {
         Row(
             modifier = Modifier.fillMaxWidth().height(FormatRowH).padding(vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -633,7 +609,7 @@ private fun FormatRowItem(
                     color = GInk,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
+                    maxLines = 1
                 )
                 Text(
                     text = row.desc,
@@ -641,18 +617,18 @@ private fun FormatRowItem(
                     fontSize = 7.5.sp,
                     lineHeight = 9.sp,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(Modifier.width(6.dp))
             Rippled(
                 p = ripple(t, tapAt),
                 shape = RoundedCornerShape(6.dp),
-                modifier = Modifier.scale(press(t, tapAt)),
+                modifier = Modifier.scale(press(t, tapAt))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
                 ) {
                     Text(value, color = GInkDim, fontSize = 8.5.sp)
                     Spacer(Modifier.width(3.dp))
@@ -665,14 +641,14 @@ private fun FormatRowItem(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 Column(
                     modifier =
-                        Modifier
-                            .padding(end = 2.dp)
-                            .width(72.dp)
-                            .alpha(menu)
-                            .shadow(8.dp, RoundedCornerShape(8.dp))
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(GFace)
-                            .padding(vertical = 4.dp),
+                    Modifier
+                        .padding(end = 2.dp)
+                        .width(72.dp)
+                        .alpha(menu)
+                        .shadow(8.dp, RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(GFace)
+                        .padding(vertical = 4.dp)
                 ) {
                     MenuItem("HTML", selected = !set)
                     Rippled(p = ripple(t, Cue.JSON_TAP), shape = RoundedCornerShape(4.dp)) {
@@ -685,18 +661,15 @@ private fun FormatRowItem(
 }
 
 @Composable
-private fun MenuItem(
-    label: String,
-    selected: Boolean,
-) {
+private fun MenuItem(label: String, selected: Boolean) {
     Box(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(if (selected) GWell else Color.Transparent)
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(if (selected) GWell else Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
@@ -704,7 +677,7 @@ private fun MenuItem(
             fontSize = 8.5.sp,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.End,
+            textAlign = TextAlign.End
         )
     }
 }
@@ -732,4 +705,3 @@ private fun Caret(up: Boolean) {
 // ──────────────────────────────────────────────────────────────
 // Page 1 · Create export
 // ──────────────────────────────────────────────────────────────
-
