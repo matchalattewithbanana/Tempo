@@ -109,10 +109,14 @@ class RoomStatsRepository @Inject constructor(
         Log.d(TAG, "Metadata update emitted")
     }
 
-    private suspend fun <T> getCached(key: String, compute: suspend () -> T): T {
+    private suspend fun <T> getCached(
+        key: String,
+        history: StatsHistoryWindow = StatsHistoryWindow(),
+        compute: suspend () -> T,
+    ): T {
         val zone = ZoneId.systemDefault()
         val calendarKey = "$key|calendar:${LocalDate.now(zone)}:${zone.id}"
-        return withContext(Dispatchers.IO) { cache.getOrCompute(calendarKey, compute) }
+        return withContext(Dispatchers.IO) { cache.getOrCompute(calendarKey, history, compute) }
     }
 
     override fun invalidateCache() {
@@ -228,7 +232,7 @@ class RoomStatsRepository @Inject constructor(
         prefs: UserPreferences,
     ): CombinedBasicStats {
         val key = "totals_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             statsDao.getCombinedBasicStatsFiltered(startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks)
         }
     }
@@ -237,7 +241,7 @@ class RoomStatsRepository @Inject constructor(
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "overview_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             computeListeningOverview(timeRange, startTime, endTime, withLeeway, prefs)
         }
     }
@@ -366,7 +370,7 @@ class RoomStatsRepository @Inject constructor(
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "top_tracks_${timeRange.name}_${startTime}_${sortBy.name}_${page}_${pageSize}_pod${if (prefs.filterPodcasts) 1 else 0}_audio${if (prefs.filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             computeTopTracks(startTime, endTime, sortBy, page, pageSize, prefs.filterPodcasts, prefs.filterAudiobooks)
         }
     }
@@ -433,7 +437,7 @@ class RoomStatsRepository @Inject constructor(
         // The live end bound is the current instant, so including it would defeat cache reuse.
         // History invalidation and TTL control freshness, just like the other ranking queries.
         val key = "artist_ranking_${timeRange.name}_${startTime}_${sortBy.name}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
             // not individual listening events. A play-count cap loses duration winners
             // and collaboration/alias contributions before canonical aggregation.
@@ -625,7 +629,7 @@ class RoomStatsRepository @Inject constructor(
         val filterAudiobooks = prefs.filterAudiobooks
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "top_albums_${timeRange.name}_${startTime}_${sortBy.name}_${page}_${pageSize}_pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}_leeway${if (withLeeway) 1 else 0}"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             val offset = page * pageSize
 
             val items = when (sortBy) {
@@ -648,7 +652,7 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getTopGenres(timeRange: TimeRange, limit: Int, withLeeway: Boolean): List<TopGenre> {
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "top_genres_${timeRange.name}_${startTime}_${limit}_leeway$withLeeway"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             
             // Get raw genre data (from both genres and tags fields in enriched_metadata)
             val rawGenres = statsDao.getTopGenresRaw(startTime, endTime, limit * 3)
@@ -815,7 +819,7 @@ class RoomStatsRepository @Inject constructor(
         val preferences = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "daily_${timeRange.name}_${startTime}_${limit}_pod${preferences.filterPodcasts}_audio${preferences.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(start = startTime)) {
             statsDao.getDailyListening(
                 startTime, endTime, limit, preferences.filterPodcasts, preferences.filterAudiobooks,
             )
@@ -1701,7 +1705,7 @@ class RoomStatsRepository @Inject constructor(
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_${rangeKey}_${queryKey}_${skipKey}_${filterKey}_${page}_$pageSize"
 
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val finalStartTime = startTime ?: timeRange?.getStartTimestamp()
             val finalEndTime = endTime ?: timeRange?.getEndTimestamp()
             val offset = page * pageSize
@@ -1745,7 +1749,7 @@ class RoomStatsRepository @Inject constructor(
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_live_${queryKey}_${startTime}_${endTime}_${skipKey}_${filterKey}_${page}_$pageSize"
 
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val offset = page * pageSize
 
             val items = statsDao.getHistoryExcludingLastFm(
@@ -1786,7 +1790,7 @@ class RoomStatsRepository @Inject constructor(
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key = "history_lastfm_${queryKey}_${startTime}_${endTime}_${skipKey}_${filterKey}_${page}_$pageSize"
 
-        return getCached(key) {
+        return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val offset = page * pageSize
 
             val items = statsDao.getHistoryLastFmOnly(
