@@ -1,6 +1,7 @@
 package me.avinas.tempo
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Handler
 import android.os.Looper
 import androidx.datastore.preferences.core.edit
@@ -31,6 +32,7 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.UserKnownArtistDao
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.repository.AppPreferenceRepository
+import me.avinas.tempo.data.repository.StatsCacheStore
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.widget.utils.placedWidgets
 import me.avinas.tempo.widget.utils.scheduleWidgetUpdateAfterHistoryChange
@@ -100,6 +102,9 @@ class TempoApplication :
 
     @Inject
     lateinit var statsRepository: Lazy<StatsRepository>
+
+    @Inject
+    lateinit var statsCacheStore: StatsCacheStore
 
     private var widgetRefreshJob: Job? = null
 
@@ -421,6 +426,14 @@ class TempoApplication :
             } catch (e: Exception) {
                 // Ignore - worker will be scheduled when user enables mode
             }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Includes UI-hidden/background and legacy running-low notifications.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && ::statsCacheStore.isInitialized) {
+            statsCacheStore.releaseRetainedResults()
         }
     }
 
