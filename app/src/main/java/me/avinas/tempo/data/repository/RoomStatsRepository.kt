@@ -237,9 +237,22 @@ class RoomStatsRepository @Inject constructor(
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "overview_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached(key, StatsHistoryWindow(start = startTime)) {
-            computeListeningOverview(timeRange, startTime, endTime, withLeeway, prefs)
+        // Cache the independent session summary, not a second copy of totals.
+        // Composing the overview cannot extend the totals' own expiry.
+        val sessions = getCached(key, StatsHistoryWindow(start = startTime)) {
+            computeListeningSessions(startTime, endTime, prefs)
         }
+        val totals = listeningTotals(timeRange, startTime, endTime, withLeeway, prefs)
+        return ListeningOverview(
+            totalListeningTimeMs = totals.totalTimeMs,
+            totalPlayCount = totals.playCount,
+            uniqueTracksCount = totals.uniqueTracks,
+            uniqueArtistsCount = totals.uniqueArtists,
+            uniqueAlbumsCount = totals.uniqueAlbums,
+            averageSessionDurationMs = sessions.averageListeningMs,
+            longestSessionMs = sessions.longestListeningMs,
+            timeRange = timeRange,
+        )
     }
 
     override suspend fun getInsights(timeRange: TimeRange, withLeeway: Boolean): List<InsightCardData> {
@@ -256,9 +269,11 @@ class RoomStatsRepository @Inject constructor(
                 val dayOfWeekDistribution = statsDao.getDayOfWeekDistribution(startTime, endTime)
 
                 // Feed metrics
-                val listeningStreak = getListeningStreak()
-                val topGenres = getTopGenres(timeRange, limit = 1) // Just need top one
-                val engagementStats = getEngagementStats(timeRange)
+                // The composite owns its freshness. Do not extend the TTL
+                // of previously cached inputs, and use the same period bounds.
+                val listeningStreak = computeListeningStreak()
+                val topGenres = computeTopGenres(startTime, endTime, 1)
+                val engagementStats = computeEngagementStats(startTime, endTime)
 
                 insightGenerator.generateInsights(
                     moodStats = moodStats,
@@ -315,19 +330,13 @@ class RoomStatsRepository @Inject constructor(
 
     override fun observeListeningStatsChanges(): Flow<Unit> = listeningStatsChanges
 
-    private suspend fun computeListeningOverview(
-        timeRange: TimeRange,
+    private suspend fun computeListeningSessions(
         startTime: Long,
         endTime: Long,
-        withLeeway: Boolean,
         prefs: UserPreferences,
-    ): ListeningOverview {
+    ): ListeningSessionAggregator.Summary {
         val filterPodcasts = prefs.filterPodcasts
         val filterAudiobooks = prefs.filterAudiobooks
-
-        // Home totals and overview share the same cached computation and filter snapshot.
-        val combinedStats = listeningTotals(timeRange, startTime, endTime, withLeeway, prefs)
-
         val accumulator = ListeningSessionAggregator.Accumulator()
         var afterTimestamp = startTime
         var afterId = Long.MIN_VALUE
@@ -341,19 +350,7 @@ class RoomStatsRepository @Inject constructor(
             afterTimestamp = page.last().timestamp
             afterId = page.last().id
         }
-        val sessions = accumulator.summary()
-
-        return ListeningOverview(
-            totalListeningTimeMs = combinedStats.totalTimeMs,
-            totalPlayCount = combinedStats.playCount,
-            uniqueTracksCount = combinedStats.uniqueTracks,
-            uniqueArtistsCount = combinedStats.uniqueArtists,
-            uniqueAlbumsCount = combinedStats.uniqueAlbums,
-            averageSessionDurationMs = sessions.averageListeningMs,
-            longestSessionMs = sessions.longestListeningMs,
-            timeRange = timeRange
-        )
-
+        return accumulator.summary()
     }
 
     // Top Charts
@@ -652,43 +649,46 @@ class RoomStatsRepository @Inject constructor(
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "top_genres_${timeRange.name}_${startTime}_${limit}_leeway$withLeeway"
         return getCached(key, StatsHistoryWindow(start = startTime)) {
-            
-            // Get raw genre data (from both genres and tags fields in enriched_metadata)
-            val rawGenres = statsDao.getTopGenresRaw(startTime, endTime, limit * 3)
-            
-            Log.d(TAG, "Raw genres query returned ${rawGenres.size} entries for $timeRange")
-            
-            // Parse and aggregate genres (both genres and tags are stored as |||-delimited strings)
-            val genreMap = mutableMapOf<String, GenreAccumulator>()
-            
-            for (raw in rawGenres) {
-                // Parse the genre string - format is "pop|||rock|||indie" (|||-delimited)
-                val genres = raw.genre.split("|||").filter { it.isNotBlank() }
-                if (genres.isEmpty()) {
-                    Log.d(TAG, "Skipping empty genre entry: '${raw.genre}'")
-                    continue
-                }
-                
-                for (genre in genres) {
-                    val normalized = genre.trim().lowercase().replaceFirstChar { it.uppercase() }
-                    val acc = genreMap.getOrPut(normalized) { GenreAccumulator() }
-                    acc.playCount += raw.playCount
-                    acc.totalTimeMs += raw.totalTimeMs
-                    acc.uniqueArtists.add(raw.genre) // Using original as proxy for artist
-                }
+            computeTopGenres(startTime, endTime, limit)
+        }
+    }
+
+    private suspend fun computeTopGenres(startTime: Long, endTime: Long, limit: Int): List<TopGenre> {
+        // Get raw genre data (from both genres and tags fields in enriched_metadata)
+        val rawGenres = statsDao.getTopGenresRaw(startTime, endTime, limit * 3)
+        
+        Log.d(TAG, "Raw genres query returned ${rawGenres.size} entries for $startTime..$endTime")
+        
+        // Parse and aggregate genres (both genres and tags are stored as |||-delimited strings)
+        val genreMap = mutableMapOf<String, GenreAccumulator>()
+        
+        for (raw in rawGenres) {
+            // Parse the genre string - format is "pop|||rock|||indie" (|||-delimited)
+            val genres = raw.genre.split("|||").filter { it.isNotBlank() }
+            if (genres.isEmpty()) {
+                Log.d(TAG, "Skipping empty genre entry: '${raw.genre}'")
+                continue
             }
             
-            val result = genreMap.entries
-                .map { (genre, acc) ->
-                    TopGenre(genre, acc.playCount, acc.totalTimeMs, acc.uniqueArtists.size)
-                }
-                .sortedByDescending { it.playCount }
-                .take(limit)
-            
-            Log.d(TAG, "Processed genres: ${result.size} unique genres, top: ${result.take(3).map { it.genre }}")
-            
-            result
+            for (genre in genres) {
+                val normalized = genre.trim().lowercase().replaceFirstChar { it.uppercase() }
+                val acc = genreMap.getOrPut(normalized) { GenreAccumulator() }
+                acc.playCount += raw.playCount
+                acc.totalTimeMs += raw.totalTimeMs
+                acc.uniqueArtists.add(raw.genre) // Using original as proxy for artist
+            }
         }
+        
+        val result = genreMap.entries
+            .map { (genre, acc) ->
+                TopGenre(genre, acc.playCount, acc.totalTimeMs, acc.uniqueArtists.size)
+            }
+            .sortedByDescending { it.playCount }
+            .take(limit)
+        
+        Log.d(TAG, "Processed genres: ${result.size} unique genres, top: ${result.take(3).map { it.genre }}")
+        
+        return result
     }
 
     private class GenreAccumulator {
@@ -965,11 +965,11 @@ class RoomStatsRepository @Inject constructor(
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key = "discovery_${timeRange.name}_${startTime}_leeway$withLeeway"
         return getCached(key) {
-            computeDiscoveryStats(timeRange, startTime, endTime)
+            computeDiscoveryStats(startTime, endTime)
         }
     }
 
-    private suspend fun computeDiscoveryStats(timeRange: TimeRange, startTime: Long, endTime: Long): DiscoveryStats {
+    private suspend fun computeDiscoveryStats(startTime: Long, endTime: Long): DiscoveryStats {
 
         val newArtists = statsDao.getNewArtistsCount(startTime, endTime)
         val newTracks = statsDao.getNewTracksCount(startTime, endTime)
@@ -980,7 +980,7 @@ class RoomStatsRepository @Inject constructor(
             newTracks.toDouble() / totalPlays
         } else 0.0
 
-        val varietyScore = getVarietyScore(timeRange)
+        val varietyScore = computeVarietyScore(startTime, endTime)
 
         // Get top new artist
         val topArtists = statsDao.getTopArtistsByPlayCount(startTime, endTime, 1, 0)
@@ -1022,7 +1022,7 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getVarietyScore(timeRange: TimeRange): Double {
         val key = "variety_${timeRange.name}"
         return getCached(key) {
-            computeVarietyScore(timeRange)
+            computeVarietyScore(timeRange.getStartTimestamp(), timeRange.getEndTimestamp())
         }
     }
 
@@ -1030,10 +1030,10 @@ class RoomStatsRepository @Inject constructor(
      * Calculate Shannon entropy as a measure of genre diversity.
      * Higher values indicate more diverse listening habits.
      */
-    private suspend fun computeVarietyScore(timeRange: TimeRange): Double {
+    private suspend fun computeVarietyScore(startTime: Long, endTime: Long): Double {
         val topArtists = statsDao.getTopArtistsByPlayCount(
-            timeRange.getStartTimestamp(),
-            timeRange.getEndTimestamp(),
+            startTime,
+            endTime,
             100,
             0
         )
@@ -1062,13 +1062,11 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getEngagementStats(timeRange: TimeRange): EngagementStats {
         val key = "engagement_${timeRange.name}"
         return getCached(key) {
-            computeEngagementStats(timeRange)
+            computeEngagementStats(timeRange.getStartTimestamp(), timeRange.getEndTimestamp())
         }
     }
 
-    private suspend fun computeEngagementStats(timeRange: TimeRange): EngagementStats {
-        val startTime = timeRange.getStartTimestamp()
-        val endTime = timeRange.getEndTimestamp()
+    private suspend fun computeEngagementStats(startTime: Long, endTime: Long): EngagementStats {
 
         val avgCompletion = statsDao.getAverageCompletionRate(startTime, endTime) ?: 0.0
         val fullListens = statsDao.getFullListensCount(startTime, endTime)
