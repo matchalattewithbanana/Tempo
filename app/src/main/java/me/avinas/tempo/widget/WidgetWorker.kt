@@ -1,10 +1,10 @@
 package me.avinas.tempo.widget
 
-import android.content.Context
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import android.graphics.Bitmap
+import android.os.Build
 import android.util.AtomicFile
 import android.util.Log
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -20,8 +20,14 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.io.File
+import java.io.IOException
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,17 +37,11 @@ import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.appearance.AppearancePreferencesRepository
 import me.avinas.tempo.ui.stats.formatStatsDuration
-import kotlinx.coroutines.flow.first
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetType
 import me.avinas.tempo.widget.utils.placedWidgets
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
-import java.time.DayOfWeek
 
 @HiltWorker
 class WidgetWorker @AssistedInject constructor(
@@ -49,7 +49,7 @@ class WidgetWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val statsRepository: StatsRepository,
     private val imageLoader: ImageLoader,
-    private val appearancePreferences: AppearancePreferencesRepository,
+    private val appearancePreferences: AppearancePreferencesRepository
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = try {
@@ -69,7 +69,10 @@ class WidgetWorker @AssistedInject constructor(
         // One appearance snapshot for the entire batch; do not read DataStore per widget.
         val appearance = appearancePreferences.settings.first()
         fun durationLabel(millis: Long): String = formatStatsDuration(
-            context, millis, appearance.statsDuration, appearance.statsDurationPrecision
+            context,
+            millis,
+            appearance.statsDuration,
+            appearance.statsDurationPrecision
         )
         val states = placed.keys.associateWith { mutableMapOf<String, String?>() }
         val artworkRevisions = mutableMapOf<String, String>()
@@ -77,7 +80,11 @@ class WidgetWorker @AssistedInject constructor(
         val weekly = states[WidgetType.WEEKLY]
         val mix = states[WidgetType.MIX]
         if (weekly != null || mix != null) {
-            val daily = statsRepository.getDailyListening(TimeRange.THIS_WEEK, limit = 8, withLeeway = false)
+            val daily = statsRepository.getDailyListening(
+                TimeRange.THIS_WEEK,
+                limit = 8,
+                withLeeway = false
+            )
                 .associate { it.date to it.totalTimeMs }
             val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val chart = (0L..6L).joinToString(",") { day ->
@@ -95,7 +102,11 @@ class WidgetWorker @AssistedInject constructor(
 
         val artist = states[WidgetType.ARTIST]
         if (weekly != null || artist != null || mix != null) {
-            val lead = statsRepository.getTopArtists(TimeRange.THIS_WEEK, pageSize = 1, withLeeway = false)
+            val lead = statsRepository.getTopArtists(
+                TimeRange.THIS_WEEK,
+                pageSize = 1,
+                withLeeway = false
+            )
                 .items.firstOrNull()
             val fallback = context.getString(R.string.widget_no_listening)
             val name = lead?.artist ?: fallback
@@ -121,27 +132,39 @@ class WidgetWorker @AssistedInject constructor(
         }
 
         states[WidgetType.DISCOVERY]?.let { state ->
-            val discovery = statsRepository.getDiscoveryStats(TimeRange.THIS_WEEK, withLeeway = false)
+            val discovery = statsRepository.getDiscoveryStats(
+                TimeRange.THIS_WEEK,
+                withLeeway = false
+            )
             state[WidgetHub.PREF_DISCOVERY_NEW_TRACKS] = discovery.newTracksCount.toString()
             state[WidgetHub.PREF_DISCOVERY_NEW_ARTISTS] = discovery.newArtistsCount.toString()
         }
 
         states[WidgetType.HEATMAP]?.let { state ->
-            val genres = statsRepository.getTopGenres(TimeRange.THIS_WEEK, limit = 5, withLeeway = false)
+            val genres = statsRepository.getTopGenres(
+                TimeRange.THIS_WEEK,
+                limit = 5,
+                withLeeway = false
+            )
             val total = genres.sumOf { it.playCount.toLong() }.coerceAtLeast(1L)
             val json = JSONArray()
             for (genre in genres) {
-                json.put(JSONObject()
-                    .put("genre", genre.genre)
-                    .put("count", genre.playCount)
-                    .put("percent", genre.playCount * 100L / total))
+                json.put(
+                    JSONObject()
+                        .put("genre", genre.genre)
+                        .put("count", genre.playCount)
+                        .put("percent", genre.playCount * 100L / total)
+                )
             }
             state[WidgetHub.PREF_TOP_GENRES_JSON] = json.toString()
         }
 
         states[WidgetType.MILESTONE]?.let { state ->
             val track = statsRepository.getTopTracks(
-                TimeRange.THIS_WEEK, sortBy = SortBy.PLAY_COUNT, pageSize = 1, withLeeway = false,
+                TimeRange.THIS_WEEK,
+                sortBy = SortBy.PLAY_COUNT,
+                pageSize = 1,
+                withLeeway = false
             ).items.firstOrNull()
             state[WidgetHub.PREF_MILESTONE_TRACK_NAME] = track?.title
             state[WidgetHub.PREF_MILESTONE_ARTIST_NAME] = track?.artist
@@ -161,7 +184,13 @@ class WidgetWorker @AssistedInject constructor(
         renderMemo.retain(placed.values.flatMap { it.toList() }.toSet())
         for ((type, ids) in placed) {
             val widget = type.createWidget()
-            val values = states.getValue(type)
+            val values = states.getValue(type).toMap()
+            val artwork = values.values.mapNotNull { path ->
+                path?.let { artworkRevisions[it] }?.let { url ->
+                    val file = File(path)
+                    "$path:$url:${file.lastModified()}:${file.length()}"
+                }
+            }.sorted()
             for (appWidgetId in ids) {
                 val id = try {
                     manager.getGlanceIdBy(appWidgetId)
@@ -174,36 +203,41 @@ class WidgetWorker @AssistedInject constructor(
                         it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
                         it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
                         it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
-                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
+                        it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
                     ).joinToString(",")
                     val responsive = if (Build.VERSION.SDK_INT >= 31) {
                         @Suppress("DEPRECATION")
-                        it.getParcelableArrayList<android.util.SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                        it.getParcelableArrayList<android.util.SizeF>(
+                            AppWidgetManager.OPTION_APPWIDGET_SIZES
+                        )
                             ?.map { size -> size.toString() }?.sorted()?.joinToString(",").orEmpty()
-                    } else ""
+                    } else {
+                        ""
+                    }
                     "$legacy:$responsive"
                 }
                 val fingerprint = WidgetRenderFingerprint(
                     type = type.name,
-                    values = values.toMap(),
-                    artwork = values.values.mapNotNull { path ->
-                        path?.let { artworkRevisions[it] }?.let { url ->
-                            val file = File(path)
-                            "$path:$url:${file.lastModified()}:${file.length()}"
-                        }
-                    }.sorted(),
+                    values = values,
+                    artwork = artwork,
                     configuration = configuration.toString(),
                     sizes = sizes.orEmpty(),
-                    day = date.toString(),
+                    day = date.toString()
                 )
-                if (allowSkip && options != null && renderMemo.matches(appWidgetId, fingerprint)) continue
+                val canReuse = allowSkip && options != null
+                if (canReuse && renderMemo.matches(appWidgetId, fingerprint)) continue
+                // Configuration, size, date and artwork can require a render even when
+                // the string preferences are unchanged. Forced refreshes still reapply state.
+                val reuseValues = canReuse && renderMemo.matchesValues(appWidgetId, fingerprint)
                 // Retire the previous success before touching state: a cancelled/failed update
                 // must not be mistaken for a successfully rendered snapshot.
                 renderMemo.forget(appWidgetId)
-                updateAppWidgetState(context, id) { preferences ->
-                    for ((name, value) in values) {
-                        val key = stringPreferencesKey(name)
-                        if (value == null) preferences.remove(key) else preferences[key] = value
+                if (!reuseValues) {
+                    updateAppWidgetState(context, id) { preferences ->
+                        for ((name, value) in values) {
+                            val key = stringPreferencesKey(name)
+                            if (value == null) preferences.remove(key) else preferences[key] = value
+                        }
                     }
                 }
                 widget.update(context, id)
@@ -212,40 +246,48 @@ class WidgetWorker @AssistedInject constructor(
         }
     }
 
-    private suspend fun cacheArtwork(url: String, fileName: String): String? = withContext(Dispatchers.IO) {
-        val file = File(context.filesDir, fileName)
-        val cache = context.getSharedPreferences("widget_image_cache", Context.MODE_PRIVATE)
-        if (file.exists() && cache.getString(fileName, null) == url) return@withContext file.absolutePath
-
-        try {
-            val request = ImageRequest.Builder(context).data(url).size(512, 512).allowHardware(false).build()
-            val bitmap = (imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
-                ?: return@withContext null
-            val atomic = AtomicFile(file)
-            val output = atomic.startWrite()
-            try {
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)) {
-                    throw IOException("Could not encode widget artwork")
-                }
-                atomic.finishWrite(output)
-            } catch (failure: Exception) {
-                atomic.failWrite(output)
-                throw failure
+    private suspend fun cacheArtwork(url: String, fileName: String): String? =
+        withContext(Dispatchers.IO) {
+            val file = File(context.filesDir, fileName)
+            val cache = context.getSharedPreferences("widget_image_cache", Context.MODE_PRIVATE)
+            if (file.exists() &&
+                cache.getString(fileName, null) == url
+            ) {
+                return@withContext file.absolutePath
             }
-            cache.edit().putString(fileName, url).apply()
-            file.absolutePath
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Log.w(TAG, "Could not cache widget artwork", failure)
-            null
+
+            try {
+                val request = ImageRequest.Builder(
+                    context
+                ).data(url).size(512, 512).allowHardware(false).build()
+                val bitmap = (imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
+                    ?: return@withContext null
+                val atomic = AtomicFile(file)
+                val output = atomic.startWrite()
+                try {
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)) {
+                        throw IOException("Could not encode widget artwork")
+                    }
+                    atomic.finishWrite(output)
+                } catch (failure: Exception) {
+                    atomic.failWrite(output)
+                    throw failure
+                }
+                cache.edit().putString(fileName, url).apply()
+                file.absolutePath
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Could not cache widget artwork", failure)
+                null
+            }
         }
-    }
 
     companion object {
         internal const val ALLOW_UNCHANGED_SKIP = "allow_unchanged_widget_skip"
         private const val TAG = "WidgetWorker"
         private val refreshLock = Mutex()
+
         // Only accessed while refreshLock is held. Process death intentionally resets it.
         private val renderMemo = WidgetRenderMemo()
     }
@@ -256,6 +298,11 @@ internal fun widgetListeningTime(context: Context, millis: Long): String {
     val minutes = millis / 60_000L
     if (minutes == 0L) return context.getString(R.string.widget_duration_under_minute)
     val hours = minutes / 60
-    return if (hours > 0) context.getString(R.string.widget_duration_hours_minutes, hours, minutes % 60)
-    else context.getString(R.string.widget_duration_minutes, minutes)
+    return if (hours >
+        0
+    ) {
+        context.getString(R.string.widget_duration_hours_minutes, hours, minutes % 60)
+    } else {
+        context.getString(R.string.widget_duration_minutes, minutes)
+    }
 }

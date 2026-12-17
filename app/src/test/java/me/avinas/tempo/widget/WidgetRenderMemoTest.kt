@@ -11,7 +11,7 @@ class WidgetRenderMemoTest {
         artwork = listOf("image:revision1"),
         configuration = "light/en",
         sizes = "100,100",
-        day = "2026-12-05",
+        day = "2026-12-05"
     )
 
     @Test
@@ -26,6 +26,28 @@ class WidgetRenderMemoTest {
         assertFalse(memo.matches(1, snapshot.copy(configuration = "dark/en")))
         assertFalse(memo.matches(1, snapshot.copy(sizes = "200,100")))
         assertFalse(memo.matches(1, snapshot.copy(day = "2026-12-06")))
+    }
+
+    @Test
+    fun renderOnlyChangesCanReusePreviouslyAppliedValues() {
+        val memo = WidgetRenderMemo()
+        assertFalse(memo.matchesValues(1, snapshot))
+        memo.record(1, snapshot)
+        val changes = listOf(
+            snapshot.copy(artwork = listOf("image:revision2")),
+            snapshot.copy(configuration = "dark/en"),
+            snapshot.copy(sizes = "200,100"),
+            snapshot.copy(day = "2026-12-06")
+        )
+        for (change in changes) {
+            assertFalse(memo.matches(1, change))
+            assertTrue(memo.matchesValues(1, change))
+        }
+        assertFalse(memo.matchesValues(2, snapshot))
+        assertFalse(memo.matchesValues(1, snapshot.copy(type = "WEEKLY")))
+        assertFalse(memo.matchesValues(1, snapshot.copy(values = mapOf("artist" to null))))
+        memo.forget(1)
+        assertFalse(memo.matchesValues(1, snapshot))
     }
 
     @Test
