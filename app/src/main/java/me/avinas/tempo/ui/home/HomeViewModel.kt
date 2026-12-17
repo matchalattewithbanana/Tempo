@@ -68,6 +68,11 @@ class HomeViewModel @Inject constructor(
             .map { it.trackId }.toSet()
     })
 
+    val artistArtwork = artwork.observeArtists(uiState.map { state ->
+        (listOfNotNull(state.topArtist, state.todayTopArtist) + state.todayTopArtists)
+            .mapNotNull { it.artistId }.toSet()
+    })
+
     private val _flagsState = MutableStateFlow(HomeFlags())
     val flagsState: StateFlow<HomeFlags> = _flagsState.asStateFlow()
 
