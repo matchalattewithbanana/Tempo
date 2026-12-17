@@ -49,7 +49,7 @@ internal class StatsHistoryInvalidator(
      * The owner must collect continuously. Any termination clears the cache,
      * including upstream errors and cancellation during the debounce window.
      */
-    @OptIn(FlowPreview::class)
+    @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun observe(eventWrites: Flow<Boolean>, archiveWrites: Flow<Boolean>): Flow<Unit> =
         merge(
             eventWrites.debounce(120).map { onEventWrite() },
