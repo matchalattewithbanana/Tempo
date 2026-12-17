@@ -1,0 +1,56 @@
+name: Import verified ART profiles (one-time)
+on:
+  push:
+    branches:
+      - ci/import-verified-profiles-17103120329
+    paths:
+      - .github/workflows/import-verified-profiles.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify and retain exact captured profile bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17103120329/zip" > "$RUNNER_TEMP/profiles.zip"
+          echo "5c599b2a7389e66783e1f9c195bea57eab7b0c76cd02f08f2e10a2734e6ad600  $RUNNER_TEMP/profiles.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import zipfile
+
+          expected = {
+              "baseline-prof.txt": (32515, 3489250, "87fd676cdfef55d0569e4abd3a22621d39e9f776dc59143c8de9a44640ee5702"),
+              "startup-prof.txt": (27208, 2775802, "3364b72ff6afffd505fea68cf24a17702749468e105b4dd1fd3c632fc2122773"),
+          }
+          target = pathlib.Path("app/src/main/generated/baselineProfiles")
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"]) / "profiles.zip") as archive:
+              assert sorted(archive.namelist()) == sorted(expected)
+              validated = {}
+              for name, (count, size, digest) in expected.items():
+                  assert archive.getinfo(name).file_size == size
+                  data = archive.read(name)
+                  assert hashlib.sha256(data).hexdigest() == digest
+                  rules = data.splitlines()
+                  assert len(rules) == len(set(rules)) == count
+                  assert any(b"Lme/avinas/tempo/" in rule for rule in rules)
+                  validated[name] = data
+              target.mkdir(parents=True, exist_ok=True)
+              for name, data in validated.items():
+                  (target / name).write_bytes(data)
+          PY
+          test "$(git hash-object app/src/main/generated/baselineProfiles/baseline-prof.txt)" = 2e224e92d2925547adf7760d206837c29a84d77d
+          test "$(git hash-object app/src/main/generated/baselineProfiles/startup-prof.txt)" = 91201a1286d023a843fb25d5b17da3cbfb1c1951
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- app/src/main/generated/baselineProfiles/baseline-prof.txt app/src/main/generated/baselineProfiles/startup-prof.txt
+          git commit -m "perf: retain verified ART profiles from run 50021292045"
+          git push origin "HEAD:refs/heads/ci/import-verified-profiles-17103120329"
