@@ -1,6 +1,7 @@
 package me.avinas.tempo.service
 
 import java.lang.reflect.Proxy
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.repository.ListeningRepository
@@ -158,5 +159,35 @@ class MusicTrackingManagerSessionDedupTest {
         val result = runCatching { manager.flushAll() }
         assertTrue(result.isFailure)
         assertEquals(0, insertedRows.size)
+    }
+
+    @Test
+    fun `failed startup restore retries at shutdown without losing the durable event`() = runTest {
+        val restored = pending(event(sessionId = "restored"))
+        val attempts = AtomicInteger()
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = Unit
+            override fun save(events: Collection<PendingEvent>) = Unit
+            override fun load(): List<PendingEvent> {
+                if (attempts.incrementAndGet() == 1) error("temporary read failure")
+                return listOf(restored)
+            }
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        manager.flushAll()
+
+        assertTrue(attempts.get() >= 2)
+        assertEquals(listOf(restored.event), insertedRows)
+    }
+
+    @Test
+    fun `shutdown cannot acknowledge a queue that was never successfully restored`() = runTest {
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = Unit
+            override fun save(events: Collection<PendingEvent>) = Unit
+            override fun load(): List<PendingEvent> = error("storage unavailable")
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        assertTrue(runCatching { manager.flushAll() }.isFailure)
     }
 }
