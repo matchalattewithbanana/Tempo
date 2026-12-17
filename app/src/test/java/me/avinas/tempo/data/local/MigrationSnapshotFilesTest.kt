@@ -2,7 +2,9 @@ package me.avinas.tempo.data.local
 
 import java.io.File
 import java.nio.ByteBuffer
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -31,5 +33,43 @@ class MigrationSnapshotFilesTest {
         assertNull(MigrationSnapshotFiles.currentCheckpointedVersion(file))
         file.writeBytes(ByteArray(100))
         assertNull(MigrationSnapshotFiles.currentCheckpointedVersion(file))
+    }
+
+    @Test fun completeFileFamilyIsPublishedWithoutChangingSources() {
+        val db = folder.newFile("tempo.db")
+        val sources = mapOf(
+            db to byteArrayOf(1, 2, 3),
+            File(db.path + "-wal") to byteArrayOf(4, 5),
+            File(db.path + "-shm") to byteArrayOf(6),
+            File(db.path + "-journal") to byteArrayOf(7, 8),
+        )
+        sources.forEach { (file, bytes) -> file.writeBytes(bytes) }
+        val snapshot = MigrationSnapshotFiles.publish(db, 61)
+
+        assertTrue(snapshot.name.startsWith("tempo-pre61-"))
+        assertEquals(sources.keys.map { it.name }.toSet(), snapshot.listFiles()!!.map { it.name }.toSet())
+        sources.forEach { (file, bytes) ->
+            assertArrayEquals(bytes, file.readBytes())
+            assertArrayEquals(bytes, File(snapshot, file.name).readBytes())
+        }
+        assertTrue(folder.root.listFiles()!!.none { it.name.endsWith(".partial") })
+    }
+
+    @Test fun missingDatabaseDoesNotPublishIncompleteBackup() {
+        val db = File(folder.root, "missing.db")
+        assertTrue(runCatching { MigrationSnapshotFiles.publish(db, 61) }.isFailure)
+        assertTrue(folder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun subsequentSnapshotDoesNotOverwriteExistingRecoveryCopy() {
+        val db = folder.newFile("tempo.db")
+        db.writeBytes(byteArrayOf(1))
+        val first = MigrationSnapshotFiles.publish(db, 61)
+        db.writeBytes(byteArrayOf(2))
+        val second = MigrationSnapshotFiles.publish(db, 61)
+
+        assertTrue(first != second)
+        assertArrayEquals(byteArrayOf(1), File(first, db.name).readBytes())
+        assertArrayEquals(byteArrayOf(2), File(second, db.name).readBytes())
     }
 }

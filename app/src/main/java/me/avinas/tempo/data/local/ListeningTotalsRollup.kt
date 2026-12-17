@@ -15,7 +15,7 @@ import me.avinas.tempo.data.stats.CombinedBasicStats
  *
  * Not wired into production startup or statistics reads. Raw history remains
  * authoritative. Rebuilds use short Room transactions; reads use one SQLite
- * snapshot, with raw history selected whenever an interior day is dirty.
+ * snapshot, mixing clean full days with raw dirty/edge days when economical.
  * Installation/reset is explicit, never performed on the first UI query.
  */
 internal class ListeningTotalsRollup(private val database: AppDatabase) {
@@ -23,6 +23,7 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
         const val DAY_MS = 86_400_000L
         private const val ROLLUP = "stats_track_day_v1"
         private const val DIRTY = "stats_dirty_day_v1"
+        private const val MAX_MIXED_DIRTY_DAYS = 32
 
         private fun day(column: String) =
             "($column / $DAY_MS - CASE WHEN $column % $DAY_MS < 0 THEN 1 ELSE 0 END)"
@@ -114,6 +115,7 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
         return rebuilt
     }
 
+    /** usedRollup includes mixed reads; false means the entire range used raw history. */
     data class Read(val totals: CombinedBasicStats, val usedRollup: Boolean)
 
     suspend fun read(start: Long, end: Long, filterPodcasts: Boolean, filterAudiobooks: Boolean): Read =
@@ -139,10 +141,20 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                     WITH bounds AS (
                         SELECT ? AS first_day, ? AS last_day, ? AS start_ms, ? AS end_ms,
                                ? AS first_ms, ? AS last_ms, ? AS pod, ? AS audio
+                    ), dirty_days AS (
+                        SELECT d.day FROM $DIRTY d, bounds b
+                        WHERE d.day >= b.first_day AND d.day < b.last_day
                     ), gate AS (
-                        SELECT CASE WHEN NOT EXISTS (
-                            SELECT 1 FROM $DIRTY d, bounds b
-                            WHERE d.day >= b.first_day AND d.day < b.last_day
+                        SELECT CASE WHEN (
+                            NOT EXISTS (SELECT 1 FROM dirty_days)
+                            OR (
+                                (SELECT COUNT(*) FROM dirty_days) <= $MAX_MIXED_DIRTY_DAYS
+                                AND EXISTS (
+                                    SELECT 1 FROM $ROLLUP r, bounds b
+                                    WHERE r.day >= b.first_day AND r.day < b.last_day
+                                      AND NOT EXISTS (SELECT 1 FROM $DIRTY d WHERE d.day = r.day)
+                                )
+                            )
                         ) AND (SELECT COUNT(*) FROM sqlite_master
                             WHERE type = 'trigger' AND tbl_name = 'listening_events'
                               AND name IN ('stats_rollup_before_insert_v1', 'stats_rollup_insert_v1',
@@ -151,6 +163,14 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                     ), pieces AS (
                         SELECT r.track_id, r.plays, r.millis FROM $ROLLUP r, bounds b, gate g
                         WHERE g.clean = 1 AND r.day >= b.first_day AND r.day < b.last_day
+                          AND NOT EXISTS (SELECT 1 FROM $DIRTY d WHERE d.day = r.day)
+                        UNION ALL
+                        SELECT le.track_id, COUNT(*), SUM(le.playDuration)
+                        FROM gate g CROSS JOIN dirty_days d CROSS JOIN listening_events le
+                        WHERE g.clean = 1
+                          AND le.timestamp >= d.day * $DAY_MS
+                          AND le.timestamp < (d.day + 1) * $DAY_MS
+                        GROUP BY le.track_id
                         UNION ALL
                         SELECT le.track_id, COUNT(*), SUM(le.playDuration)
                         FROM listening_events le, bounds b, gate g
