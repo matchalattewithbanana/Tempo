@@ -233,23 +233,7 @@ class HomeViewModel @Inject constructor(
 
     fun onTimeRangeSelected(timeRange: TimeRange) {
         if (_uiState.value.selectedTimeRange == timeRange) return
-        _uiState.update {
-            it.copy(
-                selectedTimeRange = timeRange,
-                hasLoadedTotals = false,
-                hasData = false,
-                loadFailed = false,
-                totalListeningTimeMs = 0L,
-                periodComparison = null,
-                dailyListening = emptyList(),
-                chartLabels = emptyList(),
-                dailyAvgMs = 0L,
-                activeDaysCount = 0,
-                totalDaysCount = 0,
-                peakDayMs = 0L,
-                insights = emptyList(),
-            )
-        }
+        _uiState.update { it.forSelectedRange(timeRange) }
         _flagsState.update { it.copy(isLoading = true) }
         loadData()
     }
@@ -645,6 +629,26 @@ class HomeViewModel @Inject constructor(
 /** Compute from unrounded milliseconds, including sub-minute listening. */
 internal fun preciseDailyAverageMs(totalMillis: Long, activeDays: Int): Long =
     if (activeDays > 0) totalMillis.coerceAtLeast(0L) / activeDays else 0L
+
+/** Clear period-scoped data before independent sections for a new period arrive. */
+internal fun HomeUiState.forSelectedRange(timeRange: TimeRange): HomeUiState =
+    copy(
+        selectedTimeRange = timeRange,
+        hasLoadedTotals = false,
+        hasData = false,
+        loadFailed = false,
+        totalListeningTimeMs = 0L,
+        periodComparison = null,
+        dailyListening = emptyList(),
+        chartLabels = emptyList(),
+        dailyAvgMs = 0L,
+        activeDaysCount = 0,
+        totalDaysCount = 0,
+        peakDayMs = 0L,
+        topTrack = null,
+        topArtist = null,
+        insights = emptyList()
+    )
 
 @Immutable
 data class HomeUiState(
