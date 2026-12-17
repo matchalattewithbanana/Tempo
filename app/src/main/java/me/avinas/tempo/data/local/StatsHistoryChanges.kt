@@ -75,7 +75,7 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
             db.execSQL("DROP TABLE IF EXISTS $TABLE")
             db.execSQL(TABLE_SQL)
             db.execSQL("INSERT INTO $TABLE(id, unknown, generation) VALUES (1, 1, ?)", arrayOf<Any>(token))
-            triggerSql.values.forEach { db.execSQL(it) }
+            triggerSql.values.forEach { db.execSQL(it.trim()) }
             Installation(token, schemaVersion(db))
         }
         installation = installed
@@ -139,6 +139,6 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
             while (cursor.moveToNext()) definitions[cursor.getString(0)] = cursor.getString(1)
         }
         return definitions[TABLE] == TABLE_SQL &&
-            triggerSql.all { (name, sql) -> definitions[name] == sql }
+            triggerSql.all { (name, sql) -> definitions[name] == sql.trim() }
     }
 }
