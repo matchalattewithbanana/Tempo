@@ -93,7 +93,7 @@ class MusicTrackingManager(
     /** Merge newly readable durable rows without replacing newer in-memory retry state. */
     private suspend fun restoreOfflineEvents(): Unit = processingMutex.withLock {
         val store = offlineEventStore ?: return@withLock
-        synchronized(offlineStorageLock) {
+        synchronized<Unit>(offlineStorageLock) {
             if (!restorePending) return@withLock
             try {
                 val restored = store.load()
