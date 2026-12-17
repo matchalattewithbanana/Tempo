@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong
 class MusicTrackingManager(
     private val listeningRepository: ListeningRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val offlineEventStore: OfflineEventStore? = null,
+    private val offlineEventStore: PendingEventStorage? = null,
     private val awaitPreviousRun: suspend () -> Unit = {},
     // Called only after the database write has succeeded (not when merely queued).
     private val onPersisted: (List<ListeningEvent>) -> Unit = {}
@@ -47,6 +47,7 @@ class MusicTrackingManager(
         // Offline queue limits
         private const val MAX_OFFLINE_QUEUE_SIZE = 1000
         private const val OFFLINE_RETRY_BATCH_SIZE = 100
+        private const val RESTORE_RETRY_MS = 30_000L
     }
     
     // Event channel for batching
@@ -73,21 +74,39 @@ class MusicTrackingManager(
     private var batchJob: Job? = null
     private var offlineJob: Job? = null
     
+    @Volatile
+    private var restorePending = offlineEventStore != null
+
     private val restoreJob = scope.launch(Dispatchers.IO) {
         awaitPreviousRun()
-        // Restore events that failed to persist in a previous process lifetime.
-        // An OEM kill or reboot must not discard plays that were already recorded.
-        offlineEventStore?.let { store ->
+        restoreOfflineEvents()
+    }
+
+    private val restoreRetryJob = scope.launch {
+        restoreJob.join()
+        while (isActive && restorePending) {
+            delay(RESTORE_RETRY_MS)
+            withContext(Dispatchers.IO) { restoreOfflineEvents() }
+        }
+    }
+
+    /** Merge newly readable durable rows without replacing newer in-memory retry state. */
+    private fun restoreOfflineEvents() {
+        val store = offlineEventStore ?: return
+        synchronized(offlineStorageLock) {
+            if (!restorePending) return
             try {
                 val restored = store.load()
+                restored.forEach { pending -> offlineQueue.putIfAbsent(pending.key(), pending) }
+                restorePending = false
                 if (restored.isNotEmpty()) {
-                    restored.forEach { pending -> offlineQueue[pending.key()] = pending }
                     Log.i(TAG, "Restored ${restored.size} offline events from durable storage")
+                    offlineWakeup.trySend(Unit)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to restore offline events", e)
+            } catch (failure: Exception) {
+                Log.w(TAG, "Offline recovery temporarily unavailable; will retry", failure)
             }
         }
     }
@@ -111,49 +130,46 @@ class MusicTrackingManager(
 
         restoreJob.join()
 
-        // Check for duplicates atomically using compute
         val eventHash = generateEventHash(event, sessionId)
-        val now = System.currentTimeMillis()
-        
-        var isDuplicate = false
-        recentEventHashes.compute(eventHash) { _, lastSeen ->
-            if (lastSeen != null && (now - lastSeen) < DEDUP_WINDOW_MS) {
-                isDuplicate = true
-                lastSeen // Keep existing timestamp
-            } else {
-                now // Update/Insert new timestamp
-            }
-        }
-        
-        if (isDuplicate) {
-            Log.d(TAG, "Duplicate event detected (atomic), skipping: trackId=${event.track_id} for session $sessionId")
-            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
-            return false
-        }
-        
-        cleanupOldDeduplicationEntries(now)
-        
-        // Queue the event
-        val pendingEvent = PendingEvent(
-            event = event,
-            sessionId = sessionId,
-            queuedAt = now,
-            retryCount = 0
-        )
-        
-        // Durably stage before the 750ms batch window; process kills cannot erase it.
-        withContext(Dispatchers.IO) {
+        val pendingEvent = withContext(Dispatchers.IO) {
             synchronized(offlineStorageLock) {
-                offlineQueue[pendingEvent.key()] = pendingEvent
+                // Claim and stage in the same non-suspending critical section. A
+                // cancellation before entering IO must not leave a phantom dedup claim.
+                val now = System.currentTimeMillis()
+                var isDuplicate = false
+                recentEventHashes.compute(eventHash) { _, lastSeen ->
+                    if (lastSeen != null && (now - lastSeen) < DEDUP_WINDOW_MS) {
+                        isDuplicate = true
+                        lastSeen
+                    } else {
+                        now
+                    }
+                }
+                if (isDuplicate) return@synchronized null
+
+                cleanupOldDeduplicationEntries(now)
+                val pending = PendingEvent(
+                    event = event,
+                    sessionId = sessionId,
+                    queuedAt = now,
+                    retryCount = 0
+                )
+                offlineQueue[pending.key()] = pending
                 try {
-                    offlineEventStore?.stage(pendingEvent)
+                    offlineEventStore?.stage(pending)
                 } catch (e: Exception) {
                     // Keep the in-memory play eligible for immediate insert and later checkpoint.
                     Log.w(TAG, "Failed to stage offline event", e)
                 }
                 // Wake even if cancellation prevents the normal channel send.
                 offlineWakeup.trySend(Unit)
+                pending
             }
+        }
+        if (pendingEvent == null) {
+            Log.d(TAG, "Duplicate event detected (atomic), skipping: trackId=${event.track_id} for session $sessionId")
+            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
+            return false
         }
         eventChannel.send(pendingEvent)
         updateMetrics { it.copy(eventsQueued = it.eventsQueued + 1) }
@@ -256,11 +272,16 @@ class MusicTrackingManager(
         // Stop the background retry loop before its final checkpoint; it must
         // not change the queue after shutdown declares it durable.
         offlineJob?.cancelAndJoin()
+        restoreRetryJob.cancelAndJoin()
+        // Give a temporarily unavailable store one final chance to restore its
+        // existing rows. Do not acknowledge clean shutdown if recovery is unknown.
+        withContext(Dispatchers.IO) { restoreOfflineEvents() }
         processOfflineQueue()
 
         // Unlike routine checkpoints, failure here must propagate to the
         // session journal so it cannot mark an incomplete shutdown clean.
         persistOfflineQueue(requireDurable = true)
+        check(!restorePending) { "Offline queue recovery is still incomplete" }
 
         Log.i(TAG, "Flush complete. Metrics: ${_metrics.value}")
     }

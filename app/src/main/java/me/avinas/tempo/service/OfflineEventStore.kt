@@ -5,13 +5,22 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
+import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.io.IOException
 import java.util.UUID
 
+/** Durable queue contract used by the tracking manager. */
+interface PendingEventStorage {
+    fun stage(event: PendingEvent)
+    fun save(events: Collection<PendingEvent>)
+    fun load(): List<PendingEvent>
+}
+
 /** Persists pending plays independently of the library so a library write failure can be retried. */
-class OfflineEventStore(context: Context) {
+class OfflineEventStore(context: Context) : PendingEventStorage {
     private companion object {
         const val DATABASE = "tempo_offline_events.db"
         const val PREFS_NAME = "tempo_offline_event_queue"
@@ -44,7 +53,7 @@ class OfflineEventStore(context: Context) {
 
     /** One new play touches one row, regardless of the size of the backlog. */
     @Synchronized
-    fun stage(event: PendingEvent) {
+    override fun stage(event: PendingEvent) {
         val db = open()
         db.putEvent(event)
         persisted[event.key()] = event
@@ -52,7 +61,7 @@ class OfflineEventStore(context: Context) {
 
     /** Checkpoint only the rows changed or acknowledged since the last durable write. */
     @Synchronized
-    fun save(events: Collection<PendingEvent>) {
+    override fun save(events: Collection<PendingEvent>) {
         val db = open()
         val current = events.associateBy(PendingEvent::key)
         val removed = persisted.keys - current.keys
@@ -67,7 +76,7 @@ class OfflineEventStore(context: Context) {
     }
 
     @Synchronized
-    fun load(): List<PendingEvent> = readEvents(open()).values.toList()
+    override fun load(): List<PendingEvent> = readEvents(open()).values.toList()
 
     @Synchronized
     fun clear() {
@@ -97,21 +106,27 @@ class OfflineEventStore(context: Context) {
         synchronized(migrationLock) {
             val raw = prefs.getString(KEY_EVENTS, null)
             if (pendingQuarantine == null && raw != null) {
-                val adapter = legacyAdapter
-                val legacy = runCatching { requireNotNull(adapter.fromJson(raw)) }.getOrNull()
-                if (legacy != null) {
-                    db.transaction {
-                        val migrated = rawQuery("SELECT 1 FROM legacy_migration LIMIT 1", null).use { it.moveToFirst() }
-                        if (!migrated) {
-                            legacy.forEach { putEvent(it) }
-                            execSQL("INSERT INTO legacy_migration DEFAULT VALUES")
-                        }
-                    }
-                    // The marker and imported rows commit together. A stale preference left by
-                    // a crash cannot put acknowledged plays back into the pending queue.
+                val migrated = db.rawQuery("SELECT 1 FROM legacy_migration LIMIT 1", null)
+                    .use { it.moveToFirst() }
+                if (migrated) {
+                    // A crash after the SQLite commit may leave a large legacy JSON
+                    // preference behind. It is already accounted for; never decode it again.
                     prefs.edit().remove(KEY_EVENTS).commit()
                 } else {
-                    pendingQuarantine = "quarantined_events_${UUID.randomUUID()}" to raw
+                    val legacy = decodePayload { legacyAdapter.fromJson(raw) }
+                    if (legacy != null) {
+                        db.transaction {
+                            val alreadyMigrated = rawQuery("SELECT 1 FROM legacy_migration LIMIT 1", null)
+                                .use { it.moveToFirst() }
+                            if (!alreadyMigrated) {
+                                legacy.forEach { putEvent(it) }
+                                execSQL("INSERT INTO legacy_migration DEFAULT VALUES")
+                            }
+                        }
+                        prefs.edit().remove(KEY_EVENTS).commit()
+                    } else {
+                        pendingQuarantine = "quarantined_events_${UUID.randomUUID()}" to raw
+                    }
                 }
             }
             pendingQuarantine?.let { (key, payload) ->
@@ -133,7 +148,7 @@ class OfflineEventStore(context: Context) {
                 val key = cursor.getString(0)
                 val payload = cursor.getString(1)
                 val adapter = eventAdapter
-                val event = runCatching { adapter.fromJson(payload) }.getOrNull()
+                val event = decodePayload { adapter.fromJson(payload) }
                 if (event?.key() == key) events[key] = event else unreadable[key] = payload
             }
         }
@@ -173,3 +188,13 @@ class OfflineEventStore(context: Context) {
             error("Unsupported offline queue upgrade from $oldVersion to $newVersion")
     }
 }
+
+/** Only malformed JSON is quarantine-worthy; transient/runtime failures must propagate. */
+internal fun <T> decodePayload(decode: () -> T?): T? =
+    try {
+        decode()
+    } catch (_: JsonDataException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
