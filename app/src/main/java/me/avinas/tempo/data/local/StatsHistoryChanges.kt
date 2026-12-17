@@ -5,7 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Opt-in candidate for a bounded, transactional history change feed.
- * Not installed by production startup. One consumer owns drain() and must
+ * Not installed by production startup. One consumer owns consume() and must
  * invalidate its entire cache on Unknown, archive writes or observer failure.
  * A range is an inclusive envelope, not a list of every modified timestamp.
  */
@@ -69,13 +69,18 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
     }
 
     /**
-     * Read and acknowledge in one writer transaction. A failed transaction
-     * leaves the envelope intact; concurrent commits populate the next drain.
-     * None is not proof that a table-level observer notification was spurious.
+     * Apply invalidation before acknowledging the envelope in the same writer
+     * transaction. The callback must be short, non-suspending, and must not
+     * access the database. A failure rolls back acknowledgment; repeated
+     * invalidation is harmless. Cancellation cannot lose an acknowledged
+     * envelope between a successful commit and returning to the caller.
      */
-    suspend fun drain(): Change = database.withTransaction {
+    suspend fun consume(invalidate: (Change) -> Unit): Change = database.withTransaction {
         val db = database.openHelper.writableDatabase
-        if (!available(db)) return@withTransaction Change.Unknown
+        if (!available(db)) {
+            invalidate(Change.Unknown)
+            return@withTransaction Change.Unknown
+        }
         val change = db.query("SELECT first_ms, last_ms, unknown FROM $TABLE WHERE id = 1").use { cursor ->
             when {
                 !cursor.moveToFirst() -> Change.Unknown
@@ -86,6 +91,7 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
                 else -> Change.Range(cursor.getLong(0), cursor.getLong(1))
             }
         }
+        invalidate(change)
         db.execSQL("UPDATE $TABLE SET first_ms = NULL, last_ms = NULL, unknown = 0 WHERE id = 1")
         change
     }
