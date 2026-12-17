@@ -257,18 +257,19 @@ class ImportExportManager @Inject constructor(
                     "${archive.stagedArchiveCount} archive rows",
             )
 
-            val databaseRestore = BackupDatabaseRestorer(
-                database = database,
-                onProgress = { _progress.value = it },
-            ).restore(
-                data = data,
-                pathMapping = pathMapping,
-                stagingStore = rows,
-                conflictStrategy = conflictStrategy,
-                artworkStaging = artwork,
-            )
+            val databaseRestore = postRestoreCoordinator.restoreLibrary {
+                BackupDatabaseRestorer(
+                    database = database,
+                    onProgress = { _progress.value = it },
+                ).restore(
+                    data = data,
+                    pathMapping = pathMapping,
+                    stagingStore = rows,
+                    conflictStrategy = conflictStrategy,
+                    artworkStaging = artwork,
+                )
+            }
 
-            
             val postRestore =
                 postRestoreCoordinator.complete(
                     data = data,
