@@ -1225,7 +1225,7 @@ class MusicTrackingService : NotificationListenerService() {
                 if (isPlaying && !session.isPlaying) session.resume()
                 else if (!isPlaying && session.isPlaying) {
                     session.pause()
-                    serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
+                    serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
                 }
                 SpotifyBroadcastPresence.publishFromLocal(
                     packageName = packageName,
@@ -1353,7 +1353,7 @@ class MusicTrackingService : NotificationListenerService() {
         // Without a connected listener we cannot know whether the player is still
         // playing; stop the monotonic clocks rather than counting an unobserved gap.
         playbackStates.values.forEach { it.pause() }
-        serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
+        serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
 
         super.onListenerDisconnected()
         Log.w(TAG, "NotificationListener disconnected - attempting reconnect")
@@ -1577,7 +1577,7 @@ class MusicTrackingService : NotificationListenerService() {
                     PlaybackState.STATE_PAUSED -> {
                         if (session.isPlaying) {
                             session.pause()
-                            serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
+                            serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
                         }
                     }
                     PlaybackState.STATE_PLAYING -> session.resume()
@@ -2104,14 +2104,21 @@ class MusicTrackingService : NotificationListenerService() {
     private fun saveListeningEvent(session: PlaybackSession) {
         if (!pendingFinalizations.register(session)) return
         serviceScope.launch {
-            try {
-                saveListeningEventSuspend(session)
-                pendingFinalizations.complete(session)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                // Retain the ended session for checkpointing and teardown retry.
-                Log.e(TAG, "Listening session finalization failed", failure)
+            // Protect the ended session before potentially failing storage work.
+            // Retry even when playback is idle; the journal remains the recovery
+            // source until the tracking manager durably accepts the play.
+            while (isActive) {
+                sessionJournal.checkpointCurrent { recoverableSessions() }
+                try {
+                    saveListeningEventSuspend(session)
+                    pendingFinalizations.complete(session)
+                    break
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.e(TAG, "Listening session finalization failed; retaining for retry", failure)
+                    delay(30_000L)
+                }
             }
         }
     }
@@ -2722,7 +2729,7 @@ class MusicTrackingService : NotificationListenerService() {
                     Log.d(TAG, "Resumed: '$title' at position ${currentPosition}ms")
                 } else if (!isPlaying && currentSession.isPlaying) {
                     currentSession.pause()
-                    serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
+                    serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
                     Log.d(TAG, "Paused: '$title' at position ${currentPosition}ms, accumulated: ${currentSession.accumulatedPositionMs}ms")
                 }
                 if (duration > 0) {
