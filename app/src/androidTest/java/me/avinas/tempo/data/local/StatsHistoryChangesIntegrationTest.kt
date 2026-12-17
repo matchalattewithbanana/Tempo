@@ -72,6 +72,66 @@ class StatsHistoryChangesIntegrationTest {
         }
     }
 
+    @Test fun alteredTriggerAndRecreatedSchemaRequireExplicitReset() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val changes = StatsHistoryChanges(db)
+            changes.reset()
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
+            val sql = db.openHelper.writableDatabase
+            val original = sql.query("SELECT sql FROM sqlite_master WHERE name = 'stats_history_update_v1'").use {
+                check(it.moveToFirst())
+                it.getString(0)
+            }
+            sql.execSQL("DROP TRIGGER stats_history_update_v1")
+            sql.execSQL("CREATE TRIGGER stats_history_update_v1 AFTER UPDATE ON listening_events BEGIN SELECT 1; END")
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            sql.execSQL("DROP TRIGGER stats_history_update_v1")
+            sql.execSQL(original)
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            changes.reset()
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
+
+            // Restoring the exact trigger before consumption is still detected
+            // by the SQLite schema cookie.
+            sql.execSQL("DROP TRIGGER stats_history_update_v1")
+            sql.execSQL(original)
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun changedGenerationFailsClosedUntilReset() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        try {
+            val changes = StatsHistoryChanges(db)
+            changes.reset()
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
+            val sql = db.openHelper.writableDatabase
+            val original = sql.query("SELECT generation FROM stats_history_changes_v1 WHERE id = 1").use {
+                check(it.moveToFirst())
+                it.getString(0)
+            }
+            sql.execSQL("UPDATE stats_history_changes_v1 SET generation = 'restored-generation' WHERE id = 1")
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            sql.execSQL("UPDATE stats_history_changes_v1 SET generation = ? WHERE id = 1", arrayOf<Any>(original))
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            changes.reset()
+            assertEquals(StatsHistoryChanges.Change.Unknown, changes.consume {})
+            assertEquals(StatsHistoryChanges.Change.None, changes.consume {})
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun inclusiveRangeIntersectionDoesNotOverflowAtExtremeEndpoints() {
         val change = StatsHistoryChanges.Change.Range(Long.MIN_VALUE, -1)
         assertTrue(change.intersects(null, Long.MIN_VALUE))
