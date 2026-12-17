@@ -32,6 +32,14 @@ class PostRestoreCoordinator @Inject constructor(
         val warnings: List<BackupRestoreWarning>,
     )
 
+    /**
+     * Invalidate on every exit from the Room restore attempt, including cancellation
+     * after commit. This is intentionally non-suspending cleanup: the caller may
+     * already be cancelled when Room returns. Metadata-only restores also need it.
+     */
+    internal suspend fun <T> restoreLibrary(restore: suspend () -> T): T =
+        restoreWithStatsInvalidation(statsRepository::invalidateCache, restore)
+
     suspend fun complete(
         data: TempoExportData,
         pathMapping: Map<String, String>,
@@ -101,9 +109,6 @@ class PostRestoreCoordinator @Inject constructor(
             }
         }
 
-        // Force Home/Stats to observe committed data rather than a pre-restore cache snapshot.
-        statsRepository.invalidateCache()
-
         return Outcome(
             appearanceStatus =
                 if (appearanceRestored) {
@@ -118,4 +123,14 @@ class PostRestoreCoordinator @Inject constructor(
     private companion object {
         const val TAG = "PostRestoreCoordinator"
     }
+}
+
+/** Keep the cache boundary independent of optional post-commit side effects. */
+internal suspend fun <T> restoreWithStatsInvalidation(
+    invalidate: () -> Unit,
+    restore: suspend () -> T,
+): T = try {
+    restore()
+} finally {
+    invalidate()
 }
