@@ -82,12 +82,16 @@ fun HomeScreen(
 ) {
     val dashboardState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val uiState = remember(dashboardState, trackArtwork) {
-        if (trackArtwork.isEmpty()) dashboardState else dashboardState.copy(
+    val artistArtwork by viewModel.artistArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val uiState = remember(dashboardState, trackArtwork, artistArtwork) {
+        if (trackArtwork.isEmpty() && artistArtwork.isEmpty()) dashboardState else dashboardState.copy(
             topTrack = dashboardState.topTrack?.withCurrentArtwork(trackArtwork),
             spotlightTopTrack = dashboardState.spotlightTopTrack?.withCurrentArtwork(trackArtwork),
             todayTopTrack = dashboardState.todayTopTrack?.withCurrentArtwork(trackArtwork),
             todayTopTracks = dashboardState.todayTopTracks.map { it.withCurrentArtwork(trackArtwork) },
+            topArtist = dashboardState.topArtist?.withCurrentArtwork(artistArtwork),
+            todayTopArtist = dashboardState.todayTopArtist?.withCurrentArtwork(artistArtwork),
+            todayTopArtists = dashboardState.todayTopArtists.map { it.withCurrentArtwork(artistArtwork) },
         )
     }
     val flags by viewModel.flagsState.collectAsStateWithLifecycle()
