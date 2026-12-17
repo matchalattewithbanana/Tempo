@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -235,11 +236,31 @@ private data class TutorialStep(
 
 private val TakeoutSteps =
     listOf(
-        TutorialStep(0f, "Deselect everything", "Click “Deselect all” — the export is huge otherwise."),
-        TutorialStep(2.6f, "Select YouTube and YouTube Music", "Scroll to the bottom of the product list."),
-        TutorialStep(5.7f, "Keep only “history”", "Open the content options, deselect all, tick history."),
-        TutorialStep(10.1f, "Set History to JSON", "“Multiple formats” → History → JSON. HTML works too."),
-        TutorialStep(15.0f, "Create the export, then pick the ZIP here", "Download the ZIP — no need to extract it."),
+        TutorialStep(
+            0f,
+            "Deselect everything",
+            "Click “Deselect all” — the export is huge otherwise.",
+        ),
+        TutorialStep(
+            2.6f,
+            "Select YouTube and YouTube Music",
+            "Scroll to the bottom of the product list.",
+        ),
+        TutorialStep(
+            5.7f,
+            "Keep only “history”",
+            "Open the content options, deselect all, tick history.",
+        ),
+        TutorialStep(
+            10.1f,
+            "Set History to JSON",
+            "“Multiple formats” → History → JSON. HTML works too.",
+        ),
+        TutorialStep(
+            15.0f,
+            "Create the export, then pick the ZIP here",
+            "Download the ZIP — no need to extract it.",
+        ),
     )
 
 // ── Google Material tokens ────────────────────────────────────
@@ -331,7 +352,10 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
             label = "caption",
         ) { step ->
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(
                     modifier = Modifier.size(22.dp).background(GRed, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -413,9 +437,9 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
 
 /** Scrim over the parked walkthrough: dimmed, blurred, one obvious way back in. */
 @Composable
-private fun BoxScope.TakeoutReplayOverlay(alpha: Float) {
+private fun BoxScope.TakeoutReplayOverlay(alpha: Float, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.55f * alpha)),
+        modifier = modifier.matchParentSize().background(Color.Black.copy(alpha = 0.55f * alpha)),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -434,7 +458,12 @@ private fun BoxScope.TakeoutReplayOverlay(alpha: Float) {
                 modifier = Modifier.size(14.dp),
             )
             Spacer(Modifier.width(6.dp))
-            Text("Tap to replay", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Tap to replay",
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -442,7 +471,10 @@ private fun BoxScope.TakeoutReplayOverlay(alpha: Float) {
 /** The walkthrough as a dismissible overlay — for places with no room for
  *  the inline tutorial (the restore screen's YouTube card). */
 @Composable
-fun TakeoutGuideDialog(onDismiss: () -> Unit) {
+fun TakeoutGuideDialog(
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
+) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -451,7 +483,7 @@ fun TakeoutGuideDialog(onDismiss: () -> Unit) {
         val swallowSource = remember { MutableInteractionSource() }
         Box(
             modifier =
-                Modifier
+                modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.7f))
                     .clickable(scrimSource, indication = null, onClick = onDismiss),
@@ -461,7 +493,7 @@ fun TakeoutGuideDialog(onDismiss: () -> Unit) {
                 modifier =
                     Modifier
                         .fillMaxWidth(0.92f)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(MaterialTheme.shapes.extraLarge)
                         .background(TempoDarkBackground)
                         // Absorb taps so only the scrim (or the ✕) dismisses.
                         .clickable(swallowSource, indication = null, onClick = {})
@@ -497,7 +529,8 @@ fun TakeoutGuideDialog(onDismiss: () -> Unit) {
 /** Lays content out at its full height even when it overflows [viewport].
  *  A plain Column inside a fixed-height Box gets its children clamped to zero
  *  height once the space runs out, so every row past the fold silently vanishes. */
-internal fun Modifier.overflowScroll(scroll: Dp = 0.dp): Modifier = wrapContentHeight(Alignment.Top, unbounded = true).offset(y = -scroll)
+internal fun Modifier.overflowScroll(scroll: Dp = 0.dp): Modifier =
+    wrapContentHeight(Alignment.Top, unbounded = true).offset(y = -scroll)
 
 // ──────────────────────────────────────────────────────────────
 // Device + page router
@@ -508,11 +541,12 @@ internal fun Modifier.overflowScroll(scroll: Dp = 0.dp): Modifier = wrapContentH
 @Composable
 private fun TakeoutFrame(
     dim: Float = 0f,
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier =
-            Modifier
+            modifier
                 .size(width = 258.dp, height = 452.dp)
                 .clay(
                     background = PhoneBody,
@@ -548,9 +582,9 @@ private fun BoxScope.TakeoutPager(t: Float) {
 }
 
 @Composable
-private fun AppBar() {
+private fun AppBar(modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp),
+        modifier = modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -581,17 +615,50 @@ internal data class TakeoutProduct(
 // is the same scroll the user has to do.
 internal val Products =
     listOf(
-        TakeoutProduct("Access Log Activity", "Collection of account activity logs", googleMark = true),
-        TakeoutProduct("Alerts", "User Google Alerts subscriptions", Icons.Default.Notifications, GYellow),
-        TakeoutProduct("Blogger", "Your blogs and their content", Icons.Default.Description, Color(0xFFF57C00)),
+        TakeoutProduct(
+            "Access Log Activity",
+            "Collection of account activity logs",
+            googleMark = true,
+        ),
+        TakeoutProduct(
+            "Alerts",
+            "User Google Alerts subscriptions",
+            Icons.Default.Notifications,
+            GYellow,
+        ),
+        TakeoutProduct(
+            "Blogger",
+            "Your blogs and their content",
+            Icons.Default.Description,
+            Color(0xFFF57C00),
+        ),
         TakeoutProduct("Calendar", "Your calendars and reminders", Icons.Default.DateRange, GBlue),
-        TakeoutProduct("Chrome", "Your browsing history and bookmarks", Icons.Default.Explore, Color(0xFF4285F4)),
+        TakeoutProduct(
+            "Chrome",
+            "Your browsing history and bookmarks",
+            Icons.Default.Explore,
+            Color(0xFF4285F4),
+        ),
         TakeoutProduct("Contacts", "Your contacts and circles", Icons.Default.Person, GBlue),
         TakeoutProduct("Drive", "Your files and folders", Icons.Default.Cloud, GGreen),
         TakeoutProduct("Maps", "Your places and reviews", Icons.Default.Place, GGreen),
-        TakeoutProduct("Location History", "Your Timeline data, like settings and locations.", Icons.Default.LocationOn, GBlue),
-        TakeoutProduct("Workspace Studio", "Your flows and activity log.", Icons.Default.AutoAwesome, Color(0xFF5E5CE6)),
-        TakeoutProduct("YouTube and YouTube Music", "Watch and search history, videos and other content", youTube = true),
+        TakeoutProduct(
+            "Location History",
+            "Your Timeline data, like settings and locations.",
+            Icons.Default.LocationOn,
+            GBlue,
+        ),
+        TakeoutProduct(
+            "Workspace Studio",
+            "Your flows and activity log.",
+            Icons.Default.AutoAwesome,
+            Color(0xFF5E5CE6),
+        ),
+        TakeoutProduct(
+            "YouTube and YouTube Music",
+            "Watch and search history, videos and other content",
+            youTube = true,
+        ),
     )
 
 internal val ProductRowH = 44.dp
