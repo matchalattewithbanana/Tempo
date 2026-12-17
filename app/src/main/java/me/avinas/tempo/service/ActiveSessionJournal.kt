@@ -70,12 +70,12 @@ internal class ActiveSessionJournal(
         autoSaveJob =
             scope.launch {
                 // First checkpoint is immediate; the interval is only for ongoing progress.
-                checkpoint(sessions())
+                checkpointCurrent(sessions)
                 while (isActive) {
                     delay(AUTO_SAVE_INTERVAL_MS)
                     val snapshot = sessions()
                     if (snapshot.isEmpty()) break
-                    checkpoint(snapshot)
+                    checkpointCurrent(sessions)
                 }
             }
     }
@@ -95,10 +95,14 @@ internal class ActiveSessionJournal(
     }
 
     suspend fun checkpoint(sessions: Collection<PlaybackSession>): Boolean =
+        checkpointCurrent { sessions }
+
+    /** Sample live state only after acquiring the journal lock. */
+    suspend fun checkpointCurrent(sessions: () -> Collection<PlaybackSession>): Boolean =
         checkpointMutex.withLock {
             try {
                 val snapshot =
-                    sessions.associate { session ->
+                    sessions().associate { session ->
                         session.sessionId to session.recoverySnapshot()
                     }
                 checkpointLiveLocked(snapshot)
