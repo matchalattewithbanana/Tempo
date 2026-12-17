@@ -434,18 +434,15 @@ class RoomStatsRepository @Inject constructor(
         // The live end bound is the current instant, so including it would defeat cache reuse.
         // History invalidation and TTL control freshness, just like the other ranking queries.
         val key = "artist_ranking_${timeRange.name}_${startTime}_pod${prefs.filterPodcasts}_audio${prefs.filterAudiobooks}_leeway$withLeeway"
-        return getCached("${key}_${sortBy.name}", StatsHistoryWindow(start = startTime)) {
-            val canonical = getCached("${key}_canonical", StatsHistoryWindow(start = startTime)) {
-                // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
-                // not individual listening events. Share identity aggregation across
-                // sort modes while retaining the existing cache budget and invalidation.
-                val raw = statsDao.getAllArtistStatsRawFiltered(
-                    startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, -1,
-                )
-                artistRanking.aggregate(raw)
-            }
-            artistRanking.sort(canonical, sortBy)
+        val snapshot = getCached(key, StatsHistoryWindow(start = startTime)) {
+            // SQLite LIMIT -1 means no row cap. These are grouped artist strings,
+            // not individual listening events. Derived orders share this TTL.
+            val raw = statsDao.getAllArtistStatsRawFiltered(
+                startTime, endTime, prefs.filterPodcasts, prefs.filterAudiobooks, -1,
+            )
+            ArtistRankingSnapshot(artistRanking.aggregate(raw), artistRanking::sort)
         }
+        return withContext(Dispatchers.IO) { snapshot.ranked(sortBy) }
     }
 
     private suspend fun enrichTopArtistsWithMetadata(
