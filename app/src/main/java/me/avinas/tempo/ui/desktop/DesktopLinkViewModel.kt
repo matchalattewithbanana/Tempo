@@ -188,7 +188,18 @@ class DesktopLinkViewModel @Inject constructor(
 
     fun unpair() {
         viewModelScope.launch {
-            server.unpair()
+            try {
+                server.unpair()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Desktop unpair failed", failure)
+                _uiState.update { it.copy(
+                    isServerRunning = server.isRunning,
+                    errorMessage = "Could not disconnect. Please retry.",
+                ) }
+                return@launch
+            }
             _uiState.update {
                 it.copy(
                     phase = PairingPhase.UNPAIRED,
