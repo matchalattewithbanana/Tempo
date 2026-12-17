@@ -46,7 +46,7 @@ class ListeningTotalsRollupIntegrationTest {
             check(-day, 3 * day - 1, false)
             rollup.resetAndSeed()
             assertEquals(1, rollup.rebuildSome(1))
-            check(-day, 3 * day - 1, false)
+            check(-day, 3 * day - 1, true)
             assertEquals(2, rollup.rebuildSome())
             check(-day, 3 * day - 1, true)
             check(-1, day, true)
@@ -58,7 +58,7 @@ class ListeningTotalsRollupIntegrationTest {
             assertEquals(60_124L, periods.currentTimeMs)
             assertEquals(59_999L, periods.previousTimeMs)
             write(1, b, 2 * day + 1, 3_600_000)
-            check(-day, 3 * day - 1, false)
+            check(-day, 3 * day - 1, true)
             assertEquals(2, rollup.rebuildSome())
             check(-day, 3 * day - 1, true)
             sql.execSQL("UPDATE tracks SET content_type = 'PODCAST' WHERE id = ?", arrayOf<Any>(b))
@@ -74,6 +74,12 @@ class ListeningTotalsRollupIntegrationTest {
             assertEquals(0, rollup.rebuildSome())
             check(-day, 3 * day - 1, true)
             check(Long.MIN_VALUE, Long.MAX_VALUE, false)
+            // A large dirty backlog falls back to the single raw range rather
+            // than issuing an unbounded number of individual day scans.
+            for (offset in 3L..35L) write(100 + offset, a, offset * day, 60_001)
+            check(-day, 36 * day - 1, false)
+            assertEquals(32, rollup.rebuildSome(32))
+            check(-day, 36 * day - 1, true)
             sql.execSQL("DROP TRIGGER stats_rollup_update_v1")
             check(-day, 3 * day - 1, false)
         } finally {
