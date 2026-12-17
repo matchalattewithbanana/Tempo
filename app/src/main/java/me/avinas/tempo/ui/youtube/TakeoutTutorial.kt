@@ -132,57 +132,57 @@ internal val ScreenW = 246.dp
 // Every beat of the walkthrough, in seconds. Screens read these so a
 // timing tweak never needs two edits.
 internal object Cue {
-    const val DeselectTap = 1.15f
-    const val DeselectRun = 1.45f
-    const val ScrollStart = 2.6f
-    const val ScrollEnd = 3.6f
-    const val YouTubeTap = 3.85f
-    const val YouTubeCheck = 4.05f
-    const val YouTubeCheckDone = 4.5f
-    const val ChipsIn = 4.6f
-    const val ChipsDone = 5.1f
+    const val DESELECT_TAP = 1.15f
+    const val DESELECT_RUN = 1.45f
+    const val SCROLL_START = 2.6f
+    const val SCROLL_END = 3.6f
+    const val YOUTUBE_TAP = 3.85f
+    const val YOUTUBE_CHECK = 4.05f
+    const val YOUTUBE_CHECK_DONE = 4.5f
+    const val CHIPS_IN = 4.6f
+    const val CHIPS_DONE = 5.1f
 
     // The two chips are separate buttons tapped seconds apart. Sharing one cue
     // made them light up together and read as a single control.
-    const val FormatsChipTap = 10.1f
-    const val DataChipTap = 5.5f
-    const val DialogIn = 5.7f
-    const val DialogDone = 6.3f
-    const val DialogDeselectTap = 6.7f
-    const val DialogDeselectRun = 6.95f
-    const val DialogDeselectDone = 7.9f
-    const val HistoryTap = 8.15f
-    const val HistoryCheck = 8.3f
-    const val HistoryDone = 8.75f
-    const val OkTap = 9.1f
-    const val DialogOut = 9.25f
-    const val DialogOutDone = 9.8f
-    const val FormatsTap = 10.1f
-    const val SheetIn = 10.3f
-    const val SheetInDone = 10.75f
-    const val FormatsScrollStart = 11.1f
-    const val FormatsScrollEnd = 11.9f
-    const val DropdownTap = 12.15f
-    const val MenuIn = 12.3f
-    const val MenuInDone = 12.7f
-    const val JsonTap = 13.05f
-    const val MenuOut = 13.2f
-    const val JsonSet = 13.5f
-    const val SheetOkTap = 14.3f
-    const val SheetOut = 14.45f
-    const val SheetOutDone = 15.05f
-    const val NextTap = 15.5f
-    const val PageOutStart = 15.7f
+    const val FORMATS_CHIP_TAP = 10.1f
+    const val DATA_CHIP_TAP = 5.5f
+    const val DIALOG_IN = 5.7f
+    const val DIALOG_DONE = 6.3f
+    const val DIALOG_DESELECT_TAP = 6.7f
+    const val DIALOG_DESELECT_RUN = 6.95f
+    const val DIALOG_DESELECT_DONE = 7.9f
+    const val HISTORY_TAP = 8.15f
+    const val HISTORY_CHECK = 8.3f
+    const val HISTORY_DONE = 8.75f
+    const val OK_TAP = 9.1f
+    const val DIALOG_OUT = 9.25f
+    const val DIALOG_OUT_DONE = 9.8f
+    const val FORMATS_TAP = 10.1f
+    const val SHEET_IN = 10.3f
+    const val SHEET_IN_DONE = 10.75f
+    const val FORMATS_SCROLL_START = 11.1f
+    const val FORMATS_SCROLL_END = 11.9f
+    const val DROPDOWN_TAP = 12.15f
+    const val MENU_IN = 12.3f
+    const val MENU_IN_DONE = 12.7f
+    const val JSON_TAP = 13.05f
+    const val MENU_OUT = 13.2f
+    const val JSON_SET = 13.5f
+    const val SHEET_OK_TAP = 14.3f
+    const val SHEET_OUT = 14.45f
+    const val SHEET_OUT_DONE = 15.05f
+    const val NEXT_TAP = 15.5f
+    const val PAGE_OUT_START = 15.7f
 
     // Pages cross rather than sliding out into a blank screen and back in: both
     // pages travel one width inside a single window.
-    const val PageShift = 0.35f
-    const val CreateTap = 17.5f
-    const val ProgressStart = 17.7f
-    const val ProgressEnd = 19.3f
-    const val DownloadTap = 19.8f
-    const val ZipStart = 20.1f
-    const val ZipEnd = 20.9f
+    const val PAGE_SHIFT = 0.35f
+    const val CREATE_TAP = 17.5f
+    const val PROGRESS_START = 17.7f
+    const val PROGRESS_END = 19.3f
+    const val DOWNLOAD_TAP = 19.8f
+    const val ZIP_START = 20.1f
+    const val ZIP_END = 20.9f
 }
 
 internal fun seg(
@@ -573,8 +573,8 @@ private fun TakeoutFrame(
 /** Three pages, pushed left in sequence: products → export → ZIP → Tempo. */
 @Composable
 private fun BoxScope.TakeoutPager(t: Float) {
-    val out1 = ease(seg(t, Cue.PageOutStart, Cue.PageOutStart + Cue.PageShift))
-    val out2 = ease(seg(t, Cue.ZipStart, Cue.ZipStart + Cue.PageShift))
+    val out1 = ease(seg(t, Cue.PAGE_OUT_START, Cue.PAGE_OUT_START + Cue.PAGE_SHIFT))
+    val out2 = ease(seg(t, Cue.ZIP_START, Cue.ZIP_START + Cue.PAGE_SHIFT))
 
     Box(Modifier.offset(x = -ScreenW * out1)) { ProductListScreen(t) }
     Box(Modifier.offset(x = ScreenW * (1f - out1) - ScreenW * out2)) { ExportScreen(t) }
@@ -594,7 +594,12 @@ private fun AppBar(modifier: Modifier = Modifier) {
             modifier = Modifier.size(13.dp),
         )
         Spacer(Modifier.width(8.dp))
-        Text("Google Takeout", color = GInk, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(
+            "Google Takeout",
+            color = GInk,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 
