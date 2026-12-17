@@ -74,12 +74,14 @@ fun StatsScreen(
     val rankedState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
     val albumArtwork by viewModel.albumArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val uiState = remember(rankedState, trackArtwork, albumArtwork) {
-        if (trackArtwork.isEmpty() && albumArtwork.isEmpty()) rankedState else rankedState.copy(
+    val artistArtwork by viewModel.artistArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val uiState = remember(rankedState, trackArtwork, albumArtwork, artistArtwork) {
+        if (trackArtwork.isEmpty() && albumArtwork.isEmpty() && artistArtwork.isEmpty()) rankedState else rankedState.copy(
             items = rankedState.items.map { item ->
                 when (item) {
                     is TopTrack -> item.withCurrentArtwork(trackArtwork)
                     is TopAlbum -> item.withCurrentArtwork(albumArtwork)
+                    is TopArtist -> item.withCurrentArtwork(artistArtwork)
                     else -> item
                 }
             },
