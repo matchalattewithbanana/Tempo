@@ -76,7 +76,7 @@ class OfflineEventStore(context: Context) : PendingEventStorage {
     }
 
     @Synchronized
-    fun load(): List<PendingEvent> = readEvents(open()).values.toList()
+    override fun load(): List<PendingEvent> = readEvents(open()).values.toList()
 
     @Synchronized
     fun clear() {
