@@ -287,9 +287,11 @@ class RoomStatsRepository @Inject constructor(
             listeningEventDao.observeListeningEventWrites().map { Unit },
             scrobbleArchiveDao.observeArchiveWrites().map { Unit },
         )
-            .debounce(120)
+            // Retire cache entries when the write is observed, even if a
+            // sustained import keeps postponing the debounced UI notification.
             // Room exposes table invalidation, not the timestamps of old/new rows.
             .onEach { cache.invalidateAll() }
+            .debounce(120)
         val filterChanges = userPreferencesDao.preferences()
             .map { (it?.filterPodcasts ?: true) to (it?.filterAudiobooks ?: true) }
             .distinctUntilChanged()
