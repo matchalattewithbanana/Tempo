@@ -188,9 +188,7 @@ class DesktopLinkViewModel @Inject constructor(
 
     fun unpair() {
         viewModelScope.launch {
-            mdnsManager.unregister()
-            server.stop()
-            pairingManager.deactivate()
+            server.unpair()
             _uiState.update {
                 it.copy(
                     phase = PairingPhase.UNPAIRED,
@@ -274,9 +272,8 @@ class DesktopLinkViewModel @Inject constructor(
         } catch (e: Exception) {
             if (sessionCreated) {
                 withContext(NonCancellable) {
-                    runCatching { pairingManager.deactivate() }
-                    runCatching { mdnsManager.unregister() }
-                    runCatching { server.stop() }
+                    runCatching { server.unpair() }
+                        .onFailure { Log.w(TAG, "Failed to clean up desktop pairing", it) }
                 }
             }
             if (e is CancellationException) throw e
