@@ -88,13 +88,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlin.math.PI
+import kotlin.math.sin
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.clay.clay
 import me.avinas.tempo.ui.onboarding.MockupStage
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.ui.theme.rememberReducedMotion
-import kotlin.math.PI
-import kotlin.math.sin
 
 // ──────────────────────────────────────────────────────────────
 // Takeout walkthrough — a phone playing the real takeout.google.com
@@ -117,8 +117,8 @@ import kotlin.math.sin
 
 @Composable
 internal fun ExportScreen(t: Float) {
-    val progress = easeIn(seg(t, Cue.ProgressStart, Cue.ProgressEnd))
-    val created = t >= Cue.CreateTap
+    val progress = easeIn(seg(t, Cue.PROGRESS_START, Cue.PROGRESS_END))
+    val created = t >= Cue.CREATE_TAP
 
     Column(Modifier.fillMaxSize()) {
         StepHeader(badge = "2", title = "Choose file type & destination", trailing = "")
@@ -129,14 +129,24 @@ internal fun ExportScreen(t: Float) {
             listOf(
                 "Frequency" to "Export once",
                 "File type" to ".zip",
-                "Destination" to "Send download link via email",
+                "Destination" to "Send download link via email"
             ).forEach { (label, value) ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(28.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(label, color = GInkDim, fontSize = 9.sp, modifier = Modifier.weight(1f))
-                    Text(value, color = GInk, fontSize = 9.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        label,
+                        color = GInkDim,
+                        fontSize = 9.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        value,
+                        color = GInk,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
 
@@ -144,40 +154,45 @@ internal fun ExportScreen(t: Float) {
 
             Column(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(GWell)
-                        .padding(12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(GWell)
+                    .padding(12.dp)
             ) {
-                Text("Export progress", color = GInk, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Export progress",
+                    color = GInk,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(8.dp))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(GLine),
+                        .background(GLine)
                 ) {
                     Box(
                         modifier =
-                            Modifier
-                                .fillMaxWidth(progress)
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(GBlue),
+                        Modifier
+                            .fillMaxWidth(progress)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(GBlue)
                     )
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
                     text =
-                        when {
-                            !created -> "Waiting for you to create the export…"
-                            progress < 1f -> "In progress · ${(progress * 100).toInt()}%"
-                            else -> "Your archive is ready to download"
-                        },
+                    when {
+                        !created -> "Waiting for you to create the export…"
+                        progress < 1f -> "In progress · ${(progress * 100).toInt()}%"
+                        else -> "Your archive is ready to download"
+                    },
                     color = GInkDim,
-                    fontSize = 8.sp,
+                    fontSize = 8.sp
                 )
             }
         }
@@ -187,16 +202,23 @@ internal fun ExportScreen(t: Float) {
         Row(
             modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.End
         ) {
-            val at = if (progress >= 1f) Cue.DownloadTap else Cue.CreateTap
-            Rippled(p = ripple(t, at), shape = CircleShape, modifier = Modifier.scale(press(t, at))) {
-                Box(Modifier.background(GBlue, CircleShape).padding(horizontal = 16.dp, vertical = 7.dp)) {
+            val at = if (progress >= 1f) Cue.DOWNLOAD_TAP else Cue.CREATE_TAP
+            Rippled(
+                p = ripple(t, at),
+                shape = CircleShape,
+                modifier = Modifier.scale(press(t, at))
+            ) {
+                Box(
+                    Modifier.background(GBlue, CircleShape)
+                        .padding(horizontal = 16.dp, vertical = 7.dp)
+                ) {
                     Text(
                         text = if (progress >= 1f) "Download" else "Create export",
                         color = Color.White,
                         fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -210,29 +232,34 @@ internal fun ExportScreen(t: Float) {
 
 @Composable
 internal fun ZipToTempoScreen(t: Float) {
-    val drop = easeOut(seg(t, Cue.ZipStart + 0.15f, Cue.ZipEnd))
-    val hold = ripple(t, Cue.ZipEnd + 0.15f, 0.6f)
+    val drop = easeOut(seg(t, Cue.ZIP_START + 0.15f, Cue.ZIP_END))
+    val hold = ripple(t, Cue.ZIP_END + 0.15f, 0.6f)
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         Text("Your export", color = GInkDim, fontSize = 9.sp)
         Spacer(Modifier.height(8.dp))
 
         Row(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-24).dp * (1f - drop))
-                    .alpha(drop)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(GWell)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier
+                .fillMaxWidth()
+                .offset(y = (-24).dp * (1f - drop))
+                .alpha(drop)
+                .clip(RoundedCornerShape(10.dp))
+                .background(GWell)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = GInkDim, modifier = Modifier.size(14.dp))
+            Icon(
+                Icons.Default.FolderOpen,
+                contentDescription = null,
+                tint = GInkDim,
+                modifier = Modifier.size(14.dp)
+            )
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -240,9 +267,13 @@ internal fun ZipToTempoScreen(t: Float) {
                     color = GInk,
                     fontSize = 8.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text("Select this file — don't unzip it", color = GInkFaint, fontSize = 7.5.sp)
+                Text(
+                    "Select this file — don't unzip it",
+                    color = GInkFaint,
+                    fontSize = 7.5.sp
+                )
             }
         }
 
@@ -251,24 +282,37 @@ internal fun ZipToTempoScreen(t: Float) {
         Spacer(Modifier.height(12.dp))
 
         // Real Tempo launcher art, so the loop ends where the user is.
-        Box(modifier = Modifier.size(46.dp).scale(1f + hold * 0.06f), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(46.dp).scale(1f + hold * 0.06f),
+            contentAlignment = Alignment.Center
+        ) {
             if (hold >= 0f) {
                 Box(
                     Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(GRed.copy(alpha = (1f - hold) * 0.25f)),
+                        .background(GRed.copy(alpha = (1f - hold) * 0.25f))
                 )
             }
             Image(
                 painter = painterResource(id = R.mipmap.ic_launcher_foreground),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().scale(1.5f),
+                modifier = Modifier.fillMaxSize().scale(1.5f)
             )
         }
         Spacer(Modifier.height(10.dp))
-        Text("Tempo fills in albums and art", color = GInkDim, fontSize = 8.sp, textAlign = TextAlign.Center)
-        Text("automatically in the background.", color = GInkFaint, fontSize = 7.5.sp, textAlign = TextAlign.Center)
+        Text(
+            "Tempo fills in albums and art",
+            color = GInkDim,
+            fontSize = 8.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "automatically in the background.",
+            color = GInkFaint,
+            fontSize = 7.5.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -283,10 +327,22 @@ private fun ArrowDown(alpha: Float) {
             start = Offset(w / 2f, 0f),
             end = Offset(w / 2f, h * 0.78f),
             strokeWidth = stroke,
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
-        drawLine(GInkFaint, Offset(w * 0.2f, h * 0.56f), Offset(w / 2f, h * 0.82f), stroke, StrokeCap.Round)
-        drawLine(GInkFaint, Offset(w * 0.8f, h * 0.56f), Offset(w / 2f, h * 0.82f), stroke, StrokeCap.Round)
+        drawLine(
+            GInkFaint,
+            Offset(w * 0.2f, h * 0.56f),
+            Offset(w / 2f, h * 0.82f),
+            stroke,
+            StrokeCap.Round
+        )
+        drawLine(
+            GInkFaint,
+            Offset(w * 0.8f, h * 0.56f),
+            Offset(w / 2f, h * 0.82f),
+            stroke,
+            StrokeCap.Round
+        )
     }
 }
 
@@ -300,14 +356,14 @@ internal fun Rippled(
     p: Float,
     shape: Shape,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier = modifier.clip(shape), contentAlignment = Alignment.Center) {
         if (p >= 0f) {
             Canvas(Modifier.matchParentSize()) {
                 drawCircle(
                     color = GBlue.copy(alpha = (1f - p) * 0.28f),
-                    radius = size.maxDimension * (0.4f + p * 0.75f),
+                    radius = size.maxDimension * (0.4f + p * 0.75f)
                 )
             }
         }
@@ -316,52 +372,45 @@ internal fun Rippled(
 }
 
 @Composable
-internal fun GoogleCheckbox(
-    progress: Float,
-    modifier: Modifier = Modifier,
-) {
+internal fun GoogleCheckbox(progress: Float, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(2.5.dp)
     Box(
         modifier =
-            modifier
-                .size(15.dp)
-                .scale(0.9f + 0.1f * progress)
-                .clip(shape)
-                .background(GBlue.copy(alpha = progress))
-                .then(
-                    if (progress < 0.99f) {
-                        Modifier.border(1.4.dp, GLine, shape)
-                    } else {
-                        Modifier
-                    },
-                ),
-        contentAlignment = Alignment.Center,
+        modifier
+            .size(15.dp)
+            .scale(0.9f + 0.1f * progress)
+            .clip(shape)
+            .background(GBlue.copy(alpha = progress))
+            .then(
+                if (progress < 0.99f) {
+                    Modifier.border(1.4.dp, GLine, shape)
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
     ) {
         if (progress > 0.02f) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = progress),
-                modifier = Modifier.size(11.dp),
+                modifier = Modifier.size(11.dp)
             )
         }
     }
 }
 
 @Composable
-internal fun BrandTile(
-    @DrawableRes markRes: Int,
-    brand: Color,
-    size: Dp,
-) {
+internal fun BrandTile(@DrawableRes markRes: Int, brand: Color, size: Dp) {
     Box(
         modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(brand),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = markRes),
             contentDescription = null,
-            modifier = Modifier.size(size * 0.66f),
+            modifier = Modifier.size(size * 0.66f)
         )
     }
 }
@@ -384,26 +433,29 @@ internal fun GoogleGMark(size: Dp) {
         drawRect(
             color = GBlue,
             topLeft = Offset(d * 0.46f, d / 2f - stroke / 2f),
-            size = Size(d * 0.54f, stroke),
+            size = Size(d * 0.54f, stroke)
         )
     }
 }
 
 @Composable
-internal fun MockChip(
-    label: String,
-    icon: ImageVector,
-) {
+internal fun MockChip(label: String, icon: ImageVector) {
     Row(
         modifier =
-            Modifier
-                .clip(CircleShape)
-                .border(1.dp, GLine, CircleShape)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier
+            .clip(CircleShape)
+            .border(1.dp, GLine, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = GBlue, modifier = Modifier.size(9.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, color = GBlue, fontSize = 8.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(
+            label,
+            color = GBlue,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
