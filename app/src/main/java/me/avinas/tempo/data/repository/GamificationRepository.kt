@@ -199,13 +199,13 @@ class GamificationRepository
          */
         suspend fun evaluateAllBadges(): List<String> {
             val userLevel = gamificationDao.getUserLevel() ?: UserLevel()
-            val totalPlays = gamificationDao.getTotalPlayCount()
-            val totalTimeMs = gamificationDao.getTotalListeningTimeMs()
-            val totalTimeHours = (totalTimeMs / 3_600_000).toInt()
+            val totals = gamificationDao.getBadgeListeningTotals()
+            val totalPlays = totals.totalPlays
+            val totalTimeHours = (totals.totalTimeMs / 3_600_000).toInt()
             val uniqueArtists = gamificationDao.getUniqueArtistCount()
             val uniqueGenres = gamificationDao.getUniqueGenreCount()
-            val nightPlays = gamificationDao.getPlayCountBetweenHours(0, 5)
-            val morningPlays = gamificationDao.getPlayCountBetweenHours(5, 8)
+            val nightPlays = totals.nightPlays
+            val morningPlays = totals.morningPlays
             val marathonSessions = gamificationDao.getMarathonSessionCount()
 
             val existingBadgesMap = gamificationDao.getAllBadges().associateBy { it.badgeId }

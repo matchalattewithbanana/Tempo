@@ -12,9 +12,13 @@ import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.utils.BatteryUtils
+import me.avinas.tempo.utils.BatteryPowerState
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -71,10 +75,6 @@ class DesktopSatelliteServer @Inject constructor(
     private val playsAttempts = ConcurrentHashMap<String, LongArray>()
     private val nonceCache = ConcurrentHashMap<String, Long>()
 
-    @Volatile
-    private var cachedBatteryCritical: Boolean = false
-    @Volatile
-    private var batteryCacheTime: Long = 0L
     private val BATTERY_CACHE_TTL_MS = 15_000L
 
     @Volatile
@@ -86,9 +86,9 @@ class DesktopSatelliteServer @Inject constructor(
     @Volatile
     private var syncFailureCount: Long = 0L
 
-    private fun getBatteryThreshold(): Int {
+    fun getBatteryThreshold(): Int {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getInt(KEY_BATTERY_THRESHOLD, DEFAULT_BATTERY_THRESHOLD)
+            .getInt(KEY_BATTERY_THRESHOLD, DEFAULT_BATTERY_THRESHOLD).coerceIn(5, 50)
     }
 
     fun setBatteryThreshold(threshold: Int) {
@@ -96,52 +96,43 @@ class DesktopSatelliteServer @Inject constructor(
             .edit()
             .putInt(KEY_BATTERY_THRESHOLD, threshold.coerceIn(5, 50))
             .apply()
+        scope.launch { reconcileBatteryState() }
     }
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             val event = intent ?: return
-            val power = BatteryUtils.observeBroadcast(context, event)
-            val wasCritical = cachedBatteryCritical
-            val isCritical = power.isCritical(getBatteryThreshold())
-            cachedBatteryCritical = isCritical
-            batteryCacheTime = System.currentTimeMillis()
-            // Dispatch the (un)registration of the server off the broadcast main thread.
-            // runBlocking here previously blocked the receiver's PendingResult past its
-            // finish deadline, which surfaced as "Broadcast already finished" crashes.
+            BatteryUtils.observeBroadcast(context, event)
+            // Re-evaluate the shared snapshot on IO instead of acting on a stale
+            // transition captured before a queued coroutine runs.
             scope.launch {
-                if (isCritical && !wasCritical && isRunning) {
-                    Log.i(TAG, "Battery critical (broadcast) — stopping server")
-                    mdnsManager.unregister()
-                    stop()
-                } else if (!isCritical && wasCritical && !isRunning && pairingManager.getActiveSession() != null) {
-                    Log.i(TAG, "Battery recovered (broadcast) — restarting server")
-                    start(DesktopPairingManager.SERVER_PORT)
-                    mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                }
+                reconcileBatteryState()
             }
         }
     }
 
-    private fun isBatteryCriticalCached(): Boolean {
-        val now = System.currentTimeMillis()
-        if (now - batteryCacheTime < BATTERY_CACHE_TTL_MS) return cachedBatteryCritical
-        val result = BatteryUtils.snapshot(context, forceRefresh = true).isCritical(getBatteryThreshold())
-        cachedBatteryCritical = result
-        batteryCacheTime = now
-        return result
-    }
+    fun batteryState(forceRefresh: Boolean = false): BatteryPowerState =
+        BatteryUtils.snapshot(context, forceRefresh, maxAgeMs = BATTERY_CACHE_TTL_MS)
+
+    fun isBatteryCritical(forceRefresh: Boolean = false): Boolean =
+        batteryState(forceRefresh).isCritical(getBatteryThreshold())
+
+    private fun isBatteryCriticalCached(): Boolean = isBatteryCritical()
 
     @Volatile
     private var httpd: InternalHttpd? = null
 
     val isRunning: Boolean get() = httpd?.isAlive == true
 
+    private val batteryReconcileMutex = Mutex()
+
     init {
         startBatteryWatchdog()
     }
 
+    @Synchronized
     fun start(port: Int = DesktopPairingManager.SERVER_PORT) {
+        if (isBatteryCritical()) return
         if (isRunning) {
             Log.d(TAG, "Server already running on port $port")
             return
@@ -176,6 +167,7 @@ class DesktopSatelliteServer @Inject constructor(
         }
     }
 
+    @Synchronized
     fun stop() {
         httpd?.stop()
         httpd = null
@@ -200,29 +192,32 @@ class DesktopSatelliteServer @Inject constructor(
         staleNonces.forEach { nonceCache.remove(it) }
     }
 
-    private fun isCharging(): Boolean = BatteryUtils.isCharging(context)
+    private suspend fun reconcileBatteryState() = batteryReconcileMutex.withLock {
+        if (isBatteryCritical()) {
+            if (isRunning) {
+                Log.i(TAG, "Battery critical — stopping server to save power")
+                mdnsManager.unregister()
+                stop()
+            }
+        } else if (!isRunning && pairingManager.getActiveSession() != null) {
+            Log.i(TAG, "Battery recovered — restarting server")
+            start(DesktopPairingManager.SERVER_PORT)
+            if (isRunning) mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+        }
+    }
 
     private fun startBatteryWatchdog() {
         scope.launch {
             while (true) {
                 try {
-                    val isCritical = BatteryUtils.snapshot(context, forceRefresh = true).isCritical(getBatteryThreshold())
-                    cachedBatteryCritical = isCritical
-                    batteryCacheTime = System.currentTimeMillis()
-                    if (isCritical && isRunning) {
-                        Log.i(TAG, "Battery critical — stopping server to save power")
-                        mdnsManager.unregister()
-                        stop()
-                    } else if (!isCritical && !isRunning && pairingManager.getActiveSession() != null) {
-                        Log.i(TAG, "Battery recovered — restarting server")
-                        start(DesktopPairingManager.SERVER_PORT)
-                        mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                    }
+                    reconcileBatteryState()
                     cleanupRateLimitMaps()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "Battery watchdog error", e)
                 }
-                val pollInterval = if (isCharging()) 60_000L else 15_000L
+                val pollInterval = if (batteryState().externallyPowered) 60_000L else 15_000L
                 delay(pollInterval)
             }
         }
@@ -379,7 +374,7 @@ class DesktopSatelliteServer @Inject constructor(
                 pairingManager.validateTokenBlocking(token)
                     ?: return errorResponse(Response.Status.UNAUTHORIZED, "invalid_token")
             }
-            val power = BatteryUtils.snapshot(context)
+            val power = batteryState()
             val batteryLevel = power.level
             val isCritical = power.isCritical(getBatteryThreshold())
             val isLow = power.isCritical(BatteryUtils.LOW_BATTERY_LEVEL)

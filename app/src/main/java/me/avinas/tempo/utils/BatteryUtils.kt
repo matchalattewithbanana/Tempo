@@ -17,10 +17,14 @@ object BatteryUtils {
     private var lastBatteryCheckTime: Long? = null
 
     @Synchronized
-    fun snapshot(context: Context, forceRefresh: Boolean = false): BatteryPowerState {
+    fun snapshot(
+        context: Context,
+        forceRefresh: Boolean = false,
+        maxAgeMs: Long = BATTERY_CHECK_INTERVAL_MS,
+    ): BatteryPowerState {
         val now = SystemClock.elapsedRealtime()
         val checked = lastBatteryCheckTime
-        if (forceRefresh || checked == null || now - checked >= BATTERY_CHECK_INTERVAL_MS) {
+        if (forceRefresh || checked == null || now - checked >= maxAgeMs) {
             try {
                 val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 if (sticky != null) {
