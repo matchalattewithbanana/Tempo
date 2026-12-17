@@ -6,10 +6,19 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
+/** Inclusive, conservative history dependency. Null denotes an unbounded endpoint. */
+internal data class StatsHistoryWindow(val start: Long? = null, val end: Long? = null) {
+    fun intersects(first: Long, last: Long): Boolean {
+        // Invalid/unknown bounds must not exempt an entry from invalidation.
+        if (first > last || (start != null && end != null && start > end)) return true
+        return (start == null || last >= start) && (end == null || first <= end)
+    }
+}
+
 /**
  * Owns result retention and in-flight requests. A single short monitor protects
  * cache lookup, leader election, publication and invalidation; no query or await
- * runs inside it. Each string key must identify one consistent result type.
+ * runs inside it. Each name/window key must identify one consistent result type.
  */
 internal class StatsResultCache(
     private val maxEntries: Int,
@@ -26,12 +35,21 @@ internal class StatsResultCache(
 
     private data class Entry(val value: Any?, val storedAt: Long, val weight: Int)
     private val lock = Any()
-    private val entries = LinkedHashMap<String, Entry>(16, 0.75f, true)
-    private val flights = mutableMapOf<String, CompletableDeferred<Any?>>()
+    private data class Key(val name: String, val history: StatsHistoryWindow)
+    private val entries = LinkedHashMap<Key, Entry>(16, 0.75f, true)
+    private val flights = mutableMapOf<Key, CompletableDeferred<Any?>>()
     private var retainedWeight = 0L
 
+    suspend fun <T> getOrCompute(key: String, compute: suspend () -> T): T =
+        getOrCompute(key, StatsHistoryWindow(), compute)
+
     @Suppress("UNCHECKED_CAST")
-    suspend fun <T> getOrCompute(key: String, compute: suspend () -> T): T {
+    suspend fun <T> getOrCompute(
+        name: String,
+        history: StatsHistoryWindow,
+        compute: suspend () -> T,
+    ): T {
+        val key = Key(name, history)
         while (true) {
             currentCoroutineContext().ensureActive()
             var ownsFlight = false
@@ -120,7 +138,13 @@ internal class StatsResultCache(
         retired.forEach { it.cancel() }
     }
 
-    fun invalidate(matches: (String) -> Boolean) {
+    fun invalidate(matches: (String) -> Boolean) = invalidateKeys { matches(it.name) }
+
+    /** Only use with an authoritative event-mutation envelope. */
+    fun invalidateHistoryRange(first: Long, last: Long) =
+        invalidateKeys { it.history.intersects(first, last) }
+
+    private fun invalidateKeys(matches: (Key) -> Boolean) {
         val retired = synchronized(lock) {
             entries.keys.filter(matches).forEach(::removeEntry)
             flights.keys.filter(matches).mapNotNull { flights.remove(it) }
@@ -129,11 +153,11 @@ internal class StatsResultCache(
     }
 
     /** Must be called while holding the monitor. */
-    private fun removeEntry(key: String) {
+    private fun removeEntry(key: Key) {
         entries.remove(key)?.let { retainedWeight -= it.weight }
     }
 
-    private fun retire(key: String, flight: CompletableDeferred<Any?>) {
+    private fun retire(key: Key, flight: CompletableDeferred<Any?>) {
         synchronized(lock) {
             if (flights[key] === flight) flights.remove(key)
         }
