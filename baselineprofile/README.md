@@ -14,6 +14,17 @@ bash baselineprofile/capture.sh
 
 The fixture inserts 60 tracks, 12 albums, 6 artists, and 672 plays across 14 days, with recent plays in the default Stats window. It checks that Home, History and Stats open and that History and Stats render fixture tracks. The profiling tests check the fixture again after installing the profiling build. CI runs the capture when the harness or fixture changes and retains the two generated text profiles. The fixture also has database regressions in the ordinary emulator suites.
 
+## On-demand CI capture
+
+Open **Actions → CI → Run workflow**, choose the intended branch, and enable
+`capture-baseline-profile`. The job uses the same disposable API 35 emulator,
+verified synthetic fixture and capture script as scheduled and harness-change
+runs. Ordinary manual validation does not request capture by default.
+Both output profiles must be fresh, nonempty and contain Tempo-specific rules;
+download the `tempo-art-baseline-profiles` artifact and verify provenance before
+replacing any checked-in profiles. A failed manual capture is a failed CI job.
+No release or publishing workflow is invoked.
+
 ## Explicit commands
 
 Inspect tasks first with `./gradlew :baselineprofile:tasks --all`. Generate using `./gradlew :app:generateBaselineProfile -Ptempo.captureBaselineProfile=true` on the prepared emulator. The opt-in property gives `nonMinifiedRelease` the debug fixture's signing configuration so the app can be upgraded in place. The primary navigation selectors work across locales and navigation styles, and a missing destination fails the test. Review and commit the generated text files in `app/src/main/generated/baselineProfiles/` (baseline-prof.txt and startup-prof.txt).

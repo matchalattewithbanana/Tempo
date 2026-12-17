@@ -4,6 +4,10 @@ name: CI
 on:
   workflow_dispatch:
     inputs:
+      capture-baseline-profile:
+        description: Capture fresh ART Baseline and Startup Profiles on a disposable API 35 emulator
+        type: boolean
+        default: false
       repository-telemetry:
         description: Measure repository HTTP attempts (aggregate only; suppress raw Gradle logs)
         type: boolean
@@ -41,11 +45,12 @@ jobs:
       - name: Detect performance harness changes
         id: performance-paths
         env:
+          CAPTURE_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.capture-baseline-profile && 'true' || 'false' }}
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: |
           set -euo pipefail
           changed=false
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$CAPTURE_REQUESTED" == true ]]; then
             changed=true
           elif [[ -n "$PR_BASE" && ! "$PR_BASE" =~ ^0+$ ]]; then
             git cat-file -e "${PR_BASE}^{commit}"
