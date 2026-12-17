@@ -116,8 +116,12 @@ class OfflineEventStore(context: Context) : PendingEventStorage {
                     val legacy = decodePayload { legacyAdapter.fromJson(raw) }
                     if (legacy != null) {
                         db.transaction {
-                            legacy.forEach { putEvent(it) }
-                            execSQL("INSERT INTO legacy_migration DEFAULT VALUES")
+                            val alreadyMigrated = rawQuery("SELECT 1 FROM legacy_migration LIMIT 1", null)
+                                .use { it.moveToFirst() }
+                            if (!alreadyMigrated) {
+                                legacy.forEach { putEvent(it) }
+                                execSQL("INSERT INTO legacy_migration DEFAULT VALUES")
+                            }
                         }
                         prefs.edit().remove(KEY_EVENTS).commit()
                     } else {
