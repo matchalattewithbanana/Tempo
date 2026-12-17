@@ -161,7 +161,13 @@ class WidgetWorker @AssistedInject constructor(
         renderMemo.retain(placed.values.flatMap { it.toList() }.toSet())
         for ((type, ids) in placed) {
             val widget = type.createWidget()
-            val values = states.getValue(type)
+            val values = states.getValue(type).toMap()
+            val artwork = values.values.mapNotNull { path ->
+                path?.let { artworkRevisions[it] }?.let { url ->
+                    val file = File(path)
+                    "$path:$url:${file.lastModified()}:${file.length()}"
+                }
+            }.sorted()
             for (appWidgetId in ids) {
                 val id = try {
                     manager.getGlanceIdBy(appWidgetId)
@@ -185,25 +191,26 @@ class WidgetWorker @AssistedInject constructor(
                 }
                 val fingerprint = WidgetRenderFingerprint(
                     type = type.name,
-                    values = values.toMap(),
-                    artwork = values.values.mapNotNull { path ->
-                        path?.let { artworkRevisions[it] }?.let { url ->
-                            val file = File(path)
-                            "$path:$url:${file.lastModified()}:${file.length()}"
-                        }
-                    }.sorted(),
+                    values = values,
+                    artwork = artwork,
                     configuration = configuration.toString(),
                     sizes = sizes.orEmpty(),
                     day = date.toString(),
                 )
-                if (allowSkip && options != null && renderMemo.matches(appWidgetId, fingerprint)) continue
+                val canReuse = allowSkip && options != null
+                if (canReuse && renderMemo.matches(appWidgetId, fingerprint)) continue
+                // Configuration, size, date and artwork can require a render even when
+                // the string preferences are unchanged. Forced refreshes still reapply state.
+                val reuseValues = canReuse && renderMemo.matchesValues(appWidgetId, fingerprint)
                 // Retire the previous success before touching state: a cancelled/failed update
                 // must not be mistaken for a successfully rendered snapshot.
                 renderMemo.forget(appWidgetId)
-                updateAppWidgetState(context, id) { preferences ->
-                    for ((name, value) in values) {
-                        val key = stringPreferencesKey(name)
-                        if (value == null) preferences.remove(key) else preferences[key] = value
+                if (!reuseValues) {
+                    updateAppWidgetState(context, id) { preferences ->
+                        for ((name, value) in values) {
+                            val key = stringPreferencesKey(name)
+                            if (value == null) preferences.remove(key) else preferences[key] = value
+                        }
                     }
                 }
                 widget.update(context, id)

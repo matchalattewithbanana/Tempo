@@ -16,6 +16,15 @@ internal class WidgetRenderMemo {
     fun matches(id: Int, fingerprint: WidgetRenderFingerprint): Boolean =
         rendered[id] == fingerprint
 
+    /**
+     * A successful render also proves that its string preferences were applied.
+     * Never infer persisted state from a failed render or a different widget type.
+     */
+    fun matchesValues(id: Int, fingerprint: WidgetRenderFingerprint): Boolean {
+        val previous = rendered[id] ?: return false
+        return previous.type == fingerprint.type && previous.values == fingerprint.values
+    }
+
     fun record(id: Int, fingerprint: WidgetRenderFingerprint) {
         rendered[id] = fingerprint
     }
