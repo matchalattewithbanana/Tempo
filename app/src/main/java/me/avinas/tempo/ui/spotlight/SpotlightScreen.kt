@@ -221,11 +221,11 @@ fun SpotlightScreen(
                                         animationSpec = MaterialTheme.motionScheme
                                             .fastEffectsSpec<Float>()
                                     ) +
-                                            slideInVertically(
-                                                animationSpec = MaterialTheme.motionScheme
-                                                    .defaultSpatialSpec<IntOffset>(),
-                                                initialOffsetY = { 20 },
-                                            )
+                                        slideInVertically(
+                                            animationSpec = MaterialTheme.motionScheme
+                                                .defaultSpatialSpec<IntOffset>(),
+                                            initialOffsetY = { 20 }
+                                        )
                                 ) {
                                     SpotlightStoryHeroCard(
                                         onClick = {
@@ -253,11 +253,11 @@ fun SpotlightScreen(
                                         animationSpec = MaterialTheme.motionScheme
                                             .fastEffectsSpec<Float>()
                                     ) +
-                                            slideInVertically(
-                                                animationSpec = MaterialTheme.motionScheme
-                                                    .defaultSpatialSpec<IntOffset>(),
-                                                initialOffsetY = { 40 },
-                                            )
+                                        slideInVertically(
+                                            animationSpec = MaterialTheme.motionScheme
+                                                .defaultSpatialSpec<IntOffset>(),
+                                            initialOffsetY = { 40 }
+                                        )
                                 ) {
                                     when (card) {
                                         is CardData.CosmicClock -> DashboardCosmicClockCard(
@@ -479,12 +479,12 @@ fun SpotlightStoryHeroCard(
     val container by androidx.compose.animation.animateColorAsState(
         targetValue = if (isLocked) scheme.surfaceContainerLow else scheme.tertiaryContainer,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "spotlightStoryContainer",
+        label = "spotlightStoryContainer"
     )
     val foreground by androidx.compose.animation.animateColorAsState(
         targetValue = if (isLocked) scheme.onSurface else scheme.onTertiaryContainer,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "spotlightStoryForeground",
+        label = "spotlightStoryForeground"
     )
     Surface(
         onClick = onClick,
@@ -492,13 +492,13 @@ fun SpotlightStoryHeroCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraExtraLarge,
         color = container,
-        contentColor = foreground,
+        contentColor = foreground
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp)
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // The irregular shape belongs to this decorative glyph, never to
             // the text container; artwork keeps a predictable crop.
@@ -510,32 +510,32 @@ fun SpotlightStoryHeroCard(
             Box(
                 modifier = Modifier.size(56.dp).clip(avatarShape)
                     .background(if (isLocked) scheme.surfaceContainerHigh else scheme.tertiary),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 when {
                     isLocked -> Icon(
                         Icons.Default.Lock,
                         contentDescription = null,
                         tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(26.dp)
                     )
                     !leadArtUrl.isNullOrBlank() -> CachedAsyncImage(
                         imageUrl = leadArtUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize()
                     )
                     else -> Icon(
                         Icons.Rounded.PlayArrow,
                         contentDescription = null,
                         tint = scheme.onTertiary,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = if (isLocked) {
@@ -546,7 +546,7 @@ fun SpotlightStoryHeroCard(
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = foreground,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = when {
@@ -559,7 +559,7 @@ fun SpotlightStoryHeroCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = foreground.copy(alpha = 0.84f),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (!isLocked) {
@@ -567,19 +567,19 @@ fun SpotlightStoryHeroCard(
                     modifier = Modifier.size(42.dp)
                         .clip(CircleShape)
                         .background(scheme.tertiary),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (storyLoading) {
                         androidx.compose.material3.CircularWavyProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = scheme.onTertiary,
+                            color = scheme.onTertiary
                         )
                     } else {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = scheme.onTertiary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -592,10 +592,7 @@ fun SpotlightStoryHeroCard(
  * Loading indicator shown while analytical cards are generated.
  */
 @Composable
-private fun SpotlightLoadingView(
-    periodLabel: String,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightLoadingView(periodLabel: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.padding(horizontal = 32.dp),
         contentAlignment = Alignment.Center
@@ -633,10 +630,7 @@ private fun SpotlightLoadingView(
  * Empty state shown when no listening data exists for the selected period.
  */
 @Composable
-private fun SpotlightEmptyView(
-    periodLabel: String,
-    modifier: Modifier = Modifier
-) {
+private fun SpotlightEmptyView(periodLabel: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -647,7 +641,7 @@ private fun SpotlightEmptyView(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),

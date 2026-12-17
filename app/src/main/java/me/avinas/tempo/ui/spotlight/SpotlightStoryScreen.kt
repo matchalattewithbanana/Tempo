@@ -98,9 +98,9 @@ import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.CaptureController
 import me.avinas.tempo.ui.components.CaptureWrapper
 import me.avinas.tempo.ui.components.rememberCaptureController
+import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.utils.ShareUtils
-import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -135,8 +135,11 @@ fun SpotlightStoryScreen(
         val target = pagerState.currentPage + (if (forward) 1 else -1)
         if (target in storyPages.indices) {
             coroutineScope.launch {
-                if (reducedMotion) pagerState.scrollToPage(target)
-                else pagerState.animateScrollToPage(target)
+                if (reducedMotion) {
+                    pagerState.scrollToPage(target)
+                } else {
+                    pagerState.animateScrollToPage(target)
+                }
             }
         } else if (forward) {
             onClose()
@@ -192,98 +195,98 @@ fun SpotlightStoryScreen(
         is StoryPage.ListeningMinutes -> Triple(
             Color(0xFF6366F1), // Indigo - curiosity
             Color(0xFF818CF8), // Light Indigo
-            Color(0xFF4F46E5)  // Deep Indigo
+            Color(0xFF4F46E5) // Deep Indigo
         )
         is StoryPage.ListeningStreak -> Triple(
             Color(0xFF7C3AED), // Violet - building momentum
             Color(0xFF8B5CF6), // Light Violet
-            Color(0xFF6D28D9)  // Deep Violet
+            Color(0xFF6D28D9) // Deep Violet
         )
         is StoryPage.ListeningClock -> Triple(
             Color(0xFF1E1B4B), // Deep Indigo (night)
             Color(0xFF3730A3), // Indigo
-            Color(0xFF4338CA)  // Bright Indigo
+            Color(0xFF4338CA) // Bright Indigo
         )
 
         // ACT 2: DISCOVERIES - Warm, exciting ambers/pinks
         is StoryPage.TopArtist -> Triple(
             Color(0xFFEC4899), // Pink - passion
             Color(0xFFF472B6), // Light Pink
-            Color(0xFFBE185D)  // Dark Pink
+            Color(0xFFBE185D) // Dark Pink
         )
         is StoryPage.TopAlbum -> Triple(
             Color(0xFFD97706), // Amber - warmth
             Color(0xFFF59E0B), // Light Amber
-            Color(0xFFB45309)  // Dark Amber
+            Color(0xFFB45309) // Dark Amber
         )
         is StoryPage.TopSongs -> Triple(
             Color(0xFFF59E0B), // Amber - energy
             Color(0xFFFBBF24), // Light Amber
-            Color(0xFFD97706)  // Dark Amber
+            Color(0xFFD97706) // Dark Amber
         )
         is StoryPage.TopTrackSetup -> Triple(
             Color(0xFFFB923C), // Orange - anticipation
             Color(0xFFFDBA74), // Light Orange
-            Color(0xFFEA580C)  // Dark Orange
+            Color(0xFFEA580C) // Dark Orange
         )
         is StoryPage.TopGenres -> Triple(
             Color(0xFF10B981), // Emerald - exploration
             Color(0xFF34D399), // Light Emerald
-            Color(0xFF059669)  // Dark Emerald
+            Color(0xFF059669) // Dark Emerald
         )
         is StoryPage.DiscoveryCount -> Triple(
             Color(0xFF06B6D4), // Cyan - discovery
             Color(0xFF22D3EE), // Light Cyan
-            Color(0xFF0891B2)  // Dark Cyan
+            Color(0xFF0891B2) // Dark Cyan
         )
         is StoryPage.WeekdayVsWeekend -> Triple(
             Color(0xFF0284C7), // Sky blue - patterns
             Color(0xFF38BDF8), // Light Sky
-            Color(0xFF0369A1)  // Dark Sky
+            Color(0xFF0369A1) // Dark Sky
         )
         is StoryPage.BingeSession -> Triple(
             Color(0xFFE11D48), // Rose - intensity
             Color(0xFFFB7185), // Light Rose
-            Color(0xFFBE123C)  // Dark Rose
+            Color(0xFFBE123C) // Dark Rose
         )
         is StoryPage.TimeOfDayVibes -> Triple(
             Color(0xFF8B5CF6), // Violet - moods
             Color(0xFFA78BFA), // Light Violet
-            Color(0xFF7C3AED)  // Dark Violet
+            Color(0xFF7C3AED) // Dark Violet
         )
 
         // ACT 3: CLIMAX - Bold, celebratory reds/golds
         is StoryPage.AudioMood -> Triple(
             Color(0xFFDC2626), // Red - emotional peak
             Color(0xFFEF4444), // Light Red
-            Color(0xFFB91C1C)  // Dark Red
+            Color(0xFFB91C1C) // Dark Red
         )
         is StoryPage.Personality -> Triple(
             Color(0xFFEAB308), // Gold - REVELATION
             Color(0xFFFDE047), // Light Gold
-            Color(0xFFCA8A04)  // Dark Gold
+            Color(0xFFCA8A04) // Dark Gold
         )
         is StoryPage.BadgesEarned -> Triple(
             Color(0xFFD97706), // Amber - achievement
             Color(0xFFF59E0B), // Light Amber
-            Color(0xFFB45309)  // Dark Amber
+            Color(0xFFB45309) // Dark Amber
         )
 
         // ACT 4: RESOLUTION - Serene, reflective teals/whites
         is StoryPage.LevelUp -> Triple(
             Color(0xFF14B8A6), // Teal - growth
             Color(0xFF2DD4BF), // Light Teal
-            Color(0xFF0F766E)  // Dark Teal
+            Color(0xFF0F766E) // Dark Teal
         )
         is StoryPage.TitleEarned -> Triple(
             Color(0xFF0D9488), // Dark Teal - identity
             Color(0xFF5EEAD4), // Light Teal
-            Color(0xFF115E59)  // Deep Teal
+            Color(0xFF115E59) // Deep Teal
         )
         is StoryPage.Conclusion -> Triple(
             Color(0xFF64748B), // Slate - reflection
             Color(0xFF94A3B8), // Light Slate
-            Color(0xFF475569)  // Dark Slate
+            Color(0xFF475569) // Dark Slate
         )
         null -> Triple(Color(0xFF6366F1), Color(0xFF818CF8), Color(0xFF4F46E5))
     }
@@ -364,7 +367,6 @@ fun SpotlightStoryScreen(
 
     // Main Content Box
     Box(modifier = modifier.fillMaxSize()) {
-
         // 0. Shadow Renderer (For Sharing) - Hidden offscreen
         // Only composed when a capture is requested — avoids doubling render cost on
         // every frame.
@@ -530,9 +532,15 @@ fun SpotlightStoryScreen(
                 .padding(top = 12.dp, start = 16.dp, end = 16.dp)
                 .align(Alignment.TopCenter)
         ) {
-            val position = if (storyPages.isEmpty()) "" else stringResource(
-                R.string.spotlight_story_position, pagerState.currentPage + 1, storyPages.size
-            )
+            val position = if (storyPages.isEmpty()) {
+                ""
+            } else {
+                stringResource(
+                    R.string.spotlight_story_position,
+                    pagerState.currentPage + 1,
+                    storyPages.size
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().semantics {
                     if (position.isNotEmpty()) {
@@ -591,8 +599,11 @@ fun SpotlightStoryScreen(
                 StoryControl(
                     icon = if (userPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                     label = stringResource(
-                        if (userPaused) R.string.spotlight_resume
-                        else R.string.spotlight_pause
+                        if (userPaused) {
+                            R.string.spotlight_resume
+                        } else {
+                            R.string.spotlight_pause
+                        }
                     ),
                     enabled = controlsEnabled,
                     onClick = { userPaused = !userPaused }
@@ -605,8 +616,11 @@ fun SpotlightStoryScreen(
                         Icons.AutoMirrored.Filled.ArrowForward
                     },
                     label = stringResource(
-                        if (lastPage) R.string.common_done
-                        else R.string.how_it_works_next
+                        if (lastPage) {
+                            R.string.common_done
+                        } else {
+                            R.string.how_it_works_next
+                        }
                     ),
                     enabled = controlsEnabled,
                     onClick = { moveStoryPage(forward = true) }
@@ -618,8 +632,11 @@ fun SpotlightStoryScreen(
                         Icons.AutoMirrored.Filled.VolumeUp
                     },
                     label = stringResource(
-                        if (isMuted) R.string.spotlight_unmute
-                        else R.string.spotlight_mute
+                        if (isMuted) {
+                            R.string.spotlight_unmute
+                        } else {
+                            R.string.spotlight_mute
+                        }
                     ),
                     enabled = controlsEnabled,
                     onClick = { audioController.toggleMute() }
@@ -644,7 +661,7 @@ fun SpotlightStoryScreen(
                 )
                 .padding(bottom = 48.dp)
         ) {
-             Button(
+            Button(
                 onClick = { captureRequested.value = true },
                 enabled = resumed && !sharing && !captureRequested.value,
                 colors = ButtonDefaults.buttonColors(
@@ -714,13 +731,13 @@ private fun StoryControl(
             containerColor = Color.Black.copy(alpha = 0.72f),
             contentColor = Color.White,
             disabledContainerColor = Color.Black.copy(alpha = 0.36f),
-            disabledContentColor = Color.White.copy(alpha = 0.46f),
-        ),
+            disabledContentColor = Color.White.copy(alpha = 0.46f)
+        )
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(22.dp)
         )
     }
 }
@@ -754,7 +771,7 @@ fun ShadowStoryRenderer(
                         // Capture size uses fixed target density.
                         modifier = Modifier.size(392.dp, 698.dp)
                     ) {
-                         SpotlightStoryBackground(
+                        SpotlightStoryBackground(
                             primaryColor = primaryColor,
                             secondaryColor = secondaryColor,
                             tertiaryColor = tertiaryColor
@@ -831,7 +848,7 @@ fun ShadowStoryRenderer(
                 val heightPx = 1920
 
                 val placeable = measurables[0].measure(
-                     androidx.compose.ui.unit.Constraints.fixed(widthPx, heightPx)
+                    androidx.compose.ui.unit.Constraints.fixed(widthPx, heightPx)
                 )
 
                 layout(widthPx, heightPx) {
