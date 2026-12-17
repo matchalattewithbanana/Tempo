@@ -119,7 +119,8 @@ class MusicTrackingManager(
     
     /**
      * Queues a listening event for batched saving.
-     * Returns true if the event was accepted, false if it was deduplicated or rejected.
+     * Returns true if accepted, false if deduplicated or rejected. With a durable store,
+     * acceptance requires successful staging; storage failures propagate.
      */
     suspend fun queueEvent(event: ListeningEvent, sessionId: String): Boolean {
         // Fast rejection at queue time. The same rule is checked again at the actual
@@ -137,16 +138,8 @@ class MusicTrackingManager(
                 // Claim and stage in the same non-suspending critical section. A
                 // cancellation before entering IO must not leave a phantom dedup claim.
                 val now = System.currentTimeMillis()
-                var isDuplicate = false
-                recentEventHashes.compute(eventHash) { _, lastSeen ->
-                    if (lastSeen != null && (now - lastSeen) < DEDUP_WINDOW_MS) {
-                        isDuplicate = true
-                        lastSeen
-                    } else {
-                        now
-                    }
-                }
-                if (isDuplicate) return@synchronized null
+                val lastSeen = recentEventHashes[eventHash]
+                if (lastSeen != null && now - lastSeen < DEDUP_WINDOW_MS) return@synchronized null
 
                 cleanupOldDeduplicationEntries(now)
                 val pending = PendingEvent(
@@ -155,13 +148,14 @@ class MusicTrackingManager(
                     queuedAt = now,
                     retryCount = 0
                 )
-                if (offlineQueue.putIfAbsent(pending.key(), pending) != null) return@synchronized null
-                try {
-                    offlineEventStore?.stage(pending)
-                } catch (e: Exception) {
-                    // Keep the in-memory play eligible for immediate insert and later checkpoint.
-                    Log.w(TAG, "Failed to stage offline event", e)
-                }
+                if (offlineQueue.containsKey(pending.key())) return@synchronized null
+
+                // With durable storage configured, acceptance means staging
+                // succeeded. A failed write must not create a dedup claim or
+                // allow the service to retire its recovery journal.
+                offlineEventStore?.stage(pending)
+                offlineQueue[pending.key()] = pending
+                recentEventHashes[eventHash] = now
                 // Wake even if cancellation prevents the normal channel send.
                 offlineWakeup.trySend(Unit)
                 pending
@@ -184,39 +178,40 @@ class MusicTrackingManager(
      */
     suspend fun saveEventImmediate(event: ListeningEvent): Result<Long> {
         restoreJob.join()
-        if (!shouldPersistEvent(event)) return Result.success(0L)
+        return withRetry(MAX_RETRIES, INITIAL_RETRY_DELAY_MS) {
+            processingMutex.withLock {
+                // A recovery snapshot can be older than the durably staged
+                // event. Prefer that original record when both are available.
+                val key = PendingEvent(event, event.sessionId.orEmpty(), 0L, 0).key()
+                val pending = offlineQueue[key]
+                val candidate = pending?.event ?: event
+                val sessionId = pending?.sessionId ?: event.sessionId.orEmpty()
 
-        // Deduplicate by (sessionId, trackId, timestamp) before inserting.
-        if (isSessionEventAlreadyPersisted(event, event.sessionId.orEmpty())) {
-            Log.w(
-                TAG,
-                "Skipped immediate save — session ${event.sessionId} already persisted " +
-                    "for track ${event.track_id}",
-            )
-            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
-            return Result.success(0L)
-        }
+                val id = when {
+                    !shouldPersistEvent(candidate) -> 0L
+                    isSessionEventAlreadyPersisted(candidate, sessionId) -> 0L
+                    else -> listeningRepository.insert(candidate).also {
+                        check(it >= 0L) { "Immediate listening event insert failed" }
+                    }
+                }
+                if (id > 0L && !shouldPersistEvent(candidate)) {
+                    listeningRepository.deleteById(id)
+                } else if (id > 0L) {
+                    updateMetrics { it.copy(eventsSaved = it.eventsSaved + 1) }
+                    notifyPersisted(listOf(candidate))
+                } else {
+                    updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
+                }
 
-        val result = withRetry(MAX_RETRIES, INITIAL_RETRY_DELAY_MS) {
-            listeningRepository.insert(event)
+                // A successful Room write or intentional rejection owns
+                // acknowledgment. A failed write leaves the pending row intact.
+                if (pending != null) {
+                    offlineQueue.remove(key, pending)
+                    persistOfflineQueue()
+                }
+                id
+            }
         }
-        if (result.isFailure) return result
-
-        val id = result.getOrThrow()
-        if (id > 0L && !shouldPersistEvent(event)) {
-            // Covers a rule being committed while the insert itself was in flight.
-            listeningRepository.deleteById(id)
-            Log.d(TAG, "Removed event rejected immediately after persistence: trackId=${event.track_id}")
-            return Result.success(0L)
-        }
-
-        if (id > 0L) {
-            updateMetrics { it.copy(eventsSaved = it.eventsSaved + 1) }
-            notifyPersisted(listOf(event))
-        } else if (id == 0L) {
-            updateMetrics { it.copy(duplicatesSkipped = it.duplicatesSkipped + 1) }
-        }
-        return Result.success(id)
     }
     
     /**
