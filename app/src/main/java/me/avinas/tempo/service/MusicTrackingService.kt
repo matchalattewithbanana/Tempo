@@ -269,6 +269,10 @@ class MusicTrackingService : NotificationListenerService() {
 
     // Track current playback state per app - ConcurrentHashMap for thread-safe operations
     private val playbackStates = java.util.concurrent.ConcurrentHashMap<String, PlaybackSession>()
+    private val pendingFinalizations = PendingSessionFinalizations()
+
+    private fun recoverableSessions(): List<PlaybackSession> =
+        pendingFinalizations.including(playbackStates.values)
 
     // Notification removals may arrive stripped of their original MediaStyle metadata. Match
     // their stable key instead of ending a play for any unrelated alert from the same app.
@@ -937,7 +941,7 @@ class MusicTrackingService : NotificationListenerService() {
     }
 
     private fun startSessionAutoSave() {
-        sessionJournal.ensureAutoSave { playbackStates.values.toList() }
+        sessionJournal.ensureAutoSave { recoverableSessions() }
     }
 
     /**
@@ -1043,7 +1047,7 @@ class MusicTrackingService : NotificationListenerService() {
 
             if (playbackStates.isEmpty()) {
                 // Remove the final stale recovery snapshot when the last session ends.
-                sessionJournal.stopAutoSaveAndCheckpoint { playbackStates.values.toList() }
+                sessionJournal.stopAutoSaveAndCheckpoint { recoverableSessions() }
             } else {
                 startSessionAutoSave()
             }
@@ -1221,7 +1225,7 @@ class MusicTrackingService : NotificationListenerService() {
                 if (isPlaying && !session.isPlaying) session.resume()
                 else if (!isPlaying && session.isPlaying) {
                     session.pause()
-                    serviceScope.launch { sessionJournal.checkpoint(playbackStates.values.toList()) }
+                    serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
                 }
                 SpotifyBroadcastPresence.publishFromLocal(
                     packageName = packageName,
@@ -1349,7 +1353,7 @@ class MusicTrackingService : NotificationListenerService() {
         // Without a connected listener we cannot know whether the player is still
         // playing; stop the monotonic clocks rather than counting an unobserved gap.
         playbackStates.values.forEach { it.pause() }
-        serviceScope.launch { sessionJournal.checkpoint(playbackStates.values.toList()) }
+        serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
 
         super.onListenerDisconnected()
         Log.w(TAG, "NotificationListener disconnected - attempting reconnect")
@@ -1573,7 +1577,7 @@ class MusicTrackingService : NotificationListenerService() {
                     PlaybackState.STATE_PAUSED -> {
                         if (session.isPlaying) {
                             session.pause()
-                            serviceScope.launch { sessionJournal.checkpoint(playbackStates.values.toList()) }
+                            serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
                         }
                     }
                     PlaybackState.STATE_PLAYING -> session.resume()
@@ -2098,7 +2102,18 @@ class MusicTrackingService : NotificationListenerService() {
     }
 
     private fun saveListeningEvent(session: PlaybackSession) {
-        serviceScope.launch { saveListeningEventSuspend(session) }
+        if (!pendingFinalizations.register(session)) return
+        serviceScope.launch {
+            try {
+                saveListeningEventSuspend(session)
+                pendingFinalizations.complete(session)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // Retain the ended session for checkpointing and teardown retry.
+                Log.e(TAG, "Listening session finalization failed", failure)
+            }
+        }
     }
 
     /**
@@ -2142,7 +2157,7 @@ class MusicTrackingService : NotificationListenerService() {
             // Wait briefly for the async track insertion to resolve the ID
             var retries = 0
             val maxRetries = 5
-            while (session.trackId == null && retries < maxRetries) {
+            while (!requireFinalization && session.trackId == null && retries < maxRetries) {
                 delay(500) // Wait for track insertion
                 retries++
             }
@@ -2158,8 +2173,7 @@ class MusicTrackingService : NotificationListenerService() {
                     throw cancelled
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save deferred listening event for '${session.title}'", e)
-                    if (requireFinalization) throw e
-                    return
+                    throw e
                 }
             } else {
                 Log.d(TAG, "TrackId resolved after ${retries * 500}ms, saving event for '${session.title}'")
@@ -2708,7 +2722,7 @@ class MusicTrackingService : NotificationListenerService() {
                     Log.d(TAG, "Resumed: '$title' at position ${currentPosition}ms")
                 } else if (!isPlaying && currentSession.isPlaying) {
                     currentSession.pause()
-                    serviceScope.launch { sessionJournal.checkpoint(playbackStates.values.toList()) }
+                    serviceScope.launch { sessionJournal.checkpoint(recoverableSessions()) }
                     Log.d(TAG, "Paused: '$title' at position ${currentPosition}ms, accumulated: ${currentSession.accumulatedPositionMs}ms")
                 }
                 if (duration > 0) {
@@ -3212,10 +3226,6 @@ class MusicTrackingService : NotificationListenerService() {
         // leaves enough durable state for the next service instance to recover the play.
         val playbackSnapshot = playbackStates.values.toList()
         playbackSnapshot.forEach { it.pause() }
-        val recoverySnapshot =
-            playbackSnapshot.associate { session ->
-                session.sessionId to session.recoverySnapshot()
-            }
         playbackStates.clear()
 
         // Listener/policy observers belong to the service lifecycle and should stop immediately.
@@ -3236,8 +3246,12 @@ class MusicTrackingService : NotificationListenerService() {
                             // This is intentionally off the lifecycle thread. Commit the final recovery
                             // snapshot first; only clear it after every final event and pending queue
                             // entry has reached durable database/offline storage.
-                            sessionJournal.checkpointSnapshot(recoverySnapshot)
-                            playbackSnapshot.forEach { session ->
+                            val finalSessions = pendingFinalizations.including(playbackSnapshot)
+                            finalSessions.forEach { it.pause() }
+                            sessionJournal.checkpointSnapshot(
+                                finalSessions.associate { it.sessionId to it.recoverySnapshot() }
+                            )
+                            finalSessions.forEach { session ->
                                 saveListeningEventSuspend(session, requireFinalization = true)
                             }
                             trackingManager.flushAll()
