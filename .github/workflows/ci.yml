@@ -137,6 +137,12 @@ jobs:
       - name: Test UI debt reporting and baseline compaction
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
+      - name: Report current UI adoption metrics
+        run: |
+          python3 scripts/debt_report.py --markdown > "$RUNNER_TEMP/ui-adoption-metrics.md"
+          cat "$RUNNER_TEMP/ui-adoption-metrics.md"
+          cat "$RUNNER_TEMP/ui-adoption-metrics.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check Kotlin formatting
         id: formatting
         env:
