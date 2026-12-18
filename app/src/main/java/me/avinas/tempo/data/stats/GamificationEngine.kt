@@ -320,6 +320,27 @@ object GamificationEngine {
     }
 
     /**
+     * Resolve the least stable level including its own badge rewards.
+     * Starting without level badge XP prevents a previous level from
+     * sustaining itself after listening history is removed.
+     */
+    internal fun resolveLevelBadgeXp(baseXp: Long): LevelState {
+        val levelBadges = ALL_BADGE_DEFINITIONS.filter { it.category == "LEVEL" }
+        var xp = baseXp
+        // Each nonterminal iteration increases at least one badge's star tier.
+        repeat(levelBadges.size * MAX_STARS + 1) {
+            val level = computeLevel(xp)
+            val bonus = levelBadges.sumOf { def ->
+                getBadgeXpContribution(def.badgeId, computeStars(level, def))
+            }
+            val nextXp = baseXp + bonus
+            if (nextXp == xp) return computeLevelState(xp)
+            xp = nextXp
+        }
+        error("Level badge XP failed to converge")
+    }
+
+    /**
      * The threshold for a star tier, `star` being 1-5.
      */
     fun getStarThreshold(def: BadgeDefinition, star: Int): Int {
