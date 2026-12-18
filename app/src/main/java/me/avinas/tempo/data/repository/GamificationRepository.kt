@@ -89,12 +89,17 @@ class GamificationRepository
          * Returns the previous level for level-up detection.
          */
         suspend fun recomputeXpAndLevel(): LevelUpResult = appDatabase.withTransaction {
-            val previousLevel = gamificationDao.getUserLevel()
-            val previousLevelNum = previousLevel?.currentLevel ?: 0
+            val previous = gamificationDao.getUserLevel()
+            val bonus = gamificationDao.getAllBadges().sumOf {
+                GamificationEngine.getBadgeXpContribution(it.badgeId, it.stars)
+            }
+            val level = calculateLevel(previous, gamificationDao.getUniqueArtistCount(), bonus)
+            persistLevel(previous, level)
+        }
 
-            // Calculate XP deterministically from listening events
+        private suspend fun calculateLevel(previousLevel: UserLevel?, uniqueArtists: Int, badgeBonusXp: Long): UserLevel {
+            // Calculate XP deterministically from listening events.
             val (fullPlays, partialPlays) = gamificationDao.getXpPlayCounts()
-            val uniqueArtists = gamificationDao.getUniqueArtistCount()
             var totalXp = GamificationEngine.calculateXp(fullPlays, partialPlays, uniqueArtists)
 
             // Add bonus XP from completed challenges
@@ -107,13 +112,6 @@ class GamificationRepository
             val bankedChallengeXp = previousLevel?.bankedChallengeXp ?: 0L
             totalXp += bankedChallengeXp
 
-            // Add bonus XP from earned badge stars. Badge stars are derived deterministically
-            // from listening data (recomputed in evaluateAllBadges), and rarity is a static
-            // property of the badge definition — so this contribution stays fully recomputable.
-            val badgeBonusXp =
-                gamificationDao.getAllBadges().sumOf { badge ->
-                    GamificationEngine.getBadgeXpContribution(badge.badgeId, badge.stars)
-                }
             totalXp += badgeBonusXp
 
             // Compute level from XP
@@ -129,8 +127,7 @@ class GamificationRepository
                     DeviceTimeZone.todayIn(gamificationDao.getLatestListeningOffsetMinutes()),
                 )
 
-            val updatedLevel =
-                UserLevel(
+            return UserLevel(
                     id = 1,
                     totalXp = totalXp,
                     currentLevel = levelState.level,
@@ -143,6 +140,9 @@ class GamificationRepository
                     bankedChallengeXp = bankedChallengeXp,
                 )
 
+        }
+
+        private suspend fun persistLevel(previousLevel: UserLevel?, updatedLevel: UserLevel): LevelUpResult {
             if (updatedLevel != previousLevel) {
                 val timestamp = if (previousLevel?.totalXp != updatedLevel.totalXp) {
                     System.currentTimeMillis()
@@ -151,19 +151,12 @@ class GamificationRepository
                 }
                 gamificationDao.upsertUserLevel(updatedLevel.copy(lastXpAwardedAt = timestamp))
             }
-
-            Log.d(
-                TAG,
-                "XP recomputed: $totalXp XP, Level ${levelState.level} " +
-                    "(full=$fullPlays, partial=$partialPlays, challenges=$challengeBonusXp, " +
-                    "badges=$badgeBonusXp, streak=${streakInfo.currentStreak})",
-            )
-
-            LevelUpResult(
+            val previousLevelNum = previousLevel?.currentLevel ?: 0
+            return LevelUpResult(
                 previousLevel = previousLevelNum,
-                newLevel = levelState.level,
-                totalXp = totalXp,
-                didLevelUp = levelState.level > previousLevelNum,
+                newLevel = updatedLevel.currentLevel,
+                totalXp = updatedLevel.totalXp,
+                didLevelUp = updatedLevel.currentLevel > previousLevelNum,
             )
         }
 
@@ -197,38 +190,72 @@ class GamificationRepository
          * Evaluates badge completion criteria across all star tiers (★1 to ★5).
          * Returns newly earned badge IDs.
          */
-        suspend fun evaluateAllBadges(): List<String> {
-            val userLevel = gamificationDao.getUserLevel() ?: UserLevel()
+        suspend fun evaluateAllBadges(): List<String> = appDatabase.withTransaction {
+            evaluateBadges(
+                gamificationDao.getUserLevel() ?: UserLevel(),
+                gamificationDao.getUniqueArtistCount(),
+                gamificationDao.getAllBadges().associateBy { it.badgeId },
+                reconcileXp = false,
+            ).newlyEarned
+        }
+
+        private data class BadgeEvaluation(val level: UserLevel, val newlyEarned: List<String>)
+
+        private suspend fun evaluateBadges(
+            userLevel: UserLevel,
+            uniqueArtists: Int,
+            existingBadgesMap: Map<String, Badge>,
+            reconcileXp: Boolean,
+        ): BadgeEvaluation {
             val totals = gamificationDao.getBadgeListeningTotals()
             val totalPlays = totals.totalPlays
-            val totalTimeHours = (totals.totalTimeMs / 3_600_000).toInt()
-            val uniqueArtists = gamificationDao.getUniqueArtistCount()
+            val totalTimeHours = (totals.totalTimeMs / 3_600_000).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
             val uniqueGenres = gamificationDao.getUniqueGenreCount()
             val nightPlays = totals.nightPlays
             val morningPlays = totals.morningPlays
             val marathonSessions = gamificationDao.getMarathonSessionCount()
 
-            val existingBadgesMap = gamificationDao.getAllBadges().associateBy { it.badgeId }
-            val updatedBadges = ArrayList<Badge>(GamificationEngine.ALL_BADGE_DEFINITIONS.size)
+            val definitions = GamificationEngine.ALL_BADGE_DEFINITIONS
+            fun progress(def: GamificationEngine.BadgeDefinition, level: Int): Int =
+                when {
+                    def.category == "MILESTONE" -> totalPlays
+                    def.category == "TIME" -> totalTimeHours
+                    def.category == "STREAK" -> userLevel.longestStreak
+                    def.badgeId.startsWith("artists_") -> uniqueArtists
+                    def.badgeId.startsWith("genres_") -> uniqueGenres
+                    def.badgeId == "night_owl" -> nightPlays
+                    def.badgeId == "early_bird" -> morningPlays
+                    def.badgeId == "marathon" -> marathonSessions
+                    def.category == "LEVEL" -> level
+                    else -> 0
+                }
+
+            val resolvedLevel = if (reconcileXp) {
+                // Start from history/challenge XP, not stale level badges.
+                // Level badges can unlock further levels, so settle their
+                // finite monotonic contribution without repeating DAO scans.
+                val nonLevelBonus = definitions.filter { it.category != "LEVEL" }.sumOf { def ->
+                    GamificationEngine.getBadgeXpContribution(
+                        def.badgeId,
+                        GamificationEngine.computeStars(progress(def, 0), def),
+                    )
+                }
+                val state = GamificationEngine.resolveLevelBadgeXp(userLevel.totalXp + nonLevelBonus)
+                userLevel.copy(
+                    totalXp = state.totalXp,
+                    currentLevel = state.level,
+                    xpForCurrentLevel = state.xpForCurrentLevel,
+                    xpForNextLevel = state.xpForNextLevel,
+                )
+            } else {
+                userLevel
+            }
+
+            val updatedBadges = ArrayList<Badge>(definitions.size)
             val newlyEarned = mutableListOf<String>()
-
-            for (def in GamificationEngine.ALL_BADGE_DEFINITIONS) {
+            for (def in definitions) {
                 val existing = existingBadgesMap[def.badgeId]
-
-                // Get raw (uncapped) progress for this badge
-                val rawProgress =
-                    when {
-                        def.category == "MILESTONE" -> totalPlays
-                        def.category == "TIME" -> totalTimeHours
-                        def.category == "STREAK" -> userLevel.longestStreak
-                        def.badgeId.startsWith("artists_") -> uniqueArtists
-                        def.badgeId.startsWith("genres_") -> uniqueGenres
-                        def.badgeId == "night_owl" -> nightPlays
-                        def.badgeId == "early_bird" -> morningPlays
-                        def.badgeId == "marathon" -> marathonSessions
-                        def.category == "LEVEL" -> userLevel.currentLevel
-                        else -> 0
-                    }
+                val rawProgress = progress(def, resolvedLevel.currentLevel)
 
                 // Compute star tier
                 // Beginner badges cap at 1 star (labeled "Unlocked" in UI);
@@ -297,7 +324,7 @@ class GamificationRepository
             }
 
             Log.d(TAG, "Badge evaluation complete: ${newlyEarned.size} new badges earned")
-            return newlyEarned
+            return BadgeEvaluation(resolvedLevel, newlyEarned)
         }
 
         /**
@@ -319,36 +346,46 @@ class GamificationRepository
                         Log.w(TAG, "Gamification freshness unavailable", e)
                         null
                     }
-                    val refreshKey = gamificationRefreshKey()
-                    if (freshness?.refreshedFor == refreshKey) {
-                        val level = gamificationDao.getUserLevel()
-                        if (level != null && GamificationFreshness.read(db) == freshness) {
-                            return@withLock GamificationRefreshResult(
-                                LevelUpResult(level.currentLevel, level.currentLevel, level.totalXp, false),
+                    appDatabase.withTransaction {
+                        val refreshKey = gamificationRefreshKey()
+                        val previous = gamificationDao.getUserLevel()
+                        if (freshness?.refreshedFor == refreshKey &&
+                            previous != null && GamificationFreshness.read(db) == freshness
+                        ) {
+                            return@withTransaction GamificationRefreshResult(
+                                LevelUpResult(previous.currentLevel, previous.currentLevel, previous.totalXp, false),
                                 emptyList(),
                             )
                         }
-                    }
-                    val levelUpResult = recomputeXpAndLevel()
-                    val newBadges = evaluateAllBadges()
-                    if (freshness != null && refreshKey == gamificationRefreshKey()) {
-                        try {
-                            GamificationFreshness.markFresh(db, freshness.revision, refreshKey)
-                        } catch (e: android.database.sqlite.SQLiteException) {
-                            Log.w(TAG, "Unable to record gamification freshness", e)
+                        val existing = gamificationDao.getAllBadges().associateBy { it.badgeId }
+                        val knownIds = GamificationEngine.ALL_BADGE_DEFINITIONS.map { it.badgeId }.toSet()
+                        // Preserve contributions from legacy/unknown badge IDs.
+                        val legacyBonus = existing.values.filter { it.badgeId !in knownIds }.sumOf {
+                            GamificationEngine.getBadgeXpContribution(it.badgeId, it.stars)
                         }
+                        val uniqueArtists = gamificationDao.getUniqueArtistCount()
+                        val base = calculateLevel(previous, uniqueArtists, legacyBonus)
+                        val evaluated = evaluateBadges(base, uniqueArtists, existing, reconcileXp = true)
+                        val result = persistLevel(previous, evaluated.level)
+                        if (freshness != null && refreshKey == gamificationRefreshKey()) {
+                            try {
+                                // All reads and derived writes share this writer
+                                // transaction. Record the post-write revision.
+                                GamificationFreshness.markFresh(db, GamificationFreshness.read(db).revision, refreshKey)
+                            } catch (e: android.database.sqlite.SQLiteException) {
+                                Log.w(TAG, "Unable to record gamification freshness", e)
+                            }
+                        }
+                        GamificationRefreshResult(result, evaluated.newlyEarned)
                     }
-                    GamificationRefreshResult(
-                        levelUpResult = levelUpResult,
-                        newlyEarnedBadgeIds = newBadges,
-                    )
                 }
             }
 
         private suspend fun gamificationRefreshKey(): String {
             val zone = java.time.ZoneId.systemDefault()
             val date = DeviceTimeZone.todayIn(gamificationDao.getLatestListeningOffsetMinutes())
-            return "${BuildConfig.VERSION_CODE}:${AppDatabase.VERSION}:$zone:$date"
+            val offset = zone.rules.getOffset(java.time.Instant.now())
+            return "${BuildConfig.VERSION_CODE}:${AppDatabase.VERSION}:$zone:$offset:$date"
         }
     }
 
