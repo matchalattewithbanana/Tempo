@@ -123,7 +123,11 @@ internal class MoodAccumulator {
 }
 
 /** Bounded pages and query-local metadata memo; no retained history or global cache. */
-internal suspend fun calculateMoodAggregates(statsDao: StatsDao, startTime: Long, endTime: Long): MoodAggregates? {
+internal suspend fun calculateMoodAggregates(
+    statsDao: StatsDao,
+    startTime: Long,
+    endTime: Long
+): MoodAggregates? {
     val memo = MoodSampleMemo()
     val accumulator = MoodAccumulator()
     var afterTimestamp = startTime

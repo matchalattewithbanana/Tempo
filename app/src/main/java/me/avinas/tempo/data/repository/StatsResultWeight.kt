@@ -11,9 +11,11 @@ import me.avinas.tempo.data.stats.PaginatedResult
  */
 internal fun estimateStatsResultWeight(value: Any?): Int = when (value) {
     is AlbumDetails -> (1L + value.tracks.size).saturatingWeight()
-    is ArtistDetails -> (1L + value.topSongs.size + value.topAlbums.size +
-        value.topGenres.size + value.artist.genres.size +
-        (value.moodSummary?.moodTags?.size ?: 0)).saturatingWeight()
+    is ArtistDetails -> (
+        1L + value.topSongs.size + value.topAlbums.size +
+            value.topGenres.size + value.artist.genres.size +
+            (value.moodSummary?.moodTags?.size ?: 0)
+        ).saturatingWeight()
     is ArtistRankingSnapshot -> value.retainedWeight
     is PaginatedResult<*> -> value.items.size.coerceAtLeast(1)
     is Collection<*> -> value.size.coerceAtLeast(1)

@@ -20,17 +20,22 @@ object BatteryUtils {
     fun snapshot(
         context: Context,
         forceRefresh: Boolean = false,
-        maxAgeMs: Long = BATTERY_CHECK_INTERVAL_MS,
+        maxAgeMs: Long = BATTERY_CHECK_INTERVAL_MS
     ): BatteryPowerState {
         val now = SystemClock.elapsedRealtime()
         val checked = lastBatteryCheckTime
         if (forceRefresh || checked == null || now - checked >= maxAgeMs) {
             try {
-                val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val sticky = context.registerReceiver(
+                    null,
+                    IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+                )
                 if (sticky != null) {
                     cached = read(sticky)
                 } else {
-                    val manager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+                    val manager = context.getSystemService(
+                        Context.BATTERY_SERVICE
+                    ) as? BatteryManager
                     val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                     if (level != null && level in 0..100) cached = cached.copy(level = level)
                 }
@@ -50,8 +55,9 @@ object BatteryUtils {
             intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
             intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
             intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1),
-            status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
-            cached,
+            status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL,
+            cached
         )
     }
 
@@ -60,8 +66,14 @@ object BatteryUtils {
     fun observeBroadcast(context: Context, intent: Intent): BatteryPowerState {
         cached = when (intent.action) {
             Intent.ACTION_BATTERY_CHANGED -> read(intent)
-            Intent.ACTION_POWER_CONNECTED -> snapshot(context, forceRefresh = true).copy(externallyPowered = true)
-            Intent.ACTION_POWER_DISCONNECTED -> snapshot(context, forceRefresh = true).copy(externallyPowered = false)
+            Intent.ACTION_POWER_CONNECTED -> snapshot(
+                context,
+                forceRefresh = true
+            ).copy(externallyPowered = true)
+            Intent.ACTION_POWER_DISCONNECTED -> snapshot(
+                context,
+                forceRefresh = true
+            ).copy(externallyPowered = false)
             else -> snapshot(context, forceRefresh = true)
         }
         lastBatteryCheckTime = SystemClock.elapsedRealtime()
@@ -83,5 +95,7 @@ object BatteryUtils {
     fun isCharging(context: Context): Boolean = snapshot(context).externallyPowered
 
     @Synchronized
-    fun invalidateCache() { lastBatteryCheckTime = null }
+    fun invalidateCache() {
+        lastBatteryCheckTime = null
+    }
 }

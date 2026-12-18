@@ -48,7 +48,12 @@ object MigrationSafetyNet {
             // On a checkpointed database, the header is enough to avoid copying
             // a current-schema library. With a nonempty WAL/journal the header
             // alone is not authoritative, so preserve the conservative snapshot.
-            if (MigrationSnapshotFiles.currentCheckpointedVersion(dbFile)?.let { it >= GUARDED_VERSION } == true) {
+            if (MigrationSnapshotFiles.currentCheckpointedVersion(dbFile)?.let {
+                    it >=
+                        GUARDED_VERSION
+                } ==
+                true
+            ) {
                 return
             }
 
@@ -65,7 +70,6 @@ object MigrationSafetyNet {
                 "Unable to record complete migration snapshot"
             }
             Log.i(TAG, "Pre-migration snapshot complete (${snapshot.listFiles()?.size ?: 0} files)")
-
         } catch (e: Exception) {
             // Absolutely never block startup because of the safety net itself.
             Log.w(TAG, "Safety snapshot skipped due to error", e)

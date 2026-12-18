@@ -21,7 +21,7 @@ class GamificationLevelBadgeXpTest {
             val bonus = definitions.sumOf { definition ->
                 GamificationEngine.getBadgeXpContribution(
                     definition.badgeId,
-                    GamificationEngine.computeStars(state.level, definition),
+                    GamificationEngine.computeStars(state.level, definition)
                 )
             }
             assertEquals(base + bonus, state.totalXp)

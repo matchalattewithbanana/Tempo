@@ -9,8 +9,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 internal object GamificationFreshness {
     private const val TABLE = "gamification_refresh_state"
     private val sources = listOf(
-        "listening_events", "track_artists", "tracks", "enriched_metadata",
-        "daily_challenges", "user_level", "badges",
+        "listening_events",
+        "track_artists",
+        "tracks",
+        "enriched_metadata",
+        "daily_challenges",
+        "user_level",
+        "badges"
     )
     private val definitions = sources.flatMap { table ->
         listOf("INSERT", "UPDATE", "DELETE").map { operation ->
@@ -24,11 +29,13 @@ internal object GamificationFreshness {
     fun install(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS $TABLE " +
-                "(id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, refreshed_for TEXT)",
+                "(id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, refreshed_for TEXT)"
         )
         db.execSQL("INSERT OR IGNORE INTO $TABLE (id, revision) VALUES (1, 0)")
         val actual = mutableMapOf<String, String?>()
-        db.query("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'gamification_%'").use { cursor ->
+        db.query(
+            "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'gamification_%'"
+        ).use { cursor ->
             while (cursor.moveToNext()) actual[cursor.getString(0)] = cursor.getString(1)
         }
         val repairs = definitions.filter { (name, sql) -> actual[name] != sql }
@@ -55,7 +62,10 @@ internal object GamificationFreshness {
         }
 
     fun markFresh(db: SupportSQLiteDatabase, revision: Long, key: String) {
-        db.execSQL("UPDATE $TABLE SET refreshed_for = ? WHERE id = 1 AND revision = ?", arrayOf<Any>(key, revision))
+        db.execSQL(
+            "UPDATE $TABLE SET refreshed_for = ? WHERE id = 1 AND revision = ?",
+            arrayOf<Any>(key, revision)
+        )
     }
 
     data class State(val revision: Long, val refreshedFor: String?)

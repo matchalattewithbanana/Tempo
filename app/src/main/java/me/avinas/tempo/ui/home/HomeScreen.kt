@@ -1,31 +1,34 @@
 package me.avinas.tempo.ui.home
 
-import me.avinas.tempo.data.repository.withCurrentArtwork
-import me.avinas.tempo.ui.appearance.AppearanceHomeSection
-import me.avinas.tempo.ui.appearance.AppearanceNowListening
-import me.avinas.tempo.ui.appearance.AppearanceStatsRange
-import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import me.avinas.tempo.ui.theme.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,35 +36,63 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.LocalDate
-import me.avinas.tempo.data.repository.observeClockChanges
 import java.time.ZoneId
 import kotlinx.coroutines.launch
-import me.avinas.tempo.ui.components.LiveNowPlayingCard
-import me.avinas.tempo.ui.components.TimePeriodMenu
-import me.avinas.tempo.ui.stats.StatsShareDialog
-import me.avinas.tempo.ui.stats.StatsTab
-import me.avinas.tempo.ui.home.components.*
+import me.avinas.tempo.R
+import me.avinas.tempo.data.local.entities.UserLevel
+import me.avinas.tempo.data.repository.GamificationRepository
+import me.avinas.tempo.data.repository.observeClockChanges
+import me.avinas.tempo.data.repository.withCurrentArtwork
 import me.avinas.tempo.data.stats.InsightCardData
 import me.avinas.tempo.data.stats.InsightType
 import me.avinas.tempo.data.stats.TimeRange
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.layout.onGloballyPositioned
-import me.avinas.tempo.data.local.entities.UserLevel
-import me.avinas.tempo.data.repository.GamificationRepository
-import me.avinas.tempo.ui.profile.CompactLevelRing
+import me.avinas.tempo.ui.appearance.AppearanceHomeSection
+import me.avinas.tempo.ui.appearance.AppearanceNowListening
+import me.avinas.tempo.ui.appearance.AppearanceStatsRange
 import me.avinas.tempo.ui.components.LevelUpOverlay
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
+import me.avinas.tempo.ui.components.LiveNowPlayingCard
+import me.avinas.tempo.ui.components.LocalWalkthroughController
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoEmblemStyle
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.TimePeriodMenu
+import me.avinas.tempo.ui.components.WalkthroughStep
+import me.avinas.tempo.ui.home.components.HabitInsightData
+import me.avinas.tempo.ui.home.components.HeroCard
+import me.avinas.tempo.ui.home.components.HomeAppBar
+import me.avinas.tempo.ui.home.components.InsightFeed
+import me.avinas.tempo.ui.home.components.QuickStatsRow
+import me.avinas.tempo.ui.home.components.RateAppBottomSheet
+import me.avinas.tempo.ui.home.components.SpotlightStoryCard
+import me.avinas.tempo.ui.home.components.TodaysListenWidget
+import me.avinas.tempo.ui.home.components.TodaysOverviewOverlay
+import me.avinas.tempo.ui.profile.CompactLevelRing
+import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
+import me.avinas.tempo.ui.stats.StatsShareDialog
+import me.avinas.tempo.ui.stats.StatsTab
+import me.avinas.tempo.ui.theme.InsightAcousticness
+import me.avinas.tempo.ui.theme.InsightBinge
+import me.avinas.tempo.ui.theme.InsightDanceability
+import me.avinas.tempo.ui.theme.InsightDiscovery
+import me.avinas.tempo.ui.theme.InsightEnergy
+import me.avinas.tempo.ui.theme.InsightMood
+import me.avinas.tempo.ui.theme.InsightPeakTime
+import me.avinas.tempo.ui.theme.InsightTempo
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
+import me.avinas.tempo.ui.theme.TextTertiary
 import me.avinas.tempo.utils.ReviewUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,20 +110,35 @@ fun HomeScreen(
     onNavigateToProfile: () -> Unit = {},
     scrollToTop: Boolean = false,
     onScrollToTopHandled: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val dashboardState by viewModel.uiState.collectAsStateWithLifecycle()
-    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val artistArtwork by viewModel.artistArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(
+        initialValue = emptyMap()
+    )
+    val artistArtwork by viewModel.artistArtwork.collectAsStateWithLifecycle(
+        initialValue = emptyMap()
+    )
     val uiState = remember(dashboardState, trackArtwork, artistArtwork) {
-        if (trackArtwork.isEmpty() && artistArtwork.isEmpty()) dashboardState else dashboardState.copy(
-            topTrack = dashboardState.topTrack?.withCurrentArtwork(trackArtwork),
-            spotlightTopTrack = dashboardState.spotlightTopTrack?.withCurrentArtwork(trackArtwork),
-            todayTopTrack = dashboardState.todayTopTrack?.withCurrentArtwork(trackArtwork),
-            todayTopTracks = dashboardState.todayTopTracks.map { it.withCurrentArtwork(trackArtwork) },
-            topArtist = dashboardState.topArtist?.withCurrentArtwork(artistArtwork),
-            todayTopArtist = dashboardState.todayTopArtist?.withCurrentArtwork(artistArtwork),
-            todayTopArtists = dashboardState.todayTopArtists.map { it.withCurrentArtwork(artistArtwork) },
-        )
+        if (trackArtwork.isEmpty() && artistArtwork.isEmpty()) {
+            dashboardState
+        } else {
+            dashboardState.copy(
+                topTrack = dashboardState.topTrack?.withCurrentArtwork(trackArtwork),
+                spotlightTopTrack = dashboardState.spotlightTopTrack?.withCurrentArtwork(
+                    trackArtwork
+                ),
+                todayTopTrack = dashboardState.todayTopTrack?.withCurrentArtwork(trackArtwork),
+                todayTopTracks = dashboardState.todayTopTracks.map {
+                    it.withCurrentArtwork(trackArtwork)
+                },
+                topArtist = dashboardState.topArtist?.withCurrentArtwork(artistArtwork),
+                todayTopArtist = dashboardState.todayTopArtist?.withCurrentArtwork(artistArtwork),
+                todayTopArtists = dashboardState.todayTopArtists.map {
+                    it.withCurrentArtwork(artistArtwork)
+                }
+            )
+        }
     }
     val flags by viewModel.flagsState.collectAsStateWithLifecycle()
     val analyticsDisclosure by analyticsDisclosureViewModel.uiState.collectAsStateWithLifecycle()
@@ -103,10 +149,13 @@ fun HomeScreen(
     LaunchedEffect(
         showTodaysOverview,
         uiState.todayOverview?.totalListeningTimeMs,
-        uiState.todayOverview?.totalPlayCount,
+        uiState.todayOverview?.totalPlayCount
     ) {
-        if (showTodaysOverview) viewModel.loadTodayDetails()
-        else viewModel.clearTodayDetails()
+        if (showTodaysOverview) {
+            viewModel.loadTodayDetails()
+        } else {
+            viewModel.clearTodayDetails()
+        }
     }
     // Saved in DataStore so a compact or expanded Home remains your choice.
     val showExtendedInsights by viewModel.expandedInsights.collectAsStateWithLifecycle()
@@ -132,7 +181,14 @@ fun HomeScreen(
     val hasOptionalSections = AppearanceHomeSection.SPOTLIGHT !in hiddenSections ||
         AppearanceHomeSection.QUICK_STATS !in hiddenSections ||
         AppearanceHomeSection.INSIGHTS !in hiddenSections
-    LaunchedEffect(lifecycleOwner, viewModel, context, startPeriod, hiddenSections, showSummaryChart) {
+    LaunchedEffect(
+        lifecycleOwner,
+        viewModel,
+        context,
+        startPeriod,
+        hiddenSections,
+        showSummaryChart
+    ) {
         var observedZone = ZoneId.systemDefault()
         var observedDate = LocalDate.now(observedZone)
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -154,20 +210,26 @@ fun HomeScreen(
     // section header goes with them when they were the only thing left in it.
     val hideStreaks = me.avinas.tempo.ui.components.LocalHideStreaks.current
     val insights = remember(uiState.insights, hideStreaks) {
-        if (hideStreaks) uiState.insights.filterNot { it.type == InsightType.STREAK } else uiState.insights
+        if (hideStreaks) {
+            uiState.insights.filterNot {
+                it.type == InsightType.STREAK
+            }
+        } else {
+            uiState.insights
+        }
     }
-    
+
     // Gamification state
     val gamificationRepo = viewModel.gamificationRepository
     val userLevelFlow = remember(gamificationRepo) { gamificationRepo.observeUserLevel() }
     val userLevel by userLevelFlow.collectAsStateWithLifecycle(initialValue = null)
-    
+
     // Level-up detection
     var lastKnownLevel by remember { mutableStateOf(-1) }
     var showLevelUp by remember { mutableStateOf(false) }
     var levelUpLevel by remember { mutableStateOf(0) }
     var levelUpTitle by remember { mutableStateOf("") }
-    
+
     LaunchedEffect(userLevel?.currentLevel) {
         val currentLevel = userLevel?.currentLevel ?: 0
         if (lastKnownLevel >= 0 && currentLevel > lastKnownLevel) {
@@ -183,7 +245,7 @@ fun HomeScreen(
         !showTodaysOverview && !(uiState.isGamificationEnabled && showLevelUp)
 
     val floatingInset = me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             PullToRefreshBox(
                 isRefreshing = flags.isRefreshing,
@@ -204,17 +266,18 @@ fun HomeScreen(
                 ) {
                     item(key = "header") {
                         HomeAppBar(
-                            userName = uiState.userName ?: stringResource(R.string.home_user_default),
+                            userName =
+                            uiState.userName ?: stringResource(R.string.home_user_default),
                             profileImagePath = uiState.profileImagePath,
                             onProfileClick = onNavigateToProfile,
                             onSettingsClick = onNavigateToSettings,
                             userLevel = userLevel?.currentLevel,
                             levelProgress = userLevel?.levelProgress ?: 0f,
                             levelTitle = userLevel?.title,
-                            isGamificationEnabled = uiState.isGamificationEnabled,
+                            isGamificationEnabled = uiState.isGamificationEnabled
                         )
                     }
-                    
+
                     if (appearance.nowListening == AppearanceNowListening.INLINE) {
                         item(key = "now_playing") { HomeNowPlaying() }
                     }
@@ -224,10 +287,13 @@ fun HomeScreen(
                             selectedRange = uiState.selectedTimeRange,
                             onRangeSelected = viewModel::onTimeRangeSelected,
                             availableRanges = listOf(
-                                TimeRange.TODAY, TimeRange.THIS_WEEK, TimeRange.THIS_MONTH,
-                                TimeRange.THIS_YEAR, TimeRange.ALL_TIME,
+                                TimeRange.TODAY,
+                                TimeRange.THIS_WEEK,
+                                TimeRange.THIS_MONTH,
+                                TimeRange.THIS_YEAR,
+                                TimeRange.ALL_TIME
                             ),
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
 
@@ -241,7 +307,7 @@ fun HomeScreen(
                                         else -> R.string.home_load_failed
                                     }
                                 ),
-                                onRetry = { scope.launch { viewModel.refresh() } },
+                                onRetry = { scope.launch { viewModel.refresh() } }
                             )
                         }
                     }
@@ -254,164 +320,209 @@ fun HomeScreen(
                         item(key = "empty") {
                             me.avinas.tempo.ui.components.EmptyState(
                                 modifier = Modifier.fillMaxWidth(),
-                                timeRange = if (uiState.isNewUser) null else uiState.selectedTimeRange,
+                                timeRange =
+                                if (uiState.isNewUser) null else uiState.selectedTimeRange,
                                 onCheckSupportedApps = onNavigateToSupportedApps
                             )
                         }
                     }
-                    appearance.homeOrder.filter { it !in appearance.hiddenHomeSections }.forEach { section ->
+                    appearance.homeOrder.filter {
+                        it !in appearance.hiddenHomeSections
+                    }.forEach { section ->
                         when (section) {
-                            AppearanceHomeSection.SUMMARY -> if (uiState.hasData) { item(key = "hero") {
-                            
-                            val timeString = me.avinas.tempo.ui.stats.displayStatsDuration(uiState.totalListeningTimeMs)
+                            AppearanceHomeSection.SUMMARY -> if (uiState.hasData) {
+                                item(key = "hero") {
+                                    val timeString = me.avinas.tempo.ui.stats.displayStatsDuration(
+                                        uiState.totalListeningTimeMs
+                                    )
 
-                            val trendDurationsMs = remember(uiState.dailyListening, appearance.showHomeSummaryChart) {
-                                if (appearance.showHomeSummaryChart) {
-                                    uiState.dailyListening.map { it.totalTimeMs }
-                                } else emptyList()
-                            }
-                            
-                            val dailyLabels = if (appearance.showHomeSummaryChart) uiState.chartLabels else emptyList()
+                                    val trendDurationsMs =
+                                        remember(
+                                            uiState.dailyListening,
+                                            appearance.showHomeSummaryChart
+                                        ) {
+                                            if (appearance.showHomeSummaryChart) {
+                                                uiState.dailyListening.map { it.totalTimeMs }
+                                            } else {
+                                                emptyList()
+                                            }
+                                        }
 
-                            Column(
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp)
-                            ) {
-                                HeroCard(
-                                    listeningTime = timeString,
-                                    timeChangePercent = uiState.periodComparison?.timeChangePercent,
-                                    trendDurationsMs = trendDurationsMs,
-                                    selectedRange = uiState.selectedTimeRange,
-                                    dailyLabels = dailyLabels,
-                                    dailyAvgMs = uiState.dailyAvgMs,
-                                    activeDays = uiState.activeDaysCount,
-                                    totalDays = uiState.totalDaysCount,
-                                    peakDayMs = uiState.peakDayMs
-                                )
-                            }
-                        } }
-                            AppearanceHomeSection.SPOTLIGHT -> if (uiState.hasData && showExtendedInsights) { item(key = "spotlight") {
-                            val walkthroughController = me.avinas.tempo.ui.components.LocalWalkthroughController.current
-                            LaunchedEffect(uiState.hasData) {
-                                if (uiState.hasData) {
-                                    walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.HOME_SPOTLIGHT)
+                                    val dailyLabels =
+                                        if (appearance.showHomeSummaryChart) {
+                                            uiState.chartLabels
+                                        } else {
+                                            emptyList()
+                                        }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(horizontal = 16.dp)
+                                    ) {
+                                        HeroCard(
+                                            listeningTime = timeString,
+                                            timeChangePercent =
+                                            uiState.periodComparison?.timeChangePercent,
+                                            trendDurationsMs = trendDurationsMs,
+                                            selectedRange = uiState.selectedTimeRange,
+                                            dailyLabels = dailyLabels,
+                                            dailyAvgMs = uiState.dailyAvgMs,
+                                            activeDays = uiState.activeDaysCount,
+                                            totalDays = uiState.totalDaysCount,
+                                            peakDayMs = uiState.peakDayMs
+                                        )
+                                    }
                                 }
                             }
 
-                            val directStoryTimeRange = remember {
-                                me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.getDirectStoryTimeRange()
-                            }
+                            AppearanceHomeSection.SPOTLIGHT -> if (uiState.hasData &&
+                                showExtendedInsights
+                            ) {
+                                item(key = "spotlight") {
+                                    val walkthroughController =
+                                        LocalWalkthroughController.current
+                                    LaunchedEffect(uiState.hasData) {
+                                        if (uiState.hasData) {
+                                            walkthroughController.checkAndTrigger(
+                                                WalkthroughStep.HOME_SPOTLIGHT
+                                            )
+                                        }
+                                    }
 
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                SpotlightStoryCard(
-                                    onClick = {
-                                        walkthroughController.dismiss()
-                                        viewModel.onSpotlightViewed()
-                                        if (directStoryTimeRange != null) {
-                                            onNavigateToSpotlight(directStoryTimeRange, false)
-                                        } else {
-                                            onNavigateToSpotlight(null, false)
-                                        }
-                                    },
-                                    onRingClick = {
-                                        walkthroughController.dismiss()
-                                        viewModel.onSpotlightViewed()
-                                        if (directStoryTimeRange != null) {
-                                            onNavigateToSpotlight(directStoryTimeRange, true)
-                                        } else {
-                                            onNavigateToSpotlight(null, true)
-                                        }
-                                    },
-                                    albumArtUrl = uiState.spotlightTopTrack?.albumArtUrl,
-                                    storyAvailable = directStoryTimeRange != null,
-                                    storyViewed = flags.spotlightStoryViewed,
-                                    modifier = Modifier
-                                        .onGloballyPositioned { coordinates ->
-                                        walkthroughController.registerTarget(
-                                            me.avinas.tempo.ui.components.WalkthroughStep.HOME_SPOTLIGHT,
-                                            coordinates
+                                    val directStoryTimeRange = remember {
+                                        SpotlightPeriodFormatter.getDirectStoryTimeRange()
+                                    }
+
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        SpotlightStoryCard(
+                                            onClick = {
+                                                walkthroughController.dismiss()
+                                                viewModel.onSpotlightViewed()
+                                                if (directStoryTimeRange != null) {
+                                                    onNavigateToSpotlight(
+                                                        directStoryTimeRange,
+                                                        false
+                                                    )
+                                                } else {
+                                                    onNavigateToSpotlight(null, false)
+                                                }
+                                            },
+                                            onRingClick = {
+                                                walkthroughController.dismiss()
+                                                viewModel.onSpotlightViewed()
+                                                if (directStoryTimeRange != null) {
+                                                    onNavigateToSpotlight(
+                                                        directStoryTimeRange,
+                                                        true
+                                                    )
+                                                } else {
+                                                    onNavigateToSpotlight(null, true)
+                                                }
+                                            },
+                                            albumArtUrl = uiState.spotlightTopTrack?.albumArtUrl,
+                                            storyAvailable = directStoryTimeRange != null,
+                                            storyViewed = flags.spotlightStoryViewed,
+                                            modifier = Modifier
+                                                .onGloballyPositioned { coordinates ->
+                                                    walkthroughController.registerTarget(
+                                                        WalkthroughStep.HOME_SPOTLIGHT,
+                                                        coordinates
+                                                    )
+                                                }
                                         )
                                     }
-                                )
+                                }
                             }
-                        } }
-                            AppearanceHomeSection.QUICK_STATS -> if (uiState.hasData && showExtendedInsights) { item(key = "quickstats") {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                QuickStatsRow(
-                                    topArtistName = uiState.topArtist?.artist,
-                                    topArtistImage = uiState.topArtist?.imageUrl,
-                                    topTrackName = uiState.topTrack?.title,
-                                    topTrackImage = uiState.topTrack?.albumArtUrl,
-                                    topArtistPlayCount = uiState.topArtist?.playCount,
-                                    topTrackArtist = uiState.topTrack?.artist,
-                                    topTrackPlayCount = uiState.topTrack?.playCount,
-                                    onArtistClick = {
-                                        val artist = uiState.topArtist
-                                        if (artist != null) {
-                                            val id = artist.artistId
-                                            if (id != null && id > 0) {
-                                                onNavigateToArtist("id:$id")
-                                            } else {
-                                                onNavigateToArtist(artist.artist)
+
+                            AppearanceHomeSection.QUICK_STATS -> if (uiState.hasData &&
+                                showExtendedInsights
+                            ) {
+                                item(key = "quickstats") {
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        QuickStatsRow(
+                                            topArtistName = uiState.topArtist?.artist,
+                                            topArtistImage = uiState.topArtist?.imageUrl,
+                                            topTrackName = uiState.topTrack?.title,
+                                            topTrackImage = uiState.topTrack?.albumArtUrl,
+                                            topArtistPlayCount = uiState.topArtist?.playCount,
+                                            topTrackArtist = uiState.topTrack?.artist,
+                                            topTrackPlayCount = uiState.topTrack?.playCount,
+                                            onArtistClick = {
+                                                val artist = uiState.topArtist
+                                                if (artist != null) {
+                                                    val id = artist.artistId
+                                                    if (id != null && id > 0) {
+                                                        onNavigateToArtist("id:$id")
+                                                    } else {
+                                                        onNavigateToArtist(artist.artist)
+                                                    }
+                                                }
+                                            },
+                                            onTrackClick = {
+                                                uiState.topTrack?.trackId?.let { trackId ->
+                                                    onNavigateToTrack(trackId)
+                                                }
                                             }
-                                        }
-                                    },
-                                    onTrackClick = {
-                                        uiState.topTrack?.trackId?.let { trackId ->
-                                            onNavigateToTrack(trackId)
-                                        }
+                                        )
                                     }
-                                )
+                                }
                             }
-                        } }
-                            AppearanceHomeSection.TODAY -> if (uiState.todayOverview?.totalPlayCount?.let { it > 0 } == true) { item(key = "todays_listen") {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                TodaysListenWidget(
-                                    todayOverview = uiState.todayOverview,
-                                    topTrack = uiState.todayTopTrack,
-                                    topArtist = uiState.todayTopArtist,
-                                    hourlyDistribution = uiState.todayHourlyDistribution,
-                                    periodComparison = uiState.todayPeriodComparison,
-                                    onTrackClick = {
-                                        uiState.todayTopTrack?.trackId?.let { trackId ->
-                                            onNavigateToTrack(trackId)
-                                        }
-                                    },
-                                    onArtistClick = {
-                                        val artist = uiState.todayTopArtist
-                                        if (artist != null) {
-                                            val id = artist.artistId
-                                            if (id != null && id > 0) {
-                                                onNavigateToArtist("id:$id")
-                                            } else {
-                                                onNavigateToArtist(artist.artist)
-                                            }
-                                        }
-                                    },
-                                    onMoreInsightsClick = { showTodaysOverview = true },
-                                    onOpenOverview = { showTodaysOverview = true }
-                                )
+
+                            AppearanceHomeSection.TODAY -> if (
+                                uiState.todayOverview?.totalPlayCount?.let { it > 0 } == true
+                            ) {
+                                item(key = "todays_listen") {
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        TodaysListenWidget(
+                                            todayOverview = uiState.todayOverview,
+                                            topTrack = uiState.todayTopTrack,
+                                            topArtist = uiState.todayTopArtist,
+                                            hourlyDistribution = uiState.todayHourlyDistribution,
+                                            periodComparison = uiState.todayPeriodComparison,
+                                            onTrackClick = {
+                                                uiState.todayTopTrack?.trackId?.let { trackId ->
+                                                    onNavigateToTrack(trackId)
+                                                }
+                                            },
+                                            onArtistClick = {
+                                                val artist = uiState.todayTopArtist
+                                                if (artist != null) {
+                                                    val id = artist.artistId
+                                                    if (id != null && id > 0) {
+                                                        onNavigateToArtist("id:$id")
+                                                    } else {
+                                                        onNavigateToArtist(artist.artist)
+                                                    }
+                                                }
+                                            },
+                                            onMoreInsightsClick = { showTodaysOverview = true },
+                                            onOpenOverview = { showTodaysOverview = true }
+                                        )
+                                    }
+                                }
                             }
-                        } }
-                            AppearanceHomeSection.INSIGHTS -> if (showExtendedInsights && insights.isNotEmpty()) {
+
+                            AppearanceHomeSection.INSIGHTS -> if (showExtendedInsights &&
+                                insights.isNotEmpty()
+                            ) {
                                 item(key = "insights_header") {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                me.avinas.tempo.ui.components.TempoSectionHeading(
-                                    title = stringResource(R.string.home_your_signal),
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    style = me.avinas.tempo.ui.components.TempoEmblemStyle.DISCOVERY,
-                                )
-                            }
-                        }
-item(key = "insights_feed") {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                InsightFeed(
-                                    insights = insights,
-                                    onNavigateToTrack = onNavigateToTrack,
-                                    onNavigateToArtist = onNavigateToArtist
-                                )
-                            }
-                        }
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        me.avinas.tempo.ui.components.TempoSectionHeading(
+                                            title = stringResource(R.string.home_your_signal),
+                                            icon = Icons.Rounded.AutoAwesome,
+                                            style = TempoEmblemStyle.DISCOVERY
+                                        )
+                                    }
+                                }
+                                item(key = "insights_feed") {
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        InsightFeed(
+                                            insights = insights,
+                                            onNavigateToTrack = onNavigateToTrack,
+                                            onNavigateToArtist = onNavigateToArtist
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -419,29 +530,29 @@ item(key = "insights_feed") {
                         item(key = "insights_toggle") {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.End,
+                                horizontalArrangement = Arrangement.End
                             ) {
                                 TextButton(onClick = {
                                     viewModel.setExtendedInsightsVisible(!showExtendedInsights)
                                 }) {
                                     Text(
                                         text = stringResource(
-                                            if (showExtendedInsights) R.string.home_hide_more_insights
-                                            else R.string.home_show_more_insights
+                                            if (showExtendedInsights) {
+                                                R.string.home_hide_more_insights
+                                            } else {
+                                                R.string.home_show_more_insights
+                                            }
                                         ),
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
                         }
                     }
-
                 }
             }
-
-
         }
-        
+
         // Rate App Bottom Sheet
         if (flags.showRateAppPopup && optionalPromptsAllowed) {
             RateAppBottomSheet(
@@ -469,7 +580,7 @@ item(key = "insights_feed") {
                 isSubmitting = isLaunchingReview
             )
         }
-        
+
         // Share Nudge — gated in the ViewModel; opens the artist share preview
         // (music share card) directly instead of showing a message popup. Never
         // stacks with the rate popup or spotlight reminder.
@@ -484,8 +595,11 @@ item(key = "insights_feed") {
                 items = flags.shareNudgeArtists,
                 totals = flags.shareNudgeTotals,
                 nudgeCaption = stringResource(
-                    if (nudgeRange == TimeRange.THIS_MONTH) R.string.share_nudge_caption_monthly
-                    else R.string.share_nudge_caption_weekly
+                    if (nudgeRange == TimeRange.THIS_MONTH) {
+                        R.string.share_nudge_caption_monthly
+                    } else {
+                        R.string.share_nudge_caption_weekly
+                    }
                 ),
                 nudgeHint = stringResource(R.string.share_nudge_hint),
                 onDismiss = viewModel::onShareNudgeDismissed,
@@ -510,14 +624,16 @@ item(key = "insights_feed") {
                 }
             )
         }
-        
+
         // Today Overview Overlay — opened by tapping the Today's Listening widget
         // or its "More insights" link; slides over the home feed until dismissed.
         if (showTodaysOverview && uiState.todayOverview != null) {
             TodaysOverviewOverlay(
                 overview = uiState.todayOverview,
                 topTracks = uiState.todayTopTracks.ifEmpty { listOfNotNull(uiState.todayTopTrack) },
-                topArtists = uiState.todayTopArtists.ifEmpty { listOfNotNull(uiState.todayTopArtist) },
+                topArtists = uiState.todayTopArtists.ifEmpty {
+                    listOfNotNull(uiState.todayTopArtist)
+                },
                 hourlyDistribution = uiState.todayHourlyDistribution,
                 periodComparison = uiState.todayPeriodComparison,
                 onDismiss = { showTodaysOverview = false },
@@ -543,7 +659,7 @@ item(key = "insights_feed") {
         // scrolled past or mistaken for feed content.
         if (analyticsDisclosure.shouldShow) {
             AnalyticsDisclosureDialog(
-                viewModel = analyticsDisclosureViewModel,
+                viewModel = analyticsDisclosureViewModel
             )
         }
     }
@@ -553,24 +669,68 @@ item(key = "insights_feed") {
 private fun HomeNowPlaying() {
     LiveNowPlayingCard(
         modifier = Modifier.padding(horizontal = 16.dp),
-        hideWhenIdle = true,
+        hideWhenIdle = true
     )
 }
 
 @Composable
 private fun mapInsightToHabit(insight: InsightCardData): HabitInsightData {
-    val (icon, color, gradient) = when(insight.type) {
-        InsightType.MOOD -> Triple(Icons.Default.Face, InsightMood, listOf(InsightMood.copy(alpha=0.4f), InsightMood.copy(alpha=0.1f)))
-        InsightType.PEAK_TIME -> Triple(Icons.Default.DateRange, InsightPeakTime, listOf(InsightPeakTime.copy(alpha=0.4f), InsightPeakTime.copy(alpha=0.1f)))
-        InsightType.BINGE -> Triple(Icons.Filled.Bolt, InsightBinge, listOf(InsightBinge.copy(alpha=0.4f), InsightBinge.copy(alpha=0.1f)))
-        InsightType.DISCOVERY -> Triple(Icons.Default.Celebration, InsightDiscovery, listOf(InsightDiscovery.copy(alpha=0.4f), InsightDiscovery.copy(alpha=0.1f)))
-        InsightType.ENERGY -> Triple(Icons.Default.Bolt, InsightEnergy, listOf(InsightEnergy.copy(alpha=0.4f), InsightEnergy.copy(alpha=0.1f)))
-        InsightType.DANCEABILITY -> Triple(Icons.Default.Celebration, InsightDanceability, listOf(InsightDanceability.copy(alpha=0.4f), InsightDanceability.copy(alpha=0.1f)))
-        InsightType.TEMPO -> Triple(Icons.Default.Speed, InsightTempo, listOf(InsightTempo.copy(alpha=0.4f), InsightTempo.copy(alpha=0.1f)))
-        InsightType.ACOUSTICNESS -> Triple(Icons.Default.Piano, InsightAcousticness, listOf(InsightAcousticness.copy(alpha=0.4f), InsightAcousticness.copy(alpha=0.1f)))
-        else -> Triple(Icons.Default.DateRange, TextTertiary, listOf(TextTertiary.copy(alpha=0.2f), TextTertiary.copy(alpha=0.1f)))
+    val (icon, color, gradient) = when (insight.type) {
+        InsightType.MOOD -> Triple(
+            Icons.Default.Face,
+            InsightMood,
+            listOf(InsightMood.copy(alpha = 0.4f), InsightMood.copy(alpha = 0.1f))
+        )
+
+        InsightType.PEAK_TIME -> Triple(
+            Icons.Default.DateRange,
+            InsightPeakTime,
+            listOf(InsightPeakTime.copy(alpha = 0.4f), InsightPeakTime.copy(alpha = 0.1f))
+        )
+
+        InsightType.BINGE -> Triple(
+            Icons.Filled.Bolt,
+            InsightBinge,
+            listOf(InsightBinge.copy(alpha = 0.4f), InsightBinge.copy(alpha = 0.1f))
+        )
+
+        InsightType.DISCOVERY -> Triple(
+            Icons.Default.Celebration,
+            InsightDiscovery,
+            listOf(InsightDiscovery.copy(alpha = 0.4f), InsightDiscovery.copy(alpha = 0.1f))
+        )
+
+        InsightType.ENERGY -> Triple(
+            Icons.Default.Bolt,
+            InsightEnergy,
+            listOf(InsightEnergy.copy(alpha = 0.4f), InsightEnergy.copy(alpha = 0.1f))
+        )
+
+        InsightType.DANCEABILITY -> Triple(
+            Icons.Default.Celebration,
+            InsightDanceability,
+            listOf(InsightDanceability.copy(alpha = 0.4f), InsightDanceability.copy(alpha = 0.1f))
+        )
+
+        InsightType.TEMPO -> Triple(
+            Icons.Default.Speed,
+            InsightTempo,
+            listOf(InsightTempo.copy(alpha = 0.4f), InsightTempo.copy(alpha = 0.1f))
+        )
+
+        InsightType.ACOUSTICNESS -> Triple(
+            Icons.Default.Piano,
+            InsightAcousticness,
+            listOf(InsightAcousticness.copy(alpha = 0.4f), InsightAcousticness.copy(alpha = 0.1f))
+        )
+
+        else -> Triple(
+            Icons.Default.DateRange,
+            TextTertiary,
+            listOf(TextTertiary.copy(alpha = 0.2f), TextTertiary.copy(alpha = 0.1f))
+        )
     }
-    
+
     return HabitInsightData(
         title = insight.title,
         subtitle = insight.description,

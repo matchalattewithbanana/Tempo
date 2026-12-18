@@ -14,8 +14,14 @@ class PendingCrashSignatureTest {
 
     @Test
     fun validLegacySignatureRemainsReadable() {
-        assertEquals(Crash("a.b.C", "d(SourceFile:42)", "fixture"), decode("a.b.C\nd(SourceFile:42)\n"))
-        assertEquals(Crash("a.b.C", "d(SourceFile:42)", "fixture"), decode("a.b.C\r\nd(SourceFile:42)\r\n"))
+        assertEquals(
+            Crash("a.b.C", "d(SourceFile:42)", "fixture"),
+            decode("a.b.C\nd(SourceFile:42)\n")
+        )
+        assertEquals(
+            Crash("a.b.C", "d(SourceFile:42)", "fixture"),
+            decode("a.b.C\r\nd(SourceFile:42)\r\n")
+        )
     }
 
     @Test

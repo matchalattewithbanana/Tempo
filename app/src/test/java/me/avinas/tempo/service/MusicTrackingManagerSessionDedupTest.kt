@@ -20,39 +20,38 @@ class MusicTrackingManagerSessionDedupTest {
     private var rejectSingleWrite = false
 
     @Suppress("UNCHECKED_CAST")
-    private fun fakeRepository(): ListeningRepository =
-        Proxy.newProxyInstance(
-            ListeningRepository::class.java.classLoader,
-            arrayOf(ListeningRepository::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "insertAll" -> {
-                    if (failWrites) error("fixture write failure")
-                    val events = args[0] as List<ListeningEvent>
-                    insertedRows.addAll(events)
-                    events.map { insertedRows.size.toLong() }
-                }
-                "insert" -> {
-                    if (failWrites) error("fixture write failure")
-                    if (rejectSingleWrite) return@newProxyInstance -1L
-                    insertedRows.add(args[0] as ListeningEvent)
-                    insertedRows.size.toLong()
-                }
-                "getEventsBySessionId" -> insertedRows.filter { it.sessionId == args[0] }
-                "shouldPersist" -> true
-                "deleteById" -> 1
-                "toString" -> "FakeListeningRepository"
-                "hashCode" -> 42
-                "equals" -> false
-                else -> error("Unexpected repository call: ${method.name}")
+    private fun fakeRepository(): ListeningRepository = Proxy.newProxyInstance(
+        ListeningRepository::class.java.classLoader,
+        arrayOf(ListeningRepository::class.java)
+    ) { _, method, args ->
+        when (method.name) {
+            "insertAll" -> {
+                if (failWrites) error("fixture write failure")
+                val events = args[0] as List<ListeningEvent>
+                insertedRows.addAll(events)
+                events.map { insertedRows.size.toLong() }
             }
-        } as ListeningRepository
+            "insert" -> {
+                if (failWrites) error("fixture write failure")
+                if (rejectSingleWrite) return@newProxyInstance -1L
+                insertedRows.add(args[0] as ListeningEvent)
+                insertedRows.size.toLong()
+            }
+            "getEventsBySessionId" -> insertedRows.filter { it.sessionId == args[0] }
+            "shouldPersist" -> true
+            "deleteById" -> 1
+            "toString" -> "FakeListeningRepository"
+            "hashCode" -> 42
+            "equals" -> false
+            else -> error("Unexpected repository call: ${method.name}")
+        }
+    } as ListeningRepository
 
     private fun event(
         sessionId: String? = "sess-1",
         trackId: Long = 42L,
         timestamp: Long = 1_700_000_000_000L,
-        playDuration: Long = 180_000L,
+        playDuration: Long = 180_000L
     ) = ListeningEvent(
         track_id = trackId,
         timestamp = timestamp,
@@ -61,11 +60,15 @@ class MusicTrackingManagerSessionDedupTest {
         source = "com.spotify.music",
         wasSkipped = false,
         isReplay = false,
-        sessionId = sessionId,
+        sessionId = sessionId
     )
 
-    private fun pending(event: ListeningEvent) =
-        PendingEvent(event = event, sessionId = event.sessionId.orEmpty(), queuedAt = 0L, retryCount = 0)
+    private fun pending(event: ListeningEvent) = PendingEvent(
+        event = event,
+        sessionId = event.sessionId.orEmpty(),
+        queuedAt = 0L,
+        retryCount = 0
+    )
 
     @Test
     fun `filterSessionDuplicates drops events already persisted for the session`() = runTest {
@@ -73,27 +76,32 @@ class MusicTrackingManagerSessionDedupTest {
         // Simulate a row already persisted before process restart.
         insertedRows.add(event(sessionId = "sess-1"))
 
-        val survivors = manager.filterSessionDuplicates(listOf(pending(event(sessionId = "sess-1"))))
+        val survivors = manager.filterSessionDuplicates(
+            listOf(pending(event(sessionId = "sess-1")))
+        )
 
         assertTrue("a session that already wrote a row must not write another", survivors.isEmpty())
     }
 
     @Test
-    fun `filterSessionDuplicates collapses repeats within one batch keeping the first write`() = runTest {
-        val manager = MusicTrackingManager(fakeRepository(), backgroundScope)
-        val originalSave = event(sessionId = "sess-1", playDuration = 180_000)
-        val inflatedResave = event(sessionId = "sess-1", playDuration = 300_000)
+    fun `filterSessionDuplicates collapses repeats within one batch keeping the first write`() =
+        runTest {
+            val manager = MusicTrackingManager(fakeRepository(), backgroundScope)
+            val originalSave = event(sessionId = "sess-1", playDuration = 180_000)
+            val inflatedResave = event(sessionId = "sess-1", playDuration = 300_000)
 
-        val survivors =
-            manager.filterSessionDuplicates(listOf(pending(originalSave), pending(inflatedResave)))
+            val survivors =
+                manager.filterSessionDuplicates(
+                    listOf(pending(originalSave), pending(inflatedResave))
+                )
 
-        assertEquals(1, survivors.size)
-        assertEquals(
-            "the first write is the accurate one; the leaked re-save kept accumulating time",
-            180_000L,
-            survivors.single().event.playDuration,
-        )
-    }
+            assertEquals(1, survivors.size)
+            assertEquals(
+                "the first write is the accurate one; the leaked re-save kept accumulating time",
+                180_000L,
+                survivors.single().event.playDuration
+            )
+        }
 
     @Test
     fun `filterSessionDuplicates keeps distinct plays`() = runTest {
@@ -110,8 +118,8 @@ class MusicTrackingManagerSessionDedupTest {
                     pending(base),
                     pending(differentSession),
                     pending(sameSessionIdDifferentPlay),
-                    pending(noSession),
-                ),
+                    pending(noSession)
+                )
             )
 
         assertEquals(4, survivors.size)
@@ -140,6 +148,7 @@ class MusicTrackingManagerSessionDedupTest {
         assertEquals(1, insertedRows.size)
         assertEquals("sess-1", insertedRows.single().sessionId)
     }
+
     @Test
     fun `two sessions with identical track and timestamp are both queued`() = runTest {
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope)
@@ -228,7 +237,10 @@ class MusicTrackingManagerSessionDedupTest {
             override fun load(): List<PendingEvent> = durable
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
-        assertEquals(false, manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored"))
+        assertEquals(
+            false,
+            manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored")
+        )
         manager.flushAll()
 
         assertEquals(listOf(restored.event), insertedRows)

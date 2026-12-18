@@ -1,9 +1,15 @@
 package me.avinas.tempo.data.stats
 
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.enrichment.ITunesEnrichmentService
 import me.avinas.tempo.data.enrichment.SpotifyEnrichmentService
-import me.avinas.tempo.data.local.dao.*
+import me.avinas.tempo.data.local.dao.ArtistAliasDao
+import me.avinas.tempo.data.local.dao.ArtistDao
+import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
+import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
+import me.avinas.tempo.data.local.dao.StatsDao
+import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.ArtistAlias
 import me.avinas.tempo.data.local.entities.UserPreferences
@@ -12,25 +18,24 @@ import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.domain.insights.InsightGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.lang.reflect.Proxy
 
 class TopArtistStatsAggregationTest {
 
-    private inline fun <reified T : Any> createDaoProxy(crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?): T {
-        return Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java)
-        ) { _, method, args ->
-            val custom = handler(method.name, args)
-            if (custom != null) {
-                custom
-            } else if (method.returnType == List::class.java) {
-                emptyList<Any>()
-            } else {
-                null
-            }
-        } as T
-    }
+    private inline fun <reified T : Any> createDaoProxy(
+        crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?
+    ): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { _, method, args ->
+        val custom = handler(method.name, args)
+        if (custom != null) {
+            custom
+        } else if (method.returnType == List::class.java) {
+            emptyList<Any>()
+        } else {
+            null
+        }
+    } as T
 
     private fun <T> allocateInstance(clazz: Class<T>): T {
         val unsafeField = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
@@ -44,29 +49,37 @@ class TopArtistStatsAggregationTest {
         statsDao: StatsDao,
         artistDao: ArtistDao,
         aliasDao: ArtistAliasDao,
-        userPrefsDao: UserPreferencesDao = createDaoProxy { method, _ -> if (method == "getSync") UserPreferences() else null }
-    ): RoomStatsRepository {
-        return RoomStatsRepository(
-            statsDao = statsDao,
-            listeningEventDao = createDaoProxy { _, _ -> null },
-            trackDao = createDaoProxy { _, _ -> null },
-            artistDao = artistDao,
-            insightGenerator = InsightGenerator(),
-            albumDao = createDaoProxy { _, _ -> null },
-            enrichedMetadataDao = createDaoProxy<EnrichedMetadataDao> { _, _ -> null },
-            spotifyEnrichmentService = allocateInstance(SpotifyEnrichmentService::class.java),
-            iTunesEnrichmentService = allocateInstance(ITunesEnrichmentService::class.java),
-            userPreferencesDao = userPrefsDao,
-            artistAliasDao = aliasDao,
-            applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
-            scrobbleArchiveDao = createDaoProxy<ScrobbleArchiveDao> { method, _ ->
-                when (method) {
-                    "observeArchiveWrites" -> kotlinx.coroutines.flow.emptyFlow<Boolean>()
-                    else -> error("Unexpected archive DAO call: $method")
-                }
-            },
-        )
-    }
+        userPrefsDao: UserPreferencesDao = createDaoProxy { method, _ ->
+            if (method ==
+                "getSync"
+            ) {
+                UserPreferences()
+            } else {
+                null
+            }
+        }
+    ): RoomStatsRepository = RoomStatsRepository(
+        statsDao = statsDao,
+        listeningEventDao = createDaoProxy { _, _ -> null },
+        trackDao = createDaoProxy { _, _ -> null },
+        artistDao = artistDao,
+        insightGenerator = InsightGenerator(),
+        albumDao = createDaoProxy { _, _ -> null },
+        enrichedMetadataDao = createDaoProxy<EnrichedMetadataDao> { _, _ -> null },
+        spotifyEnrichmentService = allocateInstance(SpotifyEnrichmentService::class.java),
+        iTunesEnrichmentService = allocateInstance(ITunesEnrichmentService::class.java),
+        userPreferencesDao = userPrefsDao,
+        artistAliasDao = aliasDao,
+        applicationScope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.Dispatchers.Unconfined
+        ),
+        scrobbleArchiveDao = createDaoProxy<ScrobbleArchiveDao> { method, _ ->
+            when (method) {
+                "observeArchiveWrites" -> kotlinx.coroutines.flow.emptyFlow<Boolean>()
+                else -> error("Unexpected archive DAO call: $method")
+            }
+        }
+    )
 
     @Test
     fun `system of a down split entries are merged into single canonical top artist`() = runTest {
@@ -121,7 +134,13 @@ class TopArtistStatsAggregationTest {
                     if (42L in ids) listOf(canonicalArtist) else emptyList()
                 }
                 "getArtistById" -> if (args?.get(0) == 42L) canonicalArtist else null
-                "getArtistByNormalizedName" -> if (args?.get(0) == "system of a down") canonicalArtist else null
+                "getArtistByNormalizedName" -> if (args?.get(0) ==
+                    "system of a down"
+                ) {
+                    canonicalArtist
+                } else {
+                    null
+                }
                 "getArtistByName" -> canonicalArtist
                 else -> null
             }
@@ -216,7 +235,11 @@ class TopArtistStatsAggregationTest {
             withLeeway = false
         )
 
-        assertEquals("Even without DB entry, normalized name must merge into 1 artist", 1, result.items.size)
+        assertEquals(
+            "Even without DB entry, normalized name must merge into 1 artist",
+            1,
+            result.items.size
+        )
         val artist = result.items.first()
         assertEquals(80, artist.playCount)
         assertEquals(240_000L, artist.totalTimeMs)
@@ -279,7 +302,13 @@ class TopArtistStatsAggregationTest {
                     if (42L in ids) listOf(canonicalArtist) else emptyList()
                 }
                 "getArtistById" -> if (args?.get(0) == 42L) canonicalArtist else null
-                "getArtistByNormalizedName" -> if (args?.get(0) == "system of a down") canonicalArtist else null
+                "getArtistByNormalizedName" -> if (args?.get(0) ==
+                    "system of a down"
+                ) {
+                    canonicalArtist
+                } else {
+                    null
+                }
                 else -> null
             }
         }
@@ -305,7 +334,11 @@ class TopArtistStatsAggregationTest {
             withLeeway = false
         )
 
-        assertEquals("Both SOAD and System of A Down should merge into 1 artist", 1, result.items.size)
+        assertEquals(
+            "Both SOAD and System of A Down should merge into 1 artist",
+            1,
+            result.items.size
+        )
         val artist = result.items.first()
         assertEquals("System of a Down", artist.artist)
         assertEquals(42L, artist.artistId)
@@ -371,7 +404,13 @@ class TopArtistStatsAggregationTest {
                     if (42L in ids) listOf(canonicalArtist) else emptyList()
                 }
                 "getArtistById" -> if (args?.get(0) == 42L) canonicalArtist else null
-                "getArtistByNormalizedName" -> if (args?.get(0) == "system of a down") canonicalArtist else null
+                "getArtistByNormalizedName" -> if (args?.get(0) ==
+                    "system of a down"
+                ) {
+                    canonicalArtist
+                } else {
+                    null
+                }
                 else -> null
             }
         }
@@ -379,7 +418,15 @@ class TopArtistStatsAggregationTest {
         val repository = createRepository(
             statsDao = statsDao,
             artistDao = artistDao,
-            aliasDao = createDaoProxy { method, _ -> if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null }
+            aliasDao = createDaoProxy { method, _ ->
+                if (method ==
+                    "findAliasesByNormalizedNames"
+                ) {
+                    emptyList<ArtistAlias>()
+                } else {
+                    null
+                }
+            }
         )
 
         val searchResults = repository.searchTopArtists(
@@ -477,7 +524,15 @@ class TopArtistStatsAggregationTest {
         val repository = createRepository(
             statsDao = statsDao,
             artistDao = artistDao,
-            aliasDao = createDaoProxy { method, _ -> if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null }
+            aliasDao = createDaoProxy { method, _ ->
+                if (method ==
+                    "findAliasesByNormalizedNames"
+                ) {
+                    emptyList<ArtistAlias>()
+                } else {
+                    null
+                }
+            }
         )
 
         val result = repository.getTopArtists(
@@ -509,7 +564,7 @@ class TopArtistStatsAggregationTest {
                 imageUrl = "https://example.com/$id.jpg",
                 musicbrainzId = null,
                 spotifyId = null,
-                country = "US",
+                country = "US"
             )
         }
         val raw = entities.map { artist ->
@@ -519,7 +574,7 @@ class TopArtistStatsAggregationTest {
                 totalTimeMs = if (artist.id == 130L) 900_000L else 60_000L,
                 uniqueTracks = 1,
                 firstPlayed = 1000L,
-                lastPlayed = 2000L,
+                lastPlayed = 2000L
             )
         }
         var rawQueries = 0
@@ -530,7 +585,9 @@ class TopArtistStatsAggregationTest {
                     rawQueries++
                     val limit = args?.get(4) as Int
                     if (limit < 0) raw else raw.take(limit)
-                } else null
+                } else {
+                    null
+                }
             },
             artistDao = createDaoProxy<ArtistDao> { method, args ->
                 when (method) {
@@ -541,7 +598,13 @@ class TopArtistStatsAggregationTest {
                     "getArtistsByIds" -> {
                         val ids = args?.get(0) as List<*>
                         entities.filter { it.id in ids }.map {
-                            if (it.id == 130L && replacementImage != null) it.copy(imageUrl = replacementImage) else it
+                            if (it.id == 130L &&
+                                replacementImage != null
+                            ) {
+                                it.copy(imageUrl = replacementImage)
+                            } else {
+                                it
+                            }
                         }
                     }
                     else -> null
@@ -549,30 +612,51 @@ class TopArtistStatsAggregationTest {
             },
             aliasDao = createDaoProxy { method, _ ->
                 if (method == "findAliasesByNormalizedNames") emptyList<ArtistAlias>() else null
-            },
+            }
         )
         val first = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
         val second = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 1, 10, false)
         val last = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 12, 10, false)
-        val matches = repository.searchTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, "Artist 130", 10, false)
+        val matches = repository.searchTopArtists(
+            TimeRange.ALL_TIME,
+            SortBy.TOTAL_TIME,
+            "Artist 130",
+            10,
+            false
+        )
 
         assertEquals(130, first.totalCount)
         assertEquals(130L, first.items.first().artistId)
         assertEquals(1, first.items.first().rank)
         assertEquals((11..20).toList(), second.items.map { it.rank })
-        assertEquals(emptySet<Long>(), first.items.mapNotNull { it.artistId }.toSet()
-            .intersect(second.items.mapNotNull { it.artistId }.toSet()))
+        assertEquals(
+            emptySet<Long>(),
+            first.items.mapNotNull { it.artistId }.toSet()
+                .intersect(second.items.mapNotNull { it.artistId }.toSet())
+        )
         assertEquals(false, last.hasMore)
         assertEquals(130, last.totalCount)
         assertEquals(1, matches.single().rank)
         assertEquals("https://example.com/130.jpg", first.items.first().imageUrl)
         replacementImage = "https://example.com/new.jpg"
-        val refreshed = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.TOTAL_TIME, 0, 10, false)
+        val refreshed = repository.getTopArtists(
+            TimeRange.ALL_TIME,
+            SortBy.TOTAL_TIME,
+            0,
+            10,
+            false
+        )
         assertEquals(replacementImage, refreshed.items.first().imageUrl)
         assertEquals(first.items.first().copy(imageUrl = replacementImage), refreshed.items.first())
 
         val byCount = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.PLAY_COUNT, 0, 10, false)
-        val combined = repository.getTopArtists(TimeRange.ALL_TIME, SortBy.COMBINED_SCORE, 0, 10, false)
+        val combined = repository.getTopArtists(
+            TimeRange.ALL_TIME,
+            SortBy.COMBINED_SCORE,
+            0,
+            10,
+            false
+        )
         assertEquals(130, byCount.totalCount)
         assertEquals(1L, byCount.items.first().artistId)
         assertEquals(130, combined.totalCount)

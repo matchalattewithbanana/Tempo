@@ -1,6 +1,9 @@
 package me.avinas.tempo.utils
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BatteryPowerStateTest {
@@ -13,7 +16,6 @@ class BatteryPowerStateTest {
     }
 
     @Test
-
     fun customDesktopThresholdChangesDecisionWithoutChangingTrackingDefault() {
         val at25 = BatteryPowerState(25, false)
         assertTrue(at25.isCritical(30))
@@ -24,7 +26,6 @@ class BatteryPowerStateTest {
     }
 
     @Test
-
     fun everySupportedDesktopThresholdIsInclusiveAndExternalPowerOverridesIt() {
         for (threshold in 5..50) {
             assertTrue(BatteryPowerState(threshold, false).isCritical(threshold))
@@ -34,17 +35,27 @@ class BatteryPowerStateTest {
     }
 
     @Test
-
     fun pluggedStateIncludesAdaptiveChargingAndUnplugOverridesStaleStatus() {
         val fallback = BatteryPowerState(100, false)
-        assertEquals(BatteryPowerState(12, true), BatteryPowerState.fromReading(12, 100, 1, false, fallback))
-        assertEquals(BatteryPowerState(12, false), BatteryPowerState.fromReading(12, 100, 0, true, fallback))
-        assertEquals(BatteryPowerState(12, true), BatteryPowerState.fromReading(6, 50, -1, true, fallback))
-        assertEquals(100, BatteryPowerState.fromReading(Int.MIN_VALUE, 100, 0, false, fallback).level)
+        assertEquals(
+            BatteryPowerState(12, true),
+            BatteryPowerState.fromReading(12, 100, 1, false, fallback)
+        )
+        assertEquals(
+            BatteryPowerState(12, false),
+            BatteryPowerState.fromReading(12, 100, 0, true, fallback)
+        )
+        assertEquals(
+            BatteryPowerState(12, true),
+            BatteryPowerState.fromReading(6, 50, -1, true, fallback)
+        )
+        assertEquals(
+            100,
+            BatteryPowerState.fromReading(Int.MIN_VALUE, 100, 0, false, fallback).level
+        )
     }
 
     @Test
-
     fun transitionSequenceResumesOnPlugAndPausesOnUnplugWithoutRepeatedDispatch() {
         val tracker = BatteryCriticalTransitions(20)
         assertNull(tracker.observe(BatteryPowerState(20, false)))

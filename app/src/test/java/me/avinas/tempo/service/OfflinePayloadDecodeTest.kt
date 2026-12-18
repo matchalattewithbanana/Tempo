@@ -18,7 +18,12 @@ class OfflinePayloadDecodeTest {
     @Test
     fun unexpectedDecoderFailureIsNotQuarantinedAsCorruption() {
         val failure = IllegalStateException("decoder unavailable")
-        assertSame(failure, runCatching { decodePayload<String> { throw failure } }.exceptionOrNull())
+        assertSame(
+            failure,
+            runCatching {
+                decodePayload<String> { throw failure }
+            }.exceptionOrNull()
+        )
         val fatal = AssertionError("unexpected fatal error")
         assertSame(fatal, runCatching { decodePayload<String> { throw fatal } }.exceptionOrNull())
     }

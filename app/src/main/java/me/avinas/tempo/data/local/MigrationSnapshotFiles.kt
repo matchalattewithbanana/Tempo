@@ -15,7 +15,11 @@ internal object MigrationSnapshotFiles {
         return try {
             val header = ByteArray(100)
             DataInputStream(file.inputStream()).use { it.readFully(header) }
-            if (!header.copyOfRange(0, 16).contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))) {
+            if (!header.copyOfRange(
+                    0,
+                    16
+                ).contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))
+            ) {
                 return null
             }
             ByteBuffer.wrap(header).getInt(60).takeIf { it >= 0 }

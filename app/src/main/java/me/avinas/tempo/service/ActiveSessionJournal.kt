@@ -22,12 +22,17 @@ import kotlinx.coroutines.sync.withLock
 internal class ActiveSessionJournal(
     private val persistence: SessionJournalStorage,
     private val scope: CoroutineScope,
-    private val awaitPreviousRun: suspend () -> Unit = {},
+    private val awaitPreviousRun: suspend () -> Unit = {}
 ) {
-    constructor(context: Context, scope: CoroutineScope, awaitPreviousRun: suspend () -> Unit = {}) :
+    constructor(
+        context: Context,
+        scope: CoroutineScope,
+        awaitPreviousRun: suspend () -> Unit = {}
+    ) :
         this(SessionPersistence(context.applicationContext), scope, awaitPreviousRun)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
+
     // Accessed only under checkpointMutex; null means no acknowledged snapshot.
     private var lastCheckpoint: Map<String, SessionState>? = null
 
@@ -143,13 +148,19 @@ internal class ActiveSessionJournal(
         }
     }
 
-    private suspend fun checkpointLiveLocked(snapshot: Map<String, SessionState>, force: Boolean = false) {
+    private suspend fun checkpointLiveLocked(
+        snapshot: Map<String, SessionState>,
+        force: Boolean = false
+    ) {
         val pending = initializeLocked()
         latestLiveSnapshot = snapshot.toMap()
         persistSnapshot(pending + latestLiveSnapshot, force)
     }
 
-    private suspend fun persistSnapshot(snapshot: Map<String, SessionState>, force: Boolean = false) {
+    private suspend fun persistSnapshot(
+        snapshot: Map<String, SessionState>,
+        force: Boolean = false
+    ) {
         if (!force && lastCheckpoint == snapshot) return
         // A failed commit can have modified in-memory SharedPreferences. Do not
         // regard any previous snapshot as durable after an unsuccessful write.

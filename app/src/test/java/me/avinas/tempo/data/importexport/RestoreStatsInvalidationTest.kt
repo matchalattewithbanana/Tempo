@@ -26,7 +26,10 @@ class RestoreStatsInvalidationTest {
 
     @Test
     fun failureAndCancellationAtCommitBoundaryStillInvalidate() = runTest {
-        for (failure in listOf(IllegalStateException("restore failed"), CancellationException("commit return cancelled"))) {
+        for (failure in listOf(
+            IllegalStateException("restore failed"),
+            CancellationException("commit return cancelled")
+        )) {
             var invalidations = 0
             val caught = runCatching {
                 restoreWithStatsInvalidation({ invalidations++ }) { throw failure }

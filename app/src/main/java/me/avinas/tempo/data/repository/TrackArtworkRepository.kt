@@ -54,22 +54,25 @@ class TrackArtworkRepository @Inject constructor(
         }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal fun observeAlbums(keys: Flow<Set<AlbumArtworkKey>>): Flow<Map<AlbumArtworkKey, String?>> =
-        keys.distinctUntilChanged().flatMapLatest { albums ->
-            if (albums.isEmpty()) {
-                flowOf(emptyMap())
-            } else {
-                val batches = albums.map { it.title }.distinct().sorted().chunked(400).map { titles ->
-                    tracks.observeAlbumArtwork(titles).retryArtworkObservation()
-                }
-                combine(batches) { observed ->
-                    observed.flatMap { it }.mapNotNull { row ->
-                        val key = AlbumArtworkKey(row.album, row.artist)
-                        if (key in albums) key to row.artworkUrl else null
-                    }.toMap()
-                }
+    internal fun observeAlbums(
+        keys: Flow<Set<AlbumArtworkKey>>
+    ): Flow<Map<AlbumArtworkKey, String?>> = keys.distinctUntilChanged().flatMapLatest { albums ->
+        if (albums.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            val batches = albums.map {
+                it.title
+            }.distinct().sorted().chunked(400).map { titles ->
+                tracks.observeAlbumArtwork(titles).retryArtworkObservation()
             }
-        }.distinctUntilChanged()
+            combine(batches) { observed ->
+                observed.flatMap { it }.mapNotNull { row ->
+                    val key = AlbumArtworkKey(row.album, row.artist)
+                    if (key in albums) key to row.artworkUrl else null
+                }.toMap()
+            }
+        }
+    }.distinctUntilChanged()
 }
 
 internal fun TopTrack.withCurrentArtwork(artwork: Map<Long, String?>): TopTrack =
@@ -95,7 +98,13 @@ internal val TopAlbum.artworkKey: AlbumArtworkKey
 
 internal fun TopAlbum.withCurrentArtwork(artwork: Map<AlbumArtworkKey, String?>): TopAlbum {
     val key = artworkKey
-    return if (key in artwork && artwork[key] != albumArtUrl) copy(albumArtUrl = artwork[key]) else this
+    return if (key in artwork &&
+        artwork[key] != albumArtUrl
+    ) {
+        copy(albumArtUrl = artwork[key])
+    } else {
+        this
+    }
 }
 
 private fun <T> Flow<T>.retryArtworkObservation(): Flow<T> =

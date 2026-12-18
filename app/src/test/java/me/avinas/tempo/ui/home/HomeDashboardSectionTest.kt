@@ -1,11 +1,11 @@
 package me.avinas.tempo.ui.home
 
+import me.avinas.tempo.data.stats.CombinedBasicStats
+import me.avinas.tempo.data.stats.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import me.avinas.tempo.data.stats.CombinedBasicStats
-import me.avinas.tempo.data.stats.TimeRange
 
 class HomeDashboardSectionTest {
     @Test
@@ -26,7 +26,7 @@ class HomeDashboardSectionTest {
             selectedTimeRange = TimeRange.THIS_MONTH,
             totalListeningTimeMs = 123_456L,
             userName = "Listener",
-            hasData = true,
+            hasData = true
         )
         val summary = HomeDashboardLoader.Section.Summary(
             comparison = null,
@@ -35,7 +35,7 @@ class HomeDashboardSectionTest {
             activeDaysCount = 2,
             totalDaysCount = 30,
             peakDayMs = 100_000L,
-            dailyAverageMs = 61_728L,
+            dailyAverageMs = 61_728L
         )
         val result = initial.withDashboardSection(summary)
         assertEquals(123_456L, result.totalListeningTimeMs)
@@ -50,10 +50,18 @@ class HomeDashboardSectionTest {
     fun identityAndSummaryMayArriveInEitherOrder() {
         val initial = HomeUiState(totalListeningTimeMs = 42L)
         val identity = HomeDashboardLoader.Section.Identity("Listener", null, false, true)
-        val summary = HomeDashboardLoader.Section.Summary(null, emptyList(), emptyList(), 1, 7, 42, 42)
+        val summary = HomeDashboardLoader.Section.Summary(
+            null,
+            emptyList(),
+            emptyList(),
+            1,
+            7,
+            42,
+            42
+        )
         assertEquals(
             initial.withDashboardSection(identity).withDashboardSection(summary),
-            initial.withDashboardSection(summary).withDashboardSection(identity),
+            initial.withDashboardSection(summary).withDashboardSection(identity)
         )
     }
 
@@ -65,7 +73,7 @@ class HomeDashboardSectionTest {
             totalTimeMs = 120_000L,
             uniqueTracks = 3,
             firstPlayed = 1L,
-            lastPlayed = 2L,
+            lastPlayed = 2L
         )
         val initial = HomeUiState(todayTopArtists = listOf(artist))
         val preview = artist.copy(artist = "Preview artist")

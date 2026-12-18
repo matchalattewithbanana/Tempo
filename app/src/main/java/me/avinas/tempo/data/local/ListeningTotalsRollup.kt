@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.local
 
-import androidx.room.withTransaction
 import android.database.sqlite.SQLiteException
+import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import androidx.sqlite.db.SupportSQLiteDatabase
 import me.avinas.tempo.data.local.dao.RANKED_ALBUM_ELIGIBILITY
 import me.avinas.tempo.data.stats.CombinedBasicStats
 
@@ -32,15 +32,21 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
             "stats_rollup_before_insert_v1",
             "stats_rollup_insert_v1",
             "stats_rollup_update_v1",
-            "stats_rollup_delete_v1",
+            "stats_rollup_delete_v1"
         )
 
         // Leave extreme Long endpoints to the authoritative DAO; calculating
         // midnight boundaries there could overflow signed 64-bit arithmetic.
         internal fun fullDays(start: Long, end: Long): Pair<Long, Long>? {
-            if (start > end || start < Long.MIN_VALUE + DAY_MS || end > Long.MAX_VALUE - DAY_MS) return null
-            val first = Math.floorDiv(start, DAY_MS) + if (Math.floorMod(start, DAY_MS) == 0L) 0 else 1
-            val last = Math.floorDiv(end, DAY_MS) + if (Math.floorMod(end, DAY_MS) == DAY_MS - 1) 1 else 0
+            if (start > end || start < Long.MIN_VALUE + DAY_MS ||
+                end > Long.MAX_VALUE - DAY_MS
+            ) {
+                return null
+            }
+            val first =
+                Math.floorDiv(start, DAY_MS) + if (Math.floorMod(start, DAY_MS) == 0L) 0 else 1
+            val last =
+                Math.floorDiv(end, DAY_MS) + if (Math.floorMod(end, DAY_MS) == DAY_MS - 1) 1 else 0
             return if (first < last) first to last else null
         }
     }
@@ -51,32 +57,44 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
         triggerNames.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }
         db.execSQL("DROP TABLE IF EXISTS $ROLLUP")
         db.execSQL("DROP TABLE IF EXISTS $DIRTY")
-        db.execSQL("CREATE TABLE $ROLLUP(day INTEGER NOT NULL, track_id INTEGER NOT NULL, plays INTEGER NOT NULL, millis INTEGER NOT NULL, PRIMARY KEY(day, track_id)) WITHOUT ROWID")
+        db.execSQL(
+            "CREATE TABLE $ROLLUP(day INTEGER NOT NULL, track_id INTEGER NOT NULL, plays INTEGER NOT NULL, millis INTEGER NOT NULL, PRIMARY KEY(day, track_id)) WITHOUT ROWID"
+        )
         db.execSQL("CREATE TABLE $DIRTY(day INTEGER PRIMARY KEY)")
         db.execSQL("INSERT INTO $DIRTY SELECT DISTINCT ${day("timestamp")} FROM listening_events")
         // BEFORE INSERT catches the old primary-key row even when recursive
         // triggers are disabled and REPLACE does not fire the delete trigger.
-        db.execSQL("""
+        db.execSQL(
+            """
             CREATE TRIGGER ${triggerNames[0]} BEFORE INSERT ON listening_events BEGIN
-                INSERT OR IGNORE INTO $DIRTY SELECT ${day("timestamp")} FROM listening_events WHERE id = NEW.id;
+                INSERT OR IGNORE INTO $DIRTY SELECT ${day(
+                "timestamp"
+            )} FROM listening_events WHERE id = NEW.id;
             END
-        """.trimIndent())
-        db.execSQL("""
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
             CREATE TRIGGER ${triggerNames[1]} AFTER INSERT ON listening_events BEGIN
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("NEW.timestamp")});
             END
-        """.trimIndent())
-        db.execSQL("""
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
             CREATE TRIGGER ${triggerNames[2]} AFTER UPDATE ON listening_events BEGIN
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("OLD.timestamp")});
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("NEW.timestamp")});
             END
-        """.trimIndent())
-        db.execSQL("""
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
             CREATE TRIGGER ${triggerNames[3]} AFTER DELETE ON listening_events BEGIN
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("OLD.timestamp")});
             END
-        """.trimIndent())
+            """.trimIndent()
+        )
     }
 
     /**
@@ -94,18 +112,21 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                 if (!available(db)) return@withTransaction false
                 val day = db.query(
                     "SELECT day FROM $DIRTY WHERE day >= ? AND day <= ? ORDER BY day ASC LIMIT 1",
-                    arrayOf<Any>(Long.MIN_VALUE / DAY_MS, Long.MAX_VALUE / DAY_MS - 1),
+                    arrayOf<Any>(Long.MIN_VALUE / DAY_MS, Long.MAX_VALUE / DAY_MS - 1)
                 ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
                     ?: return@withTransaction false
                 val start = Math.multiplyExact(day, DAY_MS)
                 val end = Math.addExact(start, DAY_MS)
                 db.execSQL("DELETE FROM $ROLLUP WHERE day = ?", arrayOf<Any>(day))
-                db.execSQL("""
+                db.execSQL(
+                    """
                     INSERT INTO $ROLLUP
                     SELECT ?, track_id, COUNT(*), SUM(playDuration)
                     FROM listening_events WHERE timestamp >= ? AND timestamp < ?
                     GROUP BY track_id
-                """.trimIndent(), arrayOf<Any>(day, start, end))
+                    """.trimIndent(),
+                    arrayOf<Any>(day, start, end)
+                )
                 db.execSQL("DELETE FROM $DIRTY WHERE day = ?", arrayOf<Any>(day))
                 true
             }
@@ -118,26 +139,41 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
     /** usedRollup includes mixed reads; false means the entire range used raw history. */
     data class Read(val totals: CombinedBasicStats, val usedRollup: Boolean)
 
-    suspend fun read(start: Long, end: Long, filterPodcasts: Boolean, filterAudiobooks: Boolean): Read =
-        withContext(Dispatchers.IO) {
-            suspend fun raw() = Read(
-                database.statsDao().getCombinedBasicStatsFiltered(start, end, filterPodcasts, filterAudiobooks),
-                false,
-            )
-            val days = fullDays(start, end) ?: return@withContext raw()
-            val (first, last) = days
-            val db = database.openHelper.readableDatabase
-            if (!available(db)) return@withContext raw()
-            val args = arrayOf<Any>(
-                first, last, start, end,
-                first * DAY_MS, last * DAY_MS,
-                if (filterPodcasts) 1 else 0, if (filterAudiobooks) 1 else 0,
-            )
-            try {
-                // The eligibility check and both branches share one statement snapshot.
-                // No write transaction is needed to keep a concurrent insert from
-                // slipping between a cleanliness check and the aggregate read.
-                db.query("""
+    suspend fun read(
+        start: Long,
+        end: Long,
+        filterPodcasts: Boolean,
+        filterAudiobooks: Boolean
+    ): Read = withContext(Dispatchers.IO) {
+        suspend fun raw() = Read(
+            database.statsDao().getCombinedBasicStatsFiltered(
+                start,
+                end,
+                filterPodcasts,
+                filterAudiobooks
+            ),
+            false
+        )
+        val days = fullDays(start, end) ?: return@withContext raw()
+        val (first, last) = days
+        val db = database.openHelper.readableDatabase
+        if (!available(db)) return@withContext raw()
+        val args = arrayOf<Any>(
+            first,
+            last,
+            start,
+            end,
+            first * DAY_MS,
+            last * DAY_MS,
+            if (filterPodcasts) 1 else 0,
+            if (filterAudiobooks) 1 else 0
+        )
+        try {
+            // The eligibility check and both branches share one statement snapshot.
+            // No write transaction is needed to keep a concurrent insert from
+            // slipping between a cleanliness check and the aggregate read.
+            db.query(
+                """
                     WITH bounds AS (
                         SELECT ? AS first_day, ? AS last_day, ? AS start_ms, ? AS end_ms,
                                ? AS first_ms, ? AS last_ms, ? AS pod, ? AS audio
@@ -202,24 +238,33 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                             GROUP BY t.album, t.artist HAVING COUNT(DISTINCT t.track_id) > 1
                         )), (SELECT clean FROM gate)
                     FROM eligible
-                """.trimIndent(), args).use { cursor ->
-                    check(cursor.moveToFirst())
-                    Read(
-                        CombinedBasicStats(cursor.getLong(0), cursor.getInt(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4)),
-                        cursor.getInt(5) == 1,
-                    )
-                }
-            } catch (_: SQLiteException) {
-                // Derived tables may have been removed by a recovery operation.
-                // Do not swallow cancellation or fail the authoritative read.
-                raw()
+                """.trimIndent(),
+                args
+            ).use { cursor ->
+                check(cursor.moveToFirst())
+                Read(
+                    CombinedBasicStats(
+                        cursor.getLong(0),
+                        cursor.getInt(1),
+                        cursor.getInt(2),
+                        cursor.getInt(3),
+                        cursor.getInt(4)
+                    ),
+                    cursor.getInt(5) == 1
+                )
             }
+        } catch (_: SQLiteException) {
+            // Derived tables may have been removed by a recovery operation.
+            // Do not swallow cancellation or fail the authoritative read.
+            raw()
         }
+    }
 
     // Detect absent tables/triggers before selecting derived rows. This is
     // not a complete recovery/integrity check; reset after any external DB swap.
-    private fun available(db: SupportSQLiteDatabase): Boolean =
-        db.query("SELECT COUNT(*) FROM sqlite_master WHERE (type = 'table' AND name IN (?, ?)) OR (type = 'trigger' AND name IN (?, ?, ?, ?))",
-            arrayOf<Any>(ROLLUP, DIRTY, *triggerNames.toTypedArray()))
-            .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 6 }
+    private fun available(db: SupportSQLiteDatabase): Boolean = db.query(
+        "SELECT COUNT(*) FROM sqlite_master WHERE (type = 'table' AND name IN (?, ?)) OR (type = 'trigger' AND name IN (?, ?, ?, ?))",
+        arrayOf<Any>(ROLLUP, DIRTY, *triggerNames.toTypedArray())
+    )
+        .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 6 }
 }

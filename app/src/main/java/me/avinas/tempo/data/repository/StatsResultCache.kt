@@ -25,7 +25,7 @@ internal class StatsResultCache(
     private val ttlMillis: Long,
     private val maxWeight: Int = maxEntries,
     private val weigh: (Any?) -> Int = { 1 },
-    private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000L }
 ) {
     init {
         require(maxEntries > 0)
@@ -48,7 +48,7 @@ internal class StatsResultCache(
     suspend fun <T> getOrCompute(
         name: String,
         history: StatsHistoryWindow,
-        compute: suspend () -> T,
+        compute: suspend () -> T
     ): T {
         val key = Key(name, history)
         while (true) {

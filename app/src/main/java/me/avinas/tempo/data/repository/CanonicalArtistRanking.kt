@@ -2,8 +2,8 @@ package me.avinas.tempo.data.repository
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import me.avinas.tempo.data.local.dao.ArtistDao
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
+import me.avinas.tempo.data.local.dao.ArtistDao
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.stats.RawArtistStats
 import me.avinas.tempo.data.stats.TopArtist
@@ -12,7 +12,7 @@ import me.avinas.tempo.utils.ArtistParser
 /** Canonical artist identity resolution, aggregation and deterministic ranking. */
 internal class CanonicalArtistRanking(
     private val artistDao: ArtistDao,
-    private val artistAliasDao: ArtistAliasDao,
+    private val artistAliasDao: ArtistAliasDao
 ) {
     /**
      * Canonical artist resolution result.
@@ -57,14 +57,18 @@ internal class CanonicalArtistRanking(
 
         // Batch query artists from database
         val dbArtistsByNormalized = if (unaliasedNames.isNotEmpty()) {
-            unaliasedNames.chunked(400).flatMap { artistDao.getArtistsByNormalizedNames(it) }.associateBy { it.normalizedName }
+            unaliasedNames.chunked(400).flatMap {
+                artistDao.getArtistsByNormalizedNames(it)
+            }.associateBy { it.normalizedName }
         } else {
             emptyMap()
         }
 
         // Also fetch any target artists for aliases
         val dbArtistsById = if (aliasTargetIds.isNotEmpty()) {
-            aliasTargetIds.chunked(400).flatMap { artistDao.getArtistsByIds(it) }.associateBy { it.id }
+            aliasTargetIds.chunked(400).flatMap {
+                artistDao.getArtistsByIds(it)
+            }.associateBy { it.id }
         } else {
             emptyMap()
         }
@@ -134,8 +138,12 @@ internal class CanonicalArtistRanking(
         val maxPlays = (artists.maxOfOrNull { it.playCount } ?: 1).coerceAtLeast(1)
         val maxTime = (artists.maxOfOrNull { it.totalTimeMs } ?: 1L).coerceAtLeast(1L)
         val primary = when (sortBy) {
-            SortBy.PLAY_COUNT -> compareByDescending<TopArtist> { it.playCount }.thenByDescending { it.totalTimeMs }
-            SortBy.TOTAL_TIME -> compareByDescending<TopArtist> { it.totalTimeMs }.thenByDescending { it.playCount }
+            SortBy.PLAY_COUNT -> compareByDescending<TopArtist> {
+                it.playCount
+            }.thenByDescending { it.totalTimeMs }
+            SortBy.TOTAL_TIME -> compareByDescending<TopArtist> {
+                it.totalTimeMs
+            }.thenByDescending { it.playCount }
             SortBy.COMBINED_SCORE -> compareByDescending<TopArtist> {
                 0.5 * it.playCount.toDouble() / maxPlays + 0.5 * it.totalTimeMs.toDouble() / maxTime
             }.thenByDescending { it.playCount }.thenByDescending { it.totalTimeMs }
@@ -163,7 +171,7 @@ internal class CanonicalArtistRanking(
         var uniqueTracks: Int = 0
         var firstPlayed: Long = Long.MAX_VALUE
         var lastPlayed: Long = 0
-        
+
         fun addStats(raw: RawArtistStats, sourceArtistName: String) {
             playCount += raw.playCount
             totalTimeMs += raw.totalTimeMs
@@ -172,11 +180,13 @@ internal class CanonicalArtistRanking(
             if (raw.lastPlayed > lastPlayed) lastPlayed = raw.lastPlayed
 
             // If we don't have a verified canonical artist ID from the DB, prefer a name casing with uppercase letters
-            if (artistId == null && name.all { !it.isLetter() || it.isLowerCase() } && sourceArtistName.any { it.isUpperCase() }) {
+            if (artistId == null && name.all { !it.isLetter() || it.isLowerCase() } &&
+                sourceArtistName.any { it.isUpperCase() }
+            ) {
                 name = sourceArtistName
             }
         }
-        
+
         fun toTopArtist(): TopArtist = TopArtist(
             artistId = artistId,
             artist = name,
@@ -197,14 +207,17 @@ internal class CanonicalArtistRanking(
  */
 internal class ArtistRankingSnapshot(
     canonical: List<TopArtist>,
-    sort: (List<TopArtist>, SortBy) -> List<TopArtist>,
+    sort: (List<TopArtist>, SortBy) -> List<TopArtist>
 ) {
     private val rankings = SortBy.values().associateWith { mode ->
         lazy { sort(canonical, mode) }
     }
 
     val retainedWeight: Int =
-        (canonical.size.toLong() * (1L + rankings.size)).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+        (canonical.size.toLong() * (1L + rankings.size)).coerceIn(
+            1L,
+            Int.MAX_VALUE.toLong()
+        ).toInt()
 
     fun ranked(mode: SortBy): List<TopArtist> = rankings.getValue(mode).value
 }

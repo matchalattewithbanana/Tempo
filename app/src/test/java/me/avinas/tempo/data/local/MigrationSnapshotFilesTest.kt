@@ -15,7 +15,6 @@ class MigrationSnapshotFilesTest {
     val folder = TemporaryFolder()
 
     @Test
-
     fun headerVersionIsReadWithoutOpeningDatabase() {
         val file = folder.newFile("tempo.db")
         val header = ByteArray(100)
@@ -31,7 +30,6 @@ class MigrationSnapshotFilesTest {
     }
 
     @Test
-
     fun truncatedOrNonSqliteHeaderIsUnknown() {
         val file = folder.newFile("invalid.db")
         file.writeBytes(ByteArray(12))
@@ -41,20 +39,24 @@ class MigrationSnapshotFilesTest {
     }
 
     @Test
-
     fun completeFileFamilyIsPublishedWithoutChangingSources() {
         val db = folder.newFile("tempo.db")
         val sources = mapOf(
             db to byteArrayOf(1, 2, 3),
             File(db.path + "-wal") to byteArrayOf(4, 5),
             File(db.path + "-shm") to byteArrayOf(6),
-            File(db.path + "-journal") to byteArrayOf(7, 8),
+            File(db.path + "-journal") to byteArrayOf(7, 8)
         )
         sources.forEach { (file, bytes) -> file.writeBytes(bytes) }
         val snapshot = MigrationSnapshotFiles.publish(db, 61)
 
         assertTrue(snapshot.name.startsWith("tempo-pre61-"))
-        assertEquals(sources.keys.map { it.name }.toSet(), snapshot.listFiles()!!.map { it.name }.toSet())
+        assertEquals(
+            sources.keys.map {
+                it.name
+            }.toSet(),
+            snapshot.listFiles()!!.map { it.name }.toSet()
+        )
         sources.forEach { (file, bytes) ->
             assertArrayEquals(bytes, file.readBytes())
             assertArrayEquals(bytes, File(snapshot, file.name).readBytes())
@@ -63,7 +65,6 @@ class MigrationSnapshotFilesTest {
     }
 
     @Test
-
     fun missingDatabaseDoesNotPublishIncompleteBackup() {
         val db = File(folder.root, "missing.db")
         assertTrue(runCatching { MigrationSnapshotFiles.publish(db, 61) }.isFailure)
@@ -71,7 +72,6 @@ class MigrationSnapshotFilesTest {
     }
 
     @Test
-
     fun subsequentSnapshotDoesNotOverwriteExistingRecoveryCopy() {
         val db = folder.newFile("tempo.db")
         db.writeBytes(byteArrayOf(1))

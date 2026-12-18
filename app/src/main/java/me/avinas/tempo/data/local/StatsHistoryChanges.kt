@@ -2,9 +2,9 @@ package me.avinas.tempo.data.local
 
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.UUID
 
 /**
  * Opt-in candidate for a bounded, transactional history change feed.
@@ -32,7 +32,9 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
 
     companion object {
         private const val TABLE = "stats_history_changes_v1"
-        private const val TABLE_SQL = "CREATE TABLE $TABLE(id INTEGER PRIMARY KEY, first_ms INTEGER, last_ms INTEGER, unknown INTEGER NOT NULL, generation TEXT NOT NULL)"
+        private const val TABLE_SQL =
+            "CREATE TABLE $TABLE(id INTEGER PRIMARY KEY, first_ms INTEGER, " +
+                "last_ms INTEGER, unknown INTEGER NOT NULL, generation TEXT NOT NULL)"
 
         // Both columns are updated from the previous row values. NULL is the
         // empty sentinel, so even Long.MIN_VALUE/MAX_VALUE are valid timestamps.
@@ -58,9 +60,15 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
                     ${record("(SELECT timestamp FROM listening_events WHERE id = NEW.id)")}
                 END
             """.trimIndent(),
-            "stats_history_insert_v1" to "CREATE TRIGGER stats_history_insert_v1 AFTER INSERT ON listening_events BEGIN ${record("NEW.timestamp")} END",
-            "stats_history_update_v1" to "CREATE TRIGGER stats_history_update_v1 AFTER UPDATE ON listening_events BEGIN ${record("OLD.timestamp")} ${record("NEW.timestamp")} END",
-            "stats_history_delete_v1" to "CREATE TRIGGER stats_history_delete_v1 AFTER DELETE ON listening_events BEGIN ${record("OLD.timestamp")} END",
+            "stats_history_insert_v1" to
+                "CREATE TRIGGER stats_history_insert_v1 AFTER INSERT ON listening_events BEGIN " +
+                "${record("NEW.timestamp")} END",
+            "stats_history_update_v1" to
+                "CREATE TRIGGER stats_history_update_v1 AFTER UPDATE ON listening_events BEGIN " +
+                "${record("OLD.timestamp")} ${record("NEW.timestamp")} END",
+            "stats_history_delete_v1" to
+                "CREATE TRIGGER stats_history_delete_v1 AFTER DELETE ON listening_events BEGIN " +
+                "${record("OLD.timestamp")} END"
         )
     }
 
@@ -76,7 +84,10 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
             triggerSql.keys.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }
             db.execSQL("DROP TABLE IF EXISTS $TABLE")
             db.execSQL(TABLE_SQL)
-            db.execSQL("INSERT INTO $TABLE(id, unknown, generation) VALUES (1, 1, ?)", arrayOf<Any>(token))
+            db.execSQL(
+                "INSERT INTO $TABLE(id, unknown, generation) VALUES (1, 1, ?)",
+                arrayOf<Any>(token)
+            )
             triggerSql.values.forEach { db.execSQL(it.trim()) }
             Installation(token, schemaVersion(db))
         }
@@ -101,7 +112,9 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
                 invalidate(Change.Unknown)
                 return@withTransaction Change.Unknown
             }
-            val change = db.query("SELECT first_ms, last_ms, unknown, generation FROM $TABLE WHERE id = 1").use { cursor ->
+            val change = db.query(
+                "SELECT first_ms, last_ms, unknown, generation FROM $TABLE WHERE id = 1"
+            ).use { cursor ->
                 when {
                     !cursor.moveToFirst() || cursor.getString(3) != expected.token -> {
                         installation = null
@@ -116,7 +129,9 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
             }
             invalidate(change)
             if (installation != null) {
-                db.execSQL("UPDATE $TABLE SET first_ms = NULL, last_ms = NULL, unknown = 0 WHERE id = 1")
+                db.execSQL(
+                    "UPDATE $TABLE SET first_ms = NULL, last_ms = NULL, unknown = 0 WHERE id = 1"
+                )
             }
             change
         }
@@ -136,7 +151,7 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
         db.query(
             "SELECT name, sql FROM sqlite_master WHERE (type = 'table' AND name = ?) OR " +
                 "(type = 'trigger' AND tbl_name = 'listening_events' AND name IN (?, ?, ?, ?, ?))",
-            arrayOf<Any>(TABLE, *triggerSql.keys.toTypedArray()),
+            arrayOf<Any>(TABLE, *triggerSql.keys.toTypedArray())
         ).use { cursor ->
             while (cursor.moveToNext()) definitions[cursor.getString(0)] = cursor.getString(1)
         }

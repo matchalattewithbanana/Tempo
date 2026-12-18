@@ -18,7 +18,7 @@ import me.avinas.tempo.data.local.StatsHistoryChanges.Change
  */
 internal class StatsHistoryInvalidator(
     private val cache: StatsResultCache,
-    private val consume: suspend ((Change) -> Unit) -> Change,
+    private val consume: suspend ((Change) -> Unit) -> Change
 ) {
     constructor(cache: StatsResultCache, changes: StatsHistoryChanges) :
         this(cache, changes::consume)
@@ -51,9 +51,8 @@ internal class StatsHistoryInvalidator(
      * including upstream errors and cancellation during the debounce window.
      */
     @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun observe(eventWrites: Flow<Boolean>, archiveWrites: Flow<Boolean>): Flow<Unit> =
-        merge(
-            eventWrites.onEach { onEventWrite() }.debounce(120).map { Unit },
-            archiveWrites.onEach { onArchiveWrite() }.debounce(120).map { Unit },
-        ).onCompletion { cache.invalidateAll() }
+    fun observe(eventWrites: Flow<Boolean>, archiveWrites: Flow<Boolean>): Flow<Unit> = merge(
+        eventWrites.onEach { onEventWrite() }.debounce(120).map { Unit },
+        archiveWrites.onEach { onArchiveWrite() }.debounce(120).map { Unit }
+    ).onCompletion { cache.invalidateAll() }
 }

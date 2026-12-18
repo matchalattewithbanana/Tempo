@@ -15,32 +15,49 @@ import org.junit.runner.RunWith
 class ListeningTotalsRollupIntegrationTest {
     @Test fun dirtyFallbackAndCleanTotalsMatchRoomAfterReplacement() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
         ).build()
         try {
             val day = ListeningTotalsRollup.DAY_MS
-            suspend fun track(title: String) = db.trackDao().insert(Track(
-                title = title, artist = "Artist", album = "Album", duration = 180_000,
-                albumArtUrl = null, spotifyId = null, musicbrainzId = null,
-            ))
+            suspend fun track(title: String) = db.trackDao().insert(
+                Track(
+                    title = title,
+                    artist = "Artist",
+                    album = "Album",
+                    duration = 180_000,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null
+                )
+            )
             val a = track("A")
             val b = track("B")
             val sql = db.openHelper.writableDatabase
             sql.execSQL("PRAGMA recursive_triggers = OFF")
             fun write(id: Long, trackId: Long, at: Long, duration: Long) {
-                sql.execSQL("INSERT OR REPLACE INTO listening_events(id, track_id, timestamp, playDuration, completionPercentage, source) VALUES (?, ?, ?, ?, 50, 'fixture')",
-                    arrayOf<Any>(id, trackId, at, duration))
+                sql.execSQL(
+                    "INSERT OR REPLACE INTO listening_events(id, track_id, timestamp, playDuration, completionPercentage, source) VALUES (?, ?, ?, ?, 50, 'fixture')",
+                    arrayOf<Any>(id, trackId, at, duration)
+                )
             }
             write(1, a, -1, 59_999)
             write(2, b, day, 60_001)
             write(3, a, 2 * day, 123)
             val rollup = ListeningTotalsRollup(db)
             suspend fun check(start: Long, end: Long, expectedRollup: Boolean) {
-                for (pod in listOf(false, true)) for (audio in listOf(false, true)) {
-                    val expected = db.statsDao().getCombinedBasicStatsFiltered(start, end, pod, audio)
-                    val actual = rollup.read(start, end, pod, audio)
-                    assertEquals(expected, actual.totals)
-                    assertEquals(expectedRollup, actual.usedRollup)
+                for (pod in listOf(false, true)) {
+                    for (audio in listOf(false, true)) {
+                        val expected = db.statsDao().getCombinedBasicStatsFiltered(
+                            start,
+                            end,
+                            pod,
+                            audio
+                        )
+                        val actual = rollup.read(start, end, pod, audio)
+                        assertEquals(expected, actual.totals)
+                        assertEquals(expectedRollup, actual.usedRollup)
+                    }
                 }
             }
             check(-day, 3 * day - 1, false)

@@ -41,7 +41,10 @@ class StatsHistoryInvalidatorTest {
     @Test
     fun cancellationAndTransactionFailureClearRetainedResultsAndPropagate() = runTest {
         val cache = StatsResultCache(8, 1_000) { testScheduler.currentTime }
-        for (failure in listOf(CancellationException("cancelled"), IllegalStateException("database unavailable"))) {
+        for (failure in listOf(
+            CancellationException("cancelled"),
+            IllegalStateException("database unavailable")
+        )) {
             cache.getOrCompute("recent") { 1 }
             val invalidator = StatsHistoryInvalidator(cache) { throw failure }
             assertSame(failure, runCatching { invalidator.onEventWrite() }.exceptionOrNull())

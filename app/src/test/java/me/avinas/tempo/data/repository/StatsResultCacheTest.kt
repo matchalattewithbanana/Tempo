@@ -14,9 +14,20 @@ class StatsResultCacheTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val gate = CompletableDeferred<Unit>()
         var calls = 0
-        val first = async { cache.getOrCompute("today") { calls++; gate.await(); 42 } }
+        val first = async {
+            cache.getOrCompute("today") {
+                calls++
+                gate.await()
+                42
+            }
+        }
         runCurrent()
-        val second = async { cache.getOrCompute("today") { calls++; -1 } }
+        val second = async {
+            cache.getOrCompute("today") {
+                calls++
+                -1
+            }
+        }
         runCurrent()
         gate.complete(Unit)
         assertEquals(42, first.await())
@@ -28,7 +39,12 @@ class StatsResultCacheTest {
     fun retiredProducerCannotOverwriteFreshResult() = runTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val gate = CompletableDeferred<Unit>()
-        val old = async { cache.getOrCompute("today") { gate.await(); 1 } }
+        val old = async {
+            cache.getOrCompute("today") {
+                gate.await()
+                1
+            }
+        }
         runCurrent()
         cache.invalidateAll()
         // Keep the key's result type consistent even in JUnit overload resolution.
@@ -81,7 +97,8 @@ class StatsResultCacheTest {
     @Test
     fun expiredWeightIsReclaimedBeforeEvictingFreshResults() = runTest {
         var now = 0L
-        val cache = StatsResultCache(10, 10, maxWeight = 5, weigh = ::estimateStatsResultWeight) { now }
+        val cache =
+            StatsResultCache(10, 10, maxWeight = 5, weigh = ::estimateStatsResultWeight) { now }
         cache.getOrCompute("expired") { listOf(1, 2, 3) }
         now = 5
         cache.getOrCompute("fresh") { listOf(4, 5) }
@@ -97,7 +114,12 @@ class StatsResultCacheTest {
     fun cancellationDoesNotPoisonKey() = runTest {
         val cache = StatsResultCache(2, 100) { testScheduler.currentTime }
         val gate = CompletableDeferred<Unit>()
-        val leader = async { cache.getOrCompute("a") { gate.await(); 1 } }
+        val leader = async {
+            cache.getOrCompute("a") {
+                gate.await()
+                1
+            }
+        }
         runCurrent()
         val follower = async { cache.getOrCompute("a") { 2 } }
         runCurrent()
@@ -108,9 +130,10 @@ class StatsResultCacheTest {
 
     @Test
     fun weightedBudgetEvictsLeastRecentAndDoesNotRetainOversizedResults() = runTest {
-        val cache = StatsResultCache(10, 1_000, maxWeight = 5, weigh = ::estimateStatsResultWeight) {
-            testScheduler.currentTime
-        }
+        val cache =
+            StatsResultCache(10, 1_000, maxWeight = 5, weigh = ::estimateStatsResultWeight) {
+                testScheduler.currentTime
+            }
         val a = listOf(1, 2, 3)
         val b = listOf(4, 5, 6)
         cache.getOrCompute("a") { a }
@@ -125,7 +148,8 @@ class StatsResultCacheTest {
     @Test
     fun invalidatingAndExpiringEntriesReturnsTheirWeightBudget() = runTest {
         var now = 0L
-        val cache = StatsResultCache(10, 10, maxWeight = 4, weigh = ::estimateStatsResultWeight) { now }
+        val cache =
+            StatsResultCache(10, 10, maxWeight = 4, weigh = ::estimateStatsResultWeight) { now }
         cache.getOrCompute("old") { listOf(1, 2, 3) }
         cache.invalidate { it == "old" }
         cache.getOrCompute("a") { listOf(4, 5) }
@@ -136,11 +160,17 @@ class StatsResultCacheTest {
         cache.getOrCompute("c") { listOf(9, 10, 11) }
         assertEquals(listOf(8), cache.getOrCompute("a") { emptyList<Int>() })
     }
+
     @Test
     fun invalidatedWaiterCanReadFreshValueBeforeOldQueryFinishes() = runTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val slow = CompletableDeferred<Unit>()
-        val old = async { cache.getOrCompute("today") { slow.await(); 1 } }
+        val old = async {
+            cache.getOrCompute("today") {
+                slow.await()
+                1
+            }
+        }
         runCurrent()
         val waiter = async { cache.getOrCompute("today") { 2 } }
         runCurrent()
@@ -156,9 +186,20 @@ class StatsResultCacheTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val slow = CompletableDeferred<Unit>()
         var calls = 0
-        val first = async { cache.getOrCompute("year") { calls++; slow.await(); 8 } }
+        val first = async {
+            cache.getOrCompute("year") {
+                calls++
+                slow.await()
+                8
+            }
+        }
         runCurrent()
-        val waiter = async { cache.getOrCompute("year") { calls++; 9 } }
+        val waiter = async {
+            cache.getOrCompute("year") {
+                calls++
+                9
+            }
+        }
         runCurrent()
         cache.invalidate { it == "today" }
         slow.complete(Unit)
@@ -197,8 +238,18 @@ class StatsResultCacheTest {
         val oldWindow = StatsHistoryWindow(100, 200)
         val recentWindow = StatsHistoryWindow(start = 300)
         val gate = CompletableDeferred<Unit>()
-        val old = async { cache.getOrCompute("old", oldWindow) { gate.await(); 1 } }
-        val recent = async { cache.getOrCompute("recent", recentWindow) { gate.await(); 8 } }
+        val old = async {
+            cache.getOrCompute("old", oldWindow) {
+                gate.await()
+                1
+            }
+        }
+        val recent = async {
+            cache.getOrCompute("recent", recentWindow) {
+                gate.await()
+                8
+            }
+        }
         runCurrent()
         val waiter = async { cache.getOrCompute("old", oldWindow) { 2 } }
         val recentWaiter = async { cache.getOrCompute("recent", recentWindow) { -1 } }
@@ -242,9 +293,20 @@ class StatsResultCacheTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val gate = CompletableDeferred<Unit>()
         var calls = 0
-        val leader = async { cache.getOrCompute("year") { calls++; gate.await(); 42 } }
+        val leader = async {
+            cache.getOrCompute("year") {
+                calls++
+                gate.await()
+                42
+            }
+        }
         runCurrent()
-        val follower = async { cache.getOrCompute("year") { calls++; -1 } }
+        val follower = async {
+            cache.getOrCompute("year") {
+                calls++
+                -1
+            }
+        }
         runCurrent()
         cache.releaseRetainedResults()
         gate.complete(Unit)
@@ -260,14 +322,19 @@ class StatsResultCacheTest {
     fun trimDoesNotAffectPostTrimFlightsOrDataInvalidation() = runTest {
         val cache = StatsResultCache(4, 1_000) { testScheduler.currentTime }
         val slow = CompletableDeferred<Unit>()
-        val old = async { cache.getOrCompute("today") { slow.await(); 1 } }
+        val old = async {
+            cache.getOrCompute("today") {
+                slow.await()
+                1
+            }
+        }
         runCurrent()
         cache.releaseRetainedResults()
         cache.invalidateAll()
-        assertEquals(2, cache.getOrCompute("today") { 2 })
+        assertEquals(2, cache.getOrCompute<Int>("today") { 2 })
         slow.complete(Unit)
         assertEquals(2, old.await())
-        assertEquals(2, cache.getOrCompute("today") { -1 })
+        assertEquals(2, cache.getOrCompute<Int>("today") { -1 })
     }
 
     @Test
@@ -279,19 +346,22 @@ class StatsResultCacheTest {
             maxEntries = 4,
             ttlMillis = 100,
             maxWeight = 16,
-            weigh = ::estimateStatsResultWeight,
+            weigh = ::estimateStatsResultWeight
         ) { now }
+
         suspend fun ranked(mode: SortBy): List<me.avinas.tempo.data.stats.TopArtist> {
             val snapshot = cache.getOrCompute("artist_ranking") {
                 reads++
-                val canonical = listOf(me.avinas.tempo.data.stats.TopArtist(
-                    artist = "Artist $reads",
-                    playCount = reads,
-                    totalTimeMs = 60_000L,
-                    uniqueTracks = 1,
-                    firstPlayed = 1L,
-                    lastPlayed = 2L,
-                ))
+                val canonical = listOf(
+                    me.avinas.tempo.data.stats.TopArtist(
+                        artist = "Artist $reads",
+                        playCount = reads,
+                        totalTimeMs = 60_000L,
+                        uniqueTracks = 1,
+                        firstPlayed = 1L,
+                        lastPlayed = 2L
+                    )
+                )
                 ArtistRankingSnapshot(canonical) { artists, _ ->
                     sorts++
                     artists.map { it.copy(rank = 1) }

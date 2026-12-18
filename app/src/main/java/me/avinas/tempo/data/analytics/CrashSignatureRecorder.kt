@@ -3,11 +3,11 @@ package me.avinas.tempo.data.analytics
 import android.content.Context
 import android.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
-import me.avinas.tempo.BuildConfig
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import me.avinas.tempo.BuildConfig
 
 /**
  * Records fatal crashes as reduced signatures, for the cases Play Console cannot see:
@@ -38,7 +38,12 @@ class CrashSignatureRecorder @Inject constructor(
      * handler of ours at all.
      */
     fun install() {
-        if (!AnalyticsGate.isBuildConfigured(BuildConfig.ANALYTICS_ENDPOINT, BuildConfig.DEBUG, BuildConfig.ANALYTICS_DEBUG_PREVIEW)) {
+        if (!AnalyticsGate.isBuildConfigured(
+                BuildConfig.ANALYTICS_ENDPOINT,
+                BuildConfig.DEBUG,
+                BuildConfig.ANALYTICS_DEBUG_PREVIEW
+            )
+        ) {
             return
         }
 
