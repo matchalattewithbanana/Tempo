@@ -1,7 +1,12 @@
 package me.avinas.tempo.service
 
 import java.lang.reflect.Proxy
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.repository.ListeningRepository
@@ -31,12 +36,14 @@ class MusicTrackingManagerSessionDedupTest {
                 insertedRows.addAll(events)
                 events.map { insertedRows.size.toLong() }
             }
+
             "insert" -> {
                 if (failWrites) error("fixture write failure")
                 if (rejectSingleWrite) return@newProxyInstance -1L
                 insertedRows.add(args[0] as ListeningEvent)
                 insertedRows.size.toLong()
             }
+
             "getEventsBySessionId" -> insertedRows.filter { it.sessionId == args[0] }
             "shouldPersist" -> true
             "deleteById" -> 1
@@ -212,6 +219,7 @@ class MusicTrackingManagerSessionDedupTest {
             override fun save(events: Collection<PendingEvent>) {
                 durable = events.toList()
             }
+
             override fun load(): List<PendingEvent> = durable
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
@@ -231,9 +239,11 @@ class MusicTrackingManagerSessionDedupTest {
             override fun stage(event: PendingEvent) {
                 error("Existing durable play must not be replaced")
             }
+
             override fun save(events: Collection<PendingEvent>) {
                 durable = events.toList()
             }
+
             override fun load(): List<PendingEvent> = durable
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
@@ -256,9 +266,11 @@ class MusicTrackingManagerSessionDedupTest {
                 if (++stages == 1) error("fixture storage unavailable")
                 durable = listOf(event)
             }
+
             override fun save(events: Collection<PendingEvent>) {
                 durable = events.toList()
             }
+
             override fun load(): List<PendingEvent> = durable
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
@@ -273,6 +285,109 @@ class MusicTrackingManagerSessionDedupTest {
     }
 
     @Test
+    fun `queue rejects stale duplicate until durable restore succeeds`() = runTest {
+        val original = pending(event(sessionId = "restored"))
+            .copy(nextAttemptAt = Long.MAX_VALUE)
+        val unavailable = AtomicBoolean(true)
+        var durable = listOf(original)
+        var stages = 0
+        var saves = 0
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) {
+                stages++
+                durable = listOf(event)
+            }
+
+            override fun save(events: Collection<PendingEvent>) {
+                saves++
+                durable = events.toList()
+            }
+
+            override fun load(): List<PendingEvent> {
+                if (unavailable.get()) error("read unavailable")
+                return durable
+            }
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        val stale = original.event.copy(playDuration = 60_000L)
+
+        assertTrue(runCatching { manager.queueEvent(stale, "restored") }.isFailure)
+        assertEquals(0, stages)
+        assertEquals(0, saves)
+        assertEquals(listOf(original), durable)
+        assertTrue(insertedRows.isEmpty())
+
+        unavailable.set(false)
+        assertEquals(false, manager.queueEvent(stale, "restored"))
+        assertTrue(manager.saveEventImmediate(stale).getOrThrow() > 0L)
+        assertEquals(listOf(original.event), insertedRows)
+        manager.flushAll()
+    }
+
+    @Test
+    fun `immediate save does not write stale snapshot while restore fails`() = runTest {
+        val original = pending(event(sessionId = "restored"))
+            .copy(nextAttemptAt = Long.MAX_VALUE)
+        val unavailable = AtomicBoolean(true)
+        var durable = listOf(original)
+        var saves = 0
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = error("unexpected stage")
+            override fun save(events: Collection<PendingEvent>) {
+                saves++
+                durable = events.toList()
+            }
+
+            override fun load(): List<PendingEvent> {
+                if (unavailable.get()) error("read unavailable")
+                return durable
+            }
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        val stale = original.event.copy(playDuration = 60_000L)
+
+        assertTrue(manager.saveEventImmediate(stale).isFailure)
+        assertTrue(insertedRows.isEmpty())
+        assertEquals(0, saves)
+        assertEquals(listOf(original), durable)
+        assertTrue(runCatching { manager.flushAll() }.isFailure)
+        assertEquals(0, saves)
+        assertEquals(listOf(original), durable)
+
+        unavailable.set(false)
+        assertTrue(manager.saveEventImmediate(stale).getOrThrow() > 0L)
+        assertEquals(listOf(original.event), insertedRows)
+        manager.flushAll()
+    }
+
+    @Test
+    fun `cancelling a waiter does not bypass or cancel startup restore`() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val original = pending(event(sessionId = "restored"))
+            .copy(nextAttemptAt = Long.MAX_VALUE)
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = error("unexpected stage")
+            override fun save(events: Collection<PendingEvent>) = Unit
+            override fun load(): List<PendingEvent> = listOf(original)
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store, {
+            started.complete(Unit)
+            release.await()
+        })
+        started.await()
+        val waiter = async(start = CoroutineStart.UNDISPATCHED) {
+            manager.saveEventImmediate(original.event)
+        }
+        waiter.cancelAndJoin()
+        assertTrue(insertedRows.isEmpty())
+        release.complete(Unit)
+        assertTrue(manager.saveEventImmediate(original.event).getOrThrow() > 0L)
+        assertEquals(listOf(original.event), insertedRows)
+        manager.flushAll()
+    }
+
+    @Test
     fun `immediate recovery prefers original staged event over stale journal snapshot`() = runTest {
         val original = event(sessionId = "restored", playDuration = 180_000L)
         var durable = listOf(pending(original))
@@ -280,9 +395,11 @@ class MusicTrackingManagerSessionDedupTest {
             override fun stage(event: PendingEvent) {
                 error("Recovery must not restage the old snapshot")
             }
+
             override fun save(events: Collection<PendingEvent>) {
                 durable = events.toList()
             }
+
             override fun load(): List<PendingEvent> = durable
         }
         val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)

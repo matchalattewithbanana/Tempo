@@ -91,7 +91,7 @@ internal class ActiveSessionJournal(
         val job = autoSaveJob ?: return
         job.cancel()
         autoSaveJob = null
-        scope.launch { checkpoint(sessions()) }
+        scope.launch { checkpointCurrent(sessions) }
     }
 
     fun cancelAutoSave() {

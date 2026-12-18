@@ -96,6 +96,7 @@ class MusicTrackingManager(
 
     private val restoreRetryJob = scope.launch {
         restoreJob.join()
+        if (restoreJob.isCancelled) return@launch
         while (isActive && restorePending) {
             delay(RESTORE_RETRY_MS)
             withContext(Dispatchers.IO) { restoreOfflineEvents() }
@@ -124,6 +125,13 @@ class MusicTrackingManager(
         Unit
     }
 
+    private suspend fun requireRestoredQueue() {
+        restoreJob.join()
+        check(!restoreJob.isCancelled) { "Offline queue startup recovery was cancelled or failed" }
+        if (restorePending) withContext(Dispatchers.IO) { restoreOfflineEvents() }
+        check(!restorePending) { "Offline queue recovery is still incomplete" }
+    }
+
     init {
         startBatchProcessor()
         startOfflineQueueProcessor()
@@ -142,7 +150,7 @@ class MusicTrackingManager(
             return false
         }
 
-        restoreJob.join()
+        requireRestoredQueue()
 
         val eventHash = generateEventHash(event, sessionId)
         val pendingEvent = withContext(Dispatchers.IO) {
@@ -192,7 +200,13 @@ class MusicTrackingManager(
      * Use this for critical events that need immediate persistence.
      */
     suspend fun saveEventImmediate(event: ListeningEvent): Result<Long> {
-        restoreJob.join()
+        try {
+            requireRestoredQueue()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            return Result.failure(failure)
+        }
         return withRetry(MAX_RETRIES, INITIAL_RETRY_DELAY_MS) {
             processingMutex.withLock {
                 // A recovery snapshot can be older than the durably staged
@@ -272,7 +286,7 @@ class MusicTrackingManager(
      */
     suspend fun flushAll() {
         Log.i(TAG, "Flushing all pending events...")
-        restoreJob.join()
+        requireRestoredQueue()
 
         // Close channel to stop accepting new events
         eventChannel.close()
@@ -551,6 +565,7 @@ class MusicTrackingManager(
             synchronized(offlineStorageLock) {
                 val store = offlineEventStore
                 if (store != null) {
+                    check(!restorePending) { "Offline queue recovery is still incomplete" }
                     store.save(offlineQueue.values)
                 } else if (requireDurable && offlineQueue.isNotEmpty()) {
                     error("No durable store for pending listening events")
@@ -580,6 +595,7 @@ class MusicTrackingManager(
                         delay(waitMs)
                         processOfflineQueue()
                     }
+
                     else -> {
                         val signaled = withTimeoutOrNull(waitMs) {
                             offlineWakeup.receive()
@@ -644,6 +660,7 @@ class MusicTrackingManager(
                                     it.copy(duplicatesSkipped = it.duplicatesSkipped + 1)
                                 }
                             }
+
                             id < 0L -> handleFailedEvent(pending)
                             else -> {
                                 if (!shouldPersistEvent(pending.event)) {

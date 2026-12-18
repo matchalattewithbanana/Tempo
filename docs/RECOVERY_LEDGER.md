@@ -39,3 +39,9 @@ For subsequent batches, record the exact head and base, CI run IDs, passed/faile
 - On the locally modified integration tree, `:app:compileDebugKotlin --offline --max-workers=2` passed (13m 7s; dependencies and prerequisite tasks mostly up to date). Kotlin emitted warnings; this is not a clean-build, CI or device result.
 - Fixed `MoodAggregationTest` to assert nullable averages are present. Fixed a cache test's `Int`/`Long` inference mismatch by making the cache's result type explicit. The first focused run failed on that test; the subsequent run of `StatsResultCacheTest`, `PendingSessionFinalizationsTest`, and `MoodAggregationTest` passed 25 JVM tests. Prerequisite tasks were largely up to date; this is not full-suite validation.
 - `spotlessApply spotlessCheck` and `git diff --check` passed on the modified tree. A fresh CI run, broader tests, schema check, Android instrumentation and physical-device evidence remain outstanding.
+
+### Batch 5: tracking safety review
+
+- Static review found that a failed durable-queue load could allow a stale recovered session to be inserted or replace a staged event before the queue was readable. Recovery now refuses those operations until the durable queue has loaded, with failure/cancellation regression cases. `stopAutoSaveAndCheckpoint` now samples sessions under the journal mutex; a race regression was added. **IMPLEMENTED**, not yet test- or device-verified.
+- Additional review hypotheses remain **PENDING**: artist ranking and overview results can straddle cache invalidation; restored metadata may not notify active dashboards; migration snapshot publication may require directory durability barriers. Reproduce against current source and tests before deciding on changes.
+- Local `spotlessApply spotlessCheck` and `git diff --check` passed after the tracking changes. The next PR CI must run on their exact committed head; prior results do not validate them.

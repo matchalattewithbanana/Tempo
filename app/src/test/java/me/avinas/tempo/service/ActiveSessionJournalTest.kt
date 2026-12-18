@@ -1,17 +1,21 @@
 package me.avinas.tempo.service
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ActiveSessionJournalTest {
     private fun state(id: String) = SessionState(
         sessionId = id, packageName = "player", trackId = 1L,
         trackTitle = "Song", trackArtist = "Artist", trackAlbum = null,
         startTimestamp = 1L, lastResumeTimestamp = 1L, totalPlayedMs = 60_000L,
-        isPlaying = false, pauseCount = 0, estimatedDurationMs = null,
+        isPlaying = false, pauseCount = 0, estimatedDurationMs = null
     )
 
     private class Storage(initial: Map<String, SessionState>) : SessionJournalStorage {
@@ -27,8 +31,13 @@ class ActiveSessionJournalTest {
         }
         override suspend fun loadSessions() = saved.values.toList()
         override suspend fun clearSessions() = saveSessions(emptyMap())
-        override suspend fun markServiceActive() { check(!failMarker); active = true }
-        override suspend fun markServiceInactive() { active = false }
+        override suspend fun markServiceActive() {
+            check(!failMarker)
+            active = true
+        }
+        override suspend fun markServiceInactive() {
+            active = false
+        }
         override suspend fun wasUncleanShutdown() = active
     }
 
@@ -78,6 +87,38 @@ class ActiveSessionJournalTest {
         assertFalse(storage.active)
     }
 
+    @Test
+    fun idleCheckpointSamplesSessionsAfterAcquiringLock() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val storage = Storage(emptyMap())
+        val journal = ActiveSessionJournal(storage, this) { gate.await() }
+        val live = PlaybackSession(
+            packageName = "player",
+            title = "Song",
+            artist = "Artist",
+            album = null,
+            sessionId = "live"
+        )
+        var sessions = emptyList<PlaybackSession>()
+        val begin = launch { journal.beginRun() }
+        runCurrent() // Hold the journal lock during initialization.
+
+        journal.ensureAutoSave { sessions }
+        runCurrent()
+        val newSnapshot =
+            launch { journal.checkpointSnapshot(mapOf("live" to live.recoverySnapshot())) }
+        runCurrent() // Queue the new snapshot before the idle checkpoint.
+        journal.stopAutoSaveAndCheckpoint { sessions }
+        runCurrent() // Let the idle checkpoint contend for the lock while sessions is empty.
+        sessions = listOf(live)
+        gate.complete(Unit)
+        begin.join()
+        newSnapshot.join()
+        runCurrent()
+
+        assertEquals(setOf("live"), storage.saved.keys)
+    }
+
     @Test fun failedActiveMarkerDoesNotRetireRecoveryRecords() = runTest {
         val old = state("old")
         val live = state("live")
@@ -91,5 +132,4 @@ class ActiveSessionJournalTest {
         journal.checkpointSnapshot(mapOf("live" to live))
         assertEquals(setOf("old", "live"), storage.saved.keys)
     }
-
 }
