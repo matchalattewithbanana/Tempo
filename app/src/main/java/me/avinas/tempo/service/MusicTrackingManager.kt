@@ -68,6 +68,9 @@ class MusicTrackingManager(
     // Offline queue for events that couldn't be saved
     private val offlineQueue = ConcurrentHashMap<String, PendingEvent>()
     private val offlineStorageLock = Any()
+
+    // Guarded by offlineStorageLock; a failed checkpoint must precede later staging.
+    private var checkpointPending = false
     private val offlineWakeup = Channel<Unit>(Channel.CONFLATED)
 
     // Deduplication: recent event hashes
@@ -181,7 +184,7 @@ class MusicTrackingManager(
 
                     // A previous acknowledgement may have failed to checkpoint. Do not
                     // replace its durable row until that checkpoint has succeeded.
-                    if (offlineEventStore != null) persistOfflineQueue(requireDurable = true)
+                    if (checkpointPending) persistOfflineQueue(requireDurable = true)
                     // With durable storage configured, acceptance means staging
                     // succeeded. A failed write must not create a dedup claim or
                     // allow the service to retire its recovery journal.
@@ -578,12 +581,16 @@ class MusicTrackingManager(
             synchronized(offlineStorageLock) {
                 val store = offlineEventStore
                 if (store != null) {
+                    checkpointPending = true
                     check(!restorePending) { "Offline queue recovery is still incomplete" }
                     store.save(offlineQueue.values)
+                    checkpointPending = false
                 } else if (requireDurable && offlineQueue.isNotEmpty()) {
                     error("No durable store for pending listening events")
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.w(TAG, "Failed to persist offline queue", e)
             if (requireDurable) throw e

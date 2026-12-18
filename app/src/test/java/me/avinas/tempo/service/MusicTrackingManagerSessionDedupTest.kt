@@ -3,10 +3,16 @@ package me.avinas.tempo.service
 import java.lang.reflect.Proxy
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.repository.ListeningRepository
@@ -474,5 +480,138 @@ class MusicTrackingManagerSessionDedupTest {
         manager.flushAll()
         assertEquals(listOf(original), insertedRows)
         assertTrue(durable.isEmpty())
+    }
+
+    @Test
+    fun `normal enqueue stages rows without checkpointing restored backlog`() = runTest {
+        val restored = pending(event(sessionId = "backlog"))
+            .copy(nextAttemptAt = Long.MAX_VALUE)
+        val durable = linkedMapOf(restored.key() to restored)
+        val saves = AtomicInteger()
+        val stages = AtomicInteger()
+        val store = object : PendingEventStorage {
+            override fun load(): List<PendingEvent> = durable.values.toList()
+            override fun stage(event: PendingEvent) {
+                stages.incrementAndGet()
+                durable[event.key()] = event
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                saves.incrementAndGet()
+                durable.clear()
+                events.forEach { durable[it.key()] = it }
+            }
+        }
+        // Restore runs on IO; batch and retry jobs stay paused on their own scheduler.
+        val processorScope = CoroutineScope(
+            SupervisorJob(backgroundScope.coroutineContext[Job]) +
+                StandardTestDispatcher(TestCoroutineScheduler())
+        )
+        val manager = MusicTrackingManager(fakeRepository(), processorScope, store)
+
+        repeat(3) { index ->
+            val session = "new-$index"
+            assertTrue(manager.queueEvent(event(sessionId = session), session))
+        }
+        assertEquals(3, stages.get())
+        assertEquals(0, saves.get())
+        assertEquals(4, durable.size)
+        assertEquals(restored, durable[restored.key()])
+        manager.shutdown()
+    }
+
+    @Test
+    fun `failed checkpoint is retried before staging and successful retry clears requirement`() =
+        runTest {
+            val restored = pending(event(sessionId = "backlog"))
+                .copy(nextAttemptAt = Long.MAX_VALUE)
+            val durable = linkedMapOf(restored.key() to restored)
+            val saves = AtomicInteger()
+            val stages = AtomicInteger()
+            val failCheckpoint = AtomicBoolean(true)
+            val store = object : PendingEventStorage {
+                override fun load(): List<PendingEvent> = durable.values.toList()
+                override fun stage(event: PendingEvent) {
+                    stages.incrementAndGet()
+                    durable[event.key()] = event
+                }
+                override fun save(events: Collection<PendingEvent>) {
+                    saves.incrementAndGet()
+                    if (failCheckpoint.get()) error("checkpoint unavailable")
+                    durable.clear()
+                    events.forEach { durable[it.key()] = it }
+                }
+            }
+            // Restore runs on IO; batch and retry jobs stay paused on their own scheduler.
+            val processorScope = CoroutineScope(
+                SupervisorJob(backgroundScope.coroutineContext[Job]) +
+                    StandardTestDispatcher(TestCoroutineScheduler())
+            )
+            val manager = MusicTrackingManager(fakeRepository(), processorScope, store)
+            assertTrue(manager.saveEventImmediate(restored.event).getOrThrow() > 0L)
+            assertEquals(1, saves.get())
+            assertEquals(restored, durable[restored.key()])
+
+            val first = event(sessionId = "new-1")
+            assertTrue(runCatching { manager.queueEvent(first, "new-1") }.isFailure)
+            assertEquals(2, saves.get())
+            assertEquals(0, stages.get())
+            assertEquals(restored, durable[restored.key()])
+
+            failCheckpoint.set(false)
+            assertTrue(manager.queueEvent(first, "new-1"))
+            assertEquals(3, saves.get())
+            assertEquals(1, stages.get())
+            assertEquals(null, durable[restored.key()])
+            assertTrue(manager.queueEvent(event(sessionId = "new-2"), "new-2"))
+            assertEquals(3, saves.get())
+            assertEquals(2, stages.get())
+            manager.shutdown()
+        }
+
+    @Test
+    fun `cancelled checkpoint propagates and must be retried before staging`() = runTest {
+        val restored = pending(event(sessionId = "backlog"))
+            .copy(nextAttemptAt = Long.MAX_VALUE)
+        val durable = linkedMapOf(restored.key() to restored)
+        val saves = AtomicInteger()
+        val stages = AtomicInteger()
+        val cancelCheckpoint = AtomicBoolean(true)
+        val store = object : PendingEventStorage {
+            override fun load(): List<PendingEvent> = durable.values.toList()
+            override fun stage(event: PendingEvent) {
+                stages.incrementAndGet()
+                durable[event.key()] = event
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                saves.incrementAndGet()
+                if (cancelCheckpoint.get()) throw CancellationException("checkpoint cancelled")
+                durable.clear()
+                events.forEach { durable[it.key()] = it }
+            }
+        }
+        val processorScope = CoroutineScope(
+            SupervisorJob(backgroundScope.coroutineContext[Job]) +
+                StandardTestDispatcher(TestCoroutineScheduler())
+        )
+        val manager = MusicTrackingManager(fakeRepository(), processorScope, store)
+        val failure = runCatching { manager.saveEventImmediate(restored.event) }.exceptionOrNull()
+        assertTrue(failure is CancellationException)
+        assertEquals(1, saves.get())
+        assertEquals(restored, durable[restored.key()])
+
+        val next = event(sessionId = "new")
+        val retryFailure = runCatching { manager.queueEvent(next, "new") }.exceptionOrNull()
+        assertTrue(retryFailure is CancellationException)
+        assertEquals(2, saves.get())
+        assertEquals(0, stages.get())
+        assertEquals(restored, durable[restored.key()])
+
+        cancelCheckpoint.set(false)
+        assertTrue(manager.queueEvent(next, "new"))
+        assertEquals(3, saves.get())
+        assertEquals(1, stages.get())
+        assertEquals(null, durable[restored.key()])
+        assertEquals(next, durable.values.single().event)
+        manager.shutdown()
     }
 }
