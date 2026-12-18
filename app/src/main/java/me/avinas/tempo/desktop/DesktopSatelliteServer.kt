@@ -27,10 +27,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.avinas.tempo.data.local.entities.DesktopPairingSession
 import me.avinas.tempo.utils.BatteryPowerState
 import me.avinas.tempo.utils.BatteryUtils
 import org.json.JSONObject
@@ -127,14 +126,14 @@ class DesktopSatelliteServer @Inject constructor(
 
     val isRunning: Boolean get() = httpd?.isAlive == true
 
-    private val batteryReconcileMutex = Mutex()
+    private val lifecycle = DesktopLifecycleCoordinator()
 
     init {
         startBatteryWatchdog()
     }
 
     @Synchronized
-    fun start(port: Int = DesktopPairingManager.SERVER_PORT) {
+    private fun start(port: Int = DesktopPairingManager.SERVER_PORT) {
         if (isBatteryCritical()) return
         if (isRunning) {
             Log.d(TAG, "Server already running on port $port")
@@ -176,13 +175,16 @@ class DesktopSatelliteServer @Inject constructor(
     }
 
     @Synchronized
-    fun stop() {
-        httpd?.stop()
-        httpd = null
+    private fun stop() {
         try {
-            context.unregisterReceiver(batteryReceiver)
-        } catch (_: Exception) {
-            /* not registered */
+            httpd?.stop()
+            httpd = null
+        } finally {
+            try {
+                context.unregisterReceiver(batteryReceiver)
+            } catch (_: Exception) {
+                /* not registered */
+            }
         }
         Log.i(TAG, "Desktop satellite server stopped")
     }
@@ -202,21 +204,52 @@ class DesktopSatelliteServer @Inject constructor(
         staleNonces.forEach { nonceCache.remove(it) }
     }
 
-    /** Deactivate before stopping so the watchdog cannot restart an unpaired server. */
-    suspend fun unpair() = withContext(Dispatchers.IO) {
-        batteryReconcileMutex.withLock {
-            pairingManager.deactivate()
-            try {
-                mdnsManager.unregister()
-            } finally {
-                stop()
+    suspend fun unpair() {
+        lifecycle.unpair(pairingManager::deactivate, mdnsManager::unregister, ::stop)
+    }
+
+    suspend fun startPairing(
+        qrData: DesktopQrData,
+        confirm: suspend (DesktopPairingSession) -> Unit
+    ): DesktopPairingSession {
+        var sessionCreated = false
+        return lifecycle.pair(rollback = {
+            if (sessionCreated) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        DesktopLifecycleCoordinator.shutdown(
+                            pairingManager::deactivate,
+                            mdnsManager::unregister,
+                            ::stop
+                        )
+                    }
+                } catch (failure: Throwable) {
+                    Log.w(TAG, "Failed to clean up desktop pairing", failure)
+                    throw failure
+                }
             }
+        }) {
+            val session = pairingManager.completePairingFromDesktopQr(qrData)
+            sessionCreated = true
+            start()
+            check(isRunning) {
+                "Phone receiver could not start on port 8765. Reopen Desktop Link and retry."
+            }
+            mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            confirm(session)
+            session
         }
     }
 
-    private suspend fun reconcileBatteryState() = batteryReconcileMutex.withLock {
-        if (isBatteryCritical()) {
-            if (isRunning) {
+    suspend fun needsCleanup(): Boolean = lifecycle.needsCleanup()
+
+    suspend fun restoreReceiver() = reconcileBatteryState(registerRunning = true)
+
+    private suspend fun reconcileBatteryState(registerRunning: Boolean = false) {
+        var critical = false
+        lifecycle.reconcile(safety = {
+            critical = isBatteryCritical()
+            if (critical && isRunning) {
                 Log.i(TAG, "Battery critical — stopping server to save power")
                 try {
                     mdnsManager.unregister()
@@ -224,10 +257,14 @@ class DesktopSatelliteServer @Inject constructor(
                     stop()
                 }
             }
-        } else if (!isRunning && pairingManager.getActiveSession() != null) {
-            Log.i(TAG, "Battery recovered — restarting server")
-            start(DesktopPairingManager.SERVER_PORT)
-            if (isRunning) mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+        }) {
+            if (!critical && !isRunning && pairingManager.getActiveSession() != null) {
+                Log.i(TAG, "Battery recovered — restarting server")
+                start(DesktopPairingManager.SERVER_PORT)
+                if (isRunning) mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            } else if (!critical && registerRunning && isRunning) {
+                mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            }
         }
     }
 
@@ -681,10 +718,24 @@ class DesktopSatelliteServer @Inject constructor(
                                     }
                                         ?: ""
                                 if (result.nextToken != null) {
-                                    try {
-                                        mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                                    } catch (_: Exception) {
-                                        /* non-critical */
+                                    scope.launch {
+                                        try {
+                                            lifecycle.reconcile {
+                                                if (isRunning) {
+                                                    mdnsManager.register(
+                                                        DesktopPairingManager.SERVER_PORT
+                                                    )
+                                                }
+                                            }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            Log.w(
+                                                TAG,
+                                                "Failed to refresh mDNS after token rotation",
+                                                failure
+                                            )
+                                        }
                                     }
                                 }
                                 totalPlaysReceived += result.accepted

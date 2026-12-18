@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -183,6 +184,32 @@ fun DesktopLinkScreen(
                         )
                     }
 
+                    PairingPhase.CLEANUP_REQUIRED -> {
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(20.dp),
+                            variant = GlassCardVariant.LowProminence
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.desktop_cleanup_required),
+                                    color = TempoError,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.semantics {
+                                        liveRegion =
+                                            LiveRegionMode.Polite
+                                    }
+                                )
+                                Button(onClick = viewModel::unpair) {
+                                    Text(stringResource(R.string.desktop_retry_disconnect))
+                                }
+                            }
+                        }
+                    }
+
                     PairingPhase.PAIRED -> {
                         PairedContent(
                             uiState = uiState,
@@ -231,6 +258,7 @@ fun DesktopLinkScreen(
 private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState, modifier: Modifier = Modifier) {
     val isConnected = uiState.phase == PairingPhase.PAIRED
     val statusColor = when {
+        uiState.phase == PairingPhase.CLEANUP_REQUIRED -> TempoError
         uiState.isBatteryCritical -> TempoError
         isConnected && uiState.isServerRunning -> TempoSuccessBright
         isConnected -> TempoWarningBright
@@ -281,6 +309,9 @@ private fun DesktopSyncHeroCard(uiState: DesktopLinkUiState, modifier: Modifier 
 
                     StatusPill(
                         text = when {
+                            uiState.phase == PairingPhase.CLEANUP_REQUIRED -> stringResource(
+                                R.string.desktop_action_required
+                            )
                             uiState.isBatteryCritical -> "Battery Low"
                             isConnected -> "Paired"
                             else -> "Ready"

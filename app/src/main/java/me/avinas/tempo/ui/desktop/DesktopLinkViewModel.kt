@@ -9,20 +9,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.FeatureFirstUsed
 import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.DesktopPairingSession
-import me.avinas.tempo.desktop.DesktopMdnsManager
 import me.avinas.tempo.desktop.DesktopPairingCallbackClient
 import me.avinas.tempo.desktop.DesktopPairingManager
 import me.avinas.tempo.desktop.DesktopQrData
@@ -42,6 +39,9 @@ enum class PairingPhase {
 
     /** QR detected, processing the pairing. */
     PROCESSING,
+
+    /** Revocation or local shutdown failed and must be retried. */
+    CLEANUP_REQUIRED,
 
     /** A session is active; the NanoHTTPD receiver is running. */
     PAIRED
@@ -86,7 +86,6 @@ class DesktopLinkViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val pairingManager: DesktopPairingManager,
     private val server: DesktopSatelliteServer,
-    private val mdnsManager: DesktopMdnsManager,
     private val listeningEventDao: ListeningEventDao,
     private val pairingCallbackClient: DesktopPairingCallbackClient,
     private val tracker: AnalyticsTracker
@@ -103,19 +102,24 @@ class DesktopLinkViewModel @Inject constructor(
         startBatteryMonitoring()
 
         viewModelScope.launch {
-            val existing = pairingManager.getActiveSession()
             val phoneIp = pairingManager.getLocalIpAddress()
+            if (server.needsCleanup()) {
+                _uiState.update {
+                    it.copy(
+                        phase = PairingPhase.CLEANUP_REQUIRED,
+                        phoneIp = phoneIp,
+                        isServerRunning = server.isRunning,
+                        errorMessage = null
+                    )
+                }
+                return@launch
+            }
+            val existing = pairingManager.getActiveSession()
 
             if (existing != null) {
                 // Restore — restart the receiver if it isn't already running
                 val canRunServer = !server.isBatteryCritical(forceRefresh = true)
-                if (canRunServer && !server.isRunning) {
-                    server.start(DesktopPairingManager.SERVER_PORT)
-                }
-                // Register mDNS so desktop can auto-discover this phone
-                if (canRunServer && server.isRunning) {
-                    mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                }
+                if (canRunServer) server.restoreReceiver()
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.PAIRED,
@@ -217,8 +221,9 @@ class DesktopLinkViewModel @Inject constructor(
                 Log.w(TAG, "Desktop unpair failed", failure)
                 _uiState.update {
                     it.copy(
+                        phase = PairingPhase.CLEANUP_REQUIRED,
                         isServerRunning = server.isRunning,
-                        errorMessage = "Could not disconnect. Please retry."
+                        errorMessage = null
                     )
                 }
                 return@launch
@@ -249,7 +254,6 @@ class DesktopLinkViewModel @Inject constructor(
         // So the user sees an attempt is in flight while the callback runs.
         if (_uiState.value.phase !in setOf(PairingPhase.SCANNING, PairingPhase.UNPAIRED)) return
         _uiState.update { it.copy(phase = PairingPhase.PROCESSING, errorMessage = null) }
-        var sessionCreated = false
         try {
             if (server.isBatteryCritical(forceRefresh = true)) {
                 _uiState.update {
@@ -263,42 +267,34 @@ class DesktopLinkViewModel @Inject constructor(
             }
 
             Log.d(TAG, "Starting pairing process...")
-            val session = pairingManager.completePairingFromDesktopQr(qrData)
-            sessionCreated = true
-            Log.d(TAG, "Session created, starting server...")
-
-            server.start(DesktopPairingManager.SERVER_PORT)
-            check(server.isRunning) {
-                "Phone receiver could not start on port 8765. Reopen Desktop Link and retry."
-            }
-            mdnsManager.register(DesktopPairingManager.SERVER_PORT)
             val phoneIp = pairingManager.getLocalIpAddress()
-
-            if (qrData.ip != null && qrData.port != null) {
-                Log.d(TAG, "Attempting desktop callback...")
-                val authToken = TokenEncryptor.decrypt(session.authToken) ?: session.authToken
-                val callbackSuccess = pairingCallbackClient.confirmDesktopPairing(
-                    qrData = qrData,
-                    phoneIp = phoneIp,
-                    phonePort = DesktopPairingManager.SERVER_PORT,
-                    authToken = authToken
-                )
-                if (!callbackSuccess) {
-                    // Do not leave the phone claiming to be paired when no desktop
-                    // received the derived key. A retry must start a new handshake.
-                    throw IllegalStateException(
-                        "Desktop callback failed at ${qrData.ip}:${qrData.port}. " +
-                            "Android blocks HTTP callbacks. " +
-                            "Update SpoTracker and use its automatic QR discovery instead."
+            val session = server.startPairing(qrData) { session ->
+                if (qrData.ip != null && qrData.port != null) {
+                    Log.d(TAG, "Attempting desktop callback...")
+                    val authToken = TokenEncryptor.decrypt(session.authToken) ?: session.authToken
+                    val callbackSuccess = pairingCallbackClient.confirmDesktopPairing(
+                        qrData = qrData,
+                        phoneIp = phoneIp,
+                        phonePort = DesktopPairingManager.SERVER_PORT,
+                        authToken = authToken
                     )
+                    if (!callbackSuccess) {
+                        // Do not leave the phone claiming to be paired when no desktop
+                        // received the derived key. A retry must start a new handshake.
+                        throw IllegalStateException(
+                            "Desktop callback failed at ${qrData.ip}:${qrData.port}. " +
+                                "Android blocks HTTP callbacks. " +
+                                "Update SpoTracker and use its automatic QR discovery instead."
+                        )
+                    } else {
+                        Log.d(TAG, "Desktop callback successful")
+                    }
                 } else {
-                    Log.d(TAG, "Desktop callback successful")
+                    Log.d(
+                        TAG,
+                        "No desktop IP/port in QR, skipping callback (browser extension pairing)"
+                    )
                 }
-            } else {
-                Log.d(
-                    TAG,
-                    "No desktop IP/port in QR, skipping callback (browser extension pairing)"
-                )
             }
 
             _uiState.update {
@@ -316,20 +312,20 @@ class DesktopLinkViewModel @Inject constructor(
             }
             Log.d(TAG, "Pairing complete!")
         } catch (e: Exception) {
-            if (sessionCreated) {
-                withContext(NonCancellable) {
-                    runCatching { server.unpair() }
-                        .onFailure { Log.w(TAG, "Failed to clean up desktop pairing", it) }
-                }
-            }
             if (e is CancellationException) throw e
             Log.e(TAG, "Pairing failed", e)
+            val cleanupRequired = server.needsCleanup()
             _uiState.update {
                 it.copy(
-                    phase = PairingPhase.UNPAIRED,
+                    phase = if (cleanupRequired) {
+                        PairingPhase.CLEANUP_REQUIRED
+                    } else {
+                        PairingPhase.UNPAIRED
+                    },
                     isServerRunning = server.isRunning,
                     session = null,
-                    errorMessage = "Could not connect: ${e.localizedMessage}"
+                    errorMessage =
+                    if (cleanupRequired) null else "Could not connect: ${e.localizedMessage}"
                 )
             }
         }
