@@ -63,3 +63,9 @@ For subsequent batches, record the exact head and base, CI run IDs, passed/faile
 - [PR CI 50314400565](https://github.com/matchalattewithbanana/Tempo/actions/runs/50314400565) passed its CI gate, Build/Test/Lint and API 35 instrumentation on `895bdf10e1398fb2c0ca86a7739e90e215f0595d`; CodeQL passed. API 26 and physical-device validation remain outstanding. The profile, dependency-candidate and SBOM jobs were skipped under workflow policy.
 - Migration snapshot publication now syncs the staging directory before rename and parent directory after rename, before the marker can be committed. Injected JVM ordering/failure tests and an Android default-path smoke test were added. **IMPLEMENTED**, pending CI and device/filesystem verification. Snapshotting remains best-effort: a sync failure does not prevent Room from opening, and filesystem power-loss guarantees are not proven.
 - Local Spotless and `git diff --check` passed for the snapshot follow-up; no tests have yet run for it.
+
+### Batch 9: History archive recovery
+
+- `perf/history-archive-refresh` / #223 at `50b099c3` overlaps the newer integration implementation and conflicts in `HistoryViewModel`; it has not been merged or closed. Its last CI 50022530290 failed formatting before Android tests.
+- Added ViewModel-level scenarios for retaining and replacing loaded pages, replacement and append retry, and search/cancellation behavior on the integration implementation. A test dispatcher seam defaults to the existing IO dispatcher. Local Spotless and `git diff --check` passed; tests are pending CI on the new head. Deep-window performance and device scroll behavior remain unverified.
+- [CI 50319882966](https://github.com/matchalattewithbanana/Tempo/actions/runs/50319882966) passed on `a7f0d8e59a343a032feecae8d8906425454ad807`, including Build/Test/Lint and API 35 instrumentation; this does not validate the History follow-up.
