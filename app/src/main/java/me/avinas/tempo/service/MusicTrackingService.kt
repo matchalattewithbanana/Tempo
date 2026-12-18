@@ -28,6 +28,7 @@ import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -848,149 +849,147 @@ class MusicTrackingService : NotificationListenerService() {
         }
     }
 
+    private val recoveryWorker = SessionRecoveryWorker(serviceScope)
+
     private fun recoverPersistedSessions() {
-        serviceScope.launch {
-            try {
-                val recoveredSessions = sessionJournal.beginRun()
-                if (recoveredSessions.isNotEmpty()) {
-                    Log.i(
-                        TAG,
-                        "Recovered ${recoveredSessions.size} sessions after unclean shutdown"
-                    )
+        recoveryWorker.start(onFailure = {
+            Log.e(TAG, "Failed to recover persisted sessions; will retry", it)
+        }) {
+            val recoveredSessions = sessionJournal.beginRun()
+            if (recoveredSessions.isNotEmpty()) {
+                Log.i(
+                    TAG,
+                    "Recovered ${recoveredSessions.size} sessions after unclean shutdown"
+                )
 
-                    // Process recovered sessions - they were interrupted
-                    for (state in recoveredSessions) {
-                        // Dedup guard: if an event with this sessionId already
-                        // reached the database (session ended normally but the
-                        // persisted copy was stale when we were killed), do NOT
-                        // re-queue it — that would double-count the play.
-                        val alreadySaved =
-                            listeningRepository.getEventsBySessionId(
-                                state.sessionId
-                            ).isNotEmpty()
-                        if (alreadySaved) {
-                            Log.i(
-                                TAG,
-                                "Skipping recovery of '${state.trackTitle}' — event already saved (session ${state.sessionId})"
-                            )
-                            continue
-                        }
-
-                        // FIX: Don't add time since last save - the session was interrupted
-                        // and we can't know if playback actually continued after last save.
-                        // Using only the persisted play time prevents inflation from device sleep.
-                        val estimatedPlayTime = state.totalPlayedMs
-
-                        // Recovered sessions keep their full accumulated play time; a
-                        // fixed 1-hour cap would silently truncate legitimately long
-                        // content (podcasts, mixes) that the user allows to be tracked.
-                        val cappedPlayTime = estimatedPlayTime.coerceAtLeast(0L)
-
-                        if (cappedPlayTime < trackingPolicy.minimumPlayDurationMs) continue
-
-                        // Sessions are persisted across process death. One written by an
-                        // older build (before default-deny) can reference an app that is no
-                        // longer tracked — a Viber voice note, say. Replaying it would put the
-                        // very content this model excludes back into the journal.
-                        if (!trackingPolicy.decidePackage(state.packageName).shouldTrack) {
-                            Log.i(
-                                TAG,
-                                "Dropping recovered session from untracked app: ${state.packageName}"
-                            )
-                            continue
-                        }
-
-                        // Resolve the track. Sessions persisted before their
-                        // trackId was assigned (track insert still in flight when
-                        // we were killed) used to be dropped here — losing the play
-                        // entirely. Resolve by title/artist instead.
-                        val trackId =
-                            state.trackId
-                                ?: getOrInsertTrack(
-                                    state.trackTitle,
-                                    state.trackArtist,
-                                    state.trackAlbum
-                                ).id
-                        check(trackId > 0L) { "Could not resolve recovered session track" }
-
-                        // Resolve a reliable duration and apply the same content/duration
-                        // rules as the live save paths before replaying a recovered session.
-                        val reliableDuration =
-                            state.estimatedDurationMs?.takeIf { it > 0L } ?: try {
-                                trackRepository
-                                    .getById(trackId)
-                                    .first()
-                                    ?.duration
-                                    ?.takeIf { it > 0L }
-                                    ?: getTrackDurationFromMetadata(trackId)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (e: Exception) {
-                                null
-                            }
-
-                        if (
-                            trackingPolicy.evaluateMedia(
-                                packageName = state.packageName,
-                                title = state.trackTitle,
-                                artist = state.trackArtist,
-                                durationMs = reliableDuration ?: 0L,
-                                metadata = localMetadataCache.get(trackId)
-                            ) == TrackingRuntimePolicy.MediaVerdict.REJECT
-                        ) {
-                            continue
-                        }
-
-                        // Also cap at 3x the reliable duration for sanity
-                        val finalPlayTime =
-                            if (reliableDuration != null && reliableDuration > 0) {
-                                cappedPlayTime.coerceAtMost(reliableDuration * 3)
-                            } else {
-                                cappedPlayTime
-                            }
-
-                        if (finalPlayTime < trackingPolicy.minimumPlayDurationMs) continue
-
-                        // Create a listening event for the recovered session
-                        val event =
-                            ListeningEvent(
-                                track_id = trackId,
-                                timestamp = state.startTimestamp,
-                                playDuration = finalPlayTime,
-                                completionPercentage =
-                                durationEstimator.calculateCompletionPercent(
-                                    finalPlayTime,
-                                    state.estimatedDurationMs,
-                                    false
-                                ),
-                                source = state.packageName,
-                                wasSkipped = false,
-                                isReplay = false,
-                                estimatedDurationMs = state.estimatedDurationMs,
-                                pauseCount = state.pauseCount,
-                                sessionId = state.sessionId,
-                                endTimestamp = System.currentTimeMillis(),
-                                wasInterrupted = true // Mark as recovered/interrupted session
-                            )
-
-                        // Queue acceptance alone is not a durability acknowledgement:
-                        // staging may fail and leave an event only in memory. Recovery
-                        // must retain the journal until the immediate insert succeeds.
-                        trackingManager.saveEventImmediate(event).getOrThrow()
+                // Process recovered sessions - they were interrupted
+                for (state in recoveredSessions) {
+                    // Dedup guard: if an event with this sessionId already
+                    // reached the database (session ended normally but the
+                    // persisted copy was stale when we were killed), do NOT
+                    // re-queue it — that would double-count the play.
+                    val alreadySaved =
+                        listeningRepository.getEventsBySessionId(
+                            state.sessionId
+                        ).isNotEmpty()
+                    if (alreadySaved) {
                         Log.i(
                             TAG,
-                            "Reconciled recovered event for '${state.trackTitle}': ${finalPlayTime}ms (was ${estimatedPlayTime}ms)"
+                            "Skipping recovery of '${state.trackTitle}' — event already saved (session ${state.sessionId})"
                         )
+                        continue
                     }
-                }
 
-                // Clear only after every recovered session was evaluated/queued successfully.
-                sessionJournal.recoveryHandled()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to recover persisted sessions", e)
+                    // FIX: Don't add time since last save - the session was interrupted
+                    // and we can't know if playback actually continued after last save.
+                    // Using only the persisted play time prevents inflation from device sleep.
+                    val estimatedPlayTime = state.totalPlayedMs
+
+                    // Recovered sessions keep their full accumulated play time; a
+                    // fixed 1-hour cap would silently truncate legitimately long
+                    // content (podcasts, mixes) that the user allows to be tracked.
+                    val cappedPlayTime = estimatedPlayTime.coerceAtLeast(0L)
+
+                    if (cappedPlayTime < trackingPolicy.minimumPlayDurationMs) continue
+
+                    // Sessions are persisted across process death. One written by an
+                    // older build (before default-deny) can reference an app that is no
+                    // longer tracked — a Viber voice note, say. Replaying it would put the
+                    // very content this model excludes back into the journal.
+                    if (!trackingPolicy.decidePackage(state.packageName).shouldTrack) {
+                        Log.i(
+                            TAG,
+                            "Dropping recovered session from untracked app: ${state.packageName}"
+                        )
+                        continue
+                    }
+
+                    // Resolve the track. Sessions persisted before their
+                    // trackId was assigned (track insert still in flight when
+                    // we were killed) used to be dropped here — losing the play
+                    // entirely. Resolve by title/artist instead.
+                    val trackId =
+                        state.trackId
+                            ?: getOrInsertTrack(
+                                state.trackTitle,
+                                state.trackArtist,
+                                state.trackAlbum
+                            ).id
+                    check(trackId > 0L) { "Could not resolve recovered session track" }
+
+                    // Resolve a reliable duration and apply the same content/duration
+                    // rules as the live save paths before replaying a recovered session.
+                    val reliableDuration =
+                        state.estimatedDurationMs?.takeIf { it > 0L } ?: try {
+                            trackRepository
+                                .getById(trackId)
+                                .first()
+                                ?.duration
+                                ?.takeIf { it > 0L }
+                                ?: getTrackDurationFromMetadata(trackId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            null
+                        }
+
+                    if (
+                        trackingPolicy.evaluateMedia(
+                            packageName = state.packageName,
+                            title = state.trackTitle,
+                            artist = state.trackArtist,
+                            durationMs = reliableDuration ?: 0L,
+                            metadata = localMetadataCache.get(trackId)
+                        ) == TrackingRuntimePolicy.MediaVerdict.REJECT
+                    ) {
+                        continue
+                    }
+
+                    // Also cap at 3x the reliable duration for sanity
+                    val finalPlayTime =
+                        if (reliableDuration != null && reliableDuration > 0) {
+                            cappedPlayTime.coerceAtMost(reliableDuration * 3)
+                        } else {
+                            cappedPlayTime
+                        }
+
+                    if (finalPlayTime < trackingPolicy.minimumPlayDurationMs) continue
+
+                    // Create a listening event for the recovered session
+                    val event =
+                        ListeningEvent(
+                            track_id = trackId,
+                            timestamp = state.startTimestamp,
+                            playDuration = finalPlayTime,
+                            completionPercentage =
+                            durationEstimator.calculateCompletionPercent(
+                                finalPlayTime,
+                                state.estimatedDurationMs,
+                                false
+                            ),
+                            source = state.packageName,
+                            wasSkipped = false,
+                            isReplay = false,
+                            estimatedDurationMs = state.estimatedDurationMs,
+                            pauseCount = state.pauseCount,
+                            sessionId = state.sessionId,
+                            endTimestamp = System.currentTimeMillis(),
+                            wasInterrupted = true // Mark as recovered/interrupted session
+                        )
+
+                    // Queue acceptance alone is not a durability acknowledgement:
+                    // staging may fail and leave an event only in memory. Recovery
+                    // must retain the journal until the immediate insert succeeds.
+                    trackingManager.saveEventImmediate(event).getOrThrow()
+                    Log.i(
+                        TAG,
+                        "Reconciled recovered event for '${state.trackTitle}': ${finalPlayTime}ms (was ${estimatedPlayTime}ms)"
+                    )
+                }
             }
+
+            // Clear only after every recovered session was evaluated/queued successfully.
+            sessionJournal.recoveryHandled()
         }
     }
 
@@ -1670,6 +1669,7 @@ class MusicTrackingService : NotificationListenerService() {
                             }
                         }
                     }
+
                     PlaybackState.STATE_PLAYING -> session.resume()
                     null -> if (!session.isPlaying) session.resume() // notification-only source
                 }
@@ -1776,9 +1776,11 @@ class MusicTrackingService : NotificationListenerService() {
                         Log.d(
                             TAG,
                             "Track ID ${track.id} assigned for '$title' (duration: " +
-                                "${newSession.estimatedDurationMs?.let {
-                                    "${it / 1000}s"
-                                } ?: "unknown"})"
+                                "${
+                                    newSession.estimatedDurationMs?.let {
+                                        "${it / 1000}s"
+                                    } ?: "unknown"
+                                })"
                         )
 
                         // Extract + save the art off the notification callback (main) thread —
@@ -1910,11 +1912,13 @@ class MusicTrackingService : NotificationListenerService() {
                 Log.d(
                     TAG,
                     "Found fuzzy match for track ${existingTrack.id}: '$title' by '$artist' " +
-                        "(score: ${String.format(
-                            java.util.Locale.US,
-                            "%.2f",
-                            result.overallScore
-                        )}, type: ${result.matchType})"
+                        "(score: ${
+                            String.format(
+                                java.util.Locale.US,
+                                "%.2f",
+                                result.overallScore
+                            )
+                        }, type: ${result.matchType})"
                 )
                 return handleExistingTrack(existingTrack, artist, album)
             }
@@ -2148,9 +2152,11 @@ class MusicTrackingService : NotificationListenerService() {
                     // Keep current setup but log for tracking
                     Log.d(
                         TAG,
-                        "Track $trackId: Has enriched hotlink '${enrichedArtUrl?.take(
-                            30
-                        )}...' and local backup saved: $savedLocalArtUrl"
+                        "Track $trackId: Has enriched hotlink '${
+                            enrichedArtUrl?.take(
+                                30
+                            )
+                        }...' and local backup saved: $savedLocalArtUrl"
                     )
                 }
 
@@ -2176,9 +2182,11 @@ class MusicTrackingService : NotificationListenerService() {
                         Log.d(
                             TAG,
                             "Track $trackId: Already has enriched metadata. " +
-                                "Enriched art: '${enrichedArtUrl?.take(
-                                    20
-                                )}...', Local backup saved: $savedLocalArtUrl"
+                                "Enriched art: '${
+                                    enrichedArtUrl?.take(
+                                        20
+                                    )
+                                }...', Local backup saved: $savedLocalArtUrl"
                         )
                     }
                 }
@@ -2959,6 +2967,7 @@ class MusicTrackingService : NotificationListenerService() {
                     currentSession.estimatedDurationMs = duration
                 }
             }
+
             PlaybackTransitionPolicy.Action.IGNORE -> return
 
             PlaybackTransitionPolicy.Action.NEW -> {
@@ -3617,6 +3626,33 @@ class MusicTrackingService : NotificationListenerService() {
         durationEstimatorStats = durationEstimator.getStats(),
         uptimeMs = System.currentTimeMillis() - serviceStartTime.get()
     )
+}
+
+internal class SessionRecoveryWorker(
+    private val scope: CoroutineScope,
+    private val retryDelayMs: Long = 30_000L
+) {
+    private var job: Job? = null
+
+    @Synchronized
+    fun start(onFailure: (Exception) -> Unit, recover: suspend () -> Unit) {
+        if (job?.isActive == true) return
+        val worker = scope.launch(start = CoroutineStart.LAZY) {
+            while (isActive) {
+                try {
+                    recover()
+                    return@launch
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    onFailure(failure)
+                    delay(retryDelayMs)
+                }
+            }
+        }
+        job = worker
+        worker.start()
+    }
 }
 
 /**
