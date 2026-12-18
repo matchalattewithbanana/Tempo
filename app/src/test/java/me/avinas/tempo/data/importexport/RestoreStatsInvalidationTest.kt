@@ -13,39 +13,44 @@ import org.junit.Test
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class RestoreStatsInvalidationTest {
     @Test
-    fun successInvalidatesBeforeCallerStartsPostRestoreWork() = runTest {
+    fun successInvalidatesThenNotifiesBeforeCallerStartsPostRestoreWork() = runTest {
         val order = mutableListOf<String>()
-        val result = restoreWithStatsInvalidation({ order += "invalidate" }) {
-            order += "restore"
-            42
-        }
+        val result =
+            restoreWithStatsInvalidation({ order += "invalidate" }, { order += "notify" }) {
+                order += "restore"
+                42
+            }
         order += "post-restore"
         assertEquals(42, result)
-        assertEquals(listOf("restore", "invalidate", "post-restore"), order)
+        assertEquals(listOf("restore", "invalidate", "notify", "post-restore"), order)
     }
 
     @Test
-    fun failureAndCancellationAtCommitBoundaryStillInvalidate() = runTest {
+    fun failureAndCancellationAtCommitBoundaryStillInvalidateThenNotify() = runTest {
         for (failure in listOf(
             IllegalStateException("restore failed"),
             CancellationException("commit return cancelled")
         )) {
-            var invalidations = 0
+            val order = mutableListOf<String>()
             val caught = runCatching {
-                restoreWithStatsInvalidation({ invalidations++ }) { throw failure }
+                restoreWithStatsInvalidation({ order += "invalidate" }, { order += "notify" }) {
+                    order += "restore"
+                    throw failure
+                }
             }.exceptionOrNull()
             assertSame(failure, caught)
-            assertEquals(1, invalidations)
+            assertEquals(listOf("restore", "invalidate", "notify"), order)
         }
     }
 
     @Test
-    fun cancelledJobRunsNonSuspendingInvalidation() = runTest {
+    fun cancelledJobRunsNonSuspendingInvalidationThenNotification() = runTest {
         val entered = CompletableDeferred<Unit>()
         val blocked = CompletableDeferred<Unit>()
-        var invalidations = 0
+        val order = mutableListOf<String>()
         val job = launch {
-            restoreWithStatsInvalidation({ invalidations++ }) {
+            restoreWithStatsInvalidation({ order += "invalidate" }, { order += "notify" }) {
+                order += "restore"
                 entered.complete(Unit)
                 blocked.await()
             }
@@ -53,6 +58,6 @@ class RestoreStatsInvalidationTest {
         runCurrent()
         entered.await()
         job.cancelAndJoin()
-        assertEquals(1, invalidations)
+        assertEquals(listOf("restore", "invalidate", "notify"), order)
     }
 }

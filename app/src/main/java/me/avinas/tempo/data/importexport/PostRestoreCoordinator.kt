@@ -33,12 +33,16 @@ class PostRestoreCoordinator @Inject constructor(
     )
 
     /**
-     * Invalidate on every exit from the Room restore attempt, including cancellation
-     * after commit. This is intentionally non-suspending cleanup: the caller may
-     * already be cancelled when Room returns. Metadata-only restores also need it.
+     * Invalidate and notify on every exit from the Room restore attempt, including
+     * cancellation after commit. This is intentionally non-suspending cleanup: the caller
+     * may already be cancelled when Room returns. Metadata-only restores also need it.
      */
     internal suspend fun <T> restoreLibrary(restore: suspend () -> T): T =
-        restoreWithStatsInvalidation(statsRepository::invalidateCache, restore)
+        restoreWithStatsInvalidation(
+            statsRepository::invalidateCache,
+            statsRepository::notifyMetadataUpdate,
+            restore
+        )
 
     suspend fun complete(
         data: TempoExportData,
@@ -128,9 +132,11 @@ class PostRestoreCoordinator @Inject constructor(
 /** Keep the cache boundary independent of optional post-commit side effects. */
 internal suspend fun <T> restoreWithStatsInvalidation(
     invalidate: () -> Unit,
+    notifyMetadataUpdate: () -> Unit,
     restore: suspend () -> T
 ): T = try {
     restore()
 } finally {
     invalidate()
+    notifyMetadataUpdate()
 }
