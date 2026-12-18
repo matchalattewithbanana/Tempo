@@ -61,6 +61,8 @@ class HistoryViewModel @Inject constructor(
     private var groupedArchiveMaxId: Long? = null
     private var groupedArchiveLoadedPages = 0
     private var groupedArchiveRefreshFailed = false
+    internal var groupedArchiveDispatcher: kotlinx.coroutines.CoroutineDispatcher =
+        kotlinx.coroutines.Dispatchers.IO
     private var loadGeneration = 0L
 
     private fun invalidateHistoryLoads() {
@@ -756,7 +758,8 @@ class HistoryViewModel @Inject constructor(
                     startTime = start,
                     endTime = null,
                     after = cursor,
-                    maxId = maxId
+                    maxId = maxId,
+                    dispatcher = groupedArchiveDispatcher
                 )
                 val items = page.items.toMutableList()
                 val snapshotMaxId = page.maxId
@@ -769,7 +772,8 @@ class HistoryViewModel @Inject constructor(
                         startTime = start,
                         endTime = null,
                         after = GroupedArchiveCursor(last.timestamp, last.archiveId),
-                        maxId = snapshotMaxId
+                        maxId = snapshotMaxId,
+                        dispatcher = groupedArchiveDispatcher
                     )
                     items.addAll(page.items)
                     pagesLoaded++
