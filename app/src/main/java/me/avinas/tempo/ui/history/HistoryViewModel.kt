@@ -177,11 +177,27 @@ class HistoryViewModel @Inject constructor(
         searchJob?.cancel()
         invalidateHistoryLoads()
         val generation = loadGeneration
-        _uiState.update { it.copy(
-            isRefreshing = true,
-            searchPending = false,
-            isLoading = it.rawItems.isEmpty() && it.lastFmItems.isEmpty() && it.archiveItems.isEmpty(),
-        ) }
+        _uiState.update { state ->
+            val requested = if (preserveArchiveWindow) state else state.copy(
+                page = 0,
+                rawItems = emptyList(),
+                groupedItems = emptyMap(),
+                lastFmPage = 0,
+                lastFmItems = emptyList(),
+                lastFmGroupedItems = emptyMap(),
+                lastFmFailedPage = null,
+                archiveItems = emptyList(),
+                hasMoreArchive = false,
+                archiveLoadFailed = false,
+                loadFailed = false,
+                pageFailed = false,
+            )
+            requested.copy(
+                isRefreshing = true,
+                searchPending = false,
+                isLoading = requested.rawItems.isEmpty() && requested.lastFmItems.isEmpty() && requested.archiveItems.isEmpty(),
+            )
+        }
         try {
             fetchHistoryForRefresh(generation, preserveArchiveWindow)
         } finally {
@@ -244,7 +260,6 @@ class HistoryViewModel @Inject constructor(
                 )
             }
 
-            loadedRead = read
             if (separated) {
                 loadingLastFm = true
                 val lastFm = loadHistoryWindow(currentState.lastFmPage) { page ->
@@ -272,6 +287,10 @@ class HistoryViewModel @Inject constructor(
                 }
             }
             groupedArchiveJob?.join()
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            if (generation == loadGeneration && !_uiState.value.archiveLoadFailed) {
+                loadedRead = read
+            }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e(TAG, "Error during pull-to-refresh", e)
@@ -597,7 +616,9 @@ class HistoryViewModel @Inject constructor(
             groupedArchiveMaxId = null
             groupedArchiveLoadedPages = 0
         }
-        groupedArchiveRefreshFailed = false
+        // Until a replacement window commits, retry a failed refresh from
+        // its first page rather than appending to a stale cursor.
+        if (!isLoadMore) groupedArchiveRefreshFailed = true
         val start = if (isLoadMore) groupedArchiveStart else state.rangeStart()
         val maxId = if (isLoadMore) groupedArchiveMaxId else null
         val cursor = if (isLoadMore) state.archiveItems.lastOrNull()?.let {
@@ -611,26 +632,23 @@ class HistoryViewModel @Inject constructor(
         ) }
         groupedArchiveJob = viewModelScope.launch {
             try {
-                if (!isLoadMore) {
-                    val summary = scrobbleArchiveDao.getArchiveSummary()
-                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    if (generation != loadGeneration) return@launch
+                val summary = if (isLoadMore) null else scrobbleArchiveDao.getArchiveSummary()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (generation != loadGeneration) return@launch
+                if (summary != null && summary.tracks == 0) {
+                    groupedArchiveStart = start
+                    groupedArchiveMaxId = null
+                    groupedArchiveLoadedPages = 0
+                    groupedArchiveRefreshFailed = false
                     _uiState.update { it.copy(
-                        hasArchiveData = summary.tracks > 0,
+                        hasArchiveData = false,
                         archiveTrackCount = summary.tracks,
                         archiveTotalPlays = summary.plays,
+                        archiveItems = emptyList(),
+                        hasMoreArchive = false,
+                        isLoadingArchive = false,
                     ) }
-                    if (summary.tracks == 0) {
-                        groupedArchiveStart = start
-                        groupedArchiveMaxId = null
-                        groupedArchiveLoadedPages = 0
-                        _uiState.update { it.copy(
-                            archiveItems = emptyList(),
-                            hasMoreArchive = false,
-                            isLoadingArchive = false,
-                        ) }
-                        return@launch
-                    }
+                    return@launch
                 }
                 var page = scrobbleArchiveDao.loadGroupedArchivePage(
                     query = state.searchQuery,
@@ -660,7 +678,11 @@ class HistoryViewModel @Inject constructor(
                 groupedArchiveStart = start
                 groupedArchiveMaxId = snapshotMaxId
                 groupedArchiveLoadedPages = if (isLoadMore) groupedArchiveLoadedPages + pagesLoaded else pagesLoaded
+                groupedArchiveRefreshFailed = false
                 _uiState.update { current -> current.copy(
+                    hasArchiveData = summary?.let { it.tracks > 0 } ?: current.hasArchiveData,
+                    archiveTrackCount = summary?.tracks ?: current.archiveTrackCount,
+                    archiveTotalPlays = summary?.plays ?: current.archiveTotalPlays,
                     archiveItems = (if (isLoadMore) current.archiveItems + items else items)
                         .distinctBy { it.archiveId },
                     hasMoreArchive = page.hasMore,
@@ -671,7 +693,7 @@ class HistoryViewModel @Inject constructor(
             } catch (failure: Exception) {
                 Log.e(TAG, "Error loading grouped archive history", failure)
                 if (generation == loadGeneration) {
-                    groupedArchiveRefreshFailed = !isLoadMore
+                    if (!isLoadMore) groupedArchiveRefreshFailed = true
                     _uiState.update { it.copy(isLoadingArchive = false, archiveLoadFailed = true) }
                 }
             }
