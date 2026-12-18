@@ -28,7 +28,9 @@ internal class MoodSampleMemo(
     private val decode: (MoodPayload) -> MoodSample? = ::decodeMoodSample,
     private val capacity: Int = 256
 ) {
-    init { require(capacity > 0) }
+    init {
+        require(capacity > 0)
+    }
 
     private val samples = LinkedHashMap<MoodPayload, MoodSample?>(16, 0.75f, true)
 

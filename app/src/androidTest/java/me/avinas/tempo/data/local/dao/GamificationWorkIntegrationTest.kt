@@ -8,7 +8,6 @@ import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.repository.GamificationRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -17,7 +16,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GamificationWorkIntegrationTest {
-    @Test fun pruningBanksXpEvenWithoutExistingLevelRow() = runBlocking {
+    @Test
+    fun pruningBanksXpEvenWithoutExistingLevelRow() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
@@ -48,7 +48,9 @@ class GamificationWorkIntegrationTest {
         }
     }
 
-    @Test fun smartNotificationWritePreservesUnrelatedPreferences() = runBlocking {
+    @Test
+
+    fun smartNotificationWritePreservesUnrelatedPreferences() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
@@ -65,7 +67,9 @@ class GamificationWorkIntegrationTest {
         }
     }
 
-    @Test fun combinedBadgeTotalsMatchIndependentQueriesAfterHistoryMutations() = runBlocking {
+    @Test
+
+    fun combinedBadgeTotalsMatchIndependentQueriesAfterHistoryMutations() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {

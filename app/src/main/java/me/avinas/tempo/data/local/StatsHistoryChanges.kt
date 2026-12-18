@@ -17,7 +17,9 @@ internal class StatsHistoryChanges(private val database: AppDatabase) {
         data object Unknown : Change
         data object None : Change
         data class Range(val first: Long, val last: Long) : Change {
-            init { require(first <= last) }
+            init {
+                require(first <= last)
+            }
 
             fun intersects(start: Long?, end: Long?): Boolean =
                 (start == null || last >= start) && (end == null || first <= end)

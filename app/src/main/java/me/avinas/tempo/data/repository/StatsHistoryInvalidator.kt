@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import me.avinas.tempo.data.local.StatsHistoryChanges
 import me.avinas.tempo.data.local.StatsHistoryChanges.Change
 
@@ -52,7 +53,7 @@ internal class StatsHistoryInvalidator(
     @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun observe(eventWrites: Flow<Boolean>, archiveWrites: Flow<Boolean>): Flow<Unit> =
         merge(
-            eventWrites.debounce(120).map { onEventWrite() },
-            archiveWrites.debounce(120).map { onArchiveWrite() },
+            eventWrites.onEach { onEventWrite() }.debounce(120).map { Unit },
+            archiveWrites.onEach { onArchiveWrite() }.debounce(120).map { Unit },
         ).onCompletion { cache.invalidateAll() }
 }

@@ -3,8 +3,8 @@ package me.avinas.tempo.data.local
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.util.UUID
 import java.nio.ByteBuffer
+import java.util.UUID
 
 /** Raw file inspection and snapshot publication; never opens SQLite. */
 internal object MigrationSnapshotFiles {

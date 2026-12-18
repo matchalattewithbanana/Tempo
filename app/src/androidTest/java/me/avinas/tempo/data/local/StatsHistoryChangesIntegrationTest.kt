@@ -9,13 +9,15 @@ import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.data.local.entities.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StatsHistoryChangesIntegrationTest {
-    @Test fun capturesOldAndNewTimestampsAcrossReplacementRollbackAndCascade() = runBlocking {
+    @Test
+    fun capturesOldAndNewTimestampsAcrossReplacementRollbackAndCascade() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
         ).build()
@@ -42,7 +44,7 @@ class StatsHistoryChangesIntegrationTest {
             insert(2, 200)
             val callbackFailure = IllegalStateException("invalidation failed")
             val failed = runCatching { changes.consume { throw callbackFailure } }
-            org.junit.Assert.assertSame(callbackFailure, failed.exceptionOrNull())
+            assertSame(callbackFailure, failed.exceptionOrNull())
             var observed: StatsHistoryChanges.Change? = null
             assertEquals(StatsHistoryChanges.Change.Range(100, 200), changes.consume { observed = it })
             assertEquals(StatsHistoryChanges.Change.Range(100, 200), observed)
@@ -72,7 +74,9 @@ class StatsHistoryChangesIntegrationTest {
         }
     }
 
-    @Test fun alteredTriggerAndRecreatedSchemaRequireExplicitReset() = runBlocking {
+    @Test
+
+    fun alteredTriggerAndRecreatedSchemaRequireExplicitReset() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
         ).build()
@@ -106,7 +110,9 @@ class StatsHistoryChangesIntegrationTest {
         }
     }
 
-    @Test fun changedGenerationFailsClosedUntilReset() = runBlocking {
+    @Test
+
+    fun changedGenerationFailsClosedUntilReset() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
         ).build()
@@ -132,7 +138,9 @@ class StatsHistoryChangesIntegrationTest {
         }
     }
 
-    @Test fun inclusiveRangeIntersectionDoesNotOverflowAtExtremeEndpoints() {
+    @Test
+
+    fun inclusiveRangeIntersectionDoesNotOverflowAtExtremeEndpoints() {
         val change = StatsHistoryChanges.Change.Range(Long.MIN_VALUE, -1)
         assertTrue(change.intersects(null, Long.MIN_VALUE))
         assertTrue(change.intersects(-1, -1))
