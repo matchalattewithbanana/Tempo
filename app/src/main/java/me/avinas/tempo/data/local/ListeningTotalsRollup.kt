@@ -32,7 +32,8 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
             "stats_rollup_before_insert_v1",
             "stats_rollup_insert_v1",
             "stats_rollup_update_v1",
-            "stats_rollup_delete_v1"
+            "stats_rollup_delete_v1",
+            "stats_rollup_before_update_v1"
         )
 
         // Leave extreme Long endpoints to the authoritative DAO; calculating
@@ -67,9 +68,11 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
         db.execSQL(
             """
             CREATE TRIGGER ${triggerNames[0]} BEFORE INSERT ON listening_events BEGIN
-                INSERT OR IGNORE INTO $DIRTY SELECT ${day(
-                "timestamp"
-            )} FROM listening_events WHERE id = NEW.id;
+                INSERT OR IGNORE INTO $DIRTY SELECT ${
+                day(
+                    "timestamp"
+                )
+            } FROM listening_events WHERE id = NEW.id;
             END
             """.trimIndent()
         )
@@ -85,6 +88,16 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
             CREATE TRIGGER ${triggerNames[2]} AFTER UPDATE ON listening_events BEGIN
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("OLD.timestamp")});
                 INSERT OR IGNORE INTO $DIRTY VALUES (${day("NEW.timestamp")});
+            END
+            """.trimIndent()
+        )
+        // REPLACE can also displace a different row when an UPDATE changes its id.
+        db.execSQL(
+            """
+            CREATE TRIGGER ${triggerNames[4]} BEFORE UPDATE ON listening_events
+            WHEN NEW.id != OLD.id BEGIN
+                INSERT OR IGNORE INTO $DIRTY SELECT ${day("timestamp")}
+                FROM listening_events WHERE id = NEW.id;
             END
             """.trimIndent()
         )
@@ -154,6 +167,7 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
             ),
             false
         )
+
         val days = fullDays(start, end) ?: return@withContext raw()
         val (first, last) = days
         val db = database.openHelper.readableDatabase
@@ -194,7 +208,8 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
                         ) AND (SELECT COUNT(*) FROM sqlite_master
                             WHERE type = 'trigger' AND tbl_name = 'listening_events'
                               AND name IN ('stats_rollup_before_insert_v1', 'stats_rollup_insert_v1',
-                                           'stats_rollup_update_v1', 'stats_rollup_delete_v1')) = 4
+                                           'stats_rollup_update_v1', 'stats_rollup_delete_v1',
+                                           'stats_rollup_before_update_v1')) = 5
                         THEN 1 ELSE 0 END AS clean
                     ), pieces AS (
                         SELECT r.track_id, r.plays, r.millis FROM $ROLLUP r, bounds b, gate g
@@ -263,8 +278,8 @@ internal class ListeningTotalsRollup(private val database: AppDatabase) {
     // Detect absent tables/triggers before selecting derived rows. This is
     // not a complete recovery/integrity check; reset after any external DB swap.
     private fun available(db: SupportSQLiteDatabase): Boolean = db.query(
-        "SELECT COUNT(*) FROM sqlite_master WHERE (type = 'table' AND name IN (?, ?)) OR (type = 'trigger' AND name IN (?, ?, ?, ?))",
+        "SELECT COUNT(*) FROM sqlite_master WHERE (type = 'table' AND name IN (?, ?)) OR (type = 'trigger' AND name IN (?, ?, ?, ?, ?))",
         arrayOf<Any>(ROLLUP, DIRTY, *triggerNames.toTypedArray())
     )
-        .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 6 }
+        .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 7 }
 }

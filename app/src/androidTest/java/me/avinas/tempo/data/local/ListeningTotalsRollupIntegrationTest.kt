@@ -13,7 +13,76 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ListeningTotalsRollupIntegrationTest {
-    @Test fun dirtyFallbackAndCleanTotalsMatchRoomAfterReplacement() = runBlocking {
+    @Test
+    fun updateOrReplaceDirtiesDisplacedDayWithoutRecursiveTriggers() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
+        ).build()
+        try {
+            val trackId = db.trackDao().insert(
+                Track(
+                    title = "Track",
+                    artist = "Artist",
+                    album = "Album",
+                    duration = 180_000,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null
+                )
+            )
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL("PRAGMA recursive_triggers = OFF")
+            sql.query("PRAGMA recursive_triggers").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+            val day = ListeningTotalsRollup.DAY_MS
+            for (id in 1L..2L) {
+                sql.execSQL(
+                    "INSERT INTO listening_events(id, track_id, timestamp, playDuration, completionPercentage, source) VALUES (?, ?, ?, ?, 50, 'fixture')",
+                    arrayOf<Any>(id, trackId, (id - 1) * day, id * 1000)
+                )
+            }
+            val rollup = ListeningTotalsRollup(db)
+            rollup.resetAndSeed()
+            assertEquals(2, rollup.rebuildSome())
+            sql.execSQL(
+                "UPDATE OR REPLACE listening_events SET id = 2, timestamp = ? WHERE id = 1",
+                arrayOf<Any>(2 * day)
+            )
+            val dirty = mutableListOf<Long>()
+            sql.query("SELECT day FROM stats_dirty_day_v1 ORDER BY day").use { cursor ->
+                while (cursor.moveToNext()) dirty.add(cursor.getLong(0))
+            }
+            assertEquals(listOf(0L, 1L, 2L), dirty)
+            suspend fun checkTotals() {
+                for (offset in 0L..2L) {
+                    val start = offset * day
+                    val end = start + day - 1
+                    assertEquals(
+                        db.statsDao().getCombinedBasicStatsFiltered(start, end, false, false),
+                        rollup.read(start, end, false, false).totals
+                    )
+                }
+                assertEquals(
+                    db.statsDao().getCombinedBasicStatsFiltered(0, 3 * day - 1, false, false),
+                    rollup.read(0, 3 * day - 1, false, false).totals
+                )
+            }
+            checkTotals()
+            assertEquals(3, rollup.rebuildSome())
+            checkTotals()
+            assertTrue(rollup.read(0, 3 * day - 1, false, false).usedRollup)
+            sql.execSQL("DROP TRIGGER stats_rollup_before_update_v1")
+            assertEquals(false, rollup.read(0, 3 * day - 1, false, false).usedRollup)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun dirtyFallbackAndCleanTotalsMatchRoomAfterReplacement() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
             AppDatabase::class.java
@@ -31,6 +100,7 @@ class ListeningTotalsRollupIntegrationTest {
                     musicbrainzId = null
                 )
             )
+
             val a = track("A")
             val b = track("B")
             val sql = db.openHelper.writableDatabase
