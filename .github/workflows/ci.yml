@@ -125,6 +125,9 @@ jobs:
       - name: Test dependency inventory comparison
         run: python3 .github/scripts/test_compare_verification_inventories.py
 
+      - name: Test CI gate policy
+        run: python3 .github/scripts/test_check_ci_gate.py
+
       - name: Test CI retry classification
         run: python3 .github/scripts/test_gradle_ci.py
 
@@ -568,7 +571,18 @@ jobs:
               "performance-paths", "build-and-test", "android-platform-tests",
               "browser-extension-validation", "lint-baseline", "supply-chain",
           }
-          outputs = jobs["performance-paths"].get("outputs", {})
+          conditional = {"performance-fixture", "dependency-candidate"}
+          errors = []
+          for name in sorted((required | conditional) - jobs.keys()):
+              errors.append(f"Missing job: {name}")
+          for name in sorted(jobs.keys() - (required | conditional)):
+              errors.append(f"Unexpected job: {name}")
+
+          outputs = jobs.get("performance-paths", {}).get("outputs", {})
+          for selector in ("changed", "dependency-changed"):
+              if outputs.get(selector) not in {"true", "false"}:
+                  errors.append(f"Invalid performance-paths output {selector}: {outputs.get(selector)!r}")
+
           if event in {"pull_request", "merge_group"}:
               if outputs.get("changed") == "true":
                   required.add("performance-fixture")
@@ -576,14 +590,16 @@ jobs:
                   required.add("dependency-candidate")
           if event == "workflow_dispatch" and outputs.get("changed") == "true":
               required.add("performance-fixture")
-          failed = []
+
           for name, job in sorted(jobs.items()):
-              result = job["result"]
+              result = job.get("result")
               blocking = name in required
               print(f"{name}: {result} ({'blocking' if blocking else 'optional'})")
-              if blocking and result != "success":
-                  failed.append(name)
-          if failed:
-              print("Blocking jobs did not succeed: " + ", ".join(failed), file=sys.stderr)
+              if result not in {"success", "failure", "skipped", "cancelled"}:
+                  errors.append(f"Invalid result for {name}: {result!r}")
+              elif blocking and result != "success":
+                  errors.append(f"Blocking job did not succeed: {name} ({result})")
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
           PY
