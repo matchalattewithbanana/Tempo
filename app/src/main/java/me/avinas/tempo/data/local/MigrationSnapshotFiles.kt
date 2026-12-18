@@ -1,5 +1,7 @@
 package me.avinas.tempo.data.local
 
+import android.system.Os
+import android.system.OsConstants
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -32,7 +34,12 @@ internal object MigrationSnapshotFiles {
      * Only a fully copied and checked file family receives a recovery-directory name.
      * Failed or interrupted copies remain distinguishable from recoverable snapshots.
      */
-    fun publish(dbFile: File, targetVersion: Int): File {
+    fun publish(
+        dbFile: File,
+        targetVersion: Int,
+        syncDirectory: (File) -> Unit = ::syncDirectory,
+        syncFile: (FileOutputStream) -> Unit = { it.fd.sync() }
+    ): File {
         val parent = requireNotNull(dbFile.parentFile)
         val name = "tempo-pre$targetVersion-${UUID.randomUUID()}"
         val staging = File(parent, ".$name.partial")
@@ -51,18 +58,29 @@ internal object MigrationSnapshotFiles {
                 source.inputStream().use { input ->
                     FileOutputStream(target).use { output ->
                         input.copyTo(output)
-                        output.fd.sync()
+                        syncFile(output)
                     }
                 }
                 check(target.length() == stamp.size) { "Incomplete migration snapshot" }
             }
             check(inventory() == sources) { "Database files changed during snapshot" }
+            syncDirectory(staging)
             check(staging.renameTo(published)) { "Unable to publish migration snapshot" }
+            syncDirectory(parent)
             return published
         } finally {
             // After successful rename this path no longer exists. Never remove the
             // completed backup, even if recording its preference marker later fails.
             if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+
+    private fun syncDirectory(directory: File) {
+        val fd = Os.open(directory.path, OsConstants.O_RDONLY, 0)
+        try {
+            Os.fsync(fd)
+        } finally {
+            Os.close(fd)
         }
     }
 }
