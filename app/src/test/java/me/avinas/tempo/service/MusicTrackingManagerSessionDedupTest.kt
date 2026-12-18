@@ -23,6 +23,7 @@ class MusicTrackingManagerSessionDedupTest {
     private val insertedRows = mutableListOf<ListeningEvent>()
     private var failWrites = false
     private var rejectSingleWrite = false
+    private var failSessionLookup = false
 
     @Suppress("UNCHECKED_CAST")
     private fun fakeRepository(): ListeningRepository = Proxy.newProxyInstance(
@@ -44,7 +45,11 @@ class MusicTrackingManagerSessionDedupTest {
                 insertedRows.size.toLong()
             }
 
-            "getEventsBySessionId" -> insertedRows.filter { it.sessionId == args[0] }
+            "getEventsBySessionId" -> {
+                if (failSessionLookup) error("fixture lookup failure")
+                insertedRows.filter { it.sessionId == args[0] }
+            }
+
             "shouldPersist" -> true
             "deleteById" -> 1
             "toString" -> "FakeListeningRepository"
@@ -233,7 +238,7 @@ class MusicTrackingManagerSessionDedupTest {
 
     @Test
     fun `restored pending play is not overwritten by a repeated queue request`() = runTest {
-        val restored = pending(event(sessionId = "restored"))
+        val restored = pending(event(sessionId = "restored")).copy(nextAttemptAt = Long.MAX_VALUE)
         var durable = listOf(restored)
         val store = object : PendingEventStorage {
             override fun stage(event: PendingEvent) {
@@ -251,8 +256,69 @@ class MusicTrackingManagerSessionDedupTest {
             false,
             manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored")
         )
+        assertEquals(listOf(restored), durable)
+        assertTrue(manager.saveEventImmediate(restored.event).getOrThrow() > 0L)
         manager.flushAll()
 
+        assertEquals(listOf(restored.event), insertedRows)
+        assertTrue(durable.isEmpty())
+    }
+
+    @Test
+    fun `repeated queue request after restored play is persisted does not stage again`() = runTest {
+        val restored = pending(event(sessionId = "restored")).copy(nextAttemptAt = Long.MAX_VALUE)
+        var durable = listOf(restored)
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) = error("persisted play must not be restaged")
+            override fun save(events: Collection<PendingEvent>) {
+                durable = events.toList()
+            }
+
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        assertTrue(manager.saveEventImmediate(restored.event).getOrThrow() > 0L)
+        assertEquals(
+            false,
+            manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored")
+        )
+        assertEquals(listOf(restored.event), insertedRows)
+        manager.flushAll()
+    }
+
+    @Test
+    fun `failed checkpoint prevents staging over acknowledged durable row`() = runTest {
+        val restored = pending(event(sessionId = "restored")).copy(nextAttemptAt = Long.MAX_VALUE)
+        var durable = listOf(restored)
+        var failCheckpoint = true
+        var stages = 0
+        val store = object : PendingEventStorage {
+            override fun stage(event: PendingEvent) {
+                stages++
+                durable = listOf(event)
+            }
+
+            override fun save(events: Collection<PendingEvent>) {
+                if (failCheckpoint) error("checkpoint unavailable")
+                durable = events.toList()
+            }
+
+            override fun load(): List<PendingEvent> = durable
+        }
+        val manager = MusicTrackingManager(fakeRepository(), backgroundScope, store)
+        assertTrue(manager.saveEventImmediate(restored.event).getOrThrow() > 0L)
+        failSessionLookup = true
+        assertTrue(
+            runCatching {
+                manager.queueEvent(restored.event.copy(playDuration = 300_000L), "restored")
+            }.isFailure
+        )
+        assertEquals(0, stages)
+        assertEquals(listOf(restored), durable)
+        failSessionLookup = false
+        failCheckpoint = false
+        assertEquals(false, manager.queueEvent(restored.event, "restored"))
+        manager.flushAll()
         assertEquals(listOf(restored.event), insertedRows)
         assertTrue(durable.isEmpty())
     }

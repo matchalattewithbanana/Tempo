@@ -153,32 +153,45 @@ class MusicTrackingManager(
         requireRestoredQueue()
 
         val eventHash = generateEventHash(event, sessionId)
-        val pendingEvent = withContext(Dispatchers.IO) {
-            synchronized(offlineStorageLock) {
-                // Claim and stage in the same non-suspending critical section. A
-                // cancellation before entering IO must not leave a phantom dedup claim.
-                val now = System.currentTimeMillis()
-                val lastSeen = recentEventHashes[eventHash]
-                if (lastSeen != null && now - lastSeen < DEDUP_WINDOW_MS) return@synchronized null
+        val pendingEvent = processingMutex.withLock {
+            val key = PendingEvent(event, sessionId, 0L, 0).key()
+            if (offlineQueue.containsKey(key) || isSessionEventAlreadyPersisted(event, sessionId)) {
+                return@withLock null
+            }
+            withContext(Dispatchers.IO) {
+                synchronized(offlineStorageLock) {
+                    // Claim and stage in the same non-suspending critical section. A
+                    // cancellation before entering IO must not leave a phantom dedup claim.
+                    val now = System.currentTimeMillis()
+                    val lastSeen = recentEventHashes[eventHash]
+                    if (lastSeen != null &&
+                        now - lastSeen < DEDUP_WINDOW_MS
+                    ) {
+                        return@synchronized null
+                    }
 
-                cleanupOldDeduplicationEntries(now)
-                val pending = PendingEvent(
-                    event = event,
-                    sessionId = sessionId,
-                    queuedAt = now,
-                    retryCount = 0
-                )
-                if (offlineQueue.containsKey(pending.key())) return@synchronized null
+                    cleanupOldDeduplicationEntries(now)
+                    val pending = PendingEvent(
+                        event = event,
+                        sessionId = sessionId,
+                        queuedAt = now,
+                        retryCount = 0
+                    )
+                    if (offlineQueue.containsKey(pending.key())) return@synchronized null
 
-                // With durable storage configured, acceptance means staging
-                // succeeded. A failed write must not create a dedup claim or
-                // allow the service to retire its recovery journal.
-                offlineEventStore?.stage(pending)
-                offlineQueue[pending.key()] = pending
-                recentEventHashes[eventHash] = now
-                // Wake even if cancellation prevents the normal channel send.
-                offlineWakeup.trySend(Unit)
-                pending
+                    // A previous acknowledgement may have failed to checkpoint. Do not
+                    // replace its durable row until that checkpoint has succeeded.
+                    if (offlineEventStore != null) persistOfflineQueue(requireDurable = true)
+                    // With durable storage configured, acceptance means staging
+                    // succeeded. A failed write must not create a dedup claim or
+                    // allow the service to retire its recovery journal.
+                    offlineEventStore?.stage(pending)
+                    offlineQueue[pending.key()] = pending
+                    recentEventHashes[eventHash] = now
+                    // Wake even if cancellation prevents the normal channel send.
+                    offlineWakeup.trySend(Unit)
+                    pending
+                }
             }
         }
         if (pendingEvent == null) {
