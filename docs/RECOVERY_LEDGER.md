@@ -69,3 +69,8 @@ For subsequent batches, record the exact head and base, CI run IDs, passed/faile
 - `perf/history-archive-refresh` / #223 at `50b099c3` overlaps the newer integration implementation and conflicts in `HistoryViewModel`; it has not been merged or closed. Its last CI 50022530290 failed formatting before Android tests.
 - Added ViewModel-level scenarios for retaining and replacing loaded pages, replacement and append retry, and search/cancellation behavior on the integration implementation. A test dispatcher seam defaults to the existing IO dispatcher. Local Spotless and `git diff --check` passed; tests are pending CI on the new head. Deep-window performance and device scroll behavior remain unverified.
 - [CI 50319882966](https://github.com/matchalattewithbanana/Tempo/actions/runs/50319882966) passed on `a7f0d8e59a343a032feecae8d8906425454ad807`, including Build/Test/Lint and API 35 instrumentation; this does not validate the History follow-up.
+
+### Batch 10: History validation
+
+- [PR CI 50324478983](https://github.com/matchalattewithbanana/Tempo/actions/runs/50324478983) passed the CI gate, Build/Test/Lint and API 35 platform tests on `38e645d0e06e47115335ce37cc338cb879fba6d8`, including the recovered History JVM test suite. Profile capture, SBOM and dependency candidate were skipped per workflow policy. API 26, physical-device scroll and large-archive performance remain unverified.
+- History fixture cleanup was subsequently hardened to reset the global Main dispatcher even when setup or ViewModelStore cleanup throws. Local Spotless and `git diff --check` passed; the cleanup change requires a fresh PR run.

@@ -156,13 +156,17 @@ class HistoryArchiveRefreshTest {
     private fun checkHistory(block: suspend TestScope.(HistoryViewModel) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
-        val model = model().apply { groupedArchiveDispatcher = dispatcher }
-        val store = ViewModelStore().apply { put("history", model) }
         try {
-            runCurrent()
-            block(model)
+            val store = ViewModelStore()
+            try {
+                val model = model().apply { groupedArchiveDispatcher = dispatcher }
+                store.put("history", model)
+                runCurrent()
+                block(model)
+            } finally {
+                store.clear()
+            }
         } finally {
-            store.clear()
             Dispatchers.resetMain()
         }
     }
