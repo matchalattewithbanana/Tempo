@@ -63,7 +63,7 @@ export async function clearStaleAlarms(): Promise<void> {
   } catch { /* best-effort */ }
 }
 
-export type SocketMessageHandler = (msg: PhoneSocketMessage) => void;
+export type SocketMessageHandler = (msg: PhoneSocketMessage, pairing: PairingInfo) => void;
 export type SocketStateHandler = (state: SocketState) => void;
 
 export class PhoneSocket {
@@ -158,29 +158,33 @@ export class PhoneSocket {
 
     try {
       const url = `ws://${pairing.phoneIp}:${pairing.phonePort}/ws`;
-      this.ws = new WebSocket(url);
+      const socket = new WebSocket(url);
+      this.ws = socket;
 
-      this.ws.onopen = async () => {
+      socket.onopen = async () => {
+        if (this.ws !== socket) return;
         console.log('[Tempo WS] Connected, sending auth');
         try {
-          await this.sendAuth(pairing);
+          await this.sendAuth(pairing, socket);
+          if (this.ws !== socket) return;
           this.authTimeout = setTimeout(() => {
             console.warn('[Tempo WS] Phone did not confirm the authenticated handshake');
-            try { this.ws?.close(4001, 'Auth timeout'); } catch {}
+            if (this.ws === socket) try { socket.close(4001, 'Auth timeout'); } catch {}
           }, AUTH_TIMEOUT_MS);
         } catch (err) {
           console.warn('[Tempo WS] Auth send failed:', err);
-          try { this.ws?.close(4001, 'Auth failed'); } catch {}
+          if (this.ws === socket) try { socket.close(4001, 'Auth failed'); } catch {}
         }
       };
 
-      this.ws.onmessage = async (event) => {
+      socket.onmessage = async (event) => {
+        if (this.ws !== socket) return;
         try {
           const parsed = JSON.parse(event.data);
 
           if (parsed.type === 'auth_error') {
             console.error('[Tempo WS] Auth rejected by phone');
-            try { this.ws?.close(4003, 'Auth rejected'); } catch {}
+            try { socket.close(4003, 'Auth rejected'); } catch {}
             return;
           }
 
@@ -192,44 +196,47 @@ export class PhoneSocket {
           }
           const signed = parsed;
           if (this.seenIncomingSignatures.has(signed.sig)) return;
-          const valid = await verifyWsMessage(pairing.authToken, signed.payload, signed.sig, signed.ts);
+          const currentPairing = await this.getPairing();
+          if (!currentPairing || currentPairing.generation !== pairing.generation) return;
+          const valid = await verifyWsMessage(currentPairing.authToken, signed.payload, signed.sig, signed.ts);
           if (!valid || !isAuthenticatedPayload(signed.payload)) {
             console.warn('[Tempo WS] Invalid signature or payload, dropping');
             return;
           }
-          this.seenIncomingSignatures.add(signed.sig);
-          if (this.seenIncomingSignatures.size > 256) {
-            this.seenIncomingSignatures.delete(this.seenIncomingSignatures.values().next().value!);
-          }
+          await storage.withCurrentPairing(currentPairing, async () => {
+            if (this.ws !== socket || socket.readyState !== WebSocket.OPEN || this.seenIncomingSignatures.has(signed.sig)) return;
+            this.seenIncomingSignatures.add(signed.sig);
+            if (this.seenIncomingSignatures.size > 256) {
+              this.seenIncomingSignatures.delete(this.seenIncomingSignatures.values().next().value!);
+            }
 
-          if (!this.authenticated) {
-            if (signed.payload.type !== 'auth_ok') return;
-            if (this.authTimeout) clearTimeout(this.authTimeout);
-            this.authTimeout = null;
-            this.authenticated = true;
-            this.reconnectAttempts = 0;
+            if (!this.authenticated) {
+              if (signed.payload.type !== 'auth_ok') return;
+              if (this.authTimeout) clearTimeout(this.authTimeout);
+              this.authTimeout = null;
+              this.authenticated = true;
+              this.reconnectAttempts = 0;
+              this._lastRealTrafficAt = Date.now();
+              this._idleSuspended = false;
+              this.setState(SocketState.Connected);
+              this.startHeartbeat();
+              this.flushSendQueue();
+              storage.recordHealthPing(true).catch(() => {});
+              chrome.alarms.clear(RECONNECT_ALARM_NAME);
+              console.log('[Tempo WS] Signed phone handshake confirmed');
+              return;
+            }
+            if (signed.payload.type === 'auth_ok' || signed.payload.type === 'pong') return;
             this._lastRealTrafficAt = Date.now();
-            this._idleSuspended = false;
-            this.setState(SocketState.Connected);
-            this.startHeartbeat();
-            this.flushSendQueue();
-            storage.recordHealthPing(true).catch(() => {});
-            chrome.alarms.clear(RECONNECT_ALARM_NAME);
-            console.log('[Tempo WS] Signed phone handshake confirmed');
-            return;
-          }
-          if (signed.payload.type === 'auth_ok') return;
-          const msg = signed.payload;
-
-          if (msg.type === 'pong') return;
-          this._lastRealTrafficAt = Date.now();
-          this.onMessage(msg);
+            this.onMessage(signed.payload, currentPairing);
+          });
         } catch (err) {
           console.warn('[Tempo WS] Failed to parse message:', err);
         }
       };
 
-      this.ws.onclose = (event) => {
+      socket.onclose = (event) => {
+        if (this.ws !== socket) return;
         console.log(`[Tempo WS] Disconnected: code=${event.code}, reason=${event.reason}`);
         this.stopHeartbeat();
         if (this.authTimeout) clearTimeout(this.authTimeout);
@@ -245,8 +252,8 @@ export class PhoneSocket {
         }
       };
 
-      this.ws.onerror = () => {
-        try { this.ws?.close(); } catch {}
+      socket.onerror = () => {
+        if (this.ws === socket) try { socket.close(); } catch {}
       };
     } catch (err) {
       console.warn('[Tempo WS] Connection failed:', err);
@@ -255,7 +262,7 @@ export class PhoneSocket {
     }
   }
 
-  private async sendAuth(pairing: PairingInfo): Promise<void> {
+  private async sendAuth(pairing: PairingInfo, socket: WebSocket): Promise<void> {
     const authPayload = { type: 'auth', device_id: pairing.deviceName };
     const { sig, ts } = await signWsMessage(pairing.authToken, authPayload);
     const authMsg: WsAuthMessage = {
@@ -264,7 +271,7 @@ export class PhoneSocket {
       sig,
       ts,
     };
-    this.ws!.send(JSON.stringify(authMsg));
+    if (this.ws === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(authMsg));
   }
 
   private async sendSigned(payload: PhoneSocketMessage): Promise<boolean> {

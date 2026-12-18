@@ -163,6 +163,7 @@ let _lastErrorKind: SyncErrorKind | null = null;
 let _lastErrorStatus: number | null = null;
 let _consecutiveFailures = 0;
 let _rateLimitedUntil: number | null = null;
+let _backoffGeneration: string | null = null;
 let _nextRetryAt: number | null = null;
 
 /** Persist backoff state so a service-worker restart doesn't reset cooldowns. */
@@ -173,6 +174,7 @@ async function persistBackoffState(): Promise<void> {
       lastErrorStatus: _lastErrorStatus,
       consecutiveFailures: _consecutiveFailures,
       rateLimitedUntil: _rateLimitedUntil,
+      pairingGeneration: _backoffGeneration,
       nextRetryAt: _nextRetryAt,
       lastSyncTime: _lastSyncTime,
       lastSyncResult: _lastSyncResult,
@@ -193,6 +195,7 @@ export async function restoreBackoffState(): Promise<void> {
     _lastErrorStatus = saved.lastErrorStatus ?? null;
     _consecutiveFailures = saved.consecutiveFailures ?? 0;
     _rateLimitedUntil = saved.rateLimitedUntil ?? null;
+    _backoffGeneration = saved.pairingGeneration ?? null;
     _nextRetryAt = saved.nextRetryAt ?? null;
     _lastSyncTime = saved.lastSyncTime ?? null;
     _lastSyncResult = saved.lastSyncResult ?? null;
@@ -534,27 +537,35 @@ async function resolvePhoneAddress(pairing: PairingInfo, options: SyncOptions = 
 
   if (historyProbe.winner) {
     const { ip, port } = historyProbe.winner;
-    await storage.savePairing({ ...pairing, phoneIp: ip, phonePort: port });
+    if (!await storage.updatePairingIfCurrent(pairing, { phoneIp: ip, phonePort: port })) {
+          throw new SyncError('Pairing changed during sync; plays remain queued', 'unknown');
+        }
     await storage.recordConnectionSuccess(ip, port, fingerprint);
     return { ip, port };
   }
 
   if (gatewayIp) {
-    await storage.savePairing({ ...pairing, phoneIp: gatewayIp });
+    if (!await storage.updatePairingIfCurrent(pairing, { phoneIp: gatewayIp })) {
+          throw new SyncError('Pairing changed during sync; plays remain queued', 'unknown');
+        }
     await storage.recordConnectionSuccess(gatewayIp, pairing.phonePort, fingerprint);
     return { ip: gatewayIp, port: pairing.phonePort };
   }
 
   if (subnetIp) {
     console.log(`[Tempo] Found phone at new same-subnet address ${subnetIp}`);
-    await storage.savePairing({ ...pairing, phoneIp: subnetIp });
+    if (!await storage.updatePairingIfCurrent(pairing, { phoneIp: subnetIp })) {
+          throw new SyncError('Pairing changed during sync; plays remain queued', 'unknown');
+        }
     await storage.recordConnectionSuccess(subnetIp, pairing.phonePort, fingerprint);
     return { ip: subnetIp, port: pairing.phonePort };
   }
 
   if (mdnsResult) {
     console.log(`[Tempo] Found phone via mDNS (${MDNS_HOSTNAME}) — updating stored address`);
-    await storage.savePairing({ ...pairing, phoneIp: MDNS_HOSTNAME });
+    if (!await storage.updatePairingIfCurrent(pairing, { phoneIp: MDNS_HOSTNAME })) {
+          throw new SyncError('Pairing changed during sync; plays remain queued', 'unknown');
+        }
     await storage.recordConnectionSuccess(MDNS_HOSTNAME, pairing.phonePort, fingerprint);
     return { ip: MDNS_HOSTNAME, port: pairing.phonePort };
   }
@@ -580,6 +591,7 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
   _isSyncing = true;
 
   let activeBatchIds: number[] = [];
+  let activeBatchPairing: PairingInfo | null = null;
   let totalSynced = 0;
 
   try {
@@ -597,6 +609,16 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
     let pairing = await storage.getPairing();
     if (!pairing) {
       throw new SyncError('Not paired with any device', 'unknown');
+    }
+
+    if (_backoffGeneration !== (pairing.generation ?? null)) {
+      _backoffGeneration = pairing.generation ?? null;
+      _rateLimitedUntil = null;
+      _nextRetryAt = null;
+      _consecutiveFailures = 0;
+      _lastErrorKind = null;
+      _lastErrorStatus = null;
+      await persistBackoffState();
     }
 
     // Rate-limit cooldown — if the phone recently told us to slow down,
@@ -715,6 +737,7 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
       console.log(`[Tempo] Syncing batch ${i + 1} (${batch.length} plays) to ${url}`);
 
       activeBatchIds = batch.map(p => p.id);
+      activeBatchPairing = pairing;
       await storage.saveSyncCheckpoint({
         batchIds: activeBatchIds,
         batchIndex: i,
@@ -724,25 +747,24 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
 
       const response = await sendWithRetry(url, payload, pairing.authToken, address);
 
-      // Token rotation: if the phone sent a next_token, update stored pairing
-      // Uses token lock to prevent race with concurrent refreshToken()
+      // Do not acknowledge an old phone's response against a replacement pairing.
+      // Serialize the identity check and token update with pairing writes.
       const nextToken = response?.next_token;
-      if (nextToken && pairing) {
-        const currentPairing = pairing;
-        await withTokenLock(async () => {
-          console.log('[Tempo] Auth token rotated by phone');
-          const updated = { ...currentPairing, authToken: nextToken };
-          await storage.savePairing(updated);
-        });
-        pairing = { ...pairing, authToken: nextToken };
+      const currentPairing = await withTokenLock(() => storage.withCurrentPairing(pairing!, async (current, actions) => {
+        if (!response || response.ok !== true) {
+          throw new SyncError(`Phone rejected batch ${i + 1}: server returned ok=false`, 'rejected');
+        }
+        const updated = nextToken ? { ...current, authToken: nextToken } : current;
+        if (nextToken) await actions.save(updated);
+        await storage.markPlaysSynced(activeBatchIds);
+        return updated;
+      }));
+      if (!currentPairing) {
+        throw new SyncError('Pairing changed during sync; plays remain queued', 'unknown');
       }
+      pairing = currentPairing;
 
-      if (!response || response.ok !== true) {
-        throw new SyncError(`Phone rejected batch ${i + 1}: server returned ok=false`, 'rejected');
-      }
-
-      // Commit the acknowledgement before clearing the restart marker.
-      await storage.markPlaysSynced(activeBatchIds);
+      // The acknowledgement was committed while pairing writes were excluded.
       totalSynced += activeBatchIds.length;
       afterId = activeBatchIds[activeBatchIds.length - 1];
       activeBatchIds = [];
@@ -776,6 +798,27 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
     const httpStatus = error instanceof SyncError ? error.httpStatus : undefined;
     const transient = isTransientSyncError(kind);
 
+    if (kind === 'rate_limited' && activeBatchPairing) {
+      await storage.withCurrentPairing(activeBatchPairing, async (current) => {
+        _backoffGeneration = current.generation ?? null;
+        _lastSyncResult = `Failed: ${msg}`;
+        _lastSyncTime = new Date().toISOString();
+        _lastErrorKind = kind;
+        _lastErrorStatus = httpStatus ?? null;
+        _consecutiveFailures++;
+        const cooldownMs = Math.max(
+          (error instanceof SyncError ? error.retryAfterMs : undefined) ?? DEFAULT_RATE_LIMIT_COOLDOWN_MS,
+          MIN_RATE_LIMIT_COOLDOWN_MS,
+        );
+        _rateLimitedUntil = Date.now() + cooldownMs;
+        await scheduleRetryAlarm(Math.max(cooldownMs / 60_000, 0.5));
+        await persistBackoffState();
+        await storage.recordSync(totalSynced, 'failed', msg);
+        return true;
+      });
+      throw error;
+    }
+
     _lastSyncResult = `Failed: ${msg}`;
     _lastSyncTime = new Date().toISOString();
     _lastErrorKind = kind;
@@ -786,31 +829,23 @@ export async function syncToPhone(options: SyncOptions = {}): Promise<number> {
       if (kind === 'permission_required') {
         _nextRetryAt = null;
         await chrome.alarms.clear(RETRY_ALARM_NAME);
-      } else if (kind === 'rate_limited') {
-        // Honor Retry-After; default to 60s. Plays stay queued — this is a
-        // "slow down" signal, not a failure.
-        const cooldownMs = Math.max(
-          (error instanceof SyncError ? error.retryAfterMs : undefined) ?? DEFAULT_RATE_LIMIT_COOLDOWN_MS,
-          MIN_RATE_LIMIT_COOLDOWN_MS,
-        );
-        _rateLimitedUntil = Date.now() + cooldownMs;
-        const delayMin = Math.max(cooldownMs / 60_000, 0.5);
-        await scheduleRetryAlarm(delayMin);
-        console.warn(`[Tempo] Rate limited — cooling down ${Math.round(cooldownMs / 1000)}s, plays stay queued`);
       } else if (kind === 'auth') {
         // Stale token: try refreshing once, then retry soon. Plays stay queued.
-        await refreshToken();
+        if (activeBatchPairing) await refreshToken(activeBatchPairing);
         await scheduleRetryAlarm(2);
-        console.warn('[Tempo] Auth failure — token refreshed, retry scheduled');
+        console.warn('[Tempo] Auth failure — refresh checked, retry scheduled');
       } else if (transient) {
         // Network/server/unreachable/battery: plays stay queued, exponential backoff.
         const delayMin = backoffDelayMinutes(_consecutiveFailures);
         await scheduleRetryAlarm(delayMin);
         console.warn(`[Tempo] Transient sync failure (${kind}) — retry in ${delayMin} min, plays stay queued`);
       } else {
-        if (kind === 'rejected' && activeBatchIds.length > 0) {
-          await storage.markPlaysFailed(activeBatchIds);
-          await storage.clearSyncCheckpoint();
+        if (kind === 'rejected' && activeBatchIds.length > 0 && activeBatchPairing) {
+          await storage.withCurrentPairing(activeBatchPairing, async () => {
+            await storage.markPlaysFailed(activeBatchIds);
+            await storage.clearSyncCheckpoint();
+            return true;
+          });
         }
         await scheduleRetryAlarm(10);
       }
@@ -1070,49 +1105,47 @@ export async function initTokenRefresh(): Promise<void> {
  * suspended idle socket) keep the classic HTTP ping. Offline mode is a hard
  * no-op — zero phone traffic, period.
  */
-export async function executeHeartbeat(socketConnected = false): Promise<{ invalidated: boolean }> {
+export async function executeHeartbeat(socketConnected = false, onInvalidated?: () => void): Promise<{ invalidated: boolean }> {
   const pairing = await storage.getPairing();
   if (!pairing || !pairing.phoneIp) return { invalidated: false };
 
   if ((await storage.getSettings()).offlineMode) return { invalidated: false };
 
   if (socketConnected) {
-    await storage.recordHealthPing(true);
+    await storage.withCurrentPairing(pairing, async () => { await storage.recordHealthPing(true); return true; });
     return { invalidated: false };
   }
 
   const result = await pingPhone(pairing.phoneIp, pairing.phonePort, pairing.authToken, 3_000);
 
-  if (result.authFailed) {
-    const health = await storage.recordAuthFailure();
-    console.warn(`[Tempo] Heartbeat auth failure (${health.consecutiveAuthFailures} consecutive)`);
-
-    if (health.consecutiveAuthFailures >= AUTH_FAILURE_THRESHOLD) {
-      console.error('[Tempo] Repeated auth failures — pairing invalidated');
-      await storage.removePairing();
-      await storage.clearConnectionHistory();
-      return { invalidated: true };
+  const invalidated = await storage.withCurrentPairing(pairing, async (_current, actions) => {
+    if (result.authFailed) {
+      const health = await storage.recordAuthFailure();
+      console.warn(`[Tempo] Heartbeat auth failure (${health.consecutiveAuthFailures} consecutive)`);
+      if (health.consecutiveAuthFailures >= AUTH_FAILURE_THRESHOLD) {
+        await actions.remove();
+        await storage.clearConnectionHistory();
+        onInvalidated?.();
+        return true;
+      }
+    } else {
+      const health = await storage.recordHealthPing(result.ok);
+      if (!result.ok) console.warn(`[Tempo] Heartbeat failed (${health.consecutiveFailures} consecutive)`);
     }
-    return { invalidated: false };
-  }
-
-  const health = await storage.recordHealthPing(result.ok);
-
-  if (!result.ok) {
-    console.warn(`[Tempo] Heartbeat failed (${health.consecutiveFailures} consecutive)`);
-  }
-
-  return { invalidated: false };
+    return false;
+  });
+  return { invalidated: invalidated === true };
 }
 
 /**
  * Refresh the auth token independent of sync.
  * Uses token lock to prevent race with concurrent sync token rotation.
  */
-export async function refreshToken(): Promise<void> {
+export async function refreshToken(expected?: PairingInfo): Promise<void> {
   return withTokenLock(async () => {
     const pairing = await storage.getPairing();
     if (!pairing || !pairing.phoneIp || !pairing.authToken) return;
+    if (expected && (pairing.generation !== expected.generation || pairing.authToken !== expected.authToken)) return;
     if ((await storage.getSettings()).offlineMode) return;
 
     const controller = new AbortController();
@@ -1130,7 +1163,7 @@ export async function refreshToken(): Promise<void> {
         const data = await response.json();
         if (data.next_token) {
           console.log('[Tempo] Auth token refreshed via dedicated endpoint');
-          await storage.savePairing({ ...pairing, authToken: data.next_token });
+          await storage.updatePairingIfCurrent(pairing, { authToken: data.next_token });
         }
       }
     } catch {
