@@ -1,0 +1,41 @@
+# Tempo recovery ledger
+
+Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY REVIEWED**, **COMPILED**, **TESTED**, **DEVICE VERIFIED**, **MERGED**, **SUPERSEDED**, **BLOCKED**, **PENDING**. Missing, skipped, cancelled and failed checks are not passes.
+
+## Initial checkpoint — 2026-12-18
+
+Fetched main `748688fa7e1043d78beabfc1919a876d6a94649c` and integration `b43c7b5c5f70561c7d290c6afa9b9fe9f8efe7db`. Integration was 96 commits ahead, zero behind, and changed 55 files with no workflow or exported Room schema changes. Its tip had no recorded checks before opening [draft #224](https://github.com/matchalattewithbanana/Tempo/pull/224). The active CI workflow targets PRs to main, main pushes and merge-group checks; the live main ruleset requires the Actions `CI gate`. Actual merge-queue operation has not been verified.
+
+Initial API inventories, retained locally under `build/recovery-*.tsv` in the primary checkout: 155 remote branches plus symbolic `origin/HEAD`, 109 PR records, 38 open issues, 282 failed workflow runs and 1,953 artifact records visible at capture. These are raw inventories, not adjudications. No artifact contents or credentials are included.
+
+| Work | Status and evidence | Next action |
+| --- | --- | --- |
+| Performance integration [#224](https://github.com/matchalattewithbanana/Tempo/pull/224) | **IMPLEMENTED**, **BLOCKED** on formatting and validation. At `b43c7b5c`, local `qualityCheck` failed Spotless in at least 31 files; isolated `spotlessApply` formatted a subset and reported 18 findings needing manual fixes. Focused JVM tests timed out compiling production Kotlin. No test pass or device evidence. | Resolve lint findings without exemptions; require CI on the exact revised head. Review durability, restore, concurrency, cache freshness and UI behavior before merge. |
+| Consolidated branch ancestry | **STATICALLY REVIEWED**: `fix/bounded-crash-recovery`, `fix/history-archive-refresh-window`, `fix/home-period-state-isolation`, `fix/desktop-battery-policy`, `fix/migration-snapshot-publication`, `fix/offline-recovery-retry`, `fix/shutdown-pending-sessions`, `perf/artist-ranking-reuse`, `perf/mood-payload-memo`, `perf/profile-badge-metrics`, `perf/reactive-artist-artwork`, `perf/rollup-mixed-dirty-days`, `perf/stats-cache-memory-pressure`, and `perf/stats-history-change-range` are ancestors of integration. | Do not cherry-pick them again; validate the combined behavior. |
+| History archive refresh [#223](https://github.com/matchalattewithbanana/Tempo/pull/223), #107 | **STATICALLY REVIEWED**, **BLOCKED**. At `50b099c3`, [CI 50022530290](https://github.com/matchalattewithbanana/Tempo/actions/runs/50022530290) failed formatting; Android tests skipped. The PR overlaps integration and conflicts in `HistoryViewModel`; integration preserves deeper windows but lacks equivalent refresh/retry regression tests. | Port scenarios without duplicating retry state; validate cancellation, summary publication and scroll behavior before disposition. |
+| CI reliability | **PENDING**: repository throttling and retry classification, configuration cache, formatter, baseline compaction permissions, telemetry calibration, CI gate missing/skipped/cancelled handling, and Profile modal quarantine [#159](https://github.com/matchalattewithbanana/Tempo/issues/159). | Reproduce failures and fix root causes without weakening quality gates or trust review. |
+| ART profiles | **PENDING**: `ci/import-verified-profiles-17103120329`, run `50021292045`, artifact `17103120329`, capture head `0813475373fd33d8991c353a9901b5502712cb04`. | Verify hashes, provenance, compatibility and performance; do not import the temporary workflow. |
+| Remaining independent branches and quarantined PRs | **PENDING** patch and behavioral review. | Recover only genuinely missing behavior after validation and consolidation work; preserve branch history. |
+
+For subsequent batches, record the exact head and base, CI run IDs, passed/failed/skipped jobs, fresh versus cached test results, API/device coverage and known limitations. No release, version change or Room schema bump was performed for this checkpoint.
+
+### Batch 1: validation started
+
+- [PR CI 50263522390](https://github.com/matchalattewithbanana/Tempo/actions/runs/50263522390) was observed running on exact head `b43c7b5c5f70561c7d290c6afa9b9fe9f8efe7db`. Formatting had already failed; browser extension validation, lint-baseline ratchet and path detection passed. The aggregate gate and downstream Android results were not yet available at inspection.
+- In the detached worktree, applied formatter output and made narrow source corrections to SQL string wrapping, argument layout, a private property name and a parameter comment. Re-running `spotlessApply` reports 17 findings, including ten wildcard imports. The changes are local only and are not part of that CI run. No quality, compile or test pass is inferred.
+
+### Batch 2: formatting recovery (local, uncommitted)
+
+- CI 50263522390 completed **failure** on `b43c7b5c`: Build/Test/Lint and CI gate failed; Android platform tests, SBOM and dependency-candidate jobs were skipped. Browser checks, lint baseline and secret scanning passed. No Android test result is implied.
+- Expanded wildcard imports and corrected several formatting findings in the detached worktree. `spotlessApply` remains **failed**: its latest run reports seven files with max-line-length findings. Each invocation reveals the next finding per file, not necessarily the total remaining; whole-file checks found additional violations. These changes are uncommitted, uncompiled, and have not been pushed or tested by CI.
+
+### Batch 3: local formatting and quality
+
+- On the detached worktree based on `b43c7b5c`, `spotlessApply spotlessCheck --offline -Ptempo.formatBase=748688fa7e1043d78beabfc1919a876d6a94649c` passed. Two composables gained caller-supplied root modifiers instead of adding Detekt baseline exceptions.
+- Initial `:app:compileDebugKotlin` found missing imports and a broken return introduced during formatting; these were corrected. A subsequent combined offline `qualityCheck :app:compileDebugKotlin --max-workers=2` reported `:qualityCheck` complete and Detekt 0 unbaselined findings, but timed out after ten minutes during Kotlin compilation. Compilation and JVM tests remain unverified. The formatting changes have not been committed, pushed or tested in CI.
+
+### Batch 4: local compilation and focused tests
+
+- On the locally modified integration tree, `:app:compileDebugKotlin --offline --max-workers=2` passed (13m 7s; dependencies and prerequisite tasks mostly up to date). Kotlin emitted warnings; this is not a clean-build, CI or device result.
+- Fixed `MoodAggregationTest` to assert nullable averages are present. Fixed a cache test's `Int`/`Long` inference mismatch by making the cache's result type explicit. The first focused run failed on that test; the subsequent run of `StatsResultCacheTest`, `PendingSessionFinalizationsTest`, and `MoodAggregationTest` passed 25 JVM tests. Prerequisite tasks were largely up to date; this is not full-suite validation.
+- `spotlessApply spotlessCheck` and `git diff --check` passed on the modified tree. A fresh CI run, broader tests, schema check, Android instrumentation and physical-device evidence remain outstanding.
