@@ -34,8 +34,15 @@ internal class StatsResultCache(
     }
 
     private data class Entry(val value: Any?, val storedAt: Long, val weight: Int)
+
     private val lock = Any()
-    private data class Key(val name: String, val history: StatsHistoryWindow)
+
+    private data class Key(
+        val name: String,
+        val history: StatsHistoryWindow,
+        val flightOnly: Boolean = false
+    )
+
     private val entries = LinkedHashMap<Key, Entry>(16, 0.75f, true)
     private val flights = mutableMapOf<Key, CompletableDeferred<Any?>>()
     private var retainedWeight = 0L
@@ -44,13 +51,27 @@ internal class StatsResultCache(
     suspend fun <T> getOrCompute(key: String, compute: suspend () -> T): T =
         getOrCompute(key, StatsHistoryWindow(), compute)
 
-    @Suppress("UNCHECKED_CAST")
     suspend fun <T> getOrCompute(
         name: String,
         history: StatsHistoryWindow,
         compute: suspend () -> T
+    ): T = computeWithFlight(name, history, flightOnly = false, compute = compute)
+
+    /** Run under an invalidatable flight without retaining or evicting any result. */
+    suspend fun <T> withInvalidationFence(
+        name: String,
+        history: StatsHistoryWindow,
+        compute: suspend () -> T
+    ): T = computeWithFlight(name, history, flightOnly = true, compute = compute)
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T> computeWithFlight(
+        name: String,
+        history: StatsHistoryWindow,
+        flightOnly: Boolean,
+        compute: suspend () -> T
     ): T {
-        val key = Key(name, history)
+        val key = Key(name, history, flightOnly)
         while (true) {
             currentCoroutineContext().ensureActive()
             var ownsFlight = false
@@ -80,7 +101,7 @@ internal class StatsResultCache(
 
             try {
                 val value = compute()
-                val weight = weigh(value).coerceAtLeast(1)
+                val weight = if (flightOnly) 0 else weigh(value).coerceAtLeast(1)
                 currentCoroutineContext().ensureActive()
                 val published = synchronized(lock) {
                     // A retired flight must not return an invalidated result to its
@@ -88,7 +109,9 @@ internal class StatsResultCache(
                     if (flights[key] !== flight) {
                         false
                     } else {
-                        if (retentionAtStart === retentionEpoch && weight <= maxWeight) {
+                        if (!flightOnly && retentionAtStart === retentionEpoch &&
+                            weight <= maxWeight
+                        ) {
                             val now = nowMillis()
                             // Expired entries can be more recently accessed than valid
                             // ones. Reclaim them first rather than evicting useful data.

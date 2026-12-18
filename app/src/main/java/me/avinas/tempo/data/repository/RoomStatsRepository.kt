@@ -6,6 +6,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ln
@@ -308,7 +309,7 @@ class RoomStatsRepository @Inject constructor(
     override suspend fun getListeningOverview(
         timeRange: TimeRange,
         withLeeway: Boolean
-    ): ListeningOverview {
+    ): ListeningOverview = withOverviewFence(cache, timeRange.name) {
         val prefs = getCachedUserPrefs()
         val (startTime, endTime) = getTimeRangeBounds(timeRange, withLeeway)
         val key =
@@ -322,7 +323,7 @@ class RoomStatsRepository @Inject constructor(
             computeListeningSessions(startTime, endTime, prefs)
         }
         val totals = listeningTotals(timeRange, startTime, endTime, withLeeway, prefs)
-        return ListeningOverview(
+        ListeningOverview(
             totalListeningTimeMs = totals.totalTimeMs,
             totalPlayCount = totals.playCount,
             uniqueTracksCount = totals.uniqueTracks,
@@ -2396,4 +2397,16 @@ class RoomStatsRepository @Inject constructor(
             listeningEventDao.getEarliestEventTimestamp()
         }
     }
+}
+
+// A unique, short-lived flight lets the existing cache retire an in-progress
+// composition for every invalidation that can affect overview inputs. The
+// unbounded history window is intentional: the bounds are read inside the flight.
+internal suspend fun <T> withOverviewFence(
+    cache: StatsResultCache,
+    timeRange: String,
+    compute: suspend () -> T
+): T {
+    val key = "overview_${timeRange}_fence_${UUID.randomUUID()}"
+    return cache.withInvalidationFence(key, StatsHistoryWindow(), compute)
 }
