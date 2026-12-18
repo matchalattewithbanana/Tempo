@@ -157,7 +157,18 @@ class GamificationWorkIntegrationTest {
             assertEquals(firstLevel, dao.getUserLevel())
             assertEquals(fresh, GamificationFreshness.read(sql))
 
+            // The trigger can be identically recreated before refresh. Its
+            // definition alone would then look healthy, but the schema cookie
+            // must prevent reusing the stamp from before the missed deletion.
+            val trigger = "gamification_listening_events_DELETE"
+            val definition = sql.query("SELECT sql FROM sqlite_master WHERE name = ?", arrayOf<Any>(trigger)).use {
+                check(it.moveToFirst())
+                it.getString(0)
+            }
+            sql.execSQL("DROP TRIGGER $trigger")
             sql.execSQL("DELETE FROM listening_events")
+            sql.execSQL(definition)
+            assertEquals(fresh, GamificationFreshness.read(sql))
             val third = repository.fullRefresh()
             assertEquals(expectedXp(), third.levelUpResult.totalXp)
             assertTrue(third.levelUpResult.totalXp < firstLevel.totalXp)

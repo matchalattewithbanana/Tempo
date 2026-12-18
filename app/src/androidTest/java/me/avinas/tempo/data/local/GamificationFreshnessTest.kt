@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
@@ -54,6 +55,30 @@ class GamificationFreshnessTest {
                 val changed = GamificationFreshness.read(db)
                 GamificationFreshness.markFresh(db, changed.revision, "current-day")
                 db.execSQL("UPDATE listening_events SET value = 20 WHERE id = 1")
+                assertNull(GamificationFreshness.read(db).refreshedFor)
+
+                val trigger = "gamification_listening_events_INSERT"
+                val originalVersion = GamificationFreshness.schemaVersion(db)
+                GamificationFreshness.markFresh(db, GamificationFreshness.read(db).revision, "missing-trigger")
+                db.execSQL("DROP TRIGGER $trigger")
+                db.execSQL("INSERT INTO listening_events VALUES (2, 10)")
+                assertEquals("missing-trigger", GamificationFreshness.read(db).refreshedFor)
+                GamificationFreshness.install(db)
+                assertNull(GamificationFreshness.read(db).refreshedFor)
+                assertTrue(GamificationFreshness.schemaVersion(db) != originalVersion)
+
+                GamificationFreshness.markFresh(db, GamificationFreshness.read(db).revision, "altered-trigger")
+                db.execSQL("DROP TRIGGER $trigger")
+                db.execSQL("CREATE TRIGGER $trigger AFTER INSERT ON listening_events BEGIN SELECT 1; END")
+                GamificationFreshness.install(db)
+                assertNull(GamificationFreshness.read(db).refreshedFor)
+                GamificationFreshness.markFresh(db, GamificationFreshness.read(db).revision, "repaired-trigger")
+                db.execSQL("INSERT INTO listening_events VALUES (3, 10)")
+                assertNull(GamificationFreshness.read(db).refreshedFor)
+
+                GamificationFreshness.markFresh(db, GamificationFreshness.read(db).revision, "missing-state")
+                db.execSQL("DELETE FROM gamification_refresh_state")
+                GamificationFreshness.install(db)
                 assertNull(GamificationFreshness.read(db).refreshedFor)
             }
         } finally {

@@ -214,7 +214,7 @@ class ChallengeRepository
 
             // If progress changed, make sure gamification levels sync to account for new data
             if (madeChanges && recomputeLevel) {
-                gamificationRepository.recomputeXpAndLevel()
+                gamificationRepository.fullRefresh()
             }
         }
 
