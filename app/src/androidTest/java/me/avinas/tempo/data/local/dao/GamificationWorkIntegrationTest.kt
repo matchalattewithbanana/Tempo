@@ -6,11 +6,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.GamificationFreshness
 import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.repository.GamificationRepository
+import me.avinas.tempo.data.stats.GamificationEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -106,6 +109,59 @@ class GamificationWorkIntegrationTest {
             assertParity()
             sql.execSQL("DELETE FROM listening_events")
             assertEquals(BadgeListeningTotals(0, 0L, 0, 0), dao.getBadgeListeningTotals())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun fullRefreshPublishesBadgeXpAndLevelTogetherAndMarksCommittedRevisionFresh() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.gamificationDao()
+            val repository = GamificationRepository(dao, db)
+            val track = db.trackDao().insert(
+                Track(
+                    title = "Fixture",
+                    artist = "Artist",
+                    album = "Album",
+                    duration = 180_000L,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null,
+                ),
+            )
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL(
+                "INSERT INTO listening_events(track_id, timestamp, playDuration, completionPercentage, source, tz_offset_minutes) VALUES (?, ?, 180000, 90, 'fixture', 0)",
+                arrayOf<Any>(track, 1_735_689_600_000L),
+            )
+            suspend fun expectedXp(): Long {
+                val (full, partial) = dao.getXpPlayCounts()
+                return GamificationEngine.calculateXp(full, partial, dao.getUniqueArtistCount()) +
+                    dao.sumCompletedChallengeXp() + (dao.getUserLevel()?.bankedChallengeXp ?: 0L) +
+                    dao.getAllBadges().sumOf { GamificationEngine.getBadgeXpContribution(it.badgeId, it.stars) }
+            }
+            val first = repository.fullRefresh()
+            assertTrue("First play earns a badge", first.newlyEarnedBadgeIds.contains("first_play"))
+            val firstLevel = dao.getUserLevel()!!
+            assertEquals(expectedXp(), firstLevel.totalXp)
+            assertEquals(firstLevel.totalXp, first.levelUpResult.totalXp)
+            assertEquals(GamificationEngine.computeLevel(firstLevel.totalXp), firstLevel.currentLevel)
+            val fresh = GamificationFreshness.read(sql)
+            assertNotNull(fresh.refreshedFor)
+
+            val second = repository.fullRefresh()
+            assertTrue(second.newlyEarnedBadgeIds.isEmpty())
+            assertEquals(firstLevel, dao.getUserLevel())
+            assertEquals(fresh, GamificationFreshness.read(sql))
+
+            sql.execSQL("DELETE FROM listening_events")
+            val third = repository.fullRefresh()
+            assertEquals(expectedXp(), third.levelUpResult.totalXp)
+            assertTrue(third.levelUpResult.totalXp < firstLevel.totalXp)
+            assertNotNull(GamificationFreshness.read(sql).refreshedFor)
         } finally {
             db.close()
         }
