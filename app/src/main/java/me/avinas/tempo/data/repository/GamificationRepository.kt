@@ -35,7 +35,6 @@ class GamificationRepository
         }
 
         private val fullRefreshMutex = Mutex()
-        private var freshnessInstalled = false
 
         // Level & XP
 
@@ -334,24 +333,19 @@ class GamificationRepository
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 fullRefreshMutex.withLock {
                     val db = appDatabase.openHelper.writableDatabase
-                    val freshness = try {
-                        if (!freshnessInstalled) {
-                            appDatabase.withTransaction { GamificationFreshness.install(db) }
-                            freshnessInstalled = true
-                        }
-                        GamificationFreshness.read(db)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (e: android.database.sqlite.SQLiteException) {
-                        Log.w(TAG, "Gamification freshness unavailable", e)
-                        null
-                    }
                     appDatabase.withTransaction {
-                        val refreshKey = gamificationRefreshKey()
+                        val freshness = try {
+                            GamificationFreshness.install(db)
+                            GamificationFreshness.read(db)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: android.database.sqlite.SQLiteException) {
+                            Log.w(TAG, "Gamification freshness unavailable", e)
+                            null
+                        }
+                        val refreshKey = gamificationRefreshKey(GamificationFreshness.schemaVersion(db))
                         val previous = gamificationDao.getUserLevel()
-                        if (freshness?.refreshedFor == refreshKey &&
-                            previous != null && GamificationFreshness.read(db) == freshness
-                        ) {
+                        if (freshness?.refreshedFor == refreshKey && previous != null) {
                             return@withTransaction GamificationRefreshResult(
                                 LevelUpResult(previous.currentLevel, previous.currentLevel, previous.totalXp, false),
                                 emptyList(),
@@ -367,7 +361,7 @@ class GamificationRepository
                         val base = calculateLevel(previous, uniqueArtists, legacyBonus)
                         val evaluated = evaluateBadges(base, uniqueArtists, existing, reconcileXp = true)
                         val result = persistLevel(previous, evaluated.level)
-                        if (freshness != null && refreshKey == gamificationRefreshKey()) {
+                        if (freshness != null && refreshKey == gamificationRefreshKey(GamificationFreshness.schemaVersion(db))) {
                             try {
                                 // All reads and derived writes share this writer
                                 // transaction. Record the post-write revision.
@@ -381,11 +375,11 @@ class GamificationRepository
                 }
             }
 
-        private suspend fun gamificationRefreshKey(): String {
+        private suspend fun gamificationRefreshKey(schemaVersion: Long): String {
             val zone = java.time.ZoneId.systemDefault()
             val date = DeviceTimeZone.todayIn(gamificationDao.getLatestListeningOffsetMinutes())
             val offset = zone.rules.getOffset(java.time.Instant.now())
-            return "${BuildConfig.VERSION_CODE}:${AppDatabase.VERSION}:$zone:$offset:$date"
+            return "v2:${BuildConfig.VERSION_CODE}:${AppDatabase.VERSION}:$schemaVersion:$zone:$offset:$date"
         }
     }
 
