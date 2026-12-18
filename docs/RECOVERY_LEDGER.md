@@ -74,3 +74,11 @@ For subsequent batches, record the exact head and base, CI run IDs, passed/faile
 
 - [PR CI 50324478983](https://github.com/matchalattewithbanana/Tempo/actions/runs/50324478983) passed the CI gate, Build/Test/Lint and API 35 platform tests on `38e645d0e06e47115335ce37cc338cb879fba6d8`, including the recovered History JVM test suite. Profile capture, SBOM and dependency candidate were skipped per workflow policy. API 26, physical-device scroll and large-archive performance remain unverified.
 - History fixture cleanup was subsequently hardened to reset the global Main dispatcher even when setup or ViewModelStore cleanup throws. Local Spotless and `git diff --check` passed; the cleanup change requires a fresh PR run.
+
+### Batch 11: merge review blockers
+
+- Review of `dbe1335061e569be9a6c991feb083abf1deab74a` found that journal recovery could stop for the service lifetime after a transient durable-queue load failure. `91f2ac16` introduces bounded-delay retry and tests. **IMPLEMENTED**, awaiting exact-head CI and process-death stress.
+- Review found the opt-in mixed rollup missed the displaced day on a conflicting `UPDATE OR REPLACE`; `51bcdd1b` adds a trigger and an Android regression. Old rollup installations fall back to raw reads until explicitly reseeded. **IMPLEMENTED**, awaiting CI; this candidate remains disconnected from production reads.
+- **BLOCKED:** desktop unpair can leave an authenticated receiver active when deactivation fails. Pairing, watchdog, request handling and asynchronous mDNS have separate lifecycle owners; a durable fail-closed fix and failure/restart/concurrency tests are needed. A server-only latch attempt was discarded because it could strand future pairing and could not guarantee safety after process restart. Do not merge the integration PR until this is resolved or safely separated.
+- Artist-ranking invalidation semantics were disputed in independent reviews: one treats the cache lookup as the linearization point, another expects invalidation to fence sorting. **PENDING** explicit contract and deterministic reproduction; do not claim either conclusion as tested.
+- Local Spotless and `git diff --check` passed for the above two fixes; no Gradle tests were run for these revisions locally.
