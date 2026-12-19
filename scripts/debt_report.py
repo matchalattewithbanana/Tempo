@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Honest UI-debt report. Excludes palette-definition and fixed share/Spotlight art files from color counts,
-excludes decorative infinite tweens, and counts multi-line Text("...") calls.
+"""Estimate UI adoption debt with narrow exclusions for fixed art, pills and tweens.
 
   python3 scripts/debt_report.py            # table to stdout
   python3 scripts/debt_report.py --markdown > docs/design/adoption-metrics.md
@@ -11,13 +10,36 @@ import re
 from pathlib import Path
 
 UI = Path("app/src/main/java/me/avinas/tempo/ui")
-ART_SUFFIX = ("ui/appearance/AppearancePalette.kt", "ui/theme/Color.kt", "ui/components/ShareTheme.kt",
-              "ui/profile/ProfileBadges.kt")
+ART_PATHS = {
+    Path("youtube/TakeoutTutorialOptions.kt"),
+    Path("onboarding/OnboardingMockups.kt"),
+    Path("components/ShareTheme.kt"),
+    Path("home/components/InsightFeatureVisualizers.kt"),
+}
+# Preserve palette exclusions without hiding all new code under Spotlight.
+PALETTE_PATHS = {
+    Path("appearance/AppearancePalette.kt"),
+    Path("theme/Color.kt"),
+    Path("profile/ProfileBadges.kt"),
+    Path("spotlight/SpotlightCards.kt"),
+    Path("spotlight/SpotlightDiscoveryCards.kt"),
+    Path("spotlight/SpotlightLoyaltyCards.kt"),
+    Path("spotlight/SpotlightMomentumCards.kt"),
+    Path("spotlight/SpotlightStoryAchievementPages.kt"),
+    Path("spotlight/SpotlightStoryConclusionPage.kt"),
+    Path("spotlight/SpotlightStoryDiscoveryPages.kt"),
+    Path("spotlight/SpotlightStoryIdentityPages.kt"),
+    Path("spotlight/SpotlightStoryScreen.kt"),
+    Path("spotlight/SpotlightStorySessionPages.kt"),
+    Path("spotlight/SpotlightStoryTopPages.kt"),
+    Path("spotlight/canvas/BackgroundPickerSheet.kt"),
+    Path("spotlight/canvas/CanvasCardItem.kt"),
+    Path("spotlight/canvas/ShareCanvasScreen.kt"),
+}
 PATTERNS = {
     "color": r"Color\s*\(\s*0x",
-    "shape_lit": r"RoundedCornerShape\(\s*[0-9.]+(?:\.dp)?\s*\)",
-    "tween_ui": r"\btween\(",
-    "tween_loop": r"infiniteRepeatable\(\s*(?:animation\s*=\s*)?tween\(",
+    "shape_lit": r"\bRoundedCornerShape\s*\(\s*(?:percent\s*=\s*)?[0-9.]+(?:\.dp)?\s*,?\s*\)",
+    "tween": r"\btween\s*\(",
     "tiny_font": r"fontSize = (?:[0-9]|10)(?:\.[0-9]+)?\.sp",
     "font": r"fontSize = [0-9]",
     "text_lit": r"Text\(\s*(?:text\s*=\s*)?\"[A-Za-z]",
@@ -26,9 +48,54 @@ PATTERNS = {
 }
 
 
-def is_art(p):
-    s = str(p)
-    return s.endswith(ART_SUFFIX) or "/ui/spotlight/" in s
+PILL = re.compile(r"\bRoundedCornerShape\s*\(\s*(?:percent\s*=\s*)?50\s*,?\s*\)")
+ANIMATION_CALL = re.compile(r"(?:\.\s*(animateTo)\b|\b(infiniteRepeatable)\b)\s*\(")
+TWEEN_ARG = re.compile(r"\s*(?:(animationSpec|animation)\s*=\s*)?(tween)\s*\(")
+ARG_TOKEN = re.compile(
+    r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+    r'|//[^\n]*|/\*[\s\S]*?\*/|[()\[\]{},]'
+)
+CLOSER = {"(": ")", "[": "]", "{": "}"}
+
+
+def argument_spans(source, start, end):
+    """Split at top-level commas; nested calls, lambdas and literals can contain commas."""
+    spans = []
+    stack = []
+    for match in ARG_TOKEN.finditer(source, start, end):
+        token = match[0]
+        if token in CLOSER:
+            stack.append(CLOSER[token])
+        elif token in CLOSER.values():
+            if not stack and token == ")":
+                return spans + [(start, match.start())]
+            if not stack or stack.pop() != token:
+                break
+        elif token == "," and not stack:
+            spans.append((start, match.start()))
+            start = match.end()
+    return []
+
+
+def excluded_tweens(source):
+    exclusions = {}
+    for call in ANIMATION_CALL.finditer(source):
+        for index, (start, end) in enumerate(argument_spans(source, call.end(), len(source))):
+            tween = TWEEN_ARG.match(source, start, end)
+            if not tween:
+                continue
+            name = tween[1]
+            if call[1] == "animateTo" and (name == "animationSpec" or (name is None and index == 1)):
+                category = "animate_to"
+            elif call[2] == "infiniteRepeatable" and index == 0 and name in (None, "animation"):
+                category = "infinite_repeat"
+            else:
+                continue
+            # Only exclude a whole tween argument, not a tween with a chained call or operator.
+            args = argument_spans(source, tween.end(), end)
+            if args and not source[args[-1][1] + 1:end].strip():
+                exclusions[tween.start(2)] = category
+    return exclusions
 
 
 def main():
@@ -36,36 +103,57 @@ def main():
     ap.add_argument("--markdown", action="store_true")
     args = ap.parse_args()
     per = collections.defaultdict(collections.Counter)
-    art_colors = 0
+    excluded = collections.Counter()
     for p in UI.rglob("*.kt"):
         s = p.read_text(encoding="utf-8")
-        pkg = p.relative_to(UI).parts[0]
-        for k, rx in PATTERNS.items():
-            n = len(re.findall(rx, s))
-            if k == "color" and is_art(p):
-                art_colors += n
-                continue
-            per[pkg][k] += n
+        path = p.relative_to(UI)
+        counts = per[path.parts[0]]
+        for key, pattern in PATTERNS.items():
+            n = len(re.findall(pattern, s))
+            if key == "color" and path in ART_PATHS | PALETTE_PATHS:
+                excluded["art_color"] += n
+            elif key == "shape_lit" and path in ART_PATHS:
+                excluded["art_shape_lit"] += n
+            else:
+                counts[key] += n
+        if path not in ART_PATHS:
+            n = len(PILL.findall(s))
+            excluded["pill"] += n
+            counts["shape_lit"] -= n
+        tweens = excluded_tweens(s)
+        excluded.update(tweens.values())
+        counts["tween"] -= len(tweens)
     cols = ["color", "shape_lit", "tween", "tiny_font", "font", "text_lit", "cd_null", "collect"]
     tot = collections.Counter()
     rows = []
     for pkg, c in per.items():
-        c["tween"] = max(0, c["tween_ui"] - c["tween_loop"])
         tot.update(c)
         rows.append((sum(c[k] for k in ("color", "shape_lit", "tween", "font", "text_lit")), pkg, c))
     rows.sort(reverse=True)
     head = f"{'package':14}" + "".join(f"{k:>10}" for k in cols)
+    exclusion_summary = (
+        f"Excluded color literals in exact art and palette paths: {excluded['art_color']}",
+        f"Excluded shape literals in exact art paths: {excluded['art_shape_lit']}",
+        f"Excluded 50% rounded corners outside art paths: {excluded['pill']}",
+        f"Excluded direct animateTo tweens: {excluded['animate_to']}",
+        f"Excluded direct infinite-repeat tweens: {excluded['infinite_repeat']}",
+    )
     if args.markdown:
         print("# UI adoption metrics (generated by scripts/debt_report.py; do not edit by hand)\n")
         print("Counters are regex estimates, not Kotlin syntax analysis; comments and strings may be counted, "
               "and alternative syntax may be missed.\n")
-        print(f"Excluded fixed art/palette color literals: {art_colors}\n")
+        for line in exclusion_summary:
+            print(f"- {line}")
+        print("\nExact art paths (relative to the UI root; color and shape only): "
+              + ", ".join(f"`{path.as_posix()}`" for path in sorted(ART_PATHS)) + ".\n")
+        print("Exact palette paths (color only; replaces the previous blanket Spotlight exclusion): "
+              + ", ".join(f"`{path.as_posix()}`" for path in sorted(PALETTE_PATHS)) + ".\n")
         print("| package | " + " | ".join(cols) + " |\n|---|" + "---|" * len(cols))
         for _, pkg, c in rows:
             print(f"| {pkg} | " + " | ".join(str(c[k]) for k in cols) + " |")
         print("| **total** | " + " | ".join(f"**{tot[k]}**" for k in cols) + " |")
     else:
-        print(f"(excluded fixed art/palette Color literals: {art_colors})")
+        print("\n".join(exclusion_summary))
         print(head)
         for _, pkg, c in rows:
             print(f"{pkg:14}" + "".join(f"{c[k]:10}" for k in cols))
