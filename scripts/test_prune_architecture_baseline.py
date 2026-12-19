@@ -42,6 +42,13 @@ class PruneBaselineTest(unittest.TestCase):
         self.assertIn("refusing to raise", result.stderr)
         self.assertEqual(self.baseline.read_text(encoding="utf-8"), self.original)
 
+    def test_new_finding_blocks_pruning_even_when_old_counts_shrink(self):
+        self.findings.write_text("2\trule\ta.kt\n1\trule\tc.kt\n", encoding="utf-8")
+        result = self.run_prune()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("refusing to prune with new finding: rule\tc.kt", result.stderr)
+        self.assertEqual(self.baseline.read_text(encoding="utf-8"), self.original)
+
     def test_missing_findings_leave_baseline_unchanged(self):
         result = self.run_prune()
         self.assertEqual(result.returncode, 2)

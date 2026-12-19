@@ -30,6 +30,11 @@ def main():
         return 2
     baseline, header = read(BASELINE)
     findings, _ = read(FINDINGS)
+    new_keys = findings.keys() - baseline.keys()
+    if new_keys:
+        for key in sorted(new_keys):
+            print(f"refusing to prune with new finding: {key}", file=sys.stderr)
+        return 1
     pruned = {}
     for key, count in baseline.items():
         now = findings.get(key, 0)

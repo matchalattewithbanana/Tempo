@@ -4,14 +4,15 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 jobs:
   prune:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,11 +26,21 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --rerun --tests '*TempoArchitectureTest*' --stacktrace
       - name: Prune baseline
         run: python3 scripts/prune_architecture_baseline.py
-      - name: Open compaction PR
-        uses: peter-evans/create-pull-request@v6
+      - name: Prepare review patch
+        run: |
+          set -euo pipefail
+          git diff --check -- app/src/test/resources/architecture-baseline.tsv
+          if git diff --quiet -- app/src/test/resources/architecture-baseline.tsv; then
+            echo "No baseline changes to review."
+            exit 0
+          fi
+          mkdir -p build/architecture-baseline-review
+          git rev-parse HEAD > build/architecture-baseline-review/base-commit.txt
+          git diff -- app/src/test/resources/architecture-baseline.tsv > build/architecture-baseline-review/architecture-baseline.patch
+      - name: Retain review patch
+        uses: actions/upload-artifact@v4
         with:
-          branch: bot/prune-architecture-baseline
-          title: "chore: prune architecture baseline"
-          body: "Automated compaction of fixed violations. Only lowers counts."
-          commit-message: "chore: prune architecture baseline"
-          delete-branch: true
+          name: architecture-baseline-review
+          path: build/architecture-baseline-review/
+          if-no-files-found: ignore
+          retention-days: 14
