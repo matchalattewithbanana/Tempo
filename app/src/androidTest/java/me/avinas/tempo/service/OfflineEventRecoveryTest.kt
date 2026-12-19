@@ -5,7 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,12 +15,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OfflineEventRecoveryTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val prefs get() = context.getSharedPreferences("tempo_offline_event_queue", Context.MODE_PRIVATE)
+    private val prefs get() = context.getSharedPreferences(
+        "tempo_offline_event_queue",
+        Context.MODE_PRIVATE
+    )
 
     @Before fun reset() {
         check(prefs.edit().clear().commit())
         OfflineEventStore(context).clear()
     }
+
     @After fun cleanup() {
         OfflineEventStore(context).clear()
         check(prefs.edit().clear().commit())
@@ -52,12 +58,16 @@ class OfflineEventRecoveryTest {
 
     private fun pending(sessionId: String, timestamp: Long) = PendingEvent(
         event = ListeningEvent(
-            track_id = 1, timestamp = timestamp, playDuration = 10, completionPercentage = 90,
-            source = "test", wasSkipped = false,
+            track_id = 1,
+            timestamp = timestamp,
+            playDuration = 10,
+            completionPercentage = 90,
+            source = "test",
+            wasSkipped = false
         ),
         sessionId = sessionId,
         queuedAt = timestamp,
-        retryCount = 0,
+        retryCount = 0
     )
 
     @Test fun corruptQueueSurvivesLoadThenReplacementAndRestart() {

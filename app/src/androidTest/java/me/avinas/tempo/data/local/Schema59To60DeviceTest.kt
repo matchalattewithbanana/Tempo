@@ -8,7 +8,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -36,58 +38,115 @@ class Schema59To60DeviceTest {
                         for (i in 0 until entities.length()) {
                             val entity = entities.getJSONObject(i)
                             val table = entity.getString("tableName")
-                            db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                            db.execSQL(
+                                entity.getString("createSql").replace("\${TABLE_NAME}", table)
+                            )
                             // Room omits the indices property for tables without secondary indices.
-                            val indices = if (entity.has("indices")) entity.getJSONArray("indices") else org.json.JSONArray()
+                            val indices = if (entity.has(
+                                    "indices"
+                                )
+                            ) {
+                                entity.getJSONArray("indices")
+                            } else {
+                                org.json.JSONArray()
+                            }
                             for (j in 0 until indices.length()) {
-                                db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+                                db.execSQL(
+                                    indices.getJSONObject(
+                                        j
+                                    ).getString("createSql").replace("\${TABLE_NAME}", table)
+                                )
                             }
                         }
                         val queries = schema.getJSONArray("setupQueries")
                         for (i in 0 until queries.length()) db.execSQL(queries.getString(i))
-                        db.execSQL("INSERT INTO artists(id,name,normalized_name,genres) VALUES (1,'Artist','artist','[]')")
-                        db.execSQL("INSERT INTO albums(id,title,artist_id,release_year,release_type) VALUES (1,'Record',1,1999,'EP')")
+                        db.execSQL(
+                            "INSERT INTO artists(id,name,normalized_name,genres) VALUES (1,'Artist','artist','[]')"
+                        )
+                        db.execSQL(
+                            "INSERT INTO albums(id,title,artist_id,release_year,release_type) VALUES (1,'Record',1,1999,'EP')"
+                        )
                         db.execSQL("INSERT INTO tracks(id,title,artist) VALUES (1,'Song','Artist')")
-                        db.execSQL("INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source) VALUES (1,1,1700000000000,60001,80,'com.spotify.music')")
-                        if (version >= 58) db.execSQL("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)")
-                        if (version >= 59) db.execSQL("UPDATE tracks SET album_manually_set=1 WHERE id=1")
-                        if (version >= 60) db.execSQL("UPDATE albums SET release_year_manually_set=1 WHERE id=1")
+                        db.execSQL(
+                            "INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source) VALUES (1,1,1700000000000,60001,80,'com.spotify.music')"
+                        )
+                        if (version >=
+                            58
+                        ) {
+                            db.execSQL(
+                                "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)"
+                            )
+                        }
+                        if (version >=
+                            59
+                        ) {
+                            db.execSQL("UPDATE tracks SET album_manually_set=1 WHERE id=1")
+                        }
+                        if (version >=
+                            60
+                        ) {
+                            db.execSQL(
+                                "UPDATE albums SET release_year_manually_set=1 WHERE id=1"
+                            )
+                        }
                     }
-                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    override fun onUpgrade(
+                        db: SupportSQLiteDatabase,
+                        oldVersion: Int,
+                        newVersion: Int
+                    ) {
                         error("Fixture must be created at the requested historical version")
                     }
                 }
                 FrameworkSQLiteOpenHelperFactory().create(
-                    SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(callback).build()
+                    SupportSQLiteOpenHelper.Configuration.builder(
+                        context
+                    ).name(name).callback(callback).build()
                 ).use { helper ->
                     assertEquals(version, helper.writableDatabase.version)
                 }
                 val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
                     .addMigrations(*AppDatabase.ALL_MIGRATIONS).build()
                 try {
-                        // Reading via actual DAO forces the migration and generated Room schema validation.
-                        val album = requireNotNull(room.albumDao().getAlbumById(1L))
-                        assertEquals(1999, album.releaseYear)
-                        assertEquals("EP", album.releaseType)
-                        assertEquals(version >= 60, album.releaseYearManuallySet)
-                        assertFalse(album.releaseTypeManuallySet)
-                        assertEquals(60001L, room.listeningEventDao().getEventsForTrack(1L).single().playDuration)
-                        assertEquals(version >= 59, room.trackDao().getTrackById(1L)?.albumManuallySet)
-                        val db = room.openHelper.readableDatabase
-                        assertEquals(AppDatabase.VERSION, db.version)
-                        assertTrue(room.listeningEventDao().getObservationsForEvents(listOf(1L)).isEmpty())
-                        assertTrue(room.albumDao().getAlbumAliases().isEmpty())
-                        assertFalse(requireNotNull(room.trackDao().getTrackById(1L)).durationManuallySet)
-                        val artist = requireNotNull(room.artistDao().getArtistById(1L))
-                        assertFalse(artist.genresManuallySet)
-                        assertFalse(artist.countryManuallySet)
-                        assertFalse(artist.artistTypeManuallySet)
-                        db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
-                        db.query("SELECT name FROM sqlite_master WHERE type='index' AND name='index_tracks_title_lower'").use {
-                            assertFalse(it.moveToFirst())
-                        }
-                } finally { room.close() }
-            } finally { context.deleteDatabase(name) }
+                    // Reading via actual DAO forces the migration and generated Room schema validation.
+                    val album = requireNotNull(room.albumDao().getAlbumById(1L))
+                    assertEquals(1999, album.releaseYear)
+                    assertEquals("EP", album.releaseType)
+                    assertEquals(version >= 60, album.releaseYearManuallySet)
+                    assertFalse(album.releaseTypeManuallySet)
+                    assertEquals(
+                        60001L,
+                        room.listeningEventDao().getEventsForTrack(1L).single().playDuration
+                    )
+                    assertEquals(
+                        version >= 59,
+                        room.trackDao().getTrackById(1L)?.albumManuallySet
+                    )
+                    val db = room.openHelper.readableDatabase
+                    assertEquals(AppDatabase.VERSION, db.version)
+                    assertTrue(
+                        room.listeningEventDao().getObservationsForEvents(listOf(1L)).isEmpty()
+                    )
+                    assertTrue(room.albumDao().getAlbumAliases().isEmpty())
+                    assertFalse(
+                        requireNotNull(room.trackDao().getTrackById(1L)).durationManuallySet
+                    )
+                    val artist = requireNotNull(room.artistDao().getArtistById(1L))
+                    assertFalse(artist.genresManuallySet)
+                    assertFalse(artist.countryManuallySet)
+                    assertFalse(artist.artistTypeManuallySet)
+                    db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+                    db.query(
+                        "SELECT name FROM sqlite_master WHERE type='index' AND name='index_tracks_title_lower'"
+                    ).use {
+                        assertFalse(it.moveToFirst())
+                    }
+                } finally {
+                    room.close()
+                }
+            } finally {
+                context.deleteDatabase(name)
+            }
         }
     }
 }

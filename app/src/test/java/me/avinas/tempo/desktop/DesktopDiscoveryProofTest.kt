@@ -1,9 +1,10 @@
 package me.avinas.tempo.desktop
 
-import org.junit.Assert.*
-import org.junit.Test
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class DesktopDiscoveryProofTest {
     @Test fun requestAndResponseUseDifferentDomains() {
@@ -16,7 +17,13 @@ class DesktopDiscoveryProofTest {
         assertTrue(DesktopDiscoveryProof.matches(token, nonce, request))
         assertFalse(DesktopDiscoveryProof.matches("wrong", nonce, request))
         assertFalse(DesktopDiscoveryProof.matches(token, "34".repeat(16), request))
-        assertFalse(DesktopDiscoveryProof.matches(token, nonce, DesktopDiscoveryProof.response(token, nonce)))
+        assertFalse(
+            DesktopDiscoveryProof.matches(
+                token,
+                nonce,
+                DesktopDiscoveryProof.response(token, nonce)
+            )
+        )
         assertFalse(DesktopDiscoveryProof.validNonce("bad"))
     }
 }

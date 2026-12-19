@@ -4,7 +4,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.dao.ManualContentMarkDao
 import me.avinas.tempo.data.local.entities.ManualContentMark
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ManualContentMarkDaoTest {
@@ -12,23 +13,43 @@ class ManualContentMarkDaoTest {
         val rows = mutableListOf<ManualContentMark>()
         private var nextId = 1L
         override fun getAllMarks() = flowOf(rows.toList())
-        override fun getMarksByType(contentType: String) = flowOf(rows.filter { it.contentType == contentType })
+        override fun getMarksByType(contentType: String) = flowOf(
+            rows.filter {
+                it.contentType ==
+                    contentType
+            }
+        )
         override suspend fun getAllSync() = rows.toList()
         override suspend fun insertMarkRow(mark: ManualContentMark): Long {
             val saved = mark.copy(id = nextId++)
             rows.add(saved)
             return saved.id
         }
-        override suspend fun deleteMark(mark: ManualContentMark) { rows.remove(mark) }
-        override suspend fun deleteMarksByTrackId(trackId: Long) { rows.removeAll { it.targetTrackId == trackId } }
-        override suspend fun deleteAll() { rows.clear() }
+        override suspend fun deleteMark(mark: ManualContentMark) {
+            rows.remove(mark)
+        }
+        override suspend fun deleteMarksByTrackId(trackId: Long) {
+            rows.removeAll {
+                it.targetTrackId ==
+                    trackId
+            }
+        }
+        override suspend fun deleteAll() {
+            rows.clear()
+        }
     }
-    private fun rule(title: String, artist: String, type: String = "TITLE_ARTIST") = ManualContentMark(
-        targetTrackId = 0, patternType = type, originalTitle = title, originalArtist = artist,
-        patternValue = title, contentType = "NON_MUSIC"
-    )
+    private fun rule(title: String, artist: String, type: String = "TITLE_ARTIST") =
+        ManualContentMark(
+            targetTrackId = 0,
+            patternType = type,
+            originalTitle = title,
+            originalArtist = artist,
+            patternValue = title,
+            contentType = "NON_MUSIC"
+        )
 
-    @Test fun `replacing unicode case variant does not resurrect hidden rule after deletion`() = runTest {
+    @Test
+    fun `replacing unicode case variant does not resurrect hidden rule after deletion`() = runTest {
         val dao = MemoryDao()
         dao.insertMark(rule("ÉTÉ", "BJÖRK"))
         dao.insertMark(rule(" été ", "björk").copy(contentType = "ALWAYS_MUSIC"))
@@ -39,7 +60,8 @@ class ManualContentMarkDaoTest {
         assertNull(dao.findMatchingMark("ÉTÉ", "BJÖRK"))
     }
 
-    @Test fun `adding artist rule does not replace a specific song exception`() = runTest {
+    @Test
+    fun `adding artist rule does not replace a specific song exception`() = runTest {
         val dao = MemoryDao()
         dao.insertMark(rule("Song", "Artist").copy(contentType = "ALWAYS_MUSIC"))
         dao.insertMark(rule("", "Artist", "ARTIST"))

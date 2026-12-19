@@ -3,13 +3,18 @@ package me.avinas.tempo.data.reset
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class AppResetRequestTest {
     @Test fun `acceptance is a request state and repeated taps cannot issue another reset`() {
         var calls = 0
-        val request = AppResetRequest { calls++; true }
+        val request = AppResetRequest {
+            calls++
+            true
+        }
         assertEquals(AppResetState.Idle, request.state.value)
         request.request()
         assertEquals(AppResetState.Requested, request.state.value)
@@ -20,7 +25,10 @@ class AppResetRequestTest {
     @Test fun `rejected request reports failure and permits retry`() {
         var accepted = false
         var calls = 0
-        val request = AppResetRequest { calls++; accepted }
+        val request = AppResetRequest {
+            calls++
+            accepted
+        }
         request.request()
         assertEquals(AppResetState.Failed, request.state.value)
         accepted = true

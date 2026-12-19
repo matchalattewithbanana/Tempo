@@ -1,6 +1,7 @@
 package me.avinas.tempo.ui.desktop
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.Assert.*
 
 class DesktopManualPairingTest {
     @Test fun directPairingRequiresNoCallbackAndAValidToken() {
@@ -8,6 +9,7 @@ class DesktopManualPairingTest {
         assertFalse(validManualPairing("", "", "short"))
         assertFalse(validManualPairing("", "8766", "a".repeat(32)))
     }
+
     @Test fun callbackPairingValidatesBothEndpointFields() {
         val token = "a".repeat(32)
         assertTrue(validManualPairing("192.168.0.131", "8766", token))

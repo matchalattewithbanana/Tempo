@@ -1,17 +1,19 @@
 package me.avinas.tempo.ui.history
 
+import kotlin.random.Random
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
-import kotlin.random.Random
 
 class GroupedArchiveHistoryTest {
     private fun row(id: Long, times: List<Long>) = ScrobbleArchive(
         id = id, trackHash = "hash-$id", trackTitle = "Song $id", artistName = "Artist",
         artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
         playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(),
-        importId = 1L,
+        importId = 1L
     )
 
     @Test fun filtersActualPlaysRatherThanLifetimeTotals() {
@@ -28,7 +30,11 @@ class GroupedArchiveHistoryTest {
         repeat(100) {
             val rows = List(220) { i ->
                 row(i + 1L, List(random.nextInt(1, 12)) { random.nextLong(0, 100) * 1000 }.sorted())
-            }.sortedWith(compareByDescending<ScrobbleArchive> { it.lastScrobble }.thenByDescending { it.id })
+            }.sortedWith(
+                compareByDescending<ScrobbleArchive> {
+                    it.lastScrobble
+                }.thenByDescending { it.id }
+            )
             val start = random.nextLong(0, 60) * 1000
             val end = start + random.nextLong(1, 40) * 1000
             val expected = rows.mapNotNull { it.toHistoryGroup(start, end) }
@@ -43,7 +49,10 @@ class GroupedArchiveHistoryTest {
                 }
                 val page = selection.result(220L)
                 actual.addAll(page.items)
-                cursor = page.items.lastOrNull()?.let { GroupedArchiveCursor(it.timestamp, it.archiveId) }
+                cursor =
+                    page.items.lastOrNull()?.let {
+                        GroupedArchiveCursor(it.timestamp, it.archiveId)
+                    }
                 if (!page.hasMore) break
                 assertNotNull(cursor)
             } while (true)

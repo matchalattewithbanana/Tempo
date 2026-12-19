@@ -4,26 +4,31 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class SpotifyAuthRaceIntegrationTest {
@@ -46,8 +51,10 @@ class SpotifyAuthRaceIntegrationTest {
             check(release.await(5, TimeUnit.SECONDS)) { "Token response barrier timed out" }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(200).message("OK")
-                .body("""{"access_token":"late","refresh_token":"late-refresh","expires_in":3600}"""
-                    .toResponseBody("application/json".toMediaType())).build()
+                .body(
+                    """{"access_token":"late","refresh_token":"late-refresh","expires_in":3600}"""
+                        .toResponseBody("application/json".toMediaType())
+                ).build()
         }.build()
     }
 
@@ -73,16 +80,22 @@ class SpotifyAuthRaceIntegrationTest {
                 assertNull(storage.getAccessToken())
                 assertNull(storage.getRefreshToken())
                 assertSame(SpotifyAuthManager.AuthState.NotConnected, manager.authState.value)
-            } finally { release.countDown() }
+            } finally {
+                release.countDown()
+            }
         }
     }
 
-    @Test fun delayedExchangeCannotReconnectOrConsumeNewLoginAfterDisconnect() = runBlocking {
+    @Test
+    fun delayedExchangeCannotReconnectOrConsumeNewLoginAfterDisconnect() = runBlocking {
         withTimeout(10_000) {
             val manager = SpotifyAuthManager(context, storage, client)
             val state = manager.startLoginFlow().data!!.getQueryParameter("state")!!
             val callback = Uri.parse("tempo://spotify-callback").buildUpon()
-                .appendQueryParameter("state", state).appendQueryParameter("code", "test-code").build()
+                .appendQueryParameter(
+                    "state",
+                    state
+                ).appendQueryParameter("code", "test-code").build()
             val pending = async(Dispatchers.IO) { manager.handleCallback(callback) }
             try {
                 assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -94,7 +107,9 @@ class SpotifyAuthRaceIntegrationTest {
                 assertFalse(manager.isConnected())
                 assertTrue(storage.hasPendingAuth())
                 assertSame(SpotifyAuthManager.AuthState.Connecting, manager.authState.value)
-            } finally { release.countDown() }
+            } finally {
+                release.countDown()
+            }
         }
     }
 
@@ -103,7 +118,10 @@ class SpotifyAuthRaceIntegrationTest {
             val manager = SpotifyAuthManager(context, storage, client)
             val state = manager.startLoginFlow().data!!.getQueryParameter("state")!!
             val callback = Uri.parse("tempo://spotify-callback").buildUpon()
-                .appendQueryParameter("state", state).appendQueryParameter("code", "test-code").build()
+                .appendQueryParameter(
+                    "state",
+                    state
+                ).appendQueryParameter("code", "test-code").build()
             val pending = async(Dispatchers.IO) { manager.handleCallback(callback) }
             try {
                 assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -113,7 +131,9 @@ class SpotifyAuthRaceIntegrationTest {
                 assertNull(storage.getAccessToken())
                 assertEquals("2".repeat(32), storage.getCustomClientId())
                 assertSame(SpotifyAuthManager.AuthState.NotConnected, manager.authState.value)
-            } finally { release.countDown() }
+            } finally {
+                release.countDown()
+            }
         }
     }
 
@@ -123,7 +143,10 @@ class SpotifyAuthRaceIntegrationTest {
             val oldState = manager.startLoginFlow().data!!.getQueryParameter("state")!!
             val newState = manager.startLoginFlow().data!!.getQueryParameter("state")!!
             fun callback(state: String) = Uri.parse("tempo://spotify-callback").buildUpon()
-                .appendQueryParameter("state", state).appendQueryParameter("code", "test-code").build()
+                .appendQueryParameter(
+                    "state",
+                    state
+                ).appendQueryParameter("code", "test-code").build()
             val pending = async(Dispatchers.IO) { manager.handleCallback(callback(newState)) }
             try {
                 assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -132,11 +155,14 @@ class SpotifyAuthRaceIntegrationTest {
                 release.countDown()
                 assertTrue(pending.await())
                 assertEquals("late", storage.getAccessToken())
-            } finally { release.countDown() }
+            } finally {
+                release.countDown()
+            }
         }
     }
 
-    @Test fun reconnectCancelsRunningAndQueuedImportsAndRejectsTheirOldTokenRequests() = runBlocking {
+    @Test
+    fun reconnectCancelsRunningAndQueuedImportsAndRejectsTheirOldTokenRequests() = runBlocking {
         withTimeout(10_000) {
             storage.saveTokens("first", "refresh", Long.MAX_VALUE, "scope")
             val manager = SpotifyAuthManager(context, storage, client)
@@ -175,7 +201,12 @@ class SpotifyAuthRaceIntegrationTest {
             // Refresh stores new tokens but preserves the identity of this connection.
             storage.saveTokens("refreshed", "refresh", Long.MAX_VALUE, "scope")
             val restoredManager = SpotifyAuthManager(context, SpotifyTokenStorage(context), client)
-            assertEquals(newSession.cursorOwner, restoredManager.withImportSession { it.cursorOwner })
+            assertEquals(
+                newSession.cursorOwner,
+                restoredManager.withImportSession {
+                    it.cursorOwner
+                }
+            )
         }
     }
 }

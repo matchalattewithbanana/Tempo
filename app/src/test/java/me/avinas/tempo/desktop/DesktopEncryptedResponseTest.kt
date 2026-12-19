@@ -7,7 +7,8 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class DesktopEncryptedResponseTest {
@@ -15,7 +16,12 @@ class DesktopEncryptedResponseTest {
         val token = "a".repeat(64)
         val body = """{"ok":true,"accepted":1,"duplicates":0}"""
         val response = DesktopEncryptedResponse.wrap(
-            NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "application/json", body), token
+            NanoHTTPD.newFixedLengthResponse(
+                NanoHTTPD.Response.Status.OK,
+                "application/json",
+                body
+            ),
+            token
         )
         assertEquals("1", response.getHeader("X-Tempo-Encrypted"))
         assertEquals("1", response.getHeader("X-Tempo-Compressed"))
@@ -26,8 +32,17 @@ class DesktopEncryptedResponseTest {
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec("tempo-body-encrypt-v1".toByteArray(), "HmacSHA256"))
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(mac.doFinal(token.toByteArray()), "AES"), GCMParameterSpec(128, raw.copyOfRange(0,12)))
-        val decrypted = cipher.doFinal(raw.copyOfRange(12,raw.size))
-        assertEquals(body, GZIPInputStream(decrypted.inputStream()).bufferedReader().use { it.readText() })
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(mac.doFinal(token.toByteArray()), "AES"),
+            GCMParameterSpec(128, raw.copyOfRange(0, 12))
+        )
+        val decrypted = cipher.doFinal(raw.copyOfRange(12, raw.size))
+        assertEquals(
+            body,
+            GZIPInputStream(decrypted.inputStream()).bufferedReader().use {
+                it.readText()
+            }
+        )
     }
 }

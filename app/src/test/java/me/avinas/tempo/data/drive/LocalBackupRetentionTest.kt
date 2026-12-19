@@ -1,6 +1,8 @@
 package me.avinas.tempo.data.drive
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LocalBackupRetentionTest {
@@ -28,9 +30,17 @@ class LocalBackupRetentionTest {
     }
 
     @Test fun `legacy dates are parsed strictly and UUIDs never become creation dates`() {
-        assertNotNull(LocalBackupRetention.legacyTimestamp("tempo_auto_backup_2026-11-18_12-34-56-123.tempo"))
-        assertNotNull(LocalBackupRetention.legacyTimestamp("tempo_auto_backup_2026-11-18_12-34-56-123 (1).tempo"))
+        assertNotNull(
+            LocalBackupRetention.legacyTimestamp("tempo_auto_backup_2026-11-18_12-34-56-123.tempo")
+        )
+        assertNotNull(
+            LocalBackupRetention.legacyTimestamp(
+                "tempo_auto_backup_2026-11-18_12-34-56-123 (1).tempo"
+            )
+        )
         assertNull(LocalBackupRetention.legacyTimestamp("tempo_auto_backup_f123-abcd.tempo"))
-        assertNull(LocalBackupRetention.legacyTimestamp("tempo_auto_backup_2026-02-31_12-34-56-123.tempo"))
+        assertNull(
+            LocalBackupRetention.legacyTimestamp("tempo_auto_backup_2026-02-31_12-34-56-123.tempo")
+        )
     }
 }

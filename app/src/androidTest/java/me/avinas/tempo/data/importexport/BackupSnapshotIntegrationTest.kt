@@ -6,6 +6,9 @@ import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.squareup.moshi.JsonReader
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -18,13 +21,12 @@ import me.avinas.tempo.data.profile.ProfileIdentity
 import okio.buffer
 import okio.source
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class BackupSnapshotIntegrationTest {
@@ -44,15 +46,33 @@ class BackupSnapshotIntegrationTest {
 
     @Test fun archiveArtworkReferencesAreAvailableInsideBackupSnapshot() = runBlocking {
         val archives = database.scrobbleArchiveDao()
-        val urls = listOf("file:///local/archive.jpg", "file:///local/archive.jpg", "https://i.scdn.co/a", null)
+        val urls =
+            listOf(
+                "file:///local/archive.jpg",
+                "file:///local/archive.jpg",
+                "https://i.scdn.co/a",
+                null
+            )
         for ((i, url) in urls.withIndex()) {
-            archives.insert(me.avinas.tempo.data.local.entities.ScrobbleArchive(
-                trackHash = "archive-$i", trackTitle = "Song $i", artistName = "Artist",
-                artistNameNormalized = "artist", timestampsBlob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(listOf(1000L)),
-                playCount = 1, firstScrobble = 1000L, lastScrobble = 1000L, importId = 1L, albumArtUrl = url,
-            ))
+            archives.insert(
+                me.avinas.tempo.data.local.entities.ScrobbleArchive(
+                    trackHash = "archive-$i", trackTitle = "Song $i", artistName = "Artist",
+                    artistNameNormalized = "artist",
+                    timestampsBlob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(
+                        listOf(1000L)
+                    ),
+                    playCount = 1,
+                    firstScrobble = 1000L,
+                    lastScrobble = 1000L,
+                    importId = 1L,
+                    albumArtUrl = url
+                )
+            )
         }
-        BackupSnapshotWriter(database, TempoExportJsonCodec(buildImportExportMoshi())).write(file, ProfileIdentity()) { shell ->
+        BackupSnapshotWriter(
+            database,
+            TempoExportJsonCodec(buildImportExportMoshi())
+        ).write(file, ProfileIdentity()) { shell ->
             assertEquals(listOf("file:///local/archive.jpg"), archives.getLocalArtworkUrls())
             shell
         }
@@ -63,18 +83,42 @@ class BackupSnapshotIntegrationTest {
 
     @Test fun concurrentMergeCannotRemapEventsOutsideTheExportedTrackSet() = runBlocking {
         withTimeout(15_000) {
-            val originalId = database.trackDao().insert(Track(
-                title = "Original", artist = "Artist", album = null, duration = 180_000,
-                albumArtUrl = null, spotifyId = null, musicbrainzId = null
-            ))
-            val owner = database.listeningEventDao().insertAllBatchedWithDedup(listOf(ListeningEvent(
-                track_id = originalId, timestamp = 1_700_000_000_000,
-                playDuration = 120_000, completionPercentage = 66, source = "test", wasSkipped = false
-            ))).insertedIds.single()
-            val claim = me.avinas.tempo.data.local.ListeningEventReconciliation.observationKey(originalId,
-                me.avinas.tempo.data.local.ListeningImportPolicy.Play(1_700_000_000_000, null, 0, "fm.last.import", null))
-            database.listeningEventDao().insertObservations(listOf(
-                me.avinas.tempo.data.local.entities.ListeningObservation.from(owner, claim)))
+            val originalId = database.trackDao().insert(
+                Track(
+                    title = "Original",
+                    artist = "Artist",
+                    album = null,
+                    duration = 180_000,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null
+                )
+            )
+            val owner = database.listeningEventDao().insertAllBatchedWithDedup(
+                listOf(
+                    ListeningEvent(
+                        track_id = originalId,
+                        timestamp = 1_700_000_000_000,
+                        playDuration = 120_000,
+                        completionPercentage = 66,
+                        source = "test",
+                        wasSkipped = false
+                    )
+                )
+            ).insertedIds.single()
+            val claim = me.avinas.tempo.data.local.ListeningEventReconciliation.observationKey(
+                originalId,
+                me.avinas.tempo.data.local.ListeningImportPolicy.Play(
+                    1_700_000_000_000,
+                    null,
+                    0,
+                    "fm.last.import",
+                    null
+                )
+            )
+            database.listeningEventDao().insertObservations(
+                listOf(me.avinas.tempo.data.local.entities.ListeningObservation.from(owner, claim))
+            )
             val tablesRead = CompletableDeferred<Unit>()
             val mergeStarted = CompletableDeferred<Unit>()
             val allowPaging = CountDownLatch(1)
@@ -91,16 +135,24 @@ class BackupSnapshotIntegrationTest {
                 val merge = async(Dispatchers.IO) {
                     mergeStarted.complete(Unit)
                     database.withTransaction {
-                        val targetId = database.trackDao().insert(Track(
-                            title = "Merged", artist = "Artist", album = null, duration = 180_000,
-                            albumArtUrl = null, spotifyId = null, musicbrainzId = null
-                        ))
+                        val targetId = database.trackDao().insert(
+                            Track(
+                                title = "Merged",
+                                artist = "Artist",
+                                album = null,
+                                duration = 180_000,
+                                albumArtUrl = null,
+                                spotifyId = null,
+                                musicbrainzId = null
+                            )
+                        )
                         database.openHelper.writableDatabase.execSQL(
                             "UPDATE listening_events SET track_id = ? WHERE track_id = ?",
                             arrayOf(targetId, originalId)
                         )
                         database.openHelper.writableDatabase.execSQL(
-                            "DELETE FROM tracks WHERE id = ?", arrayOf(originalId)
+                            "DELETE FROM tracks WHERE id = ?",
+                            arrayOf(originalId)
                         )
                     }
                 }
@@ -113,9 +165,16 @@ class BackupSnapshotIntegrationTest {
                 val events = mutableListOf<ListeningEvent>()
                 val observations = mutableListOf<BackupListeningObservation>()
                 val shell = file.source().buffer().use { source ->
-                    codec.read(JsonReader.of(source), TempoExportJsonCodec.StreamHandlers(
-                        onListeningEventWithEvidence = { event, evidence -> events += event; observations += evidence }
-                    ))
+                    codec.read(
+                        JsonReader.of(source),
+                        TempoExportJsonCodec.StreamHandlers(
+                            onListeningEventWithEvidence = { event, evidence ->
+                                events += event
+                                observations +=
+                                    evidence
+                            }
+                        )
+                    )
                 }
                 assertEquals(listOf(originalId), shell.tracks.map { it.id })
                 assertEquals(listOf(originalId), events.map { it.track_id })
