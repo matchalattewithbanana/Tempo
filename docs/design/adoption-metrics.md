@@ -2,19 +2,27 @@
 
 Counters are regex estimates, not Kotlin syntax analysis; comments and strings may be counted, and alternative syntax may be missed.
 
-Excluded fixed art/palette color literals: 880
+- Excluded color literals in exact art and palette paths: 887
+- Excluded shape literals in exact art paths: 39
+- Excluded 50% rounded corners outside art paths: 20
+- Excluded direct animateTo tweens: 32
+- Excluded direct infinite-repeat tweens: 19
+
+Exact art paths (relative to the UI root; color and shape only): `components/ShareTheme.kt`, `home/components/InsightFeatureVisualizers.kt`, `onboarding/OnboardingMockups.kt`, `youtube/TakeoutTutorialOptions.kt`.
+
+Exact palette paths (color only; replaces the previous blanket Spotlight exclusion): `appearance/AppearancePalette.kt`, `profile/ProfileBadges.kt`, `spotlight/SpotlightCards.kt`, `spotlight/SpotlightDiscoveryCards.kt`, `spotlight/SpotlightLoyaltyCards.kt`, `spotlight/SpotlightMomentumCards.kt`, `spotlight/SpotlightStoryAchievementPages.kt`, `spotlight/SpotlightStoryConclusionPage.kt`, `spotlight/SpotlightStoryDiscoveryPages.kt`, `spotlight/SpotlightStoryIdentityPages.kt`, `spotlight/SpotlightStoryScreen.kt`, `spotlight/SpotlightStorySessionPages.kt`, `spotlight/SpotlightStoryTopPages.kt`, `spotlight/canvas/BackgroundPickerSheet.kt`, `spotlight/canvas/CanvasCardItem.kt`, `spotlight/canvas/ShareCanvasScreen.kt`, `theme/Color.kt`.
 
 | package | color | shape_lit | tween | tiny_font | font | text_lit | cd_null | collect |
 |---|---|---|---|---|---|---|---|---|
-| spotlight | 0 | 50 | 27 | 10 | 16 | 43 | 34 | 3 |
-| components | 46 | 7 | 13 | 18 | 34 | 18 | 35 | 4 |
-| onboarding | 33 | 7 | 5 | 5 | 19 | 52 | 21 | 0 |
-| youtube | 15 | 18 | 3 | 35 | 42 | 32 | 13 | 2 |
-| home | 3 | 35 | 3 | 19 | 48 | 20 | 34 | 1 |
+| components | 46 | 0 | 10 | 18 | 34 | 18 | 35 | 4 |
+| spotlight | 7 | 30 | 7 | 10 | 16 | 43 | 34 | 3 |
+| youtube | 15 | 5 | 3 | 35 | 42 | 32 | 13 | 2 |
+| home | 3 | 23 | 3 | 19 | 48 | 20 | 34 | 1 |
+| onboarding | 19 | 0 | 5 | 5 | 19 | 52 | 21 | 0 |
 | details | 11 | 21 | 0 | 0 | 1 | 21 | 30 | 9 |
 | spotify | 18 | 0 | 0 | 1 | 2 | 33 | 16 | 2 |
 | theme | 2 | 0 | 0 | 0 | 33 | 0 | 0 | 0 |
-| profile | 3 | 0 | 10 | 0 | 1 | 19 | 21 | 0 |
+| profile | 3 | 0 | 1 | 0 | 1 | 19 | 21 | 0 |
 | settings | 0 | 2 | 0 | 0 | 0 | 17 | 31 | 0 |
 | musicolet | 1 | 0 | 0 | 0 | 0 | 14 | 5 | 0 |
 | stats | 0 | 2 | 0 | 4 | 4 | 7 | 16 | 0 |
@@ -32,4 +40,4 @@ Excluded fixed art/palette color literals: 880
 | effects | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | branding | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | applemusic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | **146** | **143** | **61** | **92** | **201** | **290** | **301** | **31** |
+| **total** | **139** | **84** | **29** | **92** | **201** | **290** | **301** | **31** |
