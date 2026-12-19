@@ -7,11 +7,89 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopLifecycleCoordinatorTest {
+    private fun assertFailure(
+        expected: Throwable,
+        actual: Throwable?,
+        vararg suppressed: Throwable
+    ) {
+        assertTrue(
+            "Expected ${expected.javaClass.name}, but no exception was thrown",
+            actual != null
+        )
+        actual!!
+        assertEquals(expected.javaClass, actual.javaClass)
+        assertEquals(expected.message, actual.message)
+        assertSuppressedFailures(actual, suppressed.toList())
+    }
+
+    private fun assertSuppressedFailures(actual: Throwable, expected: List<Throwable>) {
+        fun signature(failure: Throwable) = failure.javaClass to failure.message
+
+        val expectedSignatures = expected.map(::signature)
+        var current: Throwable? = actual
+        var found = false
+        val visited = mutableSetOf<Throwable>()
+        while (current != null && visited.add(current)) {
+            val suppressed = current.suppressed.map(::signature)
+            if (suppressed.isNotEmpty()) {
+                assertEquals(expectedSignatures, suppressed)
+                found = true
+            }
+            val cause = current.cause
+            current = cause?.takeIf { signature(it) == signature(actual) }
+        }
+        assertTrue("Expected suppressed failures: $expectedSignatures", expected.isEmpty() || found)
+    }
+
+    @Test
+    fun failureAssertionsHandleRecoveredExceptionsWithoutIgnoringUnexpectedSuppressedFailures() {
+        val original = IllegalStateException("primary")
+        original.addSuppressed(IllegalArgumentException("cleanup"))
+        val recovered = IllegalStateException("primary", original)
+        assertFailure(
+            IllegalStateException("primary"),
+            recovered,
+            IllegalArgumentException("cleanup")
+        )
+        assertTrue(
+            runCatching {
+                assertFailure(IllegalStateException("primary"), recovered)
+            }.isFailure
+        )
+        assertTrue(
+            runCatching {
+                assertFailure(
+                    IllegalStateException("primary"),
+                    IllegalStateException("primary"),
+                    IllegalArgumentException("cleanup")
+                )
+            }.isFailure
+        )
+        assertTrue(
+            runCatching {
+                assertFailure(
+                    IllegalStateException("primary"),
+                    recovered,
+                    IllegalArgumentException("other")
+                )
+            }.isFailure
+        )
+        recovered.addSuppressed(IllegalArgumentException("unexpected"))
+        assertTrue(
+            runCatching {
+                assertFailure(
+                    IllegalStateException("primary"),
+                    recovered,
+                    IllegalArgumentException("cleanup")
+                )
+            }.isFailure
+        )
+    }
+
     @Test
     fun failedDeactivationStillShutsDownAndBlocksRestorationUntilRetryOrPair() = runBlocking {
         val coordinator = DesktopLifecycleCoordinator()
@@ -27,7 +105,7 @@ class DesktopLifecycleCoordinatorTest {
                 stop = { calls += "stop" }
             )
         }.exceptionOrNull()
-        assertSame(dbFailure, caught)
+        assertFailure(dbFailure, caught)
         assertEquals(listOf("deactivate", "unregister", "stop"), calls)
         coordinator.reconcile { calls += "restart" }
         assertFalse("restart" in calls)
@@ -49,8 +127,7 @@ class DesktopLifecycleCoordinatorTest {
         val failure = runCatching {
             coordinator.unpair({ throw dbFailure }, { throw unregisterFailure }, { stopped = true })
         }.exceptionOrNull()
-        assertSame(dbFailure, failure)
-        assertEquals(listOf(unregisterFailure), failure?.suppressed?.toList())
+        assertFailure(dbFailure, failure, unregisterFailure)
         assertTrue(stopped)
     }
 
@@ -96,7 +173,7 @@ class DesktopLifecycleCoordinatorTest {
         }
         assertFalse(secondStarted)
         releaseRollback.complete(Unit)
-        assertSame(pairFailure, first.await())
+        assertFailure(pairFailure, first.await())
         second.await()
         assertEquals("new", activeSession)
     }
@@ -119,8 +196,7 @@ class DesktopLifecycleCoordinatorTest {
                 )
             }) { throw pairFailure }
         }.exceptionOrNull()
-        assertSame(pairFailure, caught)
-        assertEquals(listOf(dbFailure), caught?.suppressed?.toList())
+        assertFailure(pairFailure, caught, dbFailure)
         assertEquals(listOf("deactivate", "unregister", "stop"), calls)
         assertTrue(coordinator.needsCleanup())
         runCatching { coordinator.unpair({ throw dbFailure }, {}, {}) }
@@ -150,7 +226,7 @@ class DesktopLifecycleCoordinatorTest {
         job.cancel()
         job.join()
         assertTrue(job.isCancelled)
-        assertEquals(listOf(cleanupFailure), caught.await().suppressed.toList())
+        assertSuppressedFailures(caught.await(), listOf(cleanupFailure))
         assertTrue(coordinator.needsCleanup())
         var restarted = false
         coordinator.reconcile { restarted = true }
