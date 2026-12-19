@@ -1,13 +1,13 @@
 package me.avinas.tempo.data.youtube
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /**
  * Regression tests for the Google Takeout watch-history layouts.
@@ -46,11 +46,10 @@ class YouTubeMusicImportSubtitleRolesTest {
         return ByteArrayInputStream(bos.toByteArray())
     }
 
-    private fun import(historyJson: String) =
-        newService().parseZipStream(
-            zip("Takeout/YouTube and YouTube Music/history/watch-history.json" to historyJson),
-            "takeout.zip",
-        )
+    private fun import(historyJson: String) = newService().parseZipStream(
+        zip("Takeout/YouTube and YouTube Music/history/watch-history.json" to historyJson),
+        "takeout.zip"
+    )
 
     @Test
     fun `classic layout keeps artist and album`() {
@@ -278,7 +277,7 @@ class YouTubeMusicImportSubtitleRolesTest {
         val result =
             newService().parseZipStream(
                 zip("Takeout/YouTube and YouTube Music/history/search-history.json" to searches),
-                "takeout.zip",
+                "takeout.zip"
             )
 
         assertEquals(0, result.parsed.size)

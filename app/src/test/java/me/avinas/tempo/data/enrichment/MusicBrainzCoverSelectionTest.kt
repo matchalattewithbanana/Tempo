@@ -20,13 +20,28 @@ class MusicBrainzCoverSelectionTest {
         assertFalse(matchesRecordingArtistCredits("Radio", credits("Radiohead")))
         assertFalse(matchesRecordingArtistCredits("John Smith", credits("John Smithson")))
         assertFalse(matchesRecordingArtistCredits("Unknown Artist", credits("Unknown Artist")))
-        assertFalse(matchesRecordingArtistCredits("Primary Artist feat. Guest Artist", credits("Guest Artist")))
-        assertTrue(matchesRecordingArtistCredits("Primary Artist feat. Guest Artist", credits("Primary Artist", "Guest Artist")))
+        assertFalse(
+            matchesRecordingArtistCredits(
+                "Primary Artist feat. Guest Artist",
+                credits("Guest Artist")
+            )
+        )
+        assertTrue(
+            matchesRecordingArtistCredits(
+                "Primary Artist feat. Guest Artist",
+                credits("Primary Artist", "Guest Artist")
+            )
+        )
         assertTrue(matchesRecordingArtistCredits("The Beatles", credits("Beatles")))
-        assertTrue(matchesRecordingArtistCredits("Fixture Artist & Second Artist", listOf(
-            MBArtistCredit(name = "Fixture Artist", joinphrase = " & "),
-            MBArtistCredit(name = "Second Artist"),
-        )))
+        assertTrue(
+            matchesRecordingArtistCredits(
+                "Fixture Artist & Second Artist",
+                listOf(
+                    MBArtistCredit(name = "Fixture Artist", joinphrase = " & "),
+                    MBArtistCredit(name = "Second Artist")
+                )
+            )
+        )
     }
 
     @Test
@@ -45,8 +60,8 @@ class MusicBrainzCoverSelectionTest {
                     "artist-credit": [{"artist": {"id": "artist", "name": "Fixture Artist"}}]
                   }]
                 }
-                """.trimIndent(),
-            ),
+                """.trimIndent()
+            )
         )
         val group = requireNotNull(selectUniqueAlbumGroup(response, "Example", "Fixture Artist"))
         assertEquals("2002-04-02", group.firstReleaseDate)
@@ -54,7 +69,10 @@ class MusicBrainzCoverSelectionTest {
         assertNull(selectUniqueAlbumGroup(response.copy(count = 2), "Example", "Fixture Artist"))
         assertNull(selectUniqueAlbumGroup(response.copy(offset = 1), "Example", "Fixture Artist"))
         assertNull(selectUniqueAlbumGroup(response, "Example", "Different Artist"))
-        val duplicates = response.copy(count = 2, releaseGroups = listOf(group, group.copy(id = "other")))
+        val duplicates = response.copy(
+            count = 2,
+            releaseGroups = listOf(group, group.copy(id = "other"))
+        )
         assertNull(selectUniqueAlbumGroup(duplicates, "Example", "Fixture Artist"))
     }
 
@@ -65,25 +83,41 @@ class MusicBrainzCoverSelectionTest {
             title = "Shared Record",
             artistCredit = listOf(
                 MBArtistCredit(name = "Fixture Artist", joinphrase = " & "),
-                MBArtistCredit(name = "Second Artist"),
-            ),
+                MBArtistCredit(name = "Second Artist")
+            )
         )
-        val otherResults = List(20) { index -> exact.copy(id = "other-$index", title = "Other Record $index") }
+        val otherResults =
+            List(20) { index -> exact.copy(id = "other-$index", title = "Other Record $index") }
         val response = ReleaseGroupSearchResponse(
             count = otherResults.size + 1,
             offset = 0,
-            releaseGroups = otherResults + exact,
+            releaseGroups = otherResults + exact
         )
 
-        assertEquals(exact, selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Second Artist"))
-        assertNull(selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Other Artist"))
-        assertNull(selectUniqueAlbumGroup(response.copy(releaseGroups = otherResults), "Shared Record", "Fixture Artist & Second Artist"))
+        assertEquals(
+            exact,
+            selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Second Artist")
+        )
+        assertNull(
+            selectUniqueAlbumGroup(response, "Shared Record", "Fixture Artist & Other Artist")
+        )
         assertNull(
             selectUniqueAlbumGroup(
-                response.copy(count = 22, releaseGroups = response.releaseGroups + exact.copy(id = "another")),
+                response.copy(releaseGroups = otherResults),
                 "Shared Record",
-                "Fixture Artist & Second Artist",
-            ),
+                "Fixture Artist & Second Artist"
+            )
+        )
+        assertNull(
+            selectUniqueAlbumGroup(
+                response.copy(
+                    count = 22,
+                    releaseGroups =
+                    response.releaseGroups + exact.copy(id = "another")
+                ),
+                "Shared Record",
+                "Fixture Artist & Second Artist"
+            )
         )
     }
 
@@ -91,7 +125,7 @@ class MusicBrainzCoverSelectionTest {
     fun albumSearchEscapesPhrasesInBothArtistFields() {
         assertEquals(
             """releasegroup:"Live \"Again\"" AND (artistname:"One \&& Two" OR artist:"One \&& Two")""",
-            albumMetadataSearchQuery("Live \"Again\"", "One && Two"),
+            albumMetadataSearchQuery("Live \"Again\"", "One && Two")
         )
     }
 
@@ -121,13 +155,21 @@ class MusicBrainzCoverSelectionTest {
         val compilation = release(id = "compilation", title = "Dance Anthems", front = true)
         val original = release(id = "original", title = "Future Nostalgia", front = false)
 
-        assertEquals(original, selectMusicBrainzAlbumRelease(listOf(compilation, original), "Future Nostalgia"))
+        assertEquals(
+            original,
+            selectMusicBrainzAlbumRelease(listOf(compilation, original), "Future Nostalgia")
+        )
         assertEquals(null, selectMusicBrainzAlbumRelease(listOf(compilation), "Future Nostalgia"))
     }
 
     @Test
     fun automaticAlbumMetadataAcceptsAnExactReleaseGroupTitle() {
-        val deluxe = release(id = "deluxe", title = "Future Nostalgia (Deluxe)", groupTitle = "Future Nostalgia")
+        val deluxe =
+            release(
+                id = "deluxe",
+                title = "Future Nostalgia (Deluxe)",
+                groupTitle = "Future Nostalgia"
+            )
         assertEquals(deluxe, selectMusicBrainzAlbumRelease(listOf(deluxe), "Future Nostalgia"))
     }
 
@@ -136,16 +178,16 @@ class MusicBrainzCoverSelectionTest {
         val compilation = release(
             id = "comp",
             title = "Greatest Hits",
-            secondaryTypes = listOf("Compilation"),
+            secondaryTypes = listOf("Compilation")
         )
         val expectedAlbum = release(
             id = "album",
-            title = "Future Nostalgia",
+            title = "Future Nostalgia"
         )
 
         val ranked = rankMusicBrainzReleases(
             listOf(compilation, expectedAlbum),
-            albumHint = "Future Nostalgia",
+            albumHint = "Future Nostalgia"
         )
 
         assertEquals("album", ranked.first().id)
@@ -157,12 +199,12 @@ class MusicBrainzCoverSelectionTest {
         val deluxe = release(
             id = "deluxe",
             title = "Future Nostalgia (Deluxe Edition)",
-            groupTitle = "Future Nostalgia",
+            groupTitle = "Future Nostalgia"
         )
 
         val ranked = rankMusicBrainzReleases(
             listOf(wrong, deluxe),
-            albumHint = "Future Nostalgia",
+            albumHint = "Future Nostalgia"
         )
 
         assertEquals("deluxe", ranked.first().id)
@@ -175,14 +217,14 @@ class MusicBrainzCoverSelectionTest {
             title = "Song Release",
             status = "Bootleg",
             front = false,
-            artwork = false,
+            artwork = false
         )
         val strong = release(
             id = "strong",
             title = "Song Release",
             status = "Official",
             front = true,
-            artwork = true,
+            artwork = true
         )
 
         val ranked = rankMusicBrainzReleases(listOf(weak, strong), albumHint = null)
@@ -195,11 +237,11 @@ class MusicBrainzCoverSelectionTest {
         val compilation = release(
             id = "comp",
             title = "Mega Hits",
-            secondaryTypes = listOf("Compilation"),
+            secondaryTypes = listOf("Compilation")
         )
         val album = release(
             id = "album",
-            title = "Artist Album",
+            title = "Artist Album"
         )
 
         val ranked = rankMusicBrainzReleases(listOf(compilation, album), albumHint = null)
@@ -214,7 +256,7 @@ class MusicBrainzCoverSelectionTest {
 
         val ranked = rankMusicBrainzReleases(
             listOf(unrelated, ordinary),
-            albumHint = "SOS",
+            albumHint = "SOS"
         )
 
         assertEquals("ordinary", ranked.first().id)
@@ -226,12 +268,12 @@ class MusicBrainzCoverSelectionTest {
         val compilation = release(
             id = "comp",
             title = "Mega Hits",
-            secondaryTypes = listOf("Compilation"),
+            secondaryTypes = listOf("Compilation")
         )
 
         val ranked = rankMusicBrainzReleases(
             listOf(album, compilation),
-            albumHint = "Mega Hits",
+            albumHint = "Mega Hits"
         )
 
         assertEquals("comp", ranked.first().id)
@@ -244,7 +286,7 @@ class MusicBrainzCoverSelectionTest {
         status: String = "Official",
         secondaryTypes: List<String>? = null,
         front: Boolean = true,
-        artwork: Boolean = true,
+        artwork: Boolean = true
     ) = MBRelease(
         id = id,
         title = title,
@@ -255,13 +297,13 @@ class MusicBrainzCoverSelectionTest {
             title = groupTitle,
             primaryType = "Album",
             secondaryTypes = secondaryTypes,
-            firstReleaseDate = "2024-01-01",
+            firstReleaseDate = "2024-01-01"
         ),
         coverArtArchive = MBCoverArtArchive(
             artwork = artwork,
             count = if (artwork) 1 else 0,
             front = front,
-            back = false,
-        ),
+            back = false
+        )
     )
 }

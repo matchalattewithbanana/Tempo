@@ -1,27 +1,25 @@
 package me.avinas.tempo.data.enrichment
 
 import android.util.Log
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import me.avinas.tempo.data.remote.deezer.DeezerApi
 import me.avinas.tempo.data.remote.deezer.DeezerTrack
 import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.CancellationException
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlinx.coroutines.delay
 
 /**
  * Fetches 30-second audio previews from Deezer's search API
  * as fallback when Spotify and iTunes have no sample.
  */
 @Singleton
-class DeezerEnrichmentService @Inject constructor(
-    private val deezerApi: DeezerApi
-) {
+class DeezerEnrichmentService @Inject constructor(private val deezerApi: DeezerApi) {
     companion object {
         private const val TAG = "DeezerEnrichment"
         private const val RATE_LIMIT_DELAY_MS = 500L // Be generous with rate limits on public API
     }
-    
+
     sealed class DeezerResult {
         data class Success(
             val previewUrl: String? = null,
@@ -29,19 +27,19 @@ class DeezerEnrichmentService @Inject constructor(
             val link: String,
             val coverMd5: String?,
             // Album cover art URLs (Deezer provides multiple sizes)
-            val albumArtUrl: String? = null,      // Best quality (XL or Big)
+            val albumArtUrl: String? = null, // Best quality (XL or Big)
             val albumArtUrlSmall: String? = null, // Small
             val albumArtUrlLarge: String? = null, // XL
             // Artist image URL
-            val artistImageUrl: String? = null,   // Best quality (XL or Big)
+            val artistImageUrl: String? = null, // Best quality (XL or Big)
             // Album title for fallback
             val albumTitle: String? = null
         ) : DeezerResult()
-        
+
         object NotFound : DeezerResult()
         data class Error(val message: String) : DeezerResult()
     }
-    
+
     data class CoverArtResult(
         val albumArtUrl: String,
         val albumArtUrlSmall: String? = null,
@@ -58,7 +56,7 @@ class DeezerEnrichmentService @Inject constructor(
         artist: String,
         track: String,
         album: String? = null,
-        preserveExplicitTrackVersion: Boolean = false,
+        preserveExplicitTrackVersion: Boolean = false
     ): CoverArtResult? {
         if (me.avinas.tempo.utils.ArtistParser.isUnknownArtist(artist)) return null
 
@@ -71,9 +69,12 @@ class DeezerEnrichmentService @Inject constructor(
             )
             val titleVariants =
                 (
-                    if (preserveExplicitTrackVersion) coverSearchTitleVariants(track)
-                    else listOf(me.avinas.tempo.utils.ArtistParser.cleanTrackTitle(track))
-                ).map(::sanitizeDeezerSearchValue)
+                    if (preserveExplicitTrackVersion) {
+                        coverSearchTitleVariants(track)
+                    } else {
+                        listOf(me.avinas.tempo.utils.ArtistParser.cleanTrackTitle(track))
+                    }
+                    ).map(::sanitizeDeezerSearchValue)
             var hadSuccessfulStructuredResponse = false
             var lastStructuredError: Int? = null
 
@@ -87,7 +88,7 @@ class DeezerEnrichmentService @Inject constructor(
                         results = structured.body()?.data.orEmpty(),
                         artist = artist,
                         track = track,
-                        album = album,
+                        album = album
                     )?.let { return it.toCoverArtResult() }
                 } else {
                     lastStructuredError = structured.code()
@@ -108,7 +109,7 @@ class DeezerEnrichmentService @Inject constructor(
                         results = loose.body()?.data.orEmpty(),
                         artist = artist,
                         track = track,
-                        album = album,
+                        album = album
                     )?.let { return it.toCoverArtResult() }
                 } else {
                     lastLooseError = loose.code()
@@ -134,7 +135,7 @@ class DeezerEnrichmentService @Inject constructor(
         results: List<DeezerTrack>,
         artist: String,
         track: String,
-        album: String?,
+        album: String?
     ): DeezerTrack? {
         val expectedAlbum = album
             ?.let(me.avinas.tempo.utils.ArtistParser::normalizeForSearch)
@@ -150,7 +151,7 @@ class DeezerEnrichmentService @Inject constructor(
 
                 val artistMatches = isSafeCoverArtistMatch(
                     expectedArtist = artist,
-                    candidateArtist = result.artist.name,
+                    candidateArtist = result.artist.name
                 )
                 if (!artistMatches) return@filter false
 
@@ -178,7 +179,7 @@ class DeezerEnrichmentService @Inject constructor(
             albumArtUrl = bestUrl,
             albumArtUrlSmall = album.coverSmall,
             albumArtUrlLarge = album.coverXl ?: album.coverBig,
-            albumTitle = album.title,
+            albumTitle = album.title
         )
     }
 
@@ -224,7 +225,7 @@ class DeezerEnrichmentService @Inject constructor(
                 albumArtUrlLarge = match.album.coverXl ?: match.album.coverBig,
                 artistImageUrl = match.artist.pictureXl ?: match.artist.pictureBig
                     ?: match.artist.pictureMedium,
-                albumTitle = match.album.title,
+                albumTitle = match.album.title
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -262,12 +263,11 @@ class DeezerEnrichmentService @Inject constructor(
  * backslash into the search term and break matching for legitimate titles such as
  * `Say "Hello"`.
  */
-internal fun sanitizeDeezerSearchValue(value: String): String =
-    value
-        .replace('"', ' ')
-        .replace('\\', ' ')
-        .replace(WHITESPACE_RUN, " ")
-        .trim()
+internal fun sanitizeDeezerSearchValue(value: String): String = value
+    .replace('"', ' ')
+    .replace('\\', ' ')
+    .replace(WHITESPACE_RUN, " ")
+    .trim()
 
 private val WHITESPACE_RUN = Regex("""\s+""")
 
@@ -279,7 +279,7 @@ internal fun findPreferredDeezerArtwork(
     results: List<DeezerTrack>,
     artist: String,
     title: String,
-    album: String?,
+    album: String?
 ): DeezerTrack? {
     val expectedTitle = ArtistParser.normalizeForSearch(title)
     val cleanedTitle = ArtistParser.normalizeForSearch(ArtistParser.cleanTrackTitle(title))
@@ -292,8 +292,12 @@ internal fun findPreferredDeezerArtwork(
             val a = candidate.album
             val hasCover = listOf(a.coverXl, a.coverBig, a.coverMedium, a.coverSmall)
                 .any { !it.isNullOrBlank() }
-            val candidateArtistMatches = ArtistParser.isStrictSameArtist(primaryArtist, candidate.artist.name) ||
-                ArtistParser.isStrictSameArtist(primaryArtist, ArtistParser.getPrimaryArtist(candidate.artist.name))
+            val candidateArtistMatches =
+                ArtistParser.isStrictSameArtist(primaryArtist, candidate.artist.name) ||
+                    ArtistParser.isStrictSameArtist(
+                        primaryArtist,
+                        ArtistParser.getPrimaryArtist(candidate.artist.name)
+                    )
             if (!hasCover || !candidateArtistMatches) {
                 false
             } else {
@@ -302,7 +306,8 @@ internal fun findPreferredDeezerArtwork(
                 val exact = expectedTitle in candidates
                 val cleanedMatch = cleanedTitle.isNotBlank() &&
                     listOf(candidate.title, candidate.titleShort).any {
-                        ArtistParser.normalizeForSearch(ArtistParser.cleanTrackTitle(it)) == cleanedTitle
+                        ArtistParser.normalizeForSearch(ArtistParser.cleanTrackTitle(it)) ==
+                            cleanedTitle
                     }
                 exact || cleanedMatch
             }
@@ -314,7 +319,7 @@ internal fun findPreferredDeezerArtwork(
             }.thenByDescending {
                 ArtistParser.normalizeForSearch(it.title) == expectedTitle ||
                     ArtistParser.normalizeForSearch(it.titleShort) == expectedTitle
-            },
+            }
         )
         .firstOrNull()
 }

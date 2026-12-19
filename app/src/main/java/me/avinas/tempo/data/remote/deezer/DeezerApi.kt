@@ -6,9 +6,9 @@ import retrofit2.http.Query
 
 /**
  * Retrofit interface for Deezer API.
- * 
+ *
  * Documentation: https://developers.deezer.com/api
- * 
+ *
  * We primarily use this for searching tracks to get 30s audio previews (mp3),
  * which are available publicly without authentication.
  */
@@ -16,7 +16,7 @@ interface DeezerApi {
 
     /**
      * Search for tracks.
-     * 
+     *
      * @param query The search query (e.g. "artist:'Eminem' track:'Lose Yourself'")
      * @param limit Maximum number of results (default 25)
      */

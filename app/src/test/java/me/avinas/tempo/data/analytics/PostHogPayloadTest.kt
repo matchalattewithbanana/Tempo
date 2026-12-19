@@ -20,7 +20,7 @@ class PostHogPayloadTest {
             locale = "en-US",
             osVersion = "34",
             deviceModel = "Pixel 8",
-            appVersion = "4.8.11",
+            appVersion = "4.8.11"
         )
 
     /** 2023-11-14T22:13:20Z, chosen only so the rendered timestamp is deterministic. */
@@ -31,7 +31,7 @@ class PostHogPayloadTest {
             events = events.map { it.toQueued(fixedMillis) },
             installId = installId,
             system = system,
-            apiKey = "ph_test_token",
+            apiKey = "ph_test_token"
         )
 
     @Test
@@ -53,7 +53,7 @@ class PostHogPayloadTest {
         // Twice: one flag per event, never once for the batch.
         assertTrue(
             "the anonymous flag must be on every event",
-            json.split("\"\$process_person_profile\":false").size == 3,
+            json.split("\"\$process_person_profile\":false").size == 3
         )
     }
 
@@ -70,7 +70,7 @@ class PostHogPayloadTest {
         assertTrue(json.contains("\"\$geoip_disable\":true"))
         assertTrue(
             "the location opt-out must be on every event, not once for the batch",
-            json.split("\"\$geoip_disable\":true").size == 3,
+            json.split("\"\$geoip_disable\":true").size == 3
         )
     }
 
@@ -84,7 +84,9 @@ class PostHogPayloadTest {
 
         assertTrue(json.contains("\"distinct_id\":\"$INSTALL_ID\""))
         assertFalse(json.contains("\"install_id\""))
-        assertFalse(json.contains("\"distinct_id\":\"$INSTALL_ID\",\"properties\":{\"distinct_id\""))
+        assertFalse(
+            json.contains("\"distinct_id\":\"$INSTALL_ID\",\"properties\":{\"distinct_id\"")
+        )
     }
 
     /** PostHog documents ISO 8601 and silently ignores a numeric epoch. */
@@ -108,7 +110,11 @@ class PostHogPayloadTest {
     fun `device model travels only with a crash`() {
         assertFalse(payloadOf(DailyActivity(listenerDown = false)).contains("\$device_model"))
         assertFalse(payloadOf(DbMigration(51, 52)).contains("\$device_model"))
-        assertTrue(payloadOf(Crash("a.b.c", "d(SourceFile:412)", "4.8.11")).contains("\"\$device_model\":\"Pixel 8\""))
+        assertTrue(
+            payloadOf(
+                Crash("a.b.c", "d(SourceFile:412)", "4.8.11")
+            ).contains("\"\$device_model\":\"Pixel 8\"")
+        )
     }
 
     @Test
@@ -139,7 +145,9 @@ class PostHogPayloadTest {
      */
     @Test
     fun `a queued event renders a stable insert id`() {
-        val queued = DailyActivity(listenerDown = false).toQueued(fixedMillis, insertId = INSERT_KEY)
+        val queued = DailyActivity(
+            listenerDown = false
+        ).toQueued(fixedMillis, insertId = INSERT_KEY)
 
         val first = PostHogPayload.build(listOf(queued), INSTALL_ID, system, "ph_test_token")
         val second = PostHogPayload.build(listOf(queued), INSTALL_ID, system, "ph_test_token")
@@ -153,7 +161,7 @@ class PostHogPayloadTest {
         val json =
             payloadOf(
                 DailyActivity(listenerDown = true),
-                TrackingHealth(TrackingGapSeverity.OVER_24H, RevivedBy.BOOT, RecoveryAction.REBIND),
+                TrackingHealth(TrackingGapSeverity.OVER_24H, RevivedBy.BOOT, RecoveryAction.REBIND)
             )
 
         assertTrue(json.contains("\"event\":\"daily_activity\""))

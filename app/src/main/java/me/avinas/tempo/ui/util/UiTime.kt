@@ -60,23 +60,42 @@ internal fun displayDurationUnits(millis: Long): String {
 
 internal class UiTimestampFormatter(locale: Locale) {
     private val relative = RelativeDateTimeFormatter.getInstance(
-        ULocale.forLocale(locale), null, Style.SHORT, DisplayContext.CAPITALIZATION_NONE,
+        ULocale.forLocale(locale),
+        null,
+        Style.SHORT,
+        DisplayContext.CAPITALIZATION_NONE
     )
     private val digits = DecimalStyle.of(locale)
     private val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(locale).withDecimalStyle(digits)
-    private val dateAndTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    private val dateAndTime = DateTimeFormatter.ofLocalizedDateTime(
+        FormatStyle.MEDIUM,
+        FormatStyle.SHORT
+    )
         .withLocale(locale).withDecimalStyle(digits)
 
     fun formatDateTime(timestamp: Instant, zone: ZoneId): String =
         dateAndTime.format(timestamp.atZone(zone))
 
-    fun formatRelative(timestamp: Instant, now: Instant, zone: ZoneId, includeTime: Boolean): String {
+    fun formatRelative(
+        timestamp: Instant,
+        now: Instant,
+        zone: ZoneId,
+        includeTime: Boolean
+    ): String {
         val elapsed = Duration.between(timestamp, now)
         if (elapsed < Duration.ofMinutes(-1)) return formatDateTime(timestamp, zone)
-        if (elapsed < Duration.ofMinutes(1)) return relative.format(Direction.PLAIN, AbsoluteUnit.NOW)
+        if (elapsed <
+            Duration.ofMinutes(1)
+        ) {
+            return relative.format(Direction.PLAIN, AbsoluteUnit.NOW)
+        }
         if (elapsed < Duration.ofHours(1)) {
-            return relative.format(elapsed.toMinutes().toDouble(), Direction.LAST, RelativeUnit.MINUTES)
+            return relative.format(
+                elapsed.toMinutes().toDouble(),
+                Direction.LAST,
+                RelativeUnit.MINUTES
+            )
         }
         if (elapsed < Duration.ofDays(1)) {
             return relative.format(elapsed.toHours().toDouble(), Direction.LAST, RelativeUnit.HOURS)
@@ -97,7 +116,10 @@ internal fun displayRelativeTimestamp(timestamp: Long, includeTime: Boolean = fa
     val locale = observableLocale()
     val formatter = remember(locale) { UiTimestampFormatter(locale) }
     return formatter.formatRelative(
-        Instant.ofEpochMilli(timestamp), Instant.now(), ZoneId.systemDefault(), includeTime,
+        Instant.ofEpochMilli(timestamp),
+        Instant.now(),
+        ZoneId.systemDefault(),
+        includeTime
     )
 }
 

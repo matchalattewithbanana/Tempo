@@ -10,7 +10,7 @@ package me.avinas.tempo.ui.settings
 internal enum class SettingsGroup(
     val section: SettingsSection,
     val itemKey: String,
-    val requiresAnalytics: Boolean = false,
+    val requiresAnalytics: Boolean = false
 ) {
     GENERAL_PROFILE(SettingsSection.GENERAL, "general-profile"),
     GENERAL_LANGUAGE(SettingsSection.GENERAL, "general-language"),
@@ -28,7 +28,7 @@ internal enum class SettingsGroup(
     DATA_RESET(SettingsSection.DATA, "data-reset"),
     ABOUT_CREDITS(SettingsSection.ABOUT, "about-credits"),
     ABOUT_COMMUNITY(SettingsSection.ABOUT, "about-community"),
-    ABOUT_LINKS(SettingsSection.ABOUT, "about-links"),
+    ABOUT_LINKS(SettingsSection.ABOUT, "about-links")
     ;
 
     fun scrollIndexOrNull(analyticsConfigured: Boolean): Int? {

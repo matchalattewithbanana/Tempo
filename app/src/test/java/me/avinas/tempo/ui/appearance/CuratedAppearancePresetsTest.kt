@@ -13,7 +13,7 @@ class CuratedAppearancePresetsTest {
         AppearancePreset.MATCHA, AppearancePreset.COBALT,
         AppearancePreset.PORCELAIN, AppearancePreset.TERRACOTTA,
         AppearancePreset.CITRINE, AppearancePreset.MOCHA,
-        AppearancePreset.LAGOON, AppearancePreset.LILAC,
+        AppearancePreset.LAGOON, AppearancePreset.LILAC
     )
 
     private fun contrast(a: Color, b: Color): Float {
@@ -28,12 +28,13 @@ class CuratedAppearancePresetsTest {
             AppearanceTone.LIGHT to false,
             AppearanceTone.OLED to true,
             AppearanceTone.SYSTEM to false,
-            AppearanceTone.SYSTEM to true,
+            AppearanceTone.SYSTEM to true
         )
         for (preset in editions) {
             for ((tone, systemDark) in combinations) {
                 val palette = AppearancePaletteResolver.resolve(
-                    AppearanceSettings(preset = preset, tone = tone), systemDark,
+                    AppearanceSettings(preset = preset, tone = tone),
+                    systemDark
                 )
                 val contrastPairs = listOf(
                     palette.onSurface to palette.surface,
@@ -42,11 +43,13 @@ class CuratedAppearancePresetsTest {
                     palette.mutedText to palette.elevatedSurface,
                     palette.accent to palette.surface,
                     palette.accent to palette.elevatedSurface,
-                    palette.onAccent to palette.accent,
+                    palette.onAccent to palette.accent
                 )
                 for ((foreground, background) in contrastPairs) {
-                    assertTrue("Unreadable $preset $tone (${contrast(foreground, background)})",
-                        contrast(foreground, background) >= 4.5f)
+                    assertTrue(
+                        "Unreadable $preset $tone (${contrast(foreground, background)})",
+                        contrast(foreground, background) >= 4.5f
+                    )
                 }
             }
         }
@@ -70,7 +73,7 @@ class CuratedAppearancePresetsTest {
             customAccent = "12AB34",
             fontStyle = AppearanceFontStyle.STUDIO_MONO,
             backdrop = AppearanceBackdrop.FLAT,
-            shape = AppearanceShape.SHARP,
+            shape = AppearanceShape.SHARP
         )
         val curated = original.withCuratedPreset(AppearancePreset.SAKURA, true)
         assertEquals(AppearancePreset.SAKURA, curated.preset)
@@ -89,6 +92,7 @@ class CuratedAppearancePresetsTest {
         assertEquals(original.fontStyle, signature.fontStyle)
         assertEquals(original.shape, signature.shape)
     }
+
     @Test fun selectingAnyPresetWithoutSuggestedDetailsPreservesLayoutAndMotion() {
         val original = AppearanceSettings(
             preset = AppearancePreset.ABYSS,
@@ -100,16 +104,15 @@ class CuratedAppearancePresetsTest {
             density = AppearanceDensity.COMPACT,
             reduceMotion = true,
             showNavigationLabels = false,
-            instantNavigation = true,
+            instantNavigation = true
         )
         for (preset in AppearancePreset.entries) {
             val selected = original.withCuratedPreset(preset, applySuggestedDetails = false)
             assertEquals(
                 "Selecting $preset must not unexpectedly change type, shape, density or motion",
                 original.copy(preset = preset, accentSource = AppearanceAccentSource.PRESET),
-                selected,
+                selected
             )
         }
     }
-
 }

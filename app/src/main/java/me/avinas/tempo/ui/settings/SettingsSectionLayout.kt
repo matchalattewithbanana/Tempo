@@ -23,19 +23,19 @@ internal fun SettingsSectionList(
     state: LazyListState,
     tone: TempoTileTone,
     modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit,
+    content: LazyListScope.() -> Unit
 ) {
     CompositionLocalProvider(LocalSettingsSectionTone provides tone) {
         Box(
             modifier = modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+            contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
                 state = state,
                 modifier = Modifier
                     .widthIn(max = 960.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 content()
                 item(key = "bottom-padding") {

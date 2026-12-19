@@ -10,14 +10,14 @@ import android.graphics.Paint
 import android.net.Uri
 import androidx.core.content.FileProvider
 import dagger.hilt.android.EntryPointAccessors
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import me.avinas.tempo.di.AnalyticsEntryPoint
 import java.io.File
-import me.avinas.tempo.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.avinas.tempo.R
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.di.AnalyticsEntryPoint
 
 object ShareUtils {
 
@@ -49,31 +49,54 @@ object ShareUtils {
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             val directory = File(context.cacheDir, "images")
-            if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return@withContext false
+            if (!directory.isDirectory && !directory.mkdirs() &&
+                !directory.isDirectory
+            ) {
+                return@withContext false
+            }
             val now = System.currentTimeMillis()
             directory.listFiles()?.forEach { entry ->
-                if (entry.name.startsWith("tempo-card-") && now - entry.lastModified() > SHARE_CACHE_AGE_MS) {
+                if (entry.name.startsWith("tempo-card-") &&
+                    now - entry.lastModified() > SHARE_CACHE_AGE_MS
+                ) {
                     entry.delete()
                 }
             }
             val file = File.createTempFile("tempo-card-", ".png", directory)
             try {
-                val encoded = file.outputStream().buffered().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                val encoded = file.outputStream().buffered().use {
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
                 if (!encoded) {
                     file.delete()
                     return@withContext false
                 }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.provider",
+                    file
+                )
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    clipData = ClipData.newUri(context.contentResolver, context.getString(R.string.share_image), uri)
+                    clipData =
+                        ClipData.newUri(
+                            context.contentResolver,
+                            context.getString(R.string.share_image),
+                            uri
+                        )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 withContext(Dispatchers.Main) {
-                    val chooser = Intent.createChooser(intent, context.getString(R.string.share_image))
-                    if (launchChooser != null) launchChooser(chooser)
-                    else context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    val chooser = Intent.createChooser(
+                        intent,
+                        context.getString(R.string.share_image)
+                    )
+                    if (launchChooser != null) {
+                        launchChooser(chooser)
+                    } else {
+                        context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
                     reportShare(context, feature)
                 }
                 true
@@ -113,14 +136,16 @@ object ShareUtils {
         }
         context.startActivity(
             Intent.createChooser(send, context.getString(R.string.share_as_text))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
         reportShare(context, TempoFeature.SHARE_CARD)
     }.isSuccess
 
     fun copyText(context: Context, text: String): Boolean = runCatching {
         val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
-        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.share_brand), text))
+        clipboard.setPrimaryClip(
+            ClipData.newPlainText(context.getString(R.string.share_brand), text)
+        )
     }.isSuccess
 
     private const val SHARE_CACHE_AGE_MS = 24 * 60 * 60 * 1000L
@@ -136,7 +161,7 @@ object ShareUtils {
             // Add shadow for better visibility
             setShadowLayer(10f, 0f, 0f, android.graphics.Color.BLACK)
         }
-        
+
         val padding = 40f
         canvas.drawText(brandingText, result.width - padding, result.height - padding, paint)
         return result

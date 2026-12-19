@@ -1,8 +1,8 @@
 package me.avinas.tempo.data.analytics
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Fails the build when a schema enum value has no production call site.
@@ -34,7 +34,7 @@ class AnalyticsEnumUsageTest {
         "RecoveryAction",
         "TrackingGapSeverity",
         "OnboardingStepName",
-        "OnboardingAction",
+        "OnboardingAction"
     )
 
     @Test
@@ -42,7 +42,7 @@ class AnalyticsEnumUsageTest {
         val sources = mainSourceText()
         assertTrue(
             "could not find production sources to scan; the test would pass vacuously",
-            sources.isNotEmpty(),
+            sources.isNotEmpty()
         )
 
         val dead = mutableListOf<String>()
@@ -59,7 +59,7 @@ class AnalyticsEnumUsageTest {
             "these enum values are declared but nothing can ever send them, so they read as " +
                 "constants in the data while looking like working dimensions in the published " +
                 "list — delete them, or wire them up:\n  " + dead.joinToString("\n  "),
-            dead.isEmpty(),
+            dead.isEmpty()
         )
     }
 
@@ -94,7 +94,7 @@ class AnalyticsEnumUsageTest {
             "these events are declared but nothing ever constructs them, so the published " +
                 "list claims collection that cannot happen - delete them, or wire them up: " +
                 unconstructed.joinToString(", "),
-            unconstructed.isEmpty(),
+            unconstructed.isEmpty()
         )
     }
 
@@ -113,7 +113,7 @@ class AnalyticsEnumUsageTest {
     private fun schemaFile(): File {
         val candidates = listOf(
             File("src/main/java/me/avinas/tempo/$enumFile"),
-            File("app/src/main/java/me/avinas/tempo/$enumFile"),
+            File("app/src/main/java/me/avinas/tempo/$enumFile")
         )
         return candidates.firstOrNull { it.isFile }
             ?: error("schema file not found; looked in ${candidates.joinToString { it.path }}")
@@ -154,8 +154,7 @@ class AnalyticsEnumUsageTest {
      * and arrives as a constant in the data, and the check that exists to catch it is satisfied
      * by the prose describing it.
      */
-    private fun stripComments(text: String): String =
-        text
-            .replace(Regex("/\\*[\\s\\S]*?\\*/"), " ")
-            .replace(Regex("//[^\n]*"), " ")
+    private fun stripComments(text: String): String = text
+        .replace(Regex("/\\*[\\s\\S]*?\\*/"), " ")
+        .replace(Regex("//[^\n]*"), " ")
 }

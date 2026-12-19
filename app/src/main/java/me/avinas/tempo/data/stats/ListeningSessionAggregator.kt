@@ -13,7 +13,7 @@ internal object ListeningSessionAggregator {
     data class Summary(
         val count: Int = 0,
         val averageListeningMs: Long = 0L,
-        val longestListeningMs: Long = 0L,
+        val longestListeningMs: Long = 0L
     )
 
     fun summarize(events: List<SessionPoint>): Summary =
@@ -47,10 +47,14 @@ internal object ListeningSessionAggregator {
             }
         }
 
-        fun summary(): Summary = if (sessionCount == 0) Summary() else Summary(
-            count = sessionCount,
-            averageListeningMs = totalListening / sessionCount,
-            longestListeningMs = maxOf(longest, sessionListening),
-        )
+        fun summary(): Summary = if (sessionCount == 0) {
+            Summary()
+        } else {
+            Summary(
+                count = sessionCount,
+                averageListeningMs = totalListening / sessionCount,
+                longestListeningMs = maxOf(longest, sessionListening)
+            )
+        }
     }
 }

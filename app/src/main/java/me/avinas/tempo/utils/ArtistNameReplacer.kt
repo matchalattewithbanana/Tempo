@@ -67,7 +67,9 @@ object ArtistNameReplacer {
         var cursor = 0
         for (match in SEPARATOR_REGEX.findAll(artistString)) {
             if (match.range.first > cursor) {
-                parts.add(Part(artistString.substring(cursor, match.range.first), isSeparator = false))
+                parts.add(
+                    Part(artistString.substring(cursor, match.range.first), isSeparator = false)
+                )
             }
             parts.add(Part(match.value, isSeparator = true))
             cursor = match.range.last + 1
@@ -83,7 +85,11 @@ object ArtistNameReplacer {
      * Leading/trailing whitespace and bracket decorations ("(X)", "[X]") are
      * preserved around the new name.
      */
-    private fun replaceIfSegmentMatches(segmentText: String, oldName: String, newName: String): String? {
+    private fun replaceIfSegmentMatches(
+        segmentText: String,
+        oldName: String,
+        newName: String
+    ): String? {
         val leading = segmentText.takeWhile { it.isWhitespace() }
         val trailing = segmentText.takeLastWhile { it.isWhitespace() }
         val core = segmentText.substring(leading.length, segmentText.length - trailing.length)

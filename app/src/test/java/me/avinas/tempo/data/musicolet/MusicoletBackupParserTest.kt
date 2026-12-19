@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.musicolet
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * The join between `DB_SONGS_LOG` (titles, totals, last-played) and the `PCs_*`
@@ -21,17 +21,16 @@ class MusicoletBackupParserTest {
 
     private fun backup(
         songDb: File,
-        vararg periods: Pair<MusicoletPeriodKind, File>,
-    ): MusicoletArchive =
-        MusicoletArchive(
-            songLog = songDb,
-            periodFiles =
-                periods.mapIndexed { index, (kind, file) ->
-                    MusicoletPeriodFile(file, kind, 2026, index + 1)
-                },
-            entriesSeen = periods.size + 1,
-            periodFilesSkipped = 0,
-        )
+        vararg periods: Pair<MusicoletPeriodKind, File>
+    ): MusicoletArchive = MusicoletArchive(
+        songLog = songDb,
+        periodFiles =
+        periods.mapIndexed { index, (kind, file) ->
+            MusicoletPeriodFile(file, kind, 2026, index + 1)
+        },
+        entriesSeen = periods.size + 1,
+        periodFilesSkipped = 0
+    )
 
     @Test
     fun `period plays join to their song by path`() {
@@ -44,22 +43,25 @@ class MusicoletBackupParserTest {
                     artist = "Artist A",
                     album = "Album A",
                     totalPlays = 5,
-                    logPath = "Storage/primary/Music/a.mp3",
+                    logPath = "Storage/primary/Music/a.mp3"
                 ),
                 MusicoletFixtures.SongRow(
                     title = "Song B",
                     artist = "Artist B",
                     totalPlays = 2,
-                    logPath = "Storage/primary/Music/b.mp3",
-                ),
-            ),
+                    logPath = "Storage/primary/Music/b.mp3"
+                )
+            )
         )
 
         val month = temp.newFile("pcs.db")
         MusicoletFixtures.writePeriodDatabase(
             month,
             // Same file, written the way the period database writes it.
-            listOf("/storage/emulated/0/Music/a.mp3" to 4L, "/storage/emulated/0/Music/b.mp3" to 2L),
+            listOf(
+                "/storage/emulated/0/Music/a.mp3" to 4L,
+                "/storage/emulated/0/Music/b.mp3" to 2L
+            )
         )
 
         val parsed = parser.parse(backup(songs, MusicoletPeriodKind.MONTH to month))
@@ -81,12 +83,18 @@ class MusicoletBackupParserTest {
         val songs = temp.newFile("songs.db")
         MusicoletFixtures.writeSongDatabase(
             songs,
-            listOf(MusicoletFixtures.SongRow(title = "Song A", artist = "A", logPath = "/storage/emulated/0/a.mp3")),
+            listOf(
+                MusicoletFixtures.SongRow(
+                    title = "Song A",
+                    artist = "A",
+                    logPath = "/storage/emulated/0/a.mp3"
+                )
+            )
         )
         val month = temp.newFile("pcs.db")
         MusicoletFixtures.writePeriodDatabase(
             month,
-            listOf("/storage/emulated/0/a.mp3" to 1L, "/storage/emulated/0/deleted.mp3" to 7L),
+            listOf("/storage/emulated/0/a.mp3" to 1L, "/storage/emulated/0/deleted.mp3" to 7L)
         )
 
         val parsed = parser.parse(backup(songs, MusicoletPeriodKind.MONTH to month))
@@ -109,7 +117,10 @@ class MusicoletBackupParserTest {
     @Test
     fun `second precision timestamps are scaled to milliseconds`() {
         assertEquals(1_780_000_000_000L, MusicoletBackupParser.normalizeTimestamp(1_780_000_000L))
-        assertEquals(1_780_000_000_000L, MusicoletBackupParser.normalizeTimestamp(1_780_000_000_000L))
+        assertEquals(
+            1_780_000_000_000L,
+            MusicoletBackupParser.normalizeTimestamp(1_780_000_000_000L)
+        )
         assertNull(MusicoletBackupParser.normalizeTimestamp(0L))
         assertNull(MusicoletBackupParser.normalizeTimestamp(-5L))
         assertNull(MusicoletBackupParser.normalizeTimestamp(null))
@@ -126,7 +137,7 @@ class MusicoletBackupParserTest {
             songs,
             "CREATE TABLE TABLE_SONGS (COL_TITLE TEXT, COL_ARTIST TEXT, COL_LOGPATH TEXT)",
             "INSERT INTO TABLE_SONGS VALUES (?,?,?)",
-            listOf(listOf("Song A", "Artist A", "/storage/emulated/0/a.mp3")),
+            listOf(listOf("Song A", "Artist A", "/storage/emulated/0/a.mp3"))
         )
         val month = temp.newFile("pcs.db")
         MusicoletFixtures.writePeriodDatabase(month, listOf("/storage/emulated/0/a.mp3" to 9L))
@@ -142,7 +153,13 @@ class MusicoletBackupParserTest {
         val songs = temp.newFile("songs.db")
         MusicoletFixtures.writeSongDatabase(
             songs,
-            listOf(MusicoletFixtures.SongRow(title = "Song A", artist = "A", logPath = "/storage/emulated/0/a.mp3")),
+            listOf(
+                MusicoletFixtures.SongRow(
+                    title = "Song A",
+                    artist = "A",
+                    logPath = "/storage/emulated/0/a.mp3"
+                )
+            )
         )
         val first = temp.newFile("pcs1.db")
         MusicoletFixtures.writePeriodDatabase(first, listOf("/storage/emulated/0/a.mp3" to 3L))
@@ -154,13 +171,13 @@ class MusicoletBackupParserTest {
                 MusicoletArchive(
                     songLog = songs,
                     periodFiles =
-                        listOf(
-                            MusicoletPeriodFile(first, MusicoletPeriodKind.MONTH, 2026, 6),
-                            MusicoletPeriodFile(second, MusicoletPeriodKind.MONTH, 2026, 6),
-                        ),
+                    listOf(
+                        MusicoletPeriodFile(first, MusicoletPeriodKind.MONTH, 2026, 6),
+                        MusicoletPeriodFile(second, MusicoletPeriodKind.MONTH, 2026, 6)
+                    ),
                     entriesSeen = 3,
-                    periodFilesSkipped = 0,
-                ),
+                    periodFilesSkipped = 0
+                )
             )
 
         assertEquals(7L, parsed.periodPlays.single().plays)
@@ -172,7 +189,14 @@ class MusicoletBackupParserTest {
         val songs = temp.newFile("songs.db")
         MusicoletFixtures.writeSongDatabase(
             songs,
-            listOf(MusicoletFixtures.SongRow(title = "Song A", artist = "A", totalPlays = 4, lastPlayedMs = 1_780_000_000_000L)),
+            listOf(
+                MusicoletFixtures.SongRow(
+                    title = "Song A",
+                    artist = "A",
+                    totalPlays = 4,
+                    lastPlayedMs = 1_780_000_000_000L
+                )
+            )
         )
 
         val parsed = parser.parse(MusicoletArchive(songs, emptyList(), 1, 0))

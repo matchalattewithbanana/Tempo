@@ -31,7 +31,10 @@ internal class AndroidMusicoletTableOpener : MusicoletTableOpener {
     private fun readFirstTable(database: SQLiteDatabase): MusicoletTable? {
         val tableName =
             database
-                .rawQuery("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 1", null)
+                .rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 1",
+                    null
+                )
                 .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
                 ?: return null
 
@@ -50,17 +53,13 @@ internal class AndroidMusicoletTableOpener : MusicoletTableOpener {
         }
     }
 
-    private fun readValue(
-        cursor: Cursor,
-        position: Int,
-    ): Any? =
-        when (cursor.getType(position)) {
-            Cursor.FIELD_TYPE_NULL -> null
-            Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(position)
-            Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(position)
-            Cursor.FIELD_TYPE_BLOB -> cursor.getBlob(position)
-            else -> cursor.getString(position)
-        }
+    private fun readValue(cursor: Cursor, position: Int): Any? = when (cursor.getType(position)) {
+        Cursor.FIELD_TYPE_NULL -> null
+        Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(position)
+        Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(position)
+        Cursor.FIELD_TYPE_BLOB -> cursor.getBlob(position)
+        else -> cursor.getString(position)
+    }
 
     private companion object {
         const val TAG = "MusicoletSqlite"

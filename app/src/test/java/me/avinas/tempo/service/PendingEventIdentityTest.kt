@@ -1,8 +1,8 @@
 package me.avinas.tempo.service
 
 import me.avinas.tempo.data.local.entities.ListeningEvent
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class PendingEventIdentityTest {
@@ -15,11 +15,11 @@ class PendingEventIdentityTest {
             source = "com.spotify.music",
             wasSkipped = false,
             isReplay = false,
-            sessionId = sessionId,
+            sessionId = sessionId
         ),
         sessionId = sessionId,
         queuedAt = 0L,
-        retryCount = 0,
+        retryCount = 0
     )
 
     @Test fun `different sessions do not overwrite one another in offline queue`() {

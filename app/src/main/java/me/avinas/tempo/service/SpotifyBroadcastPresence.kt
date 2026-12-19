@@ -29,7 +29,7 @@ object SpotifyBroadcastPresence {
         // API-only/remote playback; never mix it into historical DB totals.
         val listenedMs: Long? = null,
         // MediaSession supplies this without a network request; URI may be transient.
-        val albumArtUri: String? = null,
+        val albumArtUri: String? = null
     )
 
     private val mutablePresence = MutableStateFlow<Presence?>(null)
@@ -59,7 +59,7 @@ object SpotifyBroadcastPresence {
                 positionMs, track.durationMs, System.currentTimeMillis(),
                 verifiedByApiAtMs = if (match) current?.verifiedByApiAtMs else null,
                 listenedMs = if (match) current?.listenedMs else null,
-                albumArtUri = if (match) current?.albumArtUri else null,
+                albumArtUri = if (match) current?.albumArtUri else null
             )
         }
     }
@@ -69,6 +69,7 @@ object SpotifyBroadcastPresence {
      * broadcasts are disabled, delayed, or unavailable. Let recent broadcasts
      * win briefly so stale MediaSession snapshots cannot flicker the card.
      */
+
     /**
      * A Spotify Web API snapshot can verify local metadata or display remote
      * Spotify Connect playback. Never replace a recent local play/pause event
@@ -82,7 +83,7 @@ object SpotifyBroadcastPresence {
         positionMs: Long,
         durationMs: Long,
         deviceName: String?,
-        albumArtUri: String? = null,
+        albumArtUri: String? = null
     ) {
         if (title.isBlank() || artist.isBlank()) return
         val now = System.currentTimeMillis()
@@ -102,7 +103,7 @@ object SpotifyBroadcastPresence {
                         album = current.album ?: album,
                         durationMs = current.durationMs.takeIf { it > 0L } ?: durationMs,
                         verifiedByApiAtMs = now,
-                        albumArtUri = current.albumArtUri ?: albumArtUri,
+                        albumArtUri = current.albumArtUri ?: albumArtUri
                     )
                 isLocal && current != null && now - current.updatedAtMs < 90_000L ->
                     current
@@ -116,7 +117,7 @@ object SpotifyBroadcastPresence {
                     updatedAtMs = now,
                     source = deviceName?.takeIf { it.isNotBlank() }
                         ?.let { "Spotify Connect · $it" } ?: "Spotify Web API",
-                    albumArtUri = albumArtUri,
+                    albumArtUri = albumArtUri
                 )
             }
         }
@@ -139,7 +140,7 @@ object SpotifyBroadcastPresence {
         positionMs: Long,
         durationMs: Long,
         listenedMs: Long? = null,
-        albumArtUri: String? = null,
+        albumArtUri: String? = null
     ) {
         if (title.isBlank() || artist.isBlank()) return
         val now = System.currentTimeMillis()
@@ -155,9 +156,11 @@ object SpotifyBroadcastPresence {
                 if (sameTrack && listenedMs != null) {
                     current.copy(
                         listenedMs = listenedMs.coerceAtLeast(0L),
-                        albumArtUri = albumArtUri ?: current.albumArtUri,
+                        albumArtUri = albumArtUri ?: current.albumArtUri
                     )
-                } else current
+                } else {
+                    current
+                }
             } else {
                 Presence(
                     title = title,
@@ -172,7 +175,7 @@ object SpotifyBroadcastPresence {
                     verifiedByApiAtMs = if (sameTrack) current?.verifiedByApiAtMs else null,
                     listenedMs = listenedMs?.coerceAtLeast(0L)
                         ?: if (sameTrack) current?.listenedMs else null,
-                    albumArtUri = albumArtUri ?: if (sameTrack) current?.albumArtUri else null,
+                    albumArtUri = albumArtUri ?: if (sameTrack) current?.albumArtUri else null
                 )
             }
         }
@@ -203,5 +206,4 @@ object SpotifyBroadcastPresence {
             current?.takeUnless { it.source == "Spotify broadcast" }
         }
     }
-
 }

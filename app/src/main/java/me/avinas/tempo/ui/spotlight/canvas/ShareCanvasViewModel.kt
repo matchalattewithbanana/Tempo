@@ -8,39 +8,40 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.spotlight.InsightCardGenerator
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
-import me.avinas.tempo.data.stats.TimeRange
-import javax.inject.Inject
 
 @HiltViewModel
 class ShareCanvasViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val insightCardGenerator: InsightCardGenerator,
-    @ApplicationContext context: Context,
+    @ApplicationContext context: Context
 ) : ViewModel() {
-    
+
     private val _allCards = MutableStateFlow<List<SpotlightCardData>>(emptyList())
     val allCards: StateFlow<List<SpotlightCardData>> = _allCards.asStateFlow()
-    
+
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-    
+
     private val initialCardId = savedStateHandle.get<String>("initialCardId")
     private val requestedRange = savedStateHandle.get<String>("timeRange")
-    val timeRange = TimeRange.entries.firstOrNull { it.name == requestedRange } ?: TimeRange.ALL_TIME
+    val timeRange =
+        TimeRange.entries.firstOrNull { it.name == requestedRange } ?: TimeRange.ALL_TIME
 
     // Card types that have Dashboard UI composables
     private val supportedCardTypes = setOf(
         "cosmic_clock",
-        "weekend_warrior", 
+        "weekend_warrior",
         "forgotten_favorite",
         "deep_dive",
         "new_obsession",
@@ -49,7 +50,7 @@ class ShareCanvasViewModel @Inject constructor(
         "artist_loyalty",
         "discovery"
     )
-    
+
     internal val editorState = mutableStateOf(CanvasState())
     internal val editorReady = mutableStateOf(false)
     private var viewport: CanvasViewport? = null
@@ -57,7 +58,10 @@ class ShareCanvasViewModel @Inject constructor(
     private val restoredSession = savedStateHandle.get<Bundle>(SESSION_KEY)
     private var pendingDraft = CanvasDraftCodec.decode(restoredSession?.getString("draft"))
     private val restoredDirty = restoredSession?.getBoolean("dirty") == true && pendingDraft != null
-    private val draftPreferences = context.getSharedPreferences("spotlight_canvas_drafts", Context.MODE_PRIVATE)
+    private val draftPreferences = context.getSharedPreferences(
+        "spotlight_canvas_drafts",
+        Context.MODE_PRIVATE
+    )
     private val draftKey = "${timeRange.name}:${initialCardId.orEmpty()}"
 
     init {
@@ -74,19 +78,23 @@ class ShareCanvasViewModel @Inject constructor(
     internal fun prepareEditor(
         target: CanvasViewport,
         cards: List<SpotlightCardData>,
-        initial: SpotlightCardData?,
+        initial: SpotlightCardData?
     ) {
         val previous = viewport
         if (previous == null) {
             val restored = pendingDraft?.restore(target, cards)
             editorState.value = restored ?: CanvasState(
-                canvasItems = initial?.let { listOf(CanvasCardItem(
-                    cardData = it,
-                    offsetX = target.width / 2 - 160f * target.density,
-                    offsetY = target.height / 2 - 280f * target.density,
-                    scale = target.width / (640f * target.density),
-                )) }.orEmpty(),
-                availableCards = cards,
+                canvasItems = initial?.let {
+                    listOf(
+                        CanvasCardItem(
+                            cardData = it,
+                            offsetX = target.width / 2 - 160f * target.density,
+                            offsetY = target.height / 2 - 280f * target.density,
+                            scale = target.width / (640f * target.density)
+                        )
+                    )
+                }.orEmpty(),
+                availableCards = cards
             )
             viewport = target
             baseline = if (restoredDirty) null else currentDraft()
@@ -96,11 +104,18 @@ class ShareCanvasViewModel @Inject constructor(
             val draft = CanvasDraft.from(editorState.value, previous)
             val wasDirty = isDirty()
             val old = editorState.value
-            val restored = draft.restore(target, (old.canvasItems.map { it.cardData } + cards).distinctBy { it.id })
+            val restored = draft.restore(
+                target,
+                (
+                    old.canvasItems.map {
+                        it.cardData
+                    } + cards
+                    ).distinctBy { it.id }
+            )
             editorState.value = old.copy(
                 canvasItems = restored.canvasItems,
                 textItems = restored.textItems,
-                availableCards = cards,
+                availableCards = cards
             )
             viewport = target
             if (!wasDirty) baseline = currentDraft()
@@ -109,7 +124,9 @@ class ShareCanvasViewModel @Inject constructor(
         }
     }
 
-    private fun currentDraft(): CanvasDraft? = viewport?.let { CanvasDraft.from(editorState.value, it) }
+    private fun currentDraft(): CanvasDraft? = viewport?.let {
+        CanvasDraft.from(editorState.value, it)
+    }
 
     internal fun isDirty(): Boolean {
         if (!editorReady.value) return restoredDirty
@@ -120,11 +137,15 @@ class ShareCanvasViewModel @Inject constructor(
         val draft = currentDraft() ?: pendingDraft ?: return false
         val json = CanvasDraftCodec.encode(draft.copy(editingTextId = null)) ?: return false
         return withContext(Dispatchers.IO) {
-            runCatching { draftPreferences.edit().putString(draftKey, json).commit() }.getOrDefault(false)
+            runCatching {
+                draftPreferences.edit().putString(draftKey, json).commit()
+            }.getOrDefault(false)
         }
     }
 
-    private companion object { const val SESSION_KEY = "share_canvas_editor" }
+    private companion object {
+        const val SESSION_KEY = "share_canvas_editor"
+    }
 
     private fun loadCards() {
         viewModelScope.launch {
@@ -148,6 +169,8 @@ class ShareCanvasViewModel @Inject constructor(
             }
         }
     }
-    
-    fun getInitialCard(): SpotlightCardData? = _allCards.value.firstOrNull { it.id == initialCardId }
+
+    fun getInitialCard(): SpotlightCardData? = _allCards.value.firstOrNull {
+        it.id == initialCardId
+    }
 }

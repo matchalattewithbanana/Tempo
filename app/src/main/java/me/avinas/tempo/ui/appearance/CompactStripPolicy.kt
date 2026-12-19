@@ -5,10 +5,9 @@ internal fun shouldShowCompactStrip(
     mode: AppearanceNowListening,
     title: String,
     updatedAtMs: Long,
-    nowMs: Long,
-): Boolean =
-    mode == AppearanceNowListening.COMPACT &&
-        title.isNotBlank() &&
-        updatedAtMs > 0L &&
-        nowMs >= updatedAtMs &&
-        nowMs - updatedAtMs < 15 * 60_000L
+    nowMs: Long
+): Boolean = mode == AppearanceNowListening.COMPACT &&
+    title.isNotBlank() &&
+    updatedAtMs > 0L &&
+    nowMs >= updatedAtMs &&
+    nowMs - updatedAtMs < 15 * 60_000L

@@ -56,10 +56,16 @@ data class DesktopPairingSession(
     @ColumnInfo(name = "desktop_port", defaultValue = "NULL") val desktopPort: Int? = null,
 
     /** ECDH public key of this phone (base64url-no-pad SEC1 uncompressed point), for re-derivation. */
-    @ColumnInfo(name = "phone_public_key", defaultValue = "NULL") val phonePublicKey: String? = null,
+    @ColumnInfo(
+        name = "phone_public_key",
+        defaultValue = "NULL"
+    ) val phonePublicKey: String? = null,
 
     /** ECDH public key of the desktop (base64url-no-pad SEC1 uncompressed point), received from QR. */
-    @ColumnInfo(name = "desktop_public_key", defaultValue = "NULL") val desktopPublicKey: String? = null,
+    @ColumnInfo(
+        name = "desktop_public_key",
+        defaultValue = "NULL"
+    ) val desktopPublicKey: String? = null,
 
     /** Token rotation version counter; incremented after each successful sync. */
     @ColumnInfo(name = "token_version", defaultValue = "0") val tokenVersion: Int = 0

@@ -1,13 +1,13 @@
 package me.avinas.tempo.data.local
 
+import java.io.File
+import java.sql.Connection
+import java.sql.DriverManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.sql.Connection
-import java.sql.DriverManager
 
 /**
  * Album-grouped stats queries must surface art when ANY track in the album has it.
@@ -29,10 +29,14 @@ class AlbumArtAggregationTest {
     fun setUp() {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:")
         connection.createStatement().use { stmt ->
-            stmt.execute("CREATE TABLE tracks (id INTEGER PRIMARY KEY, title TEXT, artist TEXT, album TEXT, album_art_url TEXT)")
-            stmt.execute("CREATE TABLE enriched_metadata (track_id INTEGER PRIMARY KEY, album_art_url TEXT, release_type TEXT)")
             stmt.execute(
-                "CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, playDuration INTEGER, timestamp INTEGER)",
+                "CREATE TABLE tracks (id INTEGER PRIMARY KEY, title TEXT, artist TEXT, album TEXT, album_art_url TEXT)"
+            )
+            stmt.execute(
+                "CREATE TABLE enriched_metadata (track_id INTEGER PRIMARY KEY, album_art_url TEXT, release_type TEXT)"
+            )
+            stmt.execute(
+                "CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, playDuration INTEGER, timestamp INTEGER)"
             )
         }
         // Album A: art only on the LAST-scanned track (the bare-COALESCE failure case).
@@ -65,7 +69,10 @@ class AlbumArtAggregationTest {
     fun `bare column next to an aggregate drops art from sibling tracks`() {
         // Documents the bug the MAX(...) form exists to fix.
         val rows = queryTopAlbums(aggregated = false)
-        assertNull("Bare column resolves from an arbitrary row and loses sibling art", rows[0].second)
+        assertNull(
+            "Bare column resolves from an arbitrary row and loses sibling art",
+            rows[0].second
+        )
     }
 
     @Test
@@ -73,10 +80,10 @@ class AlbumArtAggregationTest {
         val daoDir =
             sequenceOf(
                 File("src/main/java/me/avinas/tempo/data/local/dao"),
-                File("app/src/main/java/me/avinas/tempo/data/local/dao"),
+                File("app/src/main/java/me/avinas/tempo/data/local/dao")
             ).firstOrNull(File::isDirectory)
                 ?: error(
-                    "DAO directory not found from working directory ${File(".").absolutePath}",
+                    "DAO directory not found from working directory ${File(".").absolutePath}"
                 )
         val sourceFiles =
             daoDir.listFiles()
@@ -84,33 +91,50 @@ class AlbumArtAggregationTest {
                 .filter { file ->
                     file.isFile &&
                         file.extension == "kt" &&
-                        (file.name == "StatsDaoSql.kt" || file.name.matches(Regex("Stats.*Queries\\.kt")))
+                        (
+                            file.name == "StatsDaoSql.kt" ||
+                                file.name.matches(Regex("Stats.*Queries\\.kt"))
+                            )
                 }
-        check(sourceFiles.isNotEmpty()) { "No split Stats DAO query sources found in ${daoDir.absolutePath}" }
+        check(sourceFiles.isNotEmpty()) {
+            "No split Stats DAO query sources found in ${daoDir.absolutePath}"
+        }
         val sourceText = sourceFiles.joinToString(separator = "\n") { it.readText() }
         val albumGroups =
-            Regex("(?:private|internal) const val RANKED_ALBUM_GROUPS = \\\"\\\"\\\"(.*?)\\\"\\\"\\\"", RegexOption.DOT_MATCHES_ALL)
+            Regex(
+                "(?:private|internal) const val RANKED_ALBUM_GROUPS = \\\"\\\"\\\"(.*?)\\\"\\\"\\\"",
+                RegexOption.DOT_MATCHES_ALL
+            )
                 .find(sourceText)?.groupValues?.get(1)
                 ?: error("RANKED_ALBUM_GROUPS not found in split Stats DAO sources")
         val queries =
             Regex("@Query\\(\\s*\"\"\"(.*?)\"\"\"", RegexOption.DOT_MATCHES_ALL)
                 .findAll(sourceText)
-                .map { it.groupValues[1].replace("\$RANKED_ALBUM_GROUPS", albumGroups).replace(Regex("\\s+"), " ") }
+                .map {
+                    it.groupValues[1].replace(
+                        "\$RANKED_ALBUM_GROUPS",
+                        albumGroups
+                    ).replace(Regex("\\s+"), " ")
+                }
                 .toList()
         // Track-grouped queries (GROUP BY t.id) and ungrouped ones are fine as-is: each group is
         // a single row, so the bare column is not arbitrary. An album group spans many tracks.
-        val albumGrouped = queries.filter { Regex("GROUP BY t\\.album", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+        val albumGrouped = queries.filter {
+            Regex("GROUP BY t\\.album", RegexOption.IGNORE_CASE).containsMatchIn(it)
+        }
         check(albumGrouped.size >= 13) {
             "Expected the 13 album-grouped stats queries, parsed ${albumGrouped.size} — the guard below would pass vacuously"
         }
         val offenders =
             albumGrouped.filter {
-                it.contains("em.album_art_url") && !it.contains("COALESCE(MAX(NULLIF(em.album_art_url")
+                it.contains("em.album_art_url") &&
+                    !it.contains("COALESCE(MAX(NULLIF(em.album_art_url")
             }
         assertEquals(
-            "Album-grouped queries must aggregate art with MAX(...); offenders:\n" + offenders.joinToString("\n"),
+            "Album-grouped queries must aggregate art with MAX(...); offenders:\n" +
+                offenders.joinToString("\n"),
             emptyList<String>(),
-            offenders,
+            offenders
         )
     }
 
@@ -146,13 +170,7 @@ class AlbumArtAggregationTest {
         return out
     }
 
-    private fun track(
-        id: Int,
-        title: String,
-        artist: String,
-        album: String,
-        art: String?,
-    ) {
+    private fun track(id: Int, title: String, artist: String, album: String, art: String?) {
         connection.prepareStatement("INSERT INTO tracks VALUES (?,?,?,?,?)").use { ps ->
             ps.setInt(1, id)
             ps.setString(2, title)
@@ -163,21 +181,17 @@ class AlbumArtAggregationTest {
         }
     }
 
-    private fun enrichedArt(
-        trackId: Int,
-        art: String,
-    ) {
-        connection.prepareStatement("INSERT INTO enriched_metadata (track_id, album_art_url, release_type) VALUES (?,?,NULL)").use { ps ->
+    private fun enrichedArt(trackId: Int, art: String) {
+        connection.prepareStatement(
+            "INSERT INTO enriched_metadata (track_id, album_art_url, release_type) VALUES (?,?,NULL)"
+        ).use { ps ->
             ps.setInt(1, trackId)
             ps.setString(2, art)
             ps.executeUpdate()
         }
     }
 
-    private fun event(
-        id: Int,
-        trackId: Int,
-    ) {
+    private fun event(id: Int, trackId: Int) {
         connection.prepareStatement("INSERT INTO listening_events VALUES (?,?,?,?)").use { ps ->
             ps.setInt(1, id)
             ps.setInt(2, trackId)

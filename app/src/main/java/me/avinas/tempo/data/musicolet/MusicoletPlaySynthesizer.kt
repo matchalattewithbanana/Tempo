@@ -28,16 +28,10 @@ internal object MusicoletPlaySynthesizer {
     const val MIN_SPACING_MS = 6_000L
 
     /** A period's window, half-open: `[startMs, endMs)`. */
-    data class Bucket(
-        val startMs: Long,
-        val endMs: Long,
-    )
+    data class Bucket(val startMs: Long, val endMs: Long)
 
     /** Placed timestamps in ascending order, and how many could not be placed. */
-    data class Placement(
-        val timestamps: List<Long>,
-        val dropped: Long,
-    )
+    data class Placement(val timestamps: List<Long>, val dropped: Long)
 
     /** Upper bound on plays for one song in one period; far beyond real listening. */
     const val MAX_PLAYS_PER_BUCKET = 20_000
@@ -55,7 +49,7 @@ internal object MusicoletPlaySynthesizer {
         bucket: Bucket,
         requested: Int,
         notAfterMs: Long,
-        zone: ZoneId = ZoneId.systemDefault(),
+        zone: ZoneId = ZoneId.systemDefault()
     ): Placement {
         val windowEnd = minOf(bucket.endMs, notAfterMs)
         val windowStart = bucket.startMs
@@ -75,7 +69,10 @@ internal object MusicoletPlaySynthesizer {
             // Centre of this play's slot across the window: even, ordered, and free of
             // any randomness that would make the result differ between imports.
             val slotCentre = windowStart + ((2L * index + 1L) * windowMillis) / (2L * count)
-            val snapped = snapIntoWakingHours(slotCentre, zone).coerceIn(windowStart, windowEnd - 1L)
+            val snapped = snapIntoWakingHours(
+                slotCentre,
+                zone
+            ).coerceIn(windowStart, windowEnd - 1L)
             val timestamp = maxOf(snapped, previous + MIN_SPACING_MS)
             if (timestamp > windowEnd - 1L) break
             placed.add(timestamp)
@@ -90,10 +87,7 @@ internal object MusicoletPlaySynthesizer {
      * waking window, so a period's plays stay ordered while their hour becomes
      * 07:00–23:59. The day length is read from the zone so DST days stay correct.
      */
-    private fun snapIntoWakingHours(
-        epochMillis: Long,
-        zone: ZoneId,
-    ): Long {
+    private fun snapIntoWakingHours(epochMillis: Long, zone: ZoneId): Long {
         val local = Instant.ofEpochMilli(epochMillis).atZone(zone)
         val dayStart = local.toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = local.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()

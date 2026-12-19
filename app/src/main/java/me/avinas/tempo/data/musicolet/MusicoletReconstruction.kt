@@ -38,14 +38,11 @@ internal object MusicoletReconstruction {
          * earliest known period so lifetime totals match Musicolet. When false they are
          * left out of the timeline and only reported.
          */
-        val includeUndatedPlays: Boolean = false,
+        val includeUndatedPlays: Boolean = false
     )
 
     /** Every play to create for one song, ascending. */
-    data class SongPlays(
-        val songIndex: Int,
-        val timestamps: List<Long>,
-    )
+    data class SongPlays(val songIndex: Int, val timestamps: List<Long>)
 
     data class Plan(
         val songPlays: List<SongPlays>,
@@ -60,7 +57,7 @@ internal object MusicoletReconstruction {
         /** Plays added from an exact `COL_LAST_PLAYED` outside the reconstructed periods. */
         val lastPlayedAnchors: Long,
         /** True when [MAX_TOTAL_EVENTS] was reached and later songs were skipped. */
-        val truncated: Boolean,
+        val truncated: Boolean
     ) {
         val totalPlays: Long get() = songPlays.sumOf { it.timestamps.size.toLong() }
     }
@@ -69,7 +66,7 @@ internal object MusicoletReconstruction {
         backup: MusicoletParsedBackup,
         options: Options,
         nowMs: Long,
-        zone: ZoneId = ZoneId.systemDefault(),
+        zone: ZoneId = ZoneId.systemDefault()
     ): Plan {
         val bySong = backup.periodPlays.groupBy { it.songIndex }
         val songPlays = ArrayList<SongPlays>(backup.songs.size)
@@ -110,7 +107,7 @@ internal object MusicoletReconstruction {
                         bucket = period.window,
                         requested = period.plays.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                         notAfterMs = nowMs,
-                        zone = zone,
+                        zone = zone
                     )
                 dropped += placement.dropped
                 perBucket.add(placement.timestamps.toMutableList())
@@ -120,7 +117,10 @@ internal object MusicoletReconstruction {
             // clock is not a play that happened, so it is not used to pin anything.
             val lastPlayed = song.lastPlayedMs?.takeIf { it <= nowMs }
             if (lastPlayed != null) {
-                val owner = chosen.indexOfFirst { lastPlayed >= it.window.startMs && lastPlayed < it.window.endMs }
+                val owner = chosen.indexOfFirst {
+                    lastPlayed >= it.window.startMs &&
+                        lastPlayed < it.window.endMs
+                }
                 if (owner >= 0) {
                     pinLatest(perBucket[owner], lastPlayed)
                 } else {
@@ -136,7 +136,13 @@ internal object MusicoletReconstruction {
 
             val take = minOf(timestamps.size.toLong(), budget)
             if (take < timestamps.size) truncated = true
-            val kept = if (take == timestamps.size.toLong()) timestamps else timestamps.subList(0, take.toInt())
+            val kept = if (take ==
+                timestamps.size.toLong()
+            ) {
+                timestamps
+            } else {
+                timestamps.subList(0, take.toInt())
+            }
             budget -= kept.size
             dated += kept.size
             songPlays.add(SongPlays(songIndex, kept.toList()))
@@ -149,15 +155,12 @@ internal object MusicoletReconstruction {
             anchoredUndatedPlays = anchored,
             droppedPlays = dropped,
             lastPlayedAnchors = lastPlayedAnchors,
-            truncated = truncated,
+            truncated = truncated
         )
     }
 
     /** One period's window together with the plays Musicolet counted in it. */
-    private data class Period(
-        val window: MusicoletPlaySynthesizer.Bucket,
-        val plays: Long,
-    )
+    private data class Period(val window: MusicoletPlaySynthesizer.Bucket, val plays: Long)
 
     /**
      * Picks exactly one coverage layer per song, finest first, and never mixes layers
@@ -165,7 +168,7 @@ internal object MusicoletReconstruction {
      */
     private fun choosePeriods(
         periods: List<MusicoletPeriodPlays>,
-        zone: ZoneId,
+        zone: ZoneId
     ): MutableList<Period> {
         val months = LinkedHashMap<YearMonth, Long>()
         val years = LinkedHashMap<Int, Long>()
@@ -219,15 +222,18 @@ internal object MusicoletReconstruction {
      * Replaces the last estimate in [timestamps] with the exact [lastPlayed] time, when
      * that keeps the sequence ascending. Otherwise the estimate already stands.
      */
-    private fun pinLatest(
-        timestamps: MutableList<Long>,
-        lastPlayed: Long,
-    ) {
+    private fun pinLatest(timestamps: MutableList<Long>, lastPlayed: Long) {
         if (timestamps.isEmpty()) {
             timestamps.add(lastPlayed)
             return
         }
-        val secondLast = if (timestamps.size >= 2) timestamps[timestamps.size - 2] else Long.MIN_VALUE
+        val secondLast = if (timestamps.size >=
+            2
+        ) {
+            timestamps[timestamps.size - 2]
+        } else {
+            Long.MIN_VALUE
+        }
         if (lastPlayed > secondLast + MusicoletPlaySynthesizer.MIN_SPACING_MS) {
             timestamps[timestamps.size - 1] = lastPlayed
         }
@@ -238,16 +244,15 @@ internal object MusicoletReconstruction {
      * plays closer together than the DAO's same-source tolerance would silently collapse
      * into one on insert, so they are separated here and the overflow is reported.
      */
-    private fun normalize(
-        perBucket: List<MutableList<Long>>,
-        nowMs: Long,
-    ): Pair<List<Long>, Long> {
+    private fun normalize(perBucket: List<MutableList<Long>>, nowMs: Long): Pair<List<Long>, Long> {
         val all = perBucket.flatten().sorted()
         val kept = ArrayList<Long>(all.size)
         var previous = Long.MIN_VALUE
         var dropped = 0L
         for (timestamp in all) {
-            if (timestamp <= previous + MusicoletPlaySynthesizer.MIN_SPACING_MS || timestamp > nowMs) {
+            if (timestamp <= previous + MusicoletPlaySynthesizer.MIN_SPACING_MS ||
+                timestamp > nowMs
+            ) {
                 dropped++
                 continue
             }
@@ -259,30 +264,20 @@ internal object MusicoletReconstruction {
 
     private val PLAUSIBLE_YEARS = 2000..2100
 
-    private fun monthWindow(
-        month: YearMonth,
-        zone: ZoneId,
-    ): MusicoletPlaySynthesizer.Bucket =
+    private fun monthWindow(month: YearMonth, zone: ZoneId): MusicoletPlaySynthesizer.Bucket =
         MusicoletPlaySynthesizer.Bucket(
             startMs = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(),
-            endMs = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+            endMs = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
         )
 
-    private fun yearWindow(
-        year: Int,
-        zone: ZoneId,
-    ): MusicoletPlaySynthesizer.Bucket =
+    private fun yearWindow(year: Int, zone: ZoneId): MusicoletPlaySynthesizer.Bucket =
         MusicoletPlaySynthesizer.Bucket(
             startMs = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli(),
-            endMs = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli(),
+            endMs = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
         )
 
     /** Weeks are bucketed by ISO week number, the convention `PCs_W_<year>.<week>` uses. */
-    private fun weekWindow(
-        year: Int,
-        week: Int,
-        zone: ZoneId,
-    ): MusicoletPlaySynthesizer.Bucket {
+    private fun weekWindow(year: Int, week: Int, zone: ZoneId): MusicoletPlaySynthesizer.Bucket {
         val monday =
             LocalDate
                 .of(year, 1, 4)
@@ -290,7 +285,7 @@ internal object MusicoletReconstruction {
                 .plusWeeks((week - 1).toLong())
         return MusicoletPlaySynthesizer.Bucket(
             startMs = monday.atStartOfDay(zone).toInstant().toEpochMilli(),
-            endMs = monday.plusWeeks(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+            endMs = monday.plusWeeks(1).atStartOfDay(zone).toInstant().toEpochMilli()
         )
     }
 }

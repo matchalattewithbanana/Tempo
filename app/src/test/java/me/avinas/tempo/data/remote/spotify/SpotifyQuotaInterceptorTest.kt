@@ -39,7 +39,7 @@ class SpotifyQuotaInterceptorTest {
             },
             nowMs = { 1_000_000_000L },
             elapsedMs = { 30_000L },
-            bootCount = 1,
+            bootCount = 1
         )
         val limiter = SpotifyQuotaInterceptor(budget)
         val client = OkHttpClient.Builder()
@@ -52,7 +52,9 @@ class SpotifyQuotaInterceptorTest {
             .build()
         try {
             val port = server.address.port
-            client.newCall(Request.Builder().url("http://api.spotify.com:$port/redirect").build()).execute().use {
+            client.newCall(
+                Request.Builder().url("http://api.spotify.com:$port/redirect").build()
+            ).execute().use {
                 assertEquals(429, it.code)
                 assertEquals("true", it.header(SPOTIFY_THROTTLED_HEADER))
                 assertEquals("7200", it.header("Retry-After"))
@@ -66,7 +68,9 @@ class SpotifyQuotaInterceptorTest {
                 assertEquals("true", it.header(SPOTIFY_THROTTLED_HEADER))
             }
             assertEquals(1, requests.get())
-            client.newCall(Request.Builder().url("http://accounts.spotify.com:$port/api/token").build()).execute().use {
+            client.newCall(
+                Request.Builder().url("http://accounts.spotify.com:$port/api/token").build()
+            ).execute().use {
                 assertEquals(204, it.code)
                 assertNull(it.header(SPOTIFY_THROTTLED_HEADER))
             }

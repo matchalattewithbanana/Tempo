@@ -2,18 +2,18 @@ package me.avinas.tempo.data.local
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.sql.Statement
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 /**
  * Verifies MIGRATION_55_58, the migration out of schema 55 -- the last schema release v4.8.11
@@ -125,7 +125,7 @@ class Migration55To58Test {
             1_700_000_000_000L, // 2023-11-14T22:13:20Z
             1_700_003_600_000L,
             1_706_731_200_000L, // 2024-01-31T20:00:00Z -- February in +07:00
-            4_102_444_800_000L, // 2100-01-01T00:00Z
+            4_102_444_800_000L // 2100-01-01T00:00Z
         )
 
     @Before
@@ -150,7 +150,7 @@ class Migration55To58Test {
         // minSdk 26 devices ship SQLite 3.18-3.22: no window functions, no UPSERT, no RETURNING.
         val unsupported = listOf(
             "over (", "row_number", "dense_rank", "ntile", "lag(", "lead(",
-            "on conflict", "do update set", "returning",
+            "on conflict", "do update set", "returning"
         )
         val statements = capturedStatements()
         val sql = statements.joinToString("\n").lowercase()
@@ -163,7 +163,7 @@ class Migration55To58Test {
         unsupported.forEach { token ->
             assertFalse(
                 "MIGRATION_55_58 must not use '$token': API 26 SQLite cannot parse it",
-                sql.contains(token),
+                sql.contains(token)
             )
         }
 
@@ -176,7 +176,7 @@ class Migration55To58Test {
             .forEach { alter ->
                 assertFalse(
                     "ALTER TABLE ... ADD COLUMN IF NOT EXISTS is not valid SQLite: $alter",
-                    alter.lowercase().contains("if not exists"),
+                    alter.lowercase().contains("if not exists")
                 )
             }
     }
@@ -194,9 +194,9 @@ class Migration55To58Test {
                 "lastArtist",
                 "detectionCount",
                 "firstSeenAt",
-                "lastSeenAt",
+                "lastSeenAt"
             ),
-            tableColumns("detected_apps"),
+            tableColumns("detected_apps")
         )
     }
 
@@ -210,7 +210,7 @@ class Migration55To58Test {
         }
         assertTrue(
             "Expected index_detected_apps_lastSeenAt, got $indexes",
-            indexes.contains("index_detected_apps_lastSeenAt"),
+            indexes.contains("index_detected_apps_lastSeenAt")
         )
     }
 
@@ -225,7 +225,9 @@ class Migration55To58Test {
 
         connection
             .createStatement()
-            .executeQuery("SELECT detectionCount, firstSeenAt, lastSeenAt, lastTitle FROM detected_apps")
+            .executeQuery(
+                "SELECT detectionCount, firstSeenAt, lastSeenAt, lastTitle FROM detected_apps"
+            )
             .use { rs ->
                 assertTrue(rs.next())
                 assertEquals(1, rs.getInt("detectionCount"))
@@ -244,7 +246,9 @@ class Migration55To58Test {
         runRealMigration()
 
         assertEquals(2, rowCount("detected_apps"))
-        assertTrue(seededPackages().containsAll(listOf("com.spotify.music", "com.example.niche.player")))
+        assertTrue(
+            seededPackages().containsAll(listOf("com.spotify.music", "com.example.niche.player"))
+        )
     }
 
     @Test
@@ -259,7 +263,7 @@ class Migration55To58Test {
             .createStatement()
             .executeQuery(
                 "SELECT detectionCount, firstSeenAt, lastSeenAt FROM detected_apps " +
-                    "WHERE packageName = 'com.example.niche.player'",
+                    "WHERE packageName = 'com.example.niche.player'"
             ).use { rs ->
                 assertTrue(rs.next())
                 assertEquals(3, rs.getInt("detectionCount"))
@@ -320,7 +324,7 @@ class Migration55To58Test {
 
         assertEquals(
             "tz_offset_minutes",
-            tableColumns("listening_events").last(),
+            tableColumns("listening_events").last()
         )
     }
 
@@ -363,7 +367,10 @@ class Migration55To58Test {
 
         runRealMigration()
 
-        assertEquals(before, dayByTimestamp("strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch')"))
+        assertEquals(
+            before,
+            dayByTimestamp("strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch')")
+        )
     }
 
     @Test
@@ -383,14 +390,17 @@ class Migration55To58Test {
     fun `migration is re-entrant, keeps frozen offsets and finishes a NULL backfill`() {
         sampleTimestamps.forEach { insertEvent(timestamp = it) }
         runRealMigration()
-        val frozen = scalarLongs("SELECT tz_offset_minutes FROM listening_events ORDER BY timestamp")
+        val frozen =
+            scalarLongs("SELECT tz_offset_minutes FROM listening_events ORDER BY timestamp")
 
         // Re-entry is detected with a value the backfill would never produce: if the guard failed,
         // the duplicate ALTER would throw; if the UPDATE were unscoped, the stamp would be
         // overwritten. The NULL row stands in for a run killed between the ALTER and the UPDATE.
         connection.createStatement().use {
             it.execute("UPDATE listening_events SET tz_offset_minutes = 999 WHERE timestamp = 0")
-            it.execute("UPDATE listening_events SET tz_offset_minutes = NULL WHERE timestamp = 86400000")
+            it.execute(
+                "UPDATE listening_events SET tz_offset_minutes = NULL WHERE timestamp = 86400000"
+            )
         }
         AppDatabase.MIGRATION_55_58.migrate(proxyDatabase())
 
@@ -406,9 +416,13 @@ class Migration55To58Test {
         assertEquals(
             "a row still missing an offset must be backfilled",
             0,
-            rowCount("listening_events WHERE tz_offset_minutes IS NULL"),
+            rowCount("listening_events WHERE tz_offset_minutes IS NULL")
         )
-        assertEquals("every other frozen offset is left exactly as it was", frozen.drop(1), after.drop(1))
+        assertEquals(
+            "every other frozen offset is left exactly as it was",
+            frozen.drop(1),
+            after.drop(1)
+        )
     }
 
     @Test
@@ -427,7 +441,7 @@ class Migration55To58Test {
 
         assertEquals(
             "hideStreaks",
-            tableColumns("user_preferences").last(),
+            tableColumns("user_preferences").last()
         )
     }
 
@@ -449,7 +463,7 @@ class Migration55To58Test {
             isGamificationEnabled = 0,
             pauseTrackingOnLowBattery = 0,
             lastSpotlightStoryViewed = "M2026-08",
-            lastfmUsername = "listener",
+            lastfmUsername = "listener"
         )
 
         runRealMigration()
@@ -458,15 +472,24 @@ class Migration55To58Test {
         assertEquals(
             "the gamification switch must come through as the user left it",
             listOf(0L),
-            scalarLongs("SELECT isGamificationEnabled FROM user_preferences"),
+            scalarLongs("SELECT isGamificationEnabled FROM user_preferences")
         )
-        assertEquals(0, scalarLongs("SELECT pauseTrackingOnLowBattery FROM user_preferences").first())
-        assertEquals("listener", scalarStrings("SELECT lastfmUsername FROM user_preferences").first())
-        assertEquals("M2026-08", scalarStrings("SELECT lastSpotlightStoryViewed FROM user_preferences").first())
+        assertEquals(
+            0,
+            scalarLongs("SELECT pauseTrackingOnLowBattery FROM user_preferences").first()
+        )
+        assertEquals(
+            "listener",
+            scalarStrings("SELECT lastfmUsername FROM user_preferences").first()
+        )
+        assertEquals(
+            "M2026-08",
+            scalarStrings("SELECT lastSpotlightStoryViewed FROM user_preferences").first()
+        )
         assertEquals(
             "an existing install must find streaks visible after the upgrade",
             listOf(0L),
-            scalarLongs("SELECT hideStreaks FROM user_preferences"),
+            scalarLongs("SELECT hideStreaks FROM user_preferences")
         )
     }
 
@@ -516,7 +539,7 @@ class Migration55To58Test {
         assertEquals(
             "a second run must land on exactly the state the first run produced",
             afterOneRun,
-            endState(),
+            endState()
         )
         assertEquals("the seed must not duplicate inbox rows", 2, rowCount("detected_apps"))
         assertEquals(0, rowCount("listening_events WHERE tz_offset_minutes IS NULL"))
@@ -531,7 +554,7 @@ class Migration55To58Test {
         listOf("detected_apps", "listening_events", "user_preferences").forEach { table ->
             assertTrue(
                 "expected a captured statement touching '$table'",
-                statements.any { it.contains(table) },
+                statements.any { it.contains(table) }
             )
         }
 
@@ -540,7 +563,7 @@ class Migration55To58Test {
             destructive.forEach { token ->
                 assertFalse(
                     "MIGRATION_55_58 must only ever add; found '$token' in: $statement",
-                    statement.lowercase().contains(token),
+                    statement.lowercase().contains(token)
                 )
             }
         }
@@ -556,15 +579,12 @@ class Migration55To58Test {
      * One listening_events row. The default source is a dotted, non-import package so seeding
      * treats it as a real app unless a test deliberately passes one that should be rejected.
      */
-    private fun insertEvent(
-        source: String = "com.spotify.music",
-        timestamp: Long,
-    ) {
+    private fun insertEvent(source: String = "com.spotify.music", timestamp: Long) {
         connection
             .prepareStatement(
                 "INSERT INTO listening_events " +
                     "(`track_id`, `timestamp`, `playDuration`, `completionPercentage`, `source`) " +
-                    "VALUES (1, ?, 1000, 50, ?)",
+                    "VALUES (1, ?, 1000, 50, ?)"
             ).use { ps ->
                 ps.setLong(1, timestamp)
                 ps.setString(2, source)
@@ -577,7 +597,7 @@ class Migration55To58Test {
         isGamificationEnabled: Int,
         pauseTrackingOnLowBattery: Int,
         lastSpotlightStoryViewed: String? = null,
-        lastfmUsername: String? = null,
+        lastfmUsername: String? = null
     ) {
         connection
             .prepareStatement(
@@ -590,7 +610,7 @@ class Migration55To58Test {
                     `lastfmSyncFrequency`, `isGamificationEnabled`, `pauseTrackingOnLowBattery`,
                     `lastSpotlightStoryViewed`, `lastfmUsername`
                 ) VALUES (?, 'system', 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 'NONE', ?, ?, ?, ?)
-                """.trimIndent(),
+                """.trimIndent()
             ).use { ps ->
                 ps.setInt(1, id)
                 ps.setInt(2, isGamificationEnabled)
@@ -651,13 +671,10 @@ class Migration55To58Test {
         val type: String,
         val notNull: Boolean,
         val defaultValue: String?,
-        val pk: Int,
+        val pk: Int
     )
 
-    private fun columnInfo(
-        table: String,
-        column: String,
-    ): ColumnInfo =
+    private fun columnInfo(table: String, column: String): ColumnInfo =
         connection.createStatement().executeQuery("PRAGMA table_info($table)").use { rs ->
             while (rs.next()) {
                 if (rs.getString("name") == column) {
@@ -665,7 +682,7 @@ class Migration55To58Test {
                         type = rs.getString("type"),
                         notNull = rs.getInt("notnull") != 0,
                         defaultValue = rs.getString("dflt_value"),
-                        pk = rs.getInt("pk"),
+                        pk = rs.getInt("pk")
                     )
                 }
             }
@@ -682,23 +699,22 @@ class Migration55To58Test {
      * Everything the merged migration is responsible for, rendered as one string so the state after
      * one run can be compared against the state after another byte for byte.
      */
-    private fun endState(): String =
-        listOf(
-            "listening_events.tz_offset_minutes=" +
-                scalarLongs("SELECT tz_offset_minutes FROM listening_events ORDER BY timestamp"),
-            "detected_apps=" +
-                scalarStrings(
-                    "SELECT packageName || '|' || detectionCount || '|' || firstSeenAt || '|' || " +
-                        "lastSeenAt FROM detected_apps ORDER BY packageName",
-                ),
-            "user_preferences.hideStreaks=" +
-                scalarLongs("SELECT hideStreaks FROM user_preferences ORDER BY id"),
-            "columns(listening_events)=" + tableColumns("listening_events"),
-            "columns(user_preferences)=" + tableColumns("user_preferences"),
-            "columns(detected_apps)=" + tableColumns("detected_apps"),
-            "rowCount(listening_events)=" + rowCount("listening_events"),
-            "rowCount(user_preferences)=" + rowCount("user_preferences"),
-        ).joinToString("\n")
+    private fun endState(): String = listOf(
+        "listening_events.tz_offset_minutes=" +
+            scalarLongs("SELECT tz_offset_minutes FROM listening_events ORDER BY timestamp"),
+        "detected_apps=" +
+            scalarStrings(
+                "SELECT packageName || '|' || detectionCount || '|' || firstSeenAt || '|' || " +
+                    "lastSeenAt FROM detected_apps ORDER BY packageName"
+            ),
+        "user_preferences.hideStreaks=" +
+            scalarLongs("SELECT hideStreaks FROM user_preferences ORDER BY id"),
+        "columns(listening_events)=" + tableColumns("listening_events"),
+        "columns(user_preferences)=" + tableColumns("user_preferences"),
+        "columns(detected_apps)=" + tableColumns("detected_apps"),
+        "rowCount(listening_events)=" + rowCount("listening_events"),
+        "rowCount(user_preferences)=" + rowCount("user_preferences")
+    ).joinToString("\n")
 
     /** Every `execSQL` the merged migration issues, in order. */
     private fun capturedStatements(): List<String> {
@@ -707,11 +723,10 @@ class Migration55To58Test {
         return captured
     }
 
-    private fun capturingDatabase(sink: MutableList<String>): SupportSQLiteDatabase =
-        proxy { sql ->
-            sink.add(sql)
-            connection.createStatement().use { it.execute(sql) }
-        }
+    private fun capturingDatabase(sink: MutableList<String>): SupportSQLiteDatabase = proxy { sql ->
+        sink.add(sql)
+        connection.createStatement().use { it.execute(sql) }
+    }
 
     private fun proxyDatabase(): SupportSQLiteDatabase =
         proxy { sql -> connection.createStatement().use { it.execute(sql) } }
@@ -736,21 +751,18 @@ class Migration55To58Test {
                     "isDbLockedByCurrentThread" -> false
                     "isOpen" -> true
                     else -> throw UnsupportedOperationException(
-                        "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'",
+                        "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'"
                     )
                 }
             }
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(SupportSQLiteDatabase::class.java),
-            handler,
+            handler
         ) as SupportSQLiteDatabase
     }
 
-    private fun cursorProxy(
-        stmt: Statement,
-        rs: ResultSet,
-    ): Cursor {
+    private fun cursorProxy(stmt: Statement, rs: ResultSet): Cursor {
         val handler =
             InvocationHandler { _, method, args ->
                 when (method.name) {
@@ -770,14 +782,14 @@ class Migration55To58Test {
                     "isAfterLast" -> rs.isAfterLast
                     "isClosed" -> rs.isClosed
                     else -> throw UnsupportedOperationException(
-                        "Test adapter: unexpected Cursor call '${method.name}'",
+                        "Test adapter: unexpected Cursor call '${method.name}'"
                     )
                 }
             }
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(Cursor::class.java),
-            handler,
+            handler
         ) as Cursor
     }
 }

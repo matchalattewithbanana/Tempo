@@ -7,9 +7,9 @@ import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 internal interface SessionJournalStorage {
     suspend fun saveSessions(sessions: Map<String, SessionState>)
@@ -25,54 +25,57 @@ internal interface SessionJournalStorage {
  * restarts, crashes, and reboots that never got to close them.
  */
 internal class SessionPersistence(private val context: Context) : SessionJournalStorage {
-    
+
     companion object {
         private const val TAG = "SessionPersistence"
         private const val PREFS_NAME = SessionRecoveryStore.PREFS_NAME
         private const val KEY_ACTIVE_SESSIONS = SessionRecoveryStore.ACTIVE_KEY
         private const val KEY_LAST_SAVE_TIMESTAMP = "last_save_timestamp"
         private const val KEY_SERVICE_LAST_ACTIVE = "service_last_active"
-        
+
         private const val SESSION_STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000L // 24 hours
-        
     }
-    
+
     private val prefs: SharedPreferences by lazy {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
-    
+
     private val moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
-        
-    private val sessionListType = Types.newParameterizedType(List::class.java, SerializableSession::class.java)
+
+    private val sessionListType = Types.newParameterizedType(
+        List::class.java,
+        SerializableSession::class.java
+    )
     private val jsonAdapter = moshi.adapter<List<SerializableSession?>>(sessionListType)
-    
-    override suspend fun saveSessions(sessions: Map<String, SessionState>): Unit = withContext(Dispatchers.IO) {
-        try {
-            if (sessions.isEmpty()) {
+
+    override suspend fun saveSessions(sessions: Map<String, SessionState>): Unit =
+        withContext(Dispatchers.IO) {
+            try {
+                if (sessions.isEmpty()) {
+                    prefs.edit()
+                        .remove(KEY_ACTIVE_SESSIONS)
+                        .putLong(KEY_LAST_SAVE_TIMESTAMP, System.currentTimeMillis())
+                        .commit().also { check(it) { "Could not commit session persistence" } }
+                    return@withContext
+                }
+
+                val sessionsList = sessions.values.map { it.toSerializable() }
+                val json = jsonAdapter.toJson(sessionsList)
+
                 prefs.edit()
-                    .remove(KEY_ACTIVE_SESSIONS)
+                    .putString(KEY_ACTIVE_SESSIONS, json)
                     .putLong(KEY_LAST_SAVE_TIMESTAMP, System.currentTimeMillis())
                     .commit().also { check(it) { "Could not commit session persistence" } }
-                return@withContext
+
+                Log.d(TAG, "Saved ${sessions.size} sessions to persistent storage")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save sessions", e)
+                throw e
             }
-            
-            val sessionsList = sessions.values.map { it.toSerializable() }
-            val json = jsonAdapter.toJson(sessionsList)
-            
-            prefs.edit()
-                .putString(KEY_ACTIVE_SESSIONS, json)
-                .putLong(KEY_LAST_SAVE_TIMESTAMP, System.currentTimeMillis())
-                .commit().also { check(it) { "Could not commit session persistence" } }
-            
-            Log.d(TAG, "Saved ${sessions.size} sessions to persistent storage")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to save sessions", e)
-            throw e
         }
-    }
-    
+
     /** Loads persisted sessions, dropping any older than [SESSION_STALE_THRESHOLD_MS]. */
     override suspend fun loadSessions(): List<SessionState> = withContext(Dispatchers.IO) {
         // Do not confuse an unavailable preference store with an empty journal.
@@ -118,24 +121,23 @@ internal class SessionPersistence(private val context: Context) : SessionJournal
             .commit().also { check(it) { "Could not commit session persistence" } }
         Log.d(TAG, "Cleared all persisted sessions")
     }
-    
+
     /** Records the service as active so [wasUncleanShutdown] can spot a crash or kill. */
     override suspend fun markServiceActive(): Unit = withContext(Dispatchers.IO) {
         check(prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, System.currentTimeMillis()).commit()) {
             "Unable to persist active-service marker"
         }
     }
-    
+
     override suspend fun markServiceInactive(): Unit = withContext(Dispatchers.IO) {
         check(prefs.edit().putLong(KEY_SERVICE_LAST_ACTIVE, 0).commit()) {
             "Unable to persist inactive-service marker"
         }
     }
-    
+
     override suspend fun wasUncleanShutdown(): Boolean = withContext(Dispatchers.IO) {
         prefs.getLong(KEY_SERVICE_LAST_ACTIVE, 0) > 0
     }
-    
 }
 
 data class SerializableSession(

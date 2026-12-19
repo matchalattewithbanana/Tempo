@@ -15,7 +15,7 @@ private const val ARCHIVE_COUNT_PAGE_SIZE = 256
  */
 internal suspend fun ScrobbleArchiveDao.countDecodedPlaysInRange(
     startTime: Long,
-    endTime: Long,
+    endTime: Long
 ): Int = withContext(Dispatchers.IO) {
     if (startTime > endTime) return@withContext 0
     val maxId = getMaxArchiveId()
@@ -24,7 +24,11 @@ internal suspend fun ScrobbleArchiveDao.countDecodedPlaysInRange(
     while (afterId < maxId) {
         currentCoroutineContext().ensureActive()
         val page = getTimestampPageInDateRange(
-            startTime, endTime, afterId, maxId, ARCHIVE_COUNT_PAGE_SIZE,
+            startTime,
+            endTime,
+            afterId,
+            maxId,
+            ARCHIVE_COUNT_PAGE_SIZE
         )
         if (page.isEmpty()) break
         for (row in page) {

@@ -12,8 +12,8 @@ class EnrichmentWorkerPolicyTest {
             ExistingWorkPolicy.KEEP,
             immediateEnrichmentWorkPolicy(
                 trackId = 42L,
-                appendAfterExisting = false,
-            ),
+                appendAfterExisting = false
+            )
         )
     }
 
@@ -23,8 +23,8 @@ class EnrichmentWorkerPolicyTest {
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             immediateEnrichmentWorkPolicy(
                 trackId = 42L,
-                appendAfterExisting = true,
-            ),
+                appendAfterExisting = true
+            )
         )
     }
 
@@ -34,8 +34,8 @@ class EnrichmentWorkerPolicyTest {
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             immediateEnrichmentWorkPolicy(
                 trackId = null,
-                appendAfterExisting = false,
-            ),
+                appendAfterExisting = false
+            )
         )
     }
 }

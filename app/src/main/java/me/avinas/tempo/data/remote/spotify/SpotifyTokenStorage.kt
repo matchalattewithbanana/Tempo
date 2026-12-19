@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -21,7 +20,7 @@ class SpotifyTokenStorage @Inject constructor(
     companion object {
         private const val TAG = "SpotifyTokenStorage"
         private const val PREFS_NAME = "spotify_auth_prefs"
-        
+
         private const val KEY_CUSTOM_CLIENT_ID = "custom_client_id"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
@@ -31,12 +30,12 @@ class SpotifyTokenStorage @Inject constructor(
         private const val KEY_USER_ID = "user_id"
         private const val KEY_USER_DISPLAY_NAME = "user_display_name"
         private const val KEY_USER_COUNTRY = "user_country"
-        
+
         // PKCE flow temporary storage
         private const val KEY_CODE_VERIFIER = "code_verifier"
         private const val KEY_AUTH_STATE = "auth_state"
         private const val KEY_AUTH_TIMESTAMP = "auth_timestamp"
-        
+
         // Auth attempt timeout (10 minutes)
         private const val AUTH_TIMEOUT_MS = 10 * 60 * 1000L
     }
@@ -57,9 +56,11 @@ class SpotifyTokenStorage @Inject constructor(
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
         return EncryptedSharedPreferences.create(
-            context, PREFS_NAME, masterKey,
+            context,
+            PREFS_NAME,
+            masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
     }
 
@@ -88,12 +89,7 @@ class SpotifyTokenStorage @Inject constructor(
     /**
      * Save OAuth tokens and metadata.
      */
-    fun saveTokens(
-        accessToken: String,
-        refreshToken: String?,
-        expiresAt: Long,
-        scope: String?
-    ) {
+    fun saveTokens(accessToken: String, refreshToken: String?, expiresAt: Long, scope: String?) {
         val owner = getImportOwner() ?: UUID.randomUUID().toString()
         encryptedPrefs.edit().apply {
             putString(KEY_IMPORT_OWNER, owner)
@@ -129,16 +125,12 @@ class SpotifyTokenStorage @Inject constructor(
     /**
      * Get the stored access token.
      */
-    fun getAccessToken(): String? {
-        return readString(KEY_ACCESS_TOKEN)
-    }
+    fun getAccessToken(): String? = readString(KEY_ACCESS_TOKEN)
 
     /**
      * Get the stored refresh token.
      */
-    fun getRefreshToken(): String? {
-        return readString(KEY_REFRESH_TOKEN)
-    }
+    fun getRefreshToken(): String? = readString(KEY_REFRESH_TOKEN)
 
     /**
      * Get the token expiry timestamp.
@@ -151,37 +143,27 @@ class SpotifyTokenStorage @Inject constructor(
     /**
      * Get the stored scope.
      */
-    fun getScope(): String? {
-        return readString(KEY_SCOPE)
-    }
+    fun getScope(): String? = readString(KEY_SCOPE)
 
     /**
      * Get stored user ID.
      */
-    fun getUserId(): String? {
-        return readString(KEY_USER_ID)
-    }
+    fun getUserId(): String? = readString(KEY_USER_ID)
 
     /**
      * Get stored user display name.
      */
-    fun getUserDisplayName(): String? {
-        return readString(KEY_USER_DISPLAY_NAME)
-    }
+    fun getUserDisplayName(): String? = readString(KEY_USER_DISPLAY_NAME)
 
     /**
      * Get stored user country.
      */
-    fun getUserCountry(): String? {
-        return readString(KEY_USER_COUNTRY)
-    }
+    fun getUserCountry(): String? = readString(KEY_USER_COUNTRY)
 
     /**
      * Check if tokens are currently stored.
      */
-    fun hasTokens(): Boolean {
-        return getAccessToken() != null
-    }
+    fun hasTokens(): Boolean = getAccessToken() != null
 
     /**
      * Check if the access token is expired.
@@ -194,6 +176,7 @@ class SpotifyTokenStorage @Inject constructor(
     /**
      * Clear all stored tokens and user data.
      */
+
     /** Client ID is public OAuth configuration; store alongside the user's encrypted tokens. */
     fun getCustomClientId(): String? = readString(KEY_CUSTOM_CLIENT_ID)
         ?.takeIf { it.matches(Regex("[0-9a-fA-F]{32}")) }
@@ -202,14 +185,19 @@ class SpotifyTokenStorage @Inject constructor(
         require(id.isEmpty() || id.matches(Regex("[0-9a-fA-F]{32}")))
         check(getAccessToken() == null) { "Disconnect Spotify before changing the Client ID" }
         encryptedPrefs.edit().apply {
-            if (id.isEmpty()) remove(KEY_CUSTOM_CLIENT_ID)
-            else putString(KEY_CUSTOM_CLIENT_ID, id)
+            if (id.isEmpty()) {
+                remove(KEY_CUSTOM_CLIENT_ID)
+            } else {
+                putString(KEY_CUSTOM_CLIENT_ID, id)
+            }
             commitSecurely(this)
         }
     }
 
     fun clearTokens() {
-        val prefs = try { encryptedPrefs } catch (failure: Exception) {
+        val prefs = try {
+            encryptedPrefs
+        } catch (failure: Exception) {
             Log.w(TAG, "Secure Spotify storage unavailable during cleanup", failure)
             return
         }
@@ -226,7 +214,7 @@ class SpotifyTokenStorage @Inject constructor(
         }
         Log.d(TAG, "All tokens cleared")
     }
-    
+
     /**
      * Save PKCE code verifier and state for pending auth.
      * Automatically expires after 10 minutes.
@@ -240,7 +228,7 @@ class SpotifyTokenStorage @Inject constructor(
         }
         Log.d(TAG, "Pending auth saved")
     }
-    
+
     /**
      * Get stored code verifier if state matches and not expired.
      * Returns null if state doesn't match, expired, or not found.
@@ -249,33 +237,36 @@ class SpotifyTokenStorage @Inject constructor(
         val storedState = readString(KEY_AUTH_STATE)
         val codeVerifier = readString(KEY_CODE_VERIFIER)
         val timestamp = readLong(KEY_AUTH_TIMESTAMP)
-        
+
         // Check if state matches
         if (storedState != state) {
             Log.w(TAG, "State mismatch for pending auth")
             return null
         }
-        
+
         // Check if expired (older than 10 minutes)
         if (timestamp <= 0 || System.currentTimeMillis() < timestamp ||
-            System.currentTimeMillis() - timestamp > AUTH_TIMEOUT_MS) {
+            System.currentTimeMillis() - timestamp > AUTH_TIMEOUT_MS
+        ) {
             Log.w(TAG, "Pending auth expired")
             clearPendingAuth()
             return null
         }
-        
+
         return if (codeVerifier != null) {
             PendingAuth(codeVerifier, storedState)
         } else {
             null
         }
     }
-    
+
     /**
      * Clear pending auth data.
      */
     fun clearPendingAuth() {
-        val prefs = try { encryptedPrefs } catch (failure: Exception) {
+        val prefs = try {
+            encryptedPrefs
+        } catch (failure: Exception) {
             Log.w(TAG, "Secure Spotify storage unavailable during cleanup", failure)
             return
         }
@@ -287,7 +278,7 @@ class SpotifyTokenStorage @Inject constructor(
         }
         Log.d(TAG, "Pending auth cleared")
     }
-    
+
     /**
      * Check if there's a pending auth flow (user went to browser but hasn't completed).
      * Returns true if there's valid non-expired pending auth data.
@@ -296,15 +287,16 @@ class SpotifyTokenStorage @Inject constructor(
         val state = readString(KEY_AUTH_STATE) ?: return false
         val codeVerifier = readString(KEY_CODE_VERIFIER) ?: return false
         val timestamp = readLong(KEY_AUTH_TIMESTAMP)
-        
+
         // Check if expired (older than 10 minutes)
         if (timestamp <= 0 || System.currentTimeMillis() < timestamp ||
-            System.currentTimeMillis() - timestamp > AUTH_TIMEOUT_MS) {
+            System.currentTimeMillis() - timestamp > AUTH_TIMEOUT_MS
+        ) {
             Log.d(TAG, "Pending auth expired, clearing")
             clearPendingAuth()
             return false
         }
-        
+
         return state.isNotEmpty() && codeVerifier.isNotEmpty()
     }
 
@@ -315,7 +307,7 @@ class SpotifyTokenStorage @Inject constructor(
         val accessToken = getAccessToken()
         val refreshToken = getRefreshToken()
         val expiresAt = getTokenExpiresAt()
-        
+
         return TokenStatus(
             hasAccessToken = accessToken != null,
             hasRefreshToken = refreshToken != null,
@@ -332,12 +324,9 @@ class SpotifyTokenStorage @Inject constructor(
         val expiresAt: Long?,
         val userId: String?
     )
-    
+
     /**
      * Pending auth data from PKCE flow.
      */
-    data class PendingAuth(
-        val codeVerifier: String,
-        val state: String
-    )
+    data class PendingAuth(val codeVerifier: String, val state: String)
 }

@@ -6,16 +6,16 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 import me.avinas.tempo.MainActivity
+import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
-import me.avinas.tempo.data.local.dao.UserPreferencesDao
-import me.avinas.tempo.worker.SpotifyPollingWorker
 import me.avinas.tempo.data.spotify.SpotifyPlaybackVerifier
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
-import javax.inject.Inject
+import me.avinas.tempo.worker.SpotifyPollingWorker
 
 /**
  * OAuth redirect target, registered in AndroidManifest.xml for `tempo://spotify-callback`.
@@ -30,7 +30,7 @@ class SpotifyCallbackActivity : ComponentActivity() {
 
     @Inject
     lateinit var authManager: SpotifyAuthManager
-    
+
     @Inject
     lateinit var enrichedMetadataRepository: EnrichedMetadataRepository
 
@@ -42,9 +42,9 @@ class SpotifyCallbackActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         Log.d(TAG, "SpotifyCallbackActivity created")
-        
+
         handleIntent(intent)
     }
 
@@ -55,15 +55,15 @@ class SpotifyCallbackActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data
-        
+
         if (uri != null && isSpotifyCallback(uri)) {
             Log.d(TAG, "Received Spotify callback")
-            
+
             // Process the callback using lifecycleScope to prevent memory leaks
             lifecycleScope.launch {
                 val success = authManager.handleCallback(uri)
                 Log.d(TAG, "Callback handled, success: $success")
-                
+
                 if (success) {
                     enrichedMetadataRepository.queueAllForSpotifyEnrichment()
 
@@ -78,9 +78,12 @@ class SpotifyCallbackActivity : ComponentActivity() {
                     // History reconstruction is triggered from MainActivity, whose
                     // viewModelScope outlives this activity and won't get cancelled. It uses
                     // the "honest data only" path: liked tracks + yearly playlists.
-                    Log.i(TAG, "Auth successful, history reconstruction will be triggered from MainActivity")
+                    Log.i(
+                        TAG,
+                        "Auth successful, history reconstruction will be triggered from MainActivity"
+                    )
                 }
-                
+
                 navigateToMain(success)
             }
         } else {

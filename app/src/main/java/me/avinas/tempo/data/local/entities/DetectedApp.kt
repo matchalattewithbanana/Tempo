@@ -24,7 +24,7 @@ import androidx.room.PrimaryKey
  */
 @Entity(
     tableName = "detected_apps",
-    indices = [Index(value = ["lastSeenAt"])],
+    indices = [Index(value = ["lastSeenAt"])]
 )
 data class DetectedApp(
     /** Android package name (e.g., "com.viber.voip"). */
@@ -42,5 +42,5 @@ data class DetectedApp(
     @ColumnInfo(defaultValue = "0") val firstSeenAt: Long = System.currentTimeMillis(),
 
     /** Drives inbox ordering — most recently detected first. */
-    @ColumnInfo(defaultValue = "0") val lastSeenAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0") val lastSeenAt: Long = System.currentTimeMillis()
 )

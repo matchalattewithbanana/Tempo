@@ -17,9 +17,9 @@ object PermissionUtils {
             context.contentResolver,
             "enabled_notification_listeners"
         )
-        
+
         if (flat.isNullOrEmpty()) return false
-        
+
         val componentName = ComponentName(context, MusicTrackingService::class.java)
         return flat.contains(componentName.flattenToString()) || flat.contains(packageName)
     }

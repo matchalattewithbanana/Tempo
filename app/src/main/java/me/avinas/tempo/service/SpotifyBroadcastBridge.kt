@@ -21,13 +21,13 @@ internal class SpotifyBroadcastBridge(
     // Pre-Android-14 cannot reliably read the broadcast sender UID. Only
     // accept metadata/playback that agrees with Spotify's trusted MediaSession.
     // Rejection falls back to normal Android MediaSession/notification tracking.
-    private val allowLegacyBroadcast: (Track?) -> Boolean = { false },
+    private val allowLegacyBroadcast: (Track?) -> Boolean = { false }
 ) {
     data class Track(
         val title: String,
         val artist: String,
         val album: String?,
-        val durationMs: Long,
+        val durationMs: Long
     )
 
     companion object {
@@ -58,7 +58,9 @@ internal class SpotifyBroadcastBridge(
                 val senderUid = sentFromUid
                 if (senderUid < 0 ||
                     context.packageManager.getPackagesForUid(senderUid)?.contains(PACKAGE) != true
-                ) return
+                ) {
+                    return
+                }
             }
 
             val now = System.currentTimeMillis()
@@ -85,14 +87,16 @@ internal class SpotifyBroadcastBridge(
                         // report milliseconds. Reject implausibly long values.
                         durationMs = intent.getIntExtra("length", 0).coerceAtLeast(0).toLong()
                             .let { if (it in 1L..10_000L) it * 1000L else it }
-                            .coerceIn(0L, 24 * 60 * 60_000L),
+                            .coerceIn(0L, 24 * 60 * 60_000L)
                     )
                     if (Build.VERSION.SDK_INT < 34 && !allowLegacyBroadcast(candidate)) return
                     // The last PLAYBACK state belongs to the *previous* track.
                     // Do not start a new track with stale playing=true or old position
                     // until the matching playback broadcast (or MediaSession) arrives.
                     if (track?.title != candidate.title || track?.artist != candidate.artist ||
-                        track?.album != candidate.album || track?.durationMs != candidate.durationMs) {
+                        track?.album != candidate.album ||
+                        track?.durationMs != candidate.durationMs
+                    ) {
                         playing = null
                     }
                     track = candidate
@@ -135,7 +139,11 @@ internal class SpotifyBroadcastBridge(
             val scheduler = Handler(thread.looper)
             // Cross-app broadcasts must be exported on recent Android versions.
             androidx.core.content.ContextCompat.registerReceiver(
-                context, receiver, filter, null, scheduler,
+                context,
+                receiver,
+                filter,
+                null,
+                scheduler,
                 androidx.core.content.ContextCompat.RECEIVER_EXPORTED
             )
             registered = true

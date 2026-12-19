@@ -32,10 +32,12 @@ class FilterAccessibilityTest {
             TimePeriodSelector(
                 selectedRange = range.value,
                 onRangeSelected = { range.value = it },
-                availableRanges = listOf(TimeRange.TODAY, TimeRange.THIS_WEEK),
+                availableRanges = listOf(TimeRange.TODAY, TimeRange.THIS_WEEK)
             )
         }
-        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).assertCountEquals(1)
+        compose.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)
+        ).assertCountEquals(1)
         compose.onNodeWithText(todayLabel).assertIsSelected()
         compose.onNodeWithText(weekLabel).assertIsNotSelected().performClick().assertIsSelected()
         compose.onNodeWithText(todayLabel).assertIsNotSelected()
@@ -44,7 +46,11 @@ class FilterAccessibilityTest {
     @Test fun settingsLabelAndSwitchShareOneToggleAction() {
         val enabled = mutableStateOf(false)
         compose.setContent {
-            SettingsSwitch("Background tracking", "Detect plays while Tempo is closed", enabled.value) {
+            SettingsSwitch(
+                "Background tracking",
+                "Detect plays while Tempo is closed",
+                enabled.value
+            ) {
                 enabled.value = it
             }
         }

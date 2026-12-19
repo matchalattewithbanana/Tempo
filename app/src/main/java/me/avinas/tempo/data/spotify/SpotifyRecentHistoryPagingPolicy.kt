@@ -12,7 +12,7 @@ internal object SpotifyRecentHistoryPagingPolicy {
     data class Decision(
         val nextBefore: Long? = null,
         val complete: Boolean = false,
-        val incomplete: Boolean = false,
+        val incomplete: Boolean = false
     )
 
     fun afterPage(
@@ -20,14 +20,23 @@ internal object SpotifyRecentHistoryPagingPolicy {
         oldestValidPlayedAt: Long,
         requestedBefore: Long?,
         lowerBound: Long?,
-        pagesFetched: Int,
+        pagesFetched: Int
     ): Decision {
-        if (count == 0 || oldestValidPlayedAt <= 0L) return Decision(complete = count == 0,
-            incomplete = count > 0)
-        if (lowerBound != null && oldestValidPlayedAt <= lowerBound) return Decision(complete = true)
+        if (count == 0 || oldestValidPlayedAt <= 0L) {
+            return Decision(
+                complete = count == 0,
+                incomplete = count > 0
+            )
+        }
+        if (lowerBound != null &&
+            oldestValidPlayedAt <= lowerBound
+        ) {
+            return Decision(complete = true)
+        }
         if (count < PAGE_LIMIT) return Decision(complete = true)
-        if (requestedBefore != null && oldestValidPlayedAt >= requestedBefore)
+        if (requestedBefore != null && oldestValidPlayedAt >= requestedBefore) {
             return Decision(incomplete = true)
+        }
         if (pagesFetched >= MAX_PAGES) return Decision(incomplete = true)
         return Decision(nextBefore = oldestValidPlayedAt)
     }

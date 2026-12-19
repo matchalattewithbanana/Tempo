@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,12 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.worker.EnrichmentWorker
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.TempoFeature
 
 /**
  * ViewModel for the Enrichment Report screen.
@@ -43,11 +43,18 @@ class EnrichmentReportViewModel @Inject constructor(
         val skipped: Int = 0,
         val notFound: Int = 0,
         val notQueued: Int = 0,
-        val withAlbumArt: Int = 0,
+        val withAlbumArt: Int = 0
     ) {
         val withoutAlbumArt: Int get() = (totalTracks - withAlbumArt).coerceAtLeast(0)
         val coveragePercent: Int get() = if (totalTracks > 0) (enriched * 100 / totalTracks) else 0
-        val artCoveragePercent: Int get() = if (totalTracks > 0) (withAlbumArt * 100 / totalTracks) else 0
+        val artCoveragePercent: Int get() = if (totalTracks >
+            0
+        ) {
+            (withAlbumArt * 100 / totalTracks)
+        } else {
+            0
+        }
+
         // Everything that is not ENRICHED, including tracks that never got a
         // metadata row at all (notQueued) — the button label and the sweep both
         // cover the full library.
@@ -59,7 +66,7 @@ class EnrichmentReportViewModel @Inject constructor(
         val isWaiting: Boolean = false,
         val processed: Int = 0,
         val total: Int = 0,
-        val isDone: Boolean = false,
+        val isDone: Boolean = false
     ) {
         val percent: Int get() = if (total > 0) (processed * 100 / total) else 0
     }
@@ -89,16 +96,23 @@ class EnrichmentReportViewModel @Inject constructor(
                 } else {
                     val p = info.progress
                     val done = p.getBoolean("done", false) || info.state == WorkInfo.State.SUCCEEDED
-                    val active = (info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED) && !done
+                    val active =
+                        (
+                            info.state == WorkInfo.State.RUNNING ||
+                                info.state == WorkInfo.State.ENQUEUED
+                            ) &&
+                            !done
                     BulkProgress(
                         isRunning = active,
                         // Enqueued with no progress yet = waiting on constraints
                         // (network / battery). Surface it so the user does not see a
                         // frozen "Starting enrichment…" forever.
-                        isWaiting = active && info.state == WorkInfo.State.ENQUEUED && p.getInt("total", 0) == 0,
+                        isWaiting =
+                        active && info.state == WorkInfo.State.ENQUEUED &&
+                            p.getInt("total", 0) == 0,
                         processed = p.getInt("processed", 0),
                         total = p.getInt("total", 0),
-                        isDone = done,
+                        isDone = done
                     )
                 }
             }
@@ -120,7 +134,7 @@ class EnrichmentReportViewModel @Inject constructor(
                 skipped = statusCounts[EnrichmentStatus.SKIPPED] ?: 0,
                 notFound = statusCounts[EnrichmentStatus.NOT_FOUND] ?: 0,
                 notQueued = enrichedMetadataRepository.countTracksWithoutEnrichedMetadata(),
-                withAlbumArt = enrichedMetadataRepository.countTracksWithAlbumArt(),
+                withAlbumArt = enrichedMetadataRepository.countTracksWithAlbumArt()
             )
             _blockedNotFound.value = enrichedMetadataRepository.countNotFoundBlockedFromRequeue()
         }
@@ -136,7 +150,8 @@ class EnrichmentReportViewModel @Inject constructor(
             // source for them would only burn API quota (exploit guard).
             enrichedMetadataRepository.ensurePendingForAllTracks()
             enrichedMetadataRepository.requeueAllForEnrichment()
-            val pending = enrichedMetadataRepository.getEnrichmentStats()[EnrichmentStatus.PENDING] ?: 0
+            val pending =
+                enrichedMetadataRepository.getEnrichmentStats()[EnrichmentStatus.PENDING] ?: 0
             if (pending > 0) {
                 EnrichmentWorker.enqueueEnrichAll(context, pending)
             }

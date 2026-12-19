@@ -9,8 +9,8 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.data.spotify.SpotifyImportCursor
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +26,10 @@ class SpotifyCursorPersistenceTest {
             val prefs = dao.getSync()!!.copy(filterPodcasts = false, smartChallengeNotifHour = 9)
             dao.upsert(prefs)
             assertTrue(dao.saveSpotifyImportCursor("owner:100", "owner", 200L, 2L))
-            assertEquals(prefs.copy(spotifyImportCursor = "owner:200", lastSpotifyImportTimestamp = 2L), dao.getSync())
+            assertEquals(
+                prefs.copy(spotifyImportCursor = "owner:200", lastSpotifyImportTimestamp = 2L),
+                dao.getSync()
+            )
             assertFalse(dao.saveSpotifyImportCursor("owner:100", "owner", 300L, 3L))
             dao.saveSpotifyApiOnlyMode(true)
             assertEquals("owner:200", dao.getSync()!!.spotifyImportCursor)
@@ -73,11 +76,18 @@ class SpotifyCursorPersistenceTest {
 
             dao.edit { it.copy(filterPodcasts = false) }
             assertEquals(
-                initial.copy(filterPodcasts = false, spotifyImportCursor = "owner:200", lastSpotifyImportTimestamp = 2L),
-                dao.getSync(),
+                initial.copy(
+                    filterPodcasts = false,
+                    spotifyImportCursor = "owner:200",
+                    lastSpotifyImportTimestamp = 2L
+                ),
+                dao.getSync()
             )
 
-            val reset = dao.getSync()!!.copy(spotifyImportCursor = null, lastSpotifyImportTimestamp = null)
+            val reset = dao.getSync()!!.copy(
+                spotifyImportCursor = null,
+                lastSpotifyImportTimestamp = null
+            )
             dao.upsert(reset)
             dao.edit { it.copy(hasSeenHistoryCoachMark = true) }
             assertEquals(reset.copy(hasSeenHistoryCoachMark = true), dao.getSync())

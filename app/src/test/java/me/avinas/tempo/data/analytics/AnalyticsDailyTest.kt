@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.analytics
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * The daily reporting cadence is the thing every DAU/MAU figure depends on, so the rules are
@@ -30,11 +30,11 @@ class AnalyticsDailyTest {
 
         assertEquals(
             LocalDate.of(2026, 10, 16).toEpochDay(),
-            AnalyticsDaily.dayOf(lateEvening, utc),
+            AnalyticsDaily.dayOf(lateEvening, utc)
         )
         assertEquals(
             LocalDate.of(2026, 10, 17).toEpochDay(),
-            AnalyticsDaily.dayOf(lateEvening, berlin),
+            AnalyticsDaily.dayOf(lateEvening, berlin)
         )
     }
 
@@ -44,7 +44,7 @@ class AnalyticsDailyTest {
 
         assertEquals(
             Instant.parse("2026-10-16T00:00:00Z").toEpochMilli(),
-            AnalyticsDaily.startOfDayMillis(day, utc),
+            AnalyticsDaily.startOfDayMillis(day, utc)
         )
     }
 
@@ -55,7 +55,7 @@ class AnalyticsDailyTest {
 
         assertEquals(
             AnalyticsDaily.startOfDayMillis(day + 1, utc),
-            AnalyticsDaily.startOfDayMillis(day, utc) + 24L * 60L * 60L * 1000L,
+            AnalyticsDaily.startOfDayMillis(day, utc) + 24L * 60L * 60L * 1000L
         )
     }
 

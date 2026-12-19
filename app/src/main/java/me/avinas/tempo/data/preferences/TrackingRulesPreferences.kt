@@ -54,7 +54,10 @@ class TrackingRulesPreferences internal constructor(private val prefs: SharedPre
             prefs.edit {
                 putLong(
                     KEY_DEFAULT_MAX_MUSIC_DURATION_MS,
-                    value?.coerceIn(MIN_ALLOWED_MAX_MEDIA_DURATION_MS, MAX_ALLOWED_MAX_MEDIA_DURATION_MS)
+                    value?.coerceIn(
+                        MIN_ALLOWED_MAX_MEDIA_DURATION_MS,
+                        MAX_ALLOWED_MAX_MEDIA_DURATION_MS
+                    )
                         ?: NO_LIMIT_VALUE
                 )
             }
@@ -111,7 +114,10 @@ class TrackingRulesPreferences internal constructor(private val prefs: SharedPre
         prefs.edit {
             putLong(
                 appDurationKey(packageName),
-                durationMs.coerceIn(MIN_ALLOWED_MAX_MEDIA_DURATION_MS, MAX_ALLOWED_MAX_MEDIA_DURATION_MS)
+                durationMs.coerceIn(
+                    MIN_ALLOWED_MAX_MEDIA_DURATION_MS,
+                    MAX_ALLOWED_MAX_MEDIA_DURATION_MS
+                )
             )
         }
     }

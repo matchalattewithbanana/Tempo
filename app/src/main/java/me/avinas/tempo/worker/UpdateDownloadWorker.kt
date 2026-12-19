@@ -21,7 +21,7 @@ import me.avinas.tempo.data.update.UpdateRepository
 class UpdateDownloadWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted params: WorkerParameters,
-    private val updates: UpdateRepository,
+    private val updates: UpdateRepository
 ) : CoroutineWorker(context, params) {
     companion object {
         const val WORK_NAME = "tempo_update_download"
@@ -38,10 +38,13 @@ class UpdateDownloadWorker @AssistedInject constructor(
 
     private fun foreground(percent: Int): ForegroundInfo {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel(
-            CHANNEL_ID, context.getString(R.string.update_center_title),
-            NotificationManager.IMPORTANCE_LOW,
-        ))
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.update_center_title),
+                NotificationManager.IMPORTANCE_LOW
+            )
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.update_downloading))
@@ -51,9 +54,15 @@ class UpdateDownloadWorker @AssistedInject constructor(
             .setOnlyAlertOnce(true)
             .setContentIntent(UpdateCheckWorker.updateIntent(context))
             .build()
-        return if (Build.VERSION.SDK_INT >= 29)
-            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else ForegroundInfo(NOTIFICATION_ID, notification)
+        return if (Build.VERSION.SDK_INT >= 29) {
+            ForegroundInfo(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
+        }
     }
 
     override suspend fun doWork(): Result {
@@ -76,8 +85,16 @@ class UpdateDownloadWorker @AssistedInject constructor(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            Result.failure(workDataOf(KEY_ERROR to
-                (failure.localizedMessage ?: context.getString(R.string.update_download_failed)).take(180)))
+            Result.failure(
+                workDataOf(
+                    KEY_ERROR to
+                        (
+                            failure.localizedMessage ?: context.getString(
+                                R.string.update_download_failed
+                            )
+                            ).take(180)
+                )
+            )
         }
     }
 }

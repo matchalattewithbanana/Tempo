@@ -2,6 +2,11 @@ package me.avinas.tempo.data.repository
 
 import android.util.Log
 import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.dao.AlbumDao
@@ -14,21 +19,16 @@ import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.ArtistAlias
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.utils.ArtistNameReplacer
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import javax.inject.Singleton
 
 /**
  * Repository for managing artist merging operations.
- * 
+ *
  * When merging artists:
  * 1. Creates an alias from source -> target for future lookups
  * 2. Re-links all tracks from source artist to target
  * 3. Copies useful metadata from source to target (if target lacks it)
  * 4. Deletes the source artist
- * 
+ *
  * This consolidates listening history under a single canonical artist.
  */
 @Singleton
@@ -48,13 +48,11 @@ open class ArtistMergeRepository @Inject constructor(
     }
 
     /** The alias recorded for a normalized artist name, if any. */
-    suspend fun findAlias(normalizedName: String): ArtistAlias? {
-        return artistAliasDao.findAlias(normalizedName)
-    }
-    
-    suspend fun getAliasesForArtist(artistId: Long): List<ArtistAlias> {
-        return artistAliasDao.getAliasesForArtist(artistId)
-    }
+    suspend fun findAlias(normalizedName: String): ArtistAlias? =
+        artistAliasDao.findAlias(normalizedName)
+
+    suspend fun getAliasesForArtist(artistId: Long): List<ArtistAlias> =
+        artistAliasDao.getAliasesForArtist(artistId)
 
     /** Map `originalName` to `targetArtistId`; false if the alias already exists. */
     suspend fun createAlias(originalName: String, targetArtistId: Long): Boolean {
@@ -62,7 +60,7 @@ open class ArtistMergeRepository @Inject constructor(
         val result = artistAliasDao.insertAlias(alias)
         return result > 0
     }
-    
+
     suspend fun deleteAlias(aliasId: Long) {
         artistAliasDao.deleteById(aliasId)
     }
@@ -103,7 +101,7 @@ open class ArtistMergeRepository @Inject constructor(
                 val alias = ArtistAlias.create(sourceArtist.name, targetArtistId)
                 artistAliasDao.insertAlias(alias)
                 Log.d(TAG, "Created alias: '${sourceArtist.name}' -> '${targetArtist.name}'")
-                
+
                 // 2. CRITICAL: Update any existing aliases that pointed to the source artist
                 // This handles "chained" merges: A->B, then B->C should result in A->C
                 // Using atomic update instead of delete+insert to avoid race conditions
@@ -120,11 +118,11 @@ open class ArtistMergeRepository @Inject constructor(
                 val relationships = trackArtistDao.getRelationshipsForArtist(sourceArtistId)
                 var relinkedCount = 0
                 var upgradedRoles = 0
-                
+
                 for (rel in relationships) {
                     val existingRels = trackArtistDao.getRelationshipsForTrack(rel.trackId)
                     val existingTargetRel = existingRels.find { it.artistId == targetArtistId }
-                    
+
                     if (existingTargetRel == null) {
                         // No existing relationship - create new one with adjusted credit order
                         // Use max existing credit_order + 1 to avoid conflicts
@@ -136,21 +134,30 @@ open class ArtistMergeRepository @Inject constructor(
                             // Featured artists come after existing ones
                             maxOrder + 1
                         }
-                        trackArtistDao.insert(rel.copy(
-                            artistId = targetArtistId,
-                            creditOrder = newCreditOrder
-                        ))
+                        trackArtistDao.insert(
+                            rel.copy(
+                                artistId = targetArtistId,
+                                creditOrder = newCreditOrder
+                            )
+                        )
                         relinkedCount++
                     } else {
                         // Existing relationship exists - check if we should upgrade the role
                         // PRIMARY role takes precedence over FEATURED
-                        if (rel.role.name == "PRIMARY" && existingTargetRel.role.name == "FEATURED") {
+                        if (rel.role.name == "PRIMARY" &&
+                            existingTargetRel.role.name == "FEATURED"
+                        ) {
                             // Upgrade from FEATURED to PRIMARY
                             trackArtistDao.delete(existingTargetRel)
-                            trackArtistDao.insert(existingTargetRel.copy(
-                                role = rel.role,
-                                creditOrder = minOf(rel.creditOrder, existingTargetRel.creditOrder)
-                            ))
+                            trackArtistDao.insert(
+                                existingTargetRel.copy(
+                                    role = rel.role,
+                                    creditOrder = minOf(
+                                        rel.creditOrder,
+                                        existingTargetRel.creditOrder
+                                    )
+                                )
+                            )
                             upgradedRoles++
                         }
                         // Otherwise keep existing relationship as-is
@@ -158,7 +165,10 @@ open class ArtistMergeRepository @Inject constructor(
                     // Delete the old source relationship
                     trackArtistDao.delete(rel)
                 }
-                Log.d(TAG, "Re-linked $relinkedCount track relationships, upgraded $upgradedRoles roles")
+                Log.d(
+                    TAG,
+                    "Re-linked $relinkedCount track relationships, upgraded $upgradedRoles roles"
+                )
 
                 // 4. Update tracks.primary_artist_id references
                 updatePrimaryArtistReferences(sourceArtistId, targetArtistId)
@@ -187,13 +197,13 @@ open class ArtistMergeRepository @Inject constructor(
                     artistDao.updateWithExplicitMetadata(updatedTarget)
                     Log.d(TAG, "Updated target artist metadata")
                 }
-                
+
                 // 6. CRITICAL: Update tracks.artist text column
                 // This is essential because stats aggregation uses this column, not track_artists!
                 // First try exact match replacement
                 val exactReplaced = trackDao.replaceArtistName(sourceArtist.name, targetArtist.name)
                 Log.d(TAG, "Replaced artist name in $exactReplaced tracks (exact match)")
-                
+
                 // Then handle multi-artist strings (e.g., "OldArtist, OtherArtist").
                 // Skip if source and target have the same name (case-insensitive).
                 // The replacement runs in Kotlin over INSTR-selected candidates:
@@ -207,12 +217,17 @@ open class ArtistMergeRepository @Inject constructor(
                         // Exact matches were already handled by replaceArtistName above
                         if (track.artist.equals(sourceArtist.name, ignoreCase = true)) continue
                         val updated = ArtistNameReplacer.replaceSegment(
-                            track.artist, sourceArtist.name, targetArtist.name
+                            track.artist,
+                            sourceArtist.name,
+                            targetArtist.name
                         ) ?: continue
                         trackDao.updateArtistString(track.id, updated)
                         multiReplaced++
                     }
-                    Log.d(TAG, "Replaced artist name in multi-artist strings: $multiReplaced tracks")
+                    Log.d(
+                        TAG,
+                        "Replaced artist name in multi-artist strings: $multiReplaced tracks"
+                    )
                 }
 
                 // 6b. Rewrite compressed scrobble archive rows (Last.fm long-tail
@@ -225,7 +240,10 @@ open class ArtistMergeRepository @Inject constructor(
                 )
                 var archiveRewritten = 0
                 for (row in sourceArchiveRows) {
-                    val newHash = ScrobbleArchive.generateTrackHash(targetArtist.name, row.trackTitle)
+                    val newHash = ScrobbleArchive.generateTrackHash(
+                        targetArtist.name,
+                        row.trackTitle
+                    )
                     if (newHash == row.trackHash) continue // identical identity, nothing to do
                     val retargeted = row.copy(
                         id = 0,
@@ -250,11 +268,11 @@ open class ArtistMergeRepository @Inject constructor(
                 artistDao.deleteById(sourceArtistId)
                 Log.i(TAG, "Deleted source artist '${sourceArtist.name}'")
             }
-            
+
             // 8. Invalidate stats cache to refresh UI
             statsRepository.invalidateCache()
             Log.d(TAG, "Invalidated stats cache after merge")
-            
+
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error merging artists: ${e.message}", e)
@@ -337,7 +355,5 @@ open class ArtistMergeRepository @Inject constructor(
     /**
      * Get all aliases for backup/export.
      */
-    suspend fun getAllAliases(): List<ArtistAlias> {
-        return artistAliasDao.getAllSync()
-    }
+    suspend fun getAllAliases(): List<ArtistAlias> = artistAliasDao.getAllSync()
 }

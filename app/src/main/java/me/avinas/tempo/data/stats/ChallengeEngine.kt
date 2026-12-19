@@ -1,8 +1,8 @@
 package me.avinas.tempo.data.stats
 
-import me.avinas.tempo.data.local.entities.DailyChallenge
 import java.util.Calendar
 import kotlin.math.abs
+import me.avinas.tempo.data.local.entities.DailyChallenge
 
 /**
  * Generates daily challenges calibrated to recent listening metrics.
@@ -67,7 +67,7 @@ object ChallengeEngine {
          * Typical hour-of-day the user *starts* listening (from StatsDao.getTypicalStartHour).
          * Used to personalize the time-window challenge. Null when there is no history.
          */
-        val typicalStartHour: Int? = null,
+        val typicalStartHour: Int? = null
     )
 
     /**
@@ -81,14 +81,32 @@ object ChallengeEngine {
     fun generateChallenges(
         dateString: String,
         metrics: UserHistoryMetrics?,
-        excludeTypes: Set<String> = emptySet(),
+        excludeTypes: Set<String> = emptySet()
     ): List<DailyChallenge> {
         val challenges = mutableListOf<DailyChallenge>()
 
         // Base metrics (use defaults if history is null/empty)
-        val baseSongs = if (metrics != null && metrics.avgSongsPerDay > 0) metrics.avgSongsPerDay else DEFAULT_SONGS_MEDIUM
-        val baseMins = if (metrics != null && metrics.avgMinutesPerDay > 0) metrics.avgMinutesPerDay else DEFAULT_MINS_MEDIUM
-        val baseArtists = if (metrics != null && metrics.avgUniqueArtistsPerDay > 0) metrics.avgUniqueArtistsPerDay else 5
+        val baseSongs = if (metrics != null &&
+            metrics.avgSongsPerDay > 0
+        ) {
+            metrics.avgSongsPerDay
+        } else {
+            DEFAULT_SONGS_MEDIUM
+        }
+        val baseMins = if (metrics != null &&
+            metrics.avgMinutesPerDay > 0
+        ) {
+            metrics.avgMinutesPerDay
+        } else {
+            DEFAULT_MINS_MEDIUM
+        }
+        val baseArtists = if (metrics != null &&
+            metrics.avgUniqueArtistsPerDay > 0
+        ) {
+            metrics.avgUniqueArtistsPerDay
+        } else {
+            5
+        }
 
         // Calculate targets natively
         val easySongsTarget = calibrate(baseSongs, 0.8f, MAX_SONGS_PER_DAY).coerceAtLeast(3)
@@ -104,8 +122,16 @@ object ChallengeEngine {
         // Discovery targets scale with the user's demonstrated discovery appetite instead of
         // being pinned at the cap, so a light listener isn't asked for 5 brand-new artists and
         // a heavy explorer is still stretched.
-        val newArtistsTarget = calibrate(baseArtists, 0.5f, MAX_NEW_ARTISTS).coerceAtLeast(MIN_NEW_ARTISTS)
-        val newGenresTarget = calibrate(baseArtists, 0.3f, MAX_NEW_GENRES).coerceAtLeast(MIN_NEW_GENRES)
+        val newArtistsTarget = calibrate(
+            baseArtists,
+            0.5f,
+            MAX_NEW_ARTISTS
+        ).coerceAtLeast(MIN_NEW_ARTISTS)
+        val newGenresTarget = calibrate(
+            baseArtists,
+            0.3f,
+            MAX_NEW_GENRES
+        ).coerceAtLeast(MIN_NEW_GENRES)
 
         // Generate 1 EASY, 2 MEDIUM, 1 HARD (4 challenges total)
 
@@ -127,15 +153,21 @@ object ChallengeEngine {
             }
 
             1 -> {
-                challenges.add(createVarietyArtistsChallenge(dateString, Difficulty.MEDIUM, medArtistsTarget))
+                challenges.add(
+                    createVarietyArtistsChallenge(dateString, Difficulty.MEDIUM, medArtistsTarget)
+                )
             }
 
             else -> {
                 // Give the opposite of what Easy got
                 if (dayOfYear % 2 == 0) {
-                    challenges.add(createVolumeMinsChallenge(dateString, Difficulty.MEDIUM, medMinsTarget))
+                    challenges.add(
+                        createVolumeMinsChallenge(dateString, Difficulty.MEDIUM, medMinsTarget)
+                    )
                 } else {
-                    challenges.add(createVolumeSongsChallenge(dateString, Difficulty.MEDIUM, medSongsTarget))
+                    challenges.add(
+                        createVolumeSongsChallenge(dateString, Difficulty.MEDIUM, medSongsTarget)
+                    )
                 }
             }
         }
@@ -145,62 +177,68 @@ object ChallengeEngine {
             val idx = dayOfYear % metrics.topArtists.size
             val artist = metrics.topArtists[idx]
             val count = calibrate(baseSongs, 0.5f, MAX_EXPLORATION_SONGS).coerceAtLeast(3)
-            challenges.add(createExplorationArtistChallenge(dateString, Difficulty.MEDIUM, count, artist))
+            challenges.add(
+                createExplorationArtistChallenge(dateString, Difficulty.MEDIUM, count, artist)
+            )
         } else if (metrics != null && metrics.topGenres.isNotEmpty()) {
             val idx = (dayOfYear / 2) % metrics.topGenres.size
             val genre = metrics.topGenres[idx]
             val count = calibrate(baseSongs, 0.5f, MAX_EXPLORATION_SONGS).coerceAtLeast(3)
-            challenges.add(createExplorationGenreChallenge(dateString, Difficulty.MEDIUM, count, genre))
+            challenges.add(
+                createExplorationGenreChallenge(dateString, Difficulty.MEDIUM, count, genre)
+            )
         } else {
             // Fallback to Discovery
-            challenges.add(createDiscoveryGenresChallenge(dateString, Difficulty.MEDIUM, newGenresTarget))
+            challenges.add(
+                createDiscoveryGenresChallenge(dateString, Difficulty.MEDIUM, newGenresTarget)
+            )
         }
 
         // HARD Challenge
         when (pickSlot(dayOfYear, 3, excludeTypes, ::hardType)) {
-            0 -> challenges.add(createVolumeSongsChallenge(dateString, Difficulty.HARD, hardSongsTarget))
-            1 -> challenges.add(createVolumeMinsChallenge(dateString, Difficulty.HARD, hardMinsTarget))
-            else -> challenges.add(createDiscoveryArtistsChallenge(dateString, Difficulty.HARD, newArtistsTarget))
+            0 -> challenges.add(
+                createVolumeSongsChallenge(dateString, Difficulty.HARD, hardSongsTarget)
+            )
+            1 -> challenges.add(
+                createVolumeMinsChallenge(dateString, Difficulty.HARD, hardMinsTarget)
+            )
+            else -> challenges.add(
+                createDiscoveryArtistsChallenge(dateString, Difficulty.HARD, newArtistsTarget)
+            )
         }
 
         return challenges
     }
 
-    private fun calibrate(
-        base: Int,
-        multiplier: Float,
-        maxCap: Int,
-    ): Int = (base * multiplier).toInt().coerceAtMost(maxCap)
+    private fun calibrate(base: Int, multiplier: Float, maxCap: Int): Int =
+        (base * multiplier).toInt().coerceAtMost(maxCap)
 
-    private fun getDayOfYear(dateString: String): Int =
-        try {
-            val parts = dateString.split("-")
-            if (parts.size == 3) {
-                val cal = Calendar.getInstance()
-                cal.set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt())
-                cal.get(Calendar.DAY_OF_YEAR)
-            } else {
-                1
-            }
-        } catch (e: Exception) {
+    private fun getDayOfYear(dateString: String): Int = try {
+        val parts = dateString.split("-")
+        if (parts.size == 3) {
+            val cal = Calendar.getInstance()
+            cal.set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt())
+            cal.get(Calendar.DAY_OF_YEAR)
+        } else {
             1
         }
+    } catch (e: Exception) {
+        1
+    }
 
     /** The challenge-id prefix each MEDIUM-1 slot maps to. */
-    private fun med1Type(slot: Int): String =
-        when (slot) {
-            0 -> "time"
-            1 -> "variety"
-            else -> "volume"
-        }
+    private fun med1Type(slot: Int): String = when (slot) {
+        0 -> "time"
+        1 -> "variety"
+        else -> "volume"
+    }
 
     /** The challenge-id prefix each HARD slot maps to. */
-    private fun hardType(slot: Int): String =
-        when (slot) {
-            0 -> "volume_songs"
-            1 -> "volume_mins"
-            else -> "discovery_artists"
-        }
+    private fun hardType(slot: Int): String = when (slot) {
+        0 -> "volume_songs"
+        1 -> "volume_mins"
+        else -> "discovery_artists"
+    }
 
     /**
      * Pick a rotation slot for [dayOfYear], skipping any slot whose challenge-id prefix the
@@ -212,12 +250,16 @@ object ChallengeEngine {
         dayOfYear: Int,
         slotCount: Int,
         excludeTypes: Set<String>,
-        typeForSlot: (Int) -> String,
+        typeForSlot: (Int) -> String
     ): Int {
         if (excludeTypes.isEmpty()) return dayOfYear % slotCount
         for (offset in 0 until slotCount) {
             val slot = (dayOfYear + offset) % slotCount
-            if (excludeTypes.none { typeForSlot(slot).startsWith(it) || it.startsWith(typeForSlot(slot)) }) {
+            if (excludeTypes.none {
+                    typeForSlot(slot).startsWith(it) ||
+                        it.startsWith(typeForSlot(slot))
+                }
+            ) {
                 return slot
             }
         }
@@ -231,10 +273,7 @@ object ChallengeEngine {
      * ever regenerated for the same day keeps the same reward. This keeps total XP (recomputed
      * by summing stored challenge rewards) reproducible.
      */
-    private fun getReward(
-        difficulty: String,
-        dateString: String,
-    ): Int {
+    private fun getReward(difficulty: String, dateString: String): Int {
         val options =
             when (difficulty) {
                 Difficulty.EASY -> listOf(15, 20, 25)
@@ -248,110 +287,106 @@ object ChallengeEngine {
     private fun createVolumeSongsChallenge(
         date: String,
         difficulty: String,
-        target: Int,
-    ): DailyChallenge =
-        DailyChallenge(
-            challengeId = "volume_songs_$difficulty",
-            date = date,
-            title = "$target-Song Sprint",
-            description = "Listen to $target songs today.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.VOLUME,
-            difficulty = difficulty,
-        )
+        target: Int
+    ): DailyChallenge = DailyChallenge(
+        challengeId = "volume_songs_$difficulty",
+        date = date,
+        title = "$target-Song Sprint",
+        description = "Listen to $target songs today.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.VOLUME,
+        difficulty = difficulty
+    )
 
     private fun createVolumeMinsChallenge(
         date: String,
         difficulty: String,
-        target: Int,
-    ): DailyChallenge =
-        DailyChallenge(
-            challengeId = "volume_mins_$difficulty",
-            date = date,
-            title = "Audio Immersion",
-            description = "Listen for a total of $target minutes today.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.VOLUME,
-            difficulty = difficulty,
-        )
+        target: Int
+    ): DailyChallenge = DailyChallenge(
+        challengeId = "volume_mins_$difficulty",
+        date = date,
+        title = "Audio Immersion",
+        description = "Listen for a total of $target minutes today.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.VOLUME,
+        difficulty = difficulty
+    )
 
     private fun createVarietyArtistsChallenge(
         date: String,
         difficulty: String,
-        target: Int,
-    ): DailyChallenge =
-        DailyChallenge(
-            challengeId = "variety_artists_$difficulty",
-            date = date,
-            title = "Broad Horizons",
-            description = "Listen to $target different artists today.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.VARIETY,
-            difficulty = difficulty,
-        )
+        target: Int
+    ): DailyChallenge = DailyChallenge(
+        challengeId = "variety_artists_$difficulty",
+        date = date,
+        title = "Broad Horizons",
+        description = "Listen to $target different artists today.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.VARIETY,
+        difficulty = difficulty
+    )
 
     private fun createDiscoveryArtistsChallenge(
         date: String,
         difficulty: String,
-        target: Int,
-    ): DailyChallenge =
-        DailyChallenge(
-            challengeId = "discovery_artists_$difficulty",
-            date = date,
-            title = "Talent Scout",
-            description = "Discover and listen to $target new artists.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.DISCOVERY,
-            difficulty = difficulty,
-        )
+        target: Int
+    ): DailyChallenge = DailyChallenge(
+        challengeId = "discovery_artists_$difficulty",
+        date = date,
+        title = "Talent Scout",
+        description = "Discover and listen to $target new artists.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.DISCOVERY,
+        difficulty = difficulty
+    )
 
     private fun createDiscoveryGenresChallenge(
         date: String,
         difficulty: String,
-        target: Int,
-    ): DailyChallenge =
-        DailyChallenge(
-            challengeId = "discovery_genres_$difficulty",
-            date = date,
-            title = "Sound Explorer",
-            description = "Explore $target different genres.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.DISCOVERY,
-            difficulty = difficulty,
-        )
+        target: Int
+    ): DailyChallenge = DailyChallenge(
+        challengeId = "discovery_genres_$difficulty",
+        date = date,
+        title = "Sound Explorer",
+        description = "Explore $target different genres.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.DISCOVERY,
+        difficulty = difficulty
+    )
 
     private fun createExplorationArtistChallenge(
         date: String,
         difficulty: String,
         target: Int,
-        artist: String,
-    ): DailyChallenge =
-        DailyChallenge(
-            // Stable, collision-free id (slug, not String.hashCode()) so two different
-            // artists can never collide into the same row on the same day.
-            challengeId = "explore_artist_${slug(artist)}",
-            date = date,
-            title = "Deep Dive: $artist",
-            description = "Listen to $target songs by $artist.",
-            xpReward = getReward(difficulty, date),
-            targetValue = target,
-            category = Category.EXPLORATION,
-            difficulty = difficulty,
-            targetMetadata = artist,
-        )
+        artist: String
+    ): DailyChallenge = DailyChallenge(
+        // Stable, collision-free id (slug, not String.hashCode()) so two different
+        // artists can never collide into the same row on the same day.
+        challengeId = "explore_artist_${slug(artist)}",
+        date = date,
+        title = "Deep Dive: $artist",
+        description = "Listen to $target songs by $artist.",
+        xpReward = getReward(difficulty, date),
+        targetValue = target,
+        category = Category.EXPLORATION,
+        difficulty = difficulty,
+        targetMetadata = artist
+    )
 
     private fun createExplorationGenreChallenge(
         date: String,
         difficulty: String,
         target: Int,
-        genre: String,
+        genre: String
     ): DailyChallenge {
-        val displayGenre = genre.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        val displayGenre = genre.replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase() else it.toString()
+        }
         return DailyChallenge(
             challengeId = "explore_genre_${slug(genre)}",
             date = date,
@@ -361,7 +396,7 @@ object ChallengeEngine {
             targetValue = target,
             category = Category.EXPLORATION,
             difficulty = difficulty,
-            targetMetadata = genre,
+            targetMetadata = genre
         )
     }
 
@@ -373,17 +408,18 @@ object ChallengeEngine {
      * The window is stored in targetMetadata as "start,end" so ChallengeRepository can query
      * progress without re-deriving it.
      */
-    private fun createTimeWindowChallenge(
-        date: String,
-        typicalStartHour: Int?,
-    ): DailyChallenge {
+    private fun createTimeWindowChallenge(date: String, typicalStartHour: Int?): DailyChallenge {
         val start: Int
         val end: Int
         val id: String
         val title: String
 
         if (typicalStartHour != null && typicalStartHour in 0..23) {
-            start = (typicalStartHour - 1).coerceIn(EARLIEST_WINDOW_START_HOUR, LATEST_WINDOW_END_HOUR - 2)
+            start =
+                (typicalStartHour - 1).coerceIn(
+                    EARLIEST_WINDOW_START_HOUR,
+                    LATEST_WINDOW_END_HOUR - 2
+                )
             end = (start + 3).coerceAtMost(LATEST_WINDOW_END_HOUR)
             when {
                 end <= 12 -> {
@@ -412,24 +448,25 @@ object ChallengeEngine {
             challengeId = id,
             date = date,
             title = title,
-            description = "Listen to $TIME_WINDOW_TARGET_SONGS songs between ${formatHour(start)} and ${formatHour(end)}.",
+            description = "Listen to $TIME_WINDOW_TARGET_SONGS songs between ${formatHour(
+                start
+            )} and ${formatHour(end)}.",
             xpReward = getReward(Difficulty.MEDIUM, date),
             targetValue = TIME_WINDOW_TARGET_SONGS,
             category = Category.TIME,
             difficulty = Difficulty.MEDIUM,
-            targetMetadata = "$start,$end",
+            targetMetadata = "$start,$end"
         )
     }
 
     /** Stable, deterministic slug for challenge IDs - lowercase alphanumeric, no hash collisions. */
-    private fun slug(value: String): String =
-        value
-            .lowercase()
-            .map { if (it.isLetterOrDigit()) it else '_' }
-            .joinToString("")
-            .replace(Regex("_+"), "_")
-            .trim('_')
-            .ifEmpty { "x" }
+    private fun slug(value: String): String = value
+        .lowercase()
+        .map { if (it.isLetterOrDigit()) it else '_' }
+        .joinToString("")
+        .replace(Regex("_+"), "_")
+        .trim('_')
+        .ifEmpty { "x" }
 
     private fun formatHour(hour: Int): String {
         val h = hour % 24

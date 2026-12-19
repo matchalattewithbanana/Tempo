@@ -31,10 +31,15 @@ class MetadataControlAccessibilityTest {
         compose.setContent {
             Column {
                 SettingsOption("Open settings", onClick = {})
-                SettingsSwitch("Tracking", checked = checked.value, onCheckedChange = { checked.value = it })
+                SettingsSwitch("Tracking", checked = checked.value, onCheckedChange = {
+                    checked.value =
+                        it
+                })
             }
         }
-        compose.onNodeWithText("Open settings").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        compose.onNodeWithText(
+            "Open settings"
+        ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         compose.onAllNodes(hasClickAction(), useUnmergedTree = true).assertCountEquals(2)
         compose.onNodeWithText("Tracking").assertIsOff().performClick().assertIsOn()
     }
@@ -47,7 +52,11 @@ class MetadataControlAccessibilityTest {
                 EngagementVisualizer(-0.25f, Color.Red)
             }
         }
-        compose.onNodeWithContentDescription(context.getString(R.string.a11y_completion_rate_value, 75)).assertExists()
-        compose.onNodeWithContentDescription(context.getString(R.string.a11y_skip_rate_value, 25)).assertExists()
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.a11y_completion_rate_value, 75)
+        ).assertExists()
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.a11y_skip_rate_value, 25)
+        ).assertExists()
     }
 }

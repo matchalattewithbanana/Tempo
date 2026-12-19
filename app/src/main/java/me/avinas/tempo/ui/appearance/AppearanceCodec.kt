@@ -10,22 +10,28 @@ object AppearanceCodec {
     const val MAX_BYTES = 32 * 1024
     fun encode(value: AppearanceSettings): String = JSONObject().apply {
         put("version", VERSION)
-        put("preset", value.preset.name); put("tone", value.tone.name)
-        put("font", value.fontStyle.name); put("reduceMotion", value.reduceMotion)
+        put("preset", value.preset.name)
+        put("tone", value.tone.name)
+        put("font", value.fontStyle.name)
+        put("reduceMotion", value.reduceMotion)
         put("instantNavigation", value.instantNavigation)
         put("showNavigationLabels", value.showNavigationLabels)
         put("showHistoryArtwork", value.showHistoryArtwork)
-        put("accent", value.accentSource.name); put("density", value.density.name)
+        put("accent", value.accentSource.name)
+        put("density", value.density.name)
         put("customAccent", normalizeAccentHex(value.customAccent))
         put("backdrop", value.backdrop.name)
-        put("shape", value.shape.name); put("bold", value.boldText)
-        put("surface", value.surface.name); put("adaptive", value.adaptiveEffects)
+        put("shape", value.shape.name)
+        put("bold", value.boldText)
+        put("surface", value.surface.name)
+        put("adaptive", value.adaptiveEffects)
         put("nowListening", value.nowListening.name)
         put("hiddenHome", JSONArray(value.hiddenHomeSections.map { it.name }))
         put("homeOrder", JSONArray(value.homeOrder.map { it.name }))
         put("showHomeSummaryChart", value.showHomeSummaryChart)
         put("homeStartPeriod", value.homeStartPeriod.name)
-        put("statsTab", value.statsTab.name); put("statsRange", value.statsRange.name)
+        put("statsTab", value.statsTab.name)
+        put("statsRange", value.statsRange.name)
         put("statsSort", value.statsSort.name)
         put("showStatsSummary", value.showStatsSummary)
         put("showStatsArtwork", value.showStatsArtwork)
@@ -73,11 +79,17 @@ object AppearanceCodec {
             boldText = json.optBoolean("bold"),
             surface = enumOrDefault(json.optString("surface"), AppearanceSurface.SATIN),
             adaptiveEffects = json.optBoolean("adaptive", true),
-            nowListening = enumOrDefault(json.optString("nowListening"), AppearanceNowListening.INLINE),
+            nowListening = enumOrDefault(
+                json.optString("nowListening"),
+                AppearanceNowListening.INLINE
+            ),
             hiddenHomeSections = sections("hiddenHome").toSet(),
             homeOrder = order + AppearanceHomeSection.entries.filter { it !in order },
             showHomeSummaryChart = json.optBoolean("showHomeSummaryChart", true),
-            homeStartPeriod = enumOrDefault(json.optString("homeStartPeriod"), AppearanceStatsRange.WEEK),
+            homeStartPeriod = enumOrDefault(
+                json.optString("homeStartPeriod"),
+                AppearanceStatsRange.WEEK
+            ),
             statsTab = enumOrDefault(json.optString("statsTab"), AppearanceStatsTab.SONGS),
             statsRange = enumOrDefault(json.optString("statsRange"), AppearanceStatsRange.WEEK),
             customAccent = normalizeAccentHex(json.optString("customAccent")),
@@ -86,23 +98,49 @@ object AppearanceCodec {
             showStatsSummary = json.optBoolean("showStatsSummary", true),
             showStatsArtwork = json.optBoolean("showStatsArtwork", true),
             highlightTopResult = json.optBoolean("highlightTopResult", true),
-            profileTab = enumOrDefault(json.optString("profileTab"), AppearanceProfileTab.CHALLENGES),
+            profileTab = enumOrDefault(
+                json.optString("profileTab"),
+                AppearanceProfileTab.CHALLENGES
+            ),
             showProfileNowPlaying = json.optBoolean("showProfileNowPlaying", true),
             showProfileProgress = json.optBoolean("showProfileProgress", true),
             showProfileStreakWarning = json.optBoolean("showProfileStreakWarning", true),
-            defaultShareTheme = enumOrDefault(json.optString("defaultShareTheme"), ShareTheme.MIDNIGHT),
-            statsDuration = enumOrDefault(json.optString("statsDuration"), AppearanceStatsDuration.AUTO),
-            statsDurationPrecision = enumOrDefault(json.optString("statsDurationPrecision"), AppearanceDurationPrecision.TWO),
-            statsSummary = enumOrDefault(json.optString("statsSummary"), AppearanceStatsSummary.TRACKS),
+            defaultShareTheme = enumOrDefault(
+                json.optString("defaultShareTheme"),
+                ShareTheme.MIDNIGHT
+            ),
+            statsDuration = enumOrDefault(
+                json.optString("statsDuration"),
+                AppearanceStatsDuration.AUTO
+            ),
+            statsDurationPrecision = enumOrDefault(
+                json.optString("statsDurationPrecision"),
+                AppearanceDurationPrecision.TWO
+            ),
+            statsSummary = enumOrDefault(
+                json.optString("statsSummary"),
+                AppearanceStatsSummary.TRACKS
+            ),
             // Legacy looks predate the new floating default. Preserve their familiar bar.
-            navigationStyle = enumOrDefault(json.optString("navigationStyle"),
-                if (version == 1) AppearanceNavigationStyle.BAR else AppearanceSettings().navigationStyle),
+            navigationStyle = enumOrDefault(
+                json.optString("navigationStyle"),
+                if (version ==
+                    1
+                ) {
+                    AppearanceNavigationStyle.BAR
+                } else {
+                    AppearanceSettings().navigationStyle
+                }
+            ),
             ambientAnimation = json.optBoolean("ambientAnimation", false),
             sensorTilt = json.optBoolean("sensorTilt", false),
             listEntranceMotion = json.optBoolean("listEntranceMotion", false),
-            effectIntensity = enumOrDefault(json.optString("effectIntensity"), AppearanceEffectIntensity.GENTLE),
+            effectIntensity = enumOrDefault(
+                json.optString("effectIntensity"),
+                AppearanceEffectIntensity.GENTLE
+            ),
             customSecondary = normalizeAccentHex(json.optString("customSecondary")),
-            customTertiary = normalizeAccentHex(json.optString("customTertiary")),
+            customTertiary = normalizeAccentHex(json.optString("customTertiary"))
         )
     }
 }

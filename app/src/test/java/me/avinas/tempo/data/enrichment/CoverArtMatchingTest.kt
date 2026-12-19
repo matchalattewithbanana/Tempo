@@ -44,7 +44,7 @@ class CoverArtMatchingTest {
         assertTrue(
             isSafeCoverTrackTitleMatch(
                 "Dreams (Remastered)",
-                "Dreams 2011 Remaster",
+                "Dreams 2011 Remaster"
             )
         )
     }
@@ -86,7 +86,7 @@ class CoverArtMatchingTest {
     fun versionAwareSearchKeepsExplicitTitleBeforeCleanFallback() {
         assertEquals(
             listOf("Dreams (Remastered)", "Dreams"),
-            coverSearchTitleVariants("Dreams (Remastered)"),
+            coverSearchTitleVariants("Dreams (Remastered)")
         )
         assertEquals(listOf("Dreams"), coverSearchTitleVariants("Dreams"))
     }
@@ -96,7 +96,7 @@ class CoverArtMatchingTest {
         assertTrue(
             isSafeCoverTrackTitleMatch(
                 "Dreams",
-                "Dreams (Remastered)",
+                "Dreams (Remastered)"
             )
         )
     }
@@ -106,7 +106,7 @@ class CoverArtMatchingTest {
         assertTrue(
             isSafeCoverTrackTitleMatch(
                 "Stay",
-                "Stay (feat. Guest Artist)",
+                "Stay (feat. Guest Artist)"
             )
         )
     }
@@ -148,7 +148,7 @@ class CoverArtMatchingTest {
                 expectedTitle = "Song Live",
                 expectedArtist = "Artist A & Artist B",
                 candidateTitle = "Song Live Version",
-                candidateArtists = listOf("Artist A", "Artist B"),
+                candidateArtists = listOf("Artist A", "Artist B")
             )
         )
         assertFalse(
@@ -156,7 +156,7 @@ class CoverArtMatchingTest {
                 expectedTitle = "Song Live",
                 expectedArtist = "Artist A & Artist B",
                 candidateTitle = "Song",
-                candidateArtists = listOf("Artist A", "Artist B"),
+                candidateArtists = listOf("Artist A", "Artist B")
             )
         )
         assertFalse(
@@ -164,7 +164,7 @@ class CoverArtMatchingTest {
                 expectedTitle = "Song Live",
                 expectedArtist = "Artist A & Artist B",
                 candidateTitle = "Song Live",
-                candidateArtists = listOf("Artist A"),
+                candidateArtists = listOf("Artist A")
             )
         )
     }

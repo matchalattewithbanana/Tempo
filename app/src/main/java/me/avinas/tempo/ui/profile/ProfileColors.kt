@@ -17,7 +17,9 @@ internal fun profileContrast(first: Color, second: Color): Float {
 internal fun readableProfileColor(candidate: Color, surface: Color, minimumRatio: Float): Color {
     val opaque = candidate.compositeOver(surface)
     if (profileContrast(opaque, surface) >= minimumRatio) return opaque
-    val target = if (profileContrast(Color.Black, surface) >= profileContrast(Color.White, surface)) {
+    val target = if (profileContrast(Color.Black, surface) >=
+        profileContrast(Color.White, surface)
+    ) {
         Color.Black
     } else {
         Color.White
@@ -40,7 +42,8 @@ internal fun profileIndicatorColor(candidate: Color, surface: Color? = null): Co
 @Composable
 private fun profileForeground(candidate: Color, surface: Color?, minimumRatio: Float): Color {
     val palette = LocalTempoPalette.current
-    val background = surface ?: if (palette.isDark) palette.elevatedSurface else palette.surfaceSunken
+    val background =
+        surface ?: if (palette.isDark) palette.elevatedSurface else palette.surfaceSunken
     return remember(candidate, background, minimumRatio) {
         readableProfileColor(candidate, background, minimumRatio)
     }

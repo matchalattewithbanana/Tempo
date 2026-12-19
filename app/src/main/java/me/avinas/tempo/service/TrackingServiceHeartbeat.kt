@@ -74,7 +74,7 @@ object TrackingServiceHeartbeat {
         val store = prefs(context)
         val boundary = maxOf(
             store.getLong(KEY_LAST_SERVICE_CREATED_AT, 0L),
-            store.getLong(KEY_LAST_LISTENER_CONNECTED_AT, 0L),
+            store.getLong(KEY_LAST_LISTENER_CONNECTED_AT, 0L)
         )
         if (!shouldWriteCallback(store.getLong(key, 0L), boundary, now)) return
         store.edit()
@@ -136,7 +136,9 @@ object TrackingServiceHeartbeat {
                 lastListenerConnectedAt > lastListenerDisconnectedAt
             if (!connectedThisLifetime &&
                 now - lastServiceCreatedAt > DISCONNECTED_GRACE_MS
-            ) return true
+            ) {
+                return true
+            }
 
             return !aliveIsFresh
         }

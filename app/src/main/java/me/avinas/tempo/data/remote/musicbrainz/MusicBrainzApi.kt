@@ -18,11 +18,11 @@ interface MusicBrainzApi {
     companion object {
         const val BASE_URL = "https://musicbrainz.org/ws/2/"
         const val COVER_ART_BASE_URL = "https://coverartarchive.org/"
-        
+
         // MusicBrainz requires a User-Agent with contact info
         // See: https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting
         val USER_AGENT: String = me.avinas.tempo.BuildConfig.MUSICBRAINZ_USER_AGENT
-        
+
         // Rate limit: 1 request per second
         val RATE_LIMIT_MS: Long = me.avinas.tempo.BuildConfig.MUSICBRAINZ_RATE_LIMIT_MS
     }
@@ -65,7 +65,7 @@ interface MusicBrainzApi {
     suspend fun searchReleaseGroups(
         @Query("query") query: String,
         @Query("limit") limit: Int = 20,
-        @Query("fmt") format: String = "json",
+        @Query("fmt") format: String = "json"
     ): Response<ReleaseGroupSearchResponse>
 
     @GET("release/{mbid}")
@@ -85,14 +85,10 @@ interface MusicBrainzApi {
 interface CoverArtArchiveApi {
 
     @GET("release/{mbid}")
-    suspend fun getReleaseCoverArt(
-        @Path("mbid") mbid: String
-    ): Response<CoverArtResponse>
-    
+    suspend fun getReleaseCoverArt(@Path("mbid") mbid: String): Response<CoverArtResponse>
+
     @GET("release-group/{mbid}")
-    suspend fun getReleaseGroupCoverArt(
-        @Path("mbid") mbid: String
-    ): Response<CoverArtResponse>
+    suspend fun getReleaseGroupCoverArt(@Path("mbid") mbid: String): Response<CoverArtResponse>
 
     /**
      * Redirects to the image. Direct image URLs add a size suffix to the same path:
@@ -101,19 +97,15 @@ interface CoverArtArchiveApi {
      * https://coverartarchive.org/release/{mbid}/front-1200
      */
     @GET("release/{mbid}/front")
-    suspend fun getReleaseFrontCover(
-        @Path("mbid") mbid: String
-    ): Response<Unit>
+    suspend fun getReleaseFrontCover(@Path("mbid") mbid: String): Response<Unit>
 
     companion object {
         const val BASE_URL = "https://coverartarchive.org/"
-        
-        fun getFrontCoverUrl(releaseMbid: String, size: Int = 500): String {
-            return "${BASE_URL}release/$releaseMbid/front-$size"
-        }
-        
-        fun getReleaseGroupFrontCoverUrl(releaseGroupMbid: String, size: Int = 500): String {
-            return "${BASE_URL}release-group/$releaseGroupMbid/front-$size"
-        }
+
+        fun getFrontCoverUrl(releaseMbid: String, size: Int = 500): String =
+            "${BASE_URL}release/$releaseMbid/front-$size"
+
+        fun getReleaseGroupFrontCoverUrl(releaseGroupMbid: String, size: Int = 500): String =
+            "${BASE_URL}release-group/$releaseGroupMbid/front-$size"
     }
 }

@@ -55,7 +55,7 @@ class RestoreStagingStoreInstrumentedTest {
                 wasInterrupted = true,
                 volumeLevel = 7,
                 contentFingerprint = "ignored-on-restore",
-                tzOffsetMinutes = 330,
+                tzOffsetMinutes = 330
             )
         val blob = byteArrayOf(1, 2, 3, 4, 5)
         val archive =
@@ -74,7 +74,7 @@ class RestoreStagingStoreInstrumentedTest {
                 wasLoved = true,
                 importId = 8L,
                 createdAt = 11L,
-                updatedAt = 12L,
+                updatedAt = 12L
             )
 
         store.writeBatch {
@@ -111,8 +111,13 @@ class RestoreStagingStoreInstrumentedTest {
 
     @Test
     fun preservesCrossTrackEvidenceAndSeparatesOwners() = runBlocking {
-        val first = ListeningEvent(track_id = 1, timestamp = 1000, playDuration = 500,
-            completionPercentage = 50, source = "test")
+        val first = ListeningEvent(
+            track_id = 1,
+            timestamp = 1000,
+            playDuration = 500,
+            completionPercentage = 50,
+            source = "test"
+        )
         val second = first.copy(timestamp = 2000)
         val evidence = BackupListeningObservation(2, "provider", 1200, 500, null, "")
         store.writeBatch {
@@ -129,11 +134,13 @@ class RestoreStagingStoreInstrumentedTest {
 
     @Test
     fun repairsReadableArchiveSummariesWithoutChangingBlob() = runBlocking {
-        val blob = java.nio.ByteBuffer.allocate(20).putLong(1000L).putInt(3).putInt(1).putInt(1).array()
+        val blob = java.nio.ByteBuffer.allocate(
+            20
+        ).putLong(1000L).putInt(3).putInt(1).putInt(1).array()
         val archive = ScrobbleArchive(
             trackHash = "repair", trackTitle = "Track", artistName = "Artist",
             artistNameNormalized = "artist", timestampsBlob = blob, playCount = 99,
-            firstScrobble = 9000L, lastScrobble = 10000L, importId = 8L,
+            firstScrobble = 9000L, lastScrobble = 10000L, importId = 8L
         )
         store.writeBatch { store.stage(archive) }
         val rows = mutableListOf<ScrobbleArchive>()
@@ -155,8 +162,8 @@ class RestoreStagingStoreInstrumentedTest {
                         timestamp = 1_700_000_000_000L + index,
                         playDuration = 60_000L,
                         completionPercentage = 50,
-                        source = "test",
-                    ),
+                        source = "test"
+                    )
                 )
             }
         }

@@ -37,7 +37,7 @@ class ImageUrlHostAllowlistTest {
             "https://evil.example.com/phone-home.png",
             "http://169.254.169.254/latest/meta-data",
             "https://attacker.io/collect?ua=1",
-            "https://i.scdn.co.attacker.com/image.jpg",   // suffix must be dot-anchored
+            "https://i.scdn.co.attacker.com/image.jpg", // suffix must be dot-anchored
             "https://scdn.co.evil.net/image.jpg",
             "https://coverartarchive.org.evil.net/x.jpg",
             "https://mzstatic.com.evil.net/x.jpg",
@@ -86,7 +86,10 @@ class ImageUrlHostAllowlistTest {
         assertTrue(ImageUrlHostAllowlist.isAllowed("https://i.scdn.co:443/image.jpg?q=1#frag"))
         assertFalse(ImageUrlHostAllowlist.isAllowed("https://evil.com@google.com/image.jpg"))
         assertTrue(ImageUrlHostAllowlist.isAllowed("https://google.com@i.scdn.co/image.jpg"))
-        assertEquals("i.scdn.co", ImageUrlHostAllowlist.extractHost("https://user:pass@i.scdn.co/img"))
+        assertEquals(
+            "i.scdn.co",
+            ImageUrlHostAllowlist.extractHost("https://user:pass@i.scdn.co/img")
+        )
         assertEquals("i.scdn.co", ImageUrlHostAllowlist.extractHost("HTTPS://I.SCDN.CO/IMG"))
         assertEquals(null, ImageUrlHostAllowlist.extractHost("https://:443/nohost"))
     }

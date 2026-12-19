@@ -39,6 +39,6 @@ fun Bitmap.scaledWithinMaxEdge(maxEdge: Int = MAX_SAFE_BITMAP_EDGE_PX): Bitmap {
         this,
         (width * ratio).roundToInt().coerceAtLeast(1),
         (height * ratio).roundToInt().coerceAtLeast(1),
-        true,
+        true
     )
 }

@@ -21,9 +21,7 @@ import me.avinas.tempo.data.preferences.TrackingRulesPreferences
  * [updateUserPreferences] and [updateManualContentMarks]. Reads are synchronous
  * and lock-free on the hot callback path.
  */
-internal class TrackingRuntimePolicy(
-    private val trackingRules: TrackingRulesPreferences,
-) {
+internal class TrackingRuntimePolicy(private val trackingRules: TrackingRulesPreferences) {
     enum class MediaVerdict {
         /** The user explicitly marked this media as music; bypass heuristics and duration limits. */
         FORCE_ALLOW,
@@ -32,14 +30,14 @@ internal class TrackingRuntimePolicy(
         REJECT,
 
         /** Policy has no objection; callers may continue with ordinary music heuristics. */
-        DEFER,
+        DEFER
     }
 
     private data class AppState(
         val enabled: Set<String> = emptySet(),
         val blocked: Set<String> = emptySet(),
         val disabled: Set<String> = emptySet(),
-        val initialized: Boolean = false,
+        val initialized: Boolean = false
     )
 
     @Volatile
@@ -48,7 +46,7 @@ internal class TrackingRuntimePolicy(
     private data class UserState(
         val mergeAlternateVersions: Boolean = true,
         val filterPodcasts: Boolean = true,
-        val filterAudiobooks: Boolean = true,
+        val filterAudiobooks: Boolean = true
     )
 
     @Volatile
@@ -82,7 +80,7 @@ internal class TrackingRuntimePolicy(
                     .filter { !it.isEnabled && !it.isBlocked }
                     .map { it.packageName }
                     .toSet(),
-                initialized = true,
+                initialized = true
             )
         val changed = updated != appState
         appState = updated
@@ -101,7 +99,7 @@ internal class TrackingRuntimePolicy(
             UserState(
                 mergeAlternateVersions = source.mergeAlternateVersions,
                 filterPodcasts = source.filterPodcasts,
-                filterAudiobooks = source.filterAudiobooks,
+                filterAudiobooks = source.filterAudiobooks
             )
         val previous = userState
         userState = updated
@@ -125,7 +123,7 @@ internal class TrackingRuntimePolicy(
             userEnabledPackages = snapshot.enabled,
             userBlockedPackages = snapshot.blocked,
             userDisabledPackages = snapshot.disabled,
-            trackUnrecognizedApps = trackingRules.trackUnrecognizedApps,
+            trackUnrecognizedApps = trackingRules.trackUnrecognizedApps
         )
     }
 
@@ -140,7 +138,7 @@ internal class TrackingRuntimePolicy(
         title: String,
         artist: String,
         durationMs: Long = 0L,
-        metadata: LocalMediaMetadata? = null,
+        metadata: LocalMediaMetadata? = null
     ): MediaVerdict {
         val manualMark = ManualContentRuleResolver.resolve(manualContentMarks, title, artist)
         when (manualMark?.contentType?.uppercase()) {

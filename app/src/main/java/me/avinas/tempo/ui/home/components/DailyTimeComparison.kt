@@ -4,7 +4,11 @@ import kotlin.math.abs
 
 internal enum class DailyChangeKind { SAME, NO_BASELINE, ABSOLUTE, PERCENT }
 
-internal data class DailyTimeChange(val kind: DailyChangeKind, val deltaMs: Long, val percent: Double? = null)
+internal data class DailyTimeChange(
+    val kind: DailyChangeKind,
+    val deltaMs: Long,
+    val percent: Double? = null
+)
 
 /** Do not turn a few seconds of baseline into a visually enormous percentage. */
 internal fun dailyTimeChange(currentMs: Long, previousMs: Long): DailyTimeChange {

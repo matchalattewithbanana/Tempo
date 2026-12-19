@@ -16,15 +16,24 @@ class AppearanceMaterialShapesTest {
             RoundedCornerShape(20.dp),
             RoundedCornerShape(28.dp),
             RoundedCornerShape(32.dp),
-            RoundedCornerShape(48.dp),
+            RoundedCornerShape(48.dp)
         )
         AppearanceShape.entries.forEach { preference ->
             val s = AppearanceMaterialShapes.resolve(preference)
             listOf(
-                s.extraSmall, s.small, s.medium, s.large, s.largeIncreased,
-                s.extraLarge, s.extraLargeIncreased, s.extraExtraLarge,
+                s.extraSmall,
+                s.small,
+                s.medium,
+                s.large,
+                s.largeIncreased,
+                s.extraLarge,
+                s.extraLargeIncreased,
+                s.extraExtraLarge
             ).forEach { shape ->
-                org.junit.Assert.assertTrue("Unknown shape for $preference: $shape", (shape as RoundedCornerShape) in allowed)
+                org.junit.Assert.assertTrue(
+                    "Unknown shape for $preference: $shape",
+                    (shape as RoundedCornerShape) in allowed
+                )
             }
         }
     }

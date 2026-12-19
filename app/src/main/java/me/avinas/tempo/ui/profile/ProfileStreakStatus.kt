@@ -1,9 +1,9 @@
 package me.avinas.tempo.ui.profile
 
-import me.avinas.tempo.data.local.entities.UserLevel
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import me.avinas.tempo.data.local.entities.UserLevel
 
 internal data class ProfileStreakStatus(val days: Int = 0, val minutesUntilExpiry: Long? = null) {
     companion object {

@@ -10,33 +10,33 @@ import kotlinx.coroutines.sync.withLock
  * genre averages, or global heuristics when metadata does not provide duration.
  */
 class SmartDurationEstimator {
-    
+
     companion object {
         private const val TAG = "DurationEstimator"
-        
+
         // Default duration constants (in milliseconds)
         private const val DEFAULT_DURATION_MS = 210_000L // 3.5 minutes
         private const val MIN_REASONABLE_DURATION_MS = 30_000L // 30 seconds
         private const val MAX_REASONABLE_DURATION_MS = 900_000L // 15 minutes
-        
+
         // Cache settings
         private const val TRACK_CACHE_SIZE = 500
         private const val ARTIST_CACHE_SIZE = 200
-        
+
         // Minimum samples for statistical estimation
         private const val MIN_SAMPLES_FOR_AVERAGE = 3
     }
-    
+
     // Track duration cache: trackKey -> DurationEstimate
     private val trackDurationCache = LruCache<String, DurationEstimate>(TRACK_CACHE_SIZE)
-    
+
     // Artist average duration cache: normalizedArtist -> AverageStats
     private val artistAverageCache = LruCache<String, AverageStats>(ARTIST_CACHE_SIZE)
-    
+
     // Global statistics
     private var globalStats = GlobalDurationStats()
     private val statsMutex = Mutex()
-    
+
     /**
      * Get estimated duration for a track.
      */
@@ -47,15 +47,18 @@ class SmartDurationEstimator {
         genre: String? = null
     ): DurationEstimate {
         val trackKey = generateTrackKey(title, artist)
-        
+
         // Check track-specific cache
         trackDurationCache.get(trackKey)?.let { cached ->
             if (cached.isReliable) {
-                Log.d(TAG, "Using cached duration for '$title': ${cached.durationMs}ms (confidence: ${cached.confidence})")
+                Log.d(
+                    TAG,
+                    "Using cached duration for '$title': ${cached.durationMs}ms (confidence: ${cached.confidence})"
+                )
                 return cached
             }
         }
-        
+
         // Try artist average
         val normalizedArtist = artist.trim().lowercase()
         artistAverageCache.get(normalizedArtist)?.let { artistStats ->
@@ -65,11 +68,14 @@ class SmartDurationEstimator {
                     confidence = calculateArtistConfidence(artistStats),
                     source = EstimationSource.ARTIST_AVERAGE
                 )
-                Log.d(TAG, "Using artist average for '$title' by '$artist': ${estimate.durationMs}ms")
+                Log.d(
+                    TAG,
+                    "Using artist average for '$title' by '$artist': ${estimate.durationMs}ms"
+                )
                 return estimate
             }
         }
-        
+
         // Use genre-based or global average
         return statsMutex.withLock {
             val genreEstimate = genre?.let { getGenreBasedEstimate(it) }
@@ -90,7 +96,7 @@ class SmartDurationEstimator {
             }
         }
     }
-    
+
     /**
      * Record an observed duration for a track (learning from actual plays).
      */
@@ -107,20 +113,21 @@ class SmartDurationEstimator {
             Log.w(TAG, "Ignoring unreasonable duration: ${durationMs}ms for '$title'")
             return
         }
-        
+
         // Only learn from full plays (more reliable)
         if (!wasFullPlay) {
             return
         }
-        
+
         val trackKey = generateTrackKey(title, artist)
         val normalizedArtist = artist.trim().lowercase()
-        
+
         // Update track cache
         val existingEstimate = trackDurationCache.get(trackKey)
         val newEstimate = if (existingEstimate != null) {
             // Weighted average with existing estimate
-            val newDuration = ((existingEstimate.durationMs * existingEstimate.sampleCount) + durationMs) /
+            val newDuration =
+                ((existingEstimate.durationMs * existingEstimate.sampleCount) + durationMs) /
                     (existingEstimate.sampleCount + 1)
             existingEstimate.copy(
                 durationMs = newDuration,
@@ -137,25 +144,28 @@ class SmartDurationEstimator {
             )
         }
         trackDurationCache.put(trackKey, newEstimate)
-        
+
         // Update artist average
         val artistStats = artistAverageCache.get(normalizedArtist) ?: AverageStats()
         val newArtistStats = artistStats.addSample(durationMs)
         artistAverageCache.put(normalizedArtist, newArtistStats)
-        
+
         // Update global stats
         statsMutex.withLock {
             globalStats = globalStats.addSample(durationMs)
-            
+
             // Update genre stats if available
             if (genre != null) {
                 updateGenreStats(genre, durationMs)
             }
         }
-        
-        Log.d(TAG, "Learned duration for '$title': ${durationMs}ms (samples: ${newEstimate.sampleCount})")
+
+        Log.d(
+            TAG,
+            "Learned duration for '$title': ${durationMs}ms (samples: ${newEstimate.sampleCount})"
+        )
     }
-    
+
     /**
      * Record a known duration from metadata (more reliable than observed).
      */
@@ -163,7 +173,7 @@ class SmartDurationEstimator {
         if (durationMs < MIN_REASONABLE_DURATION_MS || durationMs > MAX_REASONABLE_DURATION_MS) {
             return
         }
-        
+
         val trackKey = generateTrackKey(title, artist)
         val estimate = DurationEstimate(
             durationMs = durationMs,
@@ -173,7 +183,7 @@ class SmartDurationEstimator {
         )
         trackDurationCache.put(trackKey, estimate)
     }
-    
+
     /**
      * Calculate completion percentage with intelligent estimation.
      */
@@ -183,13 +193,13 @@ class SmartDurationEstimator {
         isStillPlaying: Boolean
     ): Int {
         val duration = estimatedDurationMs ?: DEFAULT_DURATION_MS
-        
+
         if (duration <= 0) {
             return estimateFallbackCompletion(playedMs)
         }
-        
+
         val rawPercent = ((playedMs.toDouble() / duration) * 100).toInt()
-        
+
         // Apply heuristics for edge cases
         return when {
             // If still playing and past 90%, cap at 90% until finished
@@ -201,19 +211,17 @@ class SmartDurationEstimator {
             else -> rawPercent
         }
     }
-    
+
     /**
      * Get statistics about the estimator's learning.
      */
-    fun getStats(): EstimatorStats {
-        return EstimatorStats(
-            tracksLearned = trackDurationCache.size(),
-            artistsLearned = artistAverageCache.size(),
-            globalSamples = globalStats.sampleCount,
-            globalAverageMs = globalStats.averageDurationMs.toLong()
-        )
-    }
-    
+    fun getStats(): EstimatorStats = EstimatorStats(
+        tracksLearned = trackDurationCache.size(),
+        artistsLearned = artistAverageCache.size(),
+        globalSamples = globalStats.sampleCount,
+        globalAverageMs = globalStats.averageDurationMs.toLong()
+    )
+
     /**
      * Clear all learned data (for testing/reset).
      */
@@ -223,60 +231,58 @@ class SmartDurationEstimator {
         globalStats = GlobalDurationStats()
         genreStats.clear()
     }
-    
 
-    
     private fun generateTrackKey(title: String, artist: String): String {
         val normalizedTitle = title.trim().lowercase()
         val normalizedArtist = artist.trim().lowercase()
         return "$normalizedTitle|$normalizedArtist"
     }
-    
+
     private fun calculateArtistConfidence(stats: AverageStats): Float {
         // Higher confidence with more samples and lower variance
         val sampleFactor = minOf(1.0f, stats.sampleCount / 10.0f)
         val varianceFactor = if (stats.variance > 0) {
             maxOf(0.3f, 1.0f - (stats.variance / stats.averageDurationMs).toFloat())
-        } else 0.5f
+        } else {
+            0.5f
+        }
         return sampleFactor * varianceFactor
     }
-    
+
     private fun calculateGlobalConfidence(): Float {
         val sampleFactor = minOf(0.6f, globalStats.sampleCount / 50.0f)
         return sampleFactor
     }
-    
+
     // Genre-based statistics
     private val genreStats = mutableMapOf<String, AverageStats>()
-    
+
     private fun updateGenreStats(genre: String, durationMs: Long) {
         val normalizedGenre = genre.trim().lowercase()
         val existing = genreStats[normalizedGenre] ?: AverageStats()
         genreStats[normalizedGenre] = existing.addSample(durationMs)
     }
-    
+
     private fun getGenreBasedEstimate(genre: String): DurationEstimate? {
         val normalizedGenre = genre.trim().lowercase()
         val stats = genreStats[normalizedGenre] ?: return null
-        
+
         if (stats.sampleCount < MIN_SAMPLES_FOR_AVERAGE) return null
-        
+
         return DurationEstimate(
             durationMs = stats.averageDurationMs.toLong(),
             confidence = minOf(0.7f, stats.sampleCount / 20.0f),
             source = EstimationSource.GENRE_AVERAGE
         )
     }
-    
-    private fun estimateFallbackCompletion(playedMs: Long): Int {
-        return when {
-            playedMs >= 240_000 -> 100 // 4+ minutes = full play
-            playedMs >= 180_000 -> 90  // 3+ minutes = likely full
-            playedMs >= 120_000 -> 70  // 2+ minutes = partial
-            playedMs >= 60_000 -> 50   // 1+ minute = half
-            playedMs >= 30_000 -> 25   // 30+ seconds = started
-            else -> 10
-        }
+
+    private fun estimateFallbackCompletion(playedMs: Long): Int = when {
+        playedMs >= 240_000 -> 100 // 4+ minutes = full play
+        playedMs >= 180_000 -> 90 // 3+ minutes = likely full
+        playedMs >= 120_000 -> 70 // 2+ minutes = partial
+        playedMs >= 60_000 -> 50 // 1+ minute = half
+        playedMs >= 30_000 -> 25 // 30+ seconds = started
+        else -> 10
     }
 }
 
@@ -296,12 +302,12 @@ data class DurationEstimate(
  * Source of the duration estimate.
  */
 enum class EstimationSource {
-    METADATA,       // From actual track metadata
-    LEARNED,        // Learned from previous plays
+    METADATA, // From actual track metadata
+    LEARNED, // Learned from previous plays
     ARTIST_AVERAGE, // Average for this artist
-    GENRE_AVERAGE,  // Average for this genre
+    GENRE_AVERAGE, // Average for this genre
     GLOBAL_AVERAGE, // Global average across all tracks
-    DEFAULT         // Static default value
+    DEFAULT // Static default value
 }
 
 /**
@@ -320,7 +326,7 @@ data class AverageStats(
         val delta2 = durationMs - newAverage
         val newSumSquares = sumSquares + delta * delta2
         val newVariance = if (n > 1) newSumSquares / (n - 1) else 0.0
-        
+
         return AverageStats(
             sampleCount = n,
             averageDurationMs = newAverage,
@@ -343,7 +349,7 @@ data class GlobalDurationStats(
         val delta = durationMs - averageDurationMs
         val newAverage = averageDurationMs + (delta / n)
         val delta2 = durationMs - newAverage
-        
+
         return GlobalDurationStats(
             sampleCount = n,
             averageDurationMs = newAverage,

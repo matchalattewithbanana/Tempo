@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.details
 
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,7 +19,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.lang.reflect.Proxy
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MergeAlbumViewModelTest {
@@ -37,23 +37,21 @@ class MergeAlbumViewModelTest {
 
     private inline fun <reified T : Any> createProxy(
         crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?
-    ): T {
-        return Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java)
-        ) { _, method, args ->
-            val result = handler(method.name, args)
-            if (result != null) {
-                result
-            } else if (method.returnType == List::class.java) {
-                emptyList<Any>()
-            } else if (method.returnType == java.lang.Boolean.TYPE) {
-                false
-            } else {
-                null
-            }
-        } as T
-    }
+    ): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { _, method, args ->
+        val result = handler(method.name, args)
+        if (result != null) {
+            result
+        } else if (method.returnType == List::class.java) {
+            emptyList<Any>()
+        } else if (method.returnType == java.lang.Boolean.TYPE) {
+            false
+        } else {
+            null
+        }
+    } as T
 
     private fun <T> allocateInstance(clazz: Class<T>): T {
         val unsafeField = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
@@ -243,7 +241,10 @@ class MergeAlbumViewModelTest {
         assertEquals(1L, mergedSource)
         assertEquals(2L, mergedTarget)
         assertTrue(viewModel.uiState.value.mergeStatus is AlbumMergeStatus.Success)
-        assertEquals(2L, (viewModel.uiState.value.mergeStatus as AlbumMergeStatus.Success).targetAlbumId)
+        assertEquals(
+            2L,
+            (viewModel.uiState.value.mergeStatus as AlbumMergeStatus.Success).targetAlbumId
+        )
         assertNull(viewModel.uiState.value.pendingMergeTarget)
     }
 
@@ -267,9 +268,8 @@ class MergeAlbumViewModelTest {
             createFakeDatabase(),
             createProxy { _, _ -> null }
         ) {
-            override suspend fun mergeAlbums(sourceAlbumId: Long, targetAlbumId: Long): Boolean {
-                return false
-            }
+            override suspend fun mergeAlbums(sourceAlbumId: Long, targetAlbumId: Long): Boolean =
+                false
         }
 
         val viewModel = MergeAlbumViewModel(customRepo)
@@ -305,13 +305,23 @@ class MergeAlbumViewModelTest {
     @Test
     fun `cancelled in flight album query cannot publish an error`() = runTest(testDispatcher) {
         val repository = object : AlbumMergeRepository(
-            createProxy { _, _ -> null }, createProxy { _, _ -> null },
-            createProxy { _, _ -> null }, allocateInstance(TrackAliasRepository::class.java),
-            createProxy { _, _ -> null }, createFakeDatabase(), createProxy { _, _ -> null }
+            createProxy { _, _ -> null },
+            createProxy { _, _ -> null },
+            createProxy { _, _ -> null },
+            allocateInstance(TrackAliasRepository::class.java),
+            createProxy { _, _ -> null },
+            createFakeDatabase(),
+            createProxy { _, _ -> null }
         ) {
-            override suspend fun getAlbumsForArtist(artistId: Long, excludeAlbumId: Long?): List<AlbumSearchResult> =
-                emptyList()
-            override suspend fun searchAlbums(query: String, excludeAlbumId: Long?, limit: Int): List<AlbumSearchResult> {
+            override suspend fun getAlbumsForArtist(
+                artistId: Long,
+                excludeAlbumId: Long?
+            ): List<AlbumSearchResult> = emptyList()
+            override suspend fun searchAlbums(
+                query: String,
+                excludeAlbumId: Long?,
+                limit: Int
+            ): List<AlbumSearchResult> {
                 kotlinx.coroutines.delay(1_000)
                 return emptyList()
             }
@@ -326,5 +336,4 @@ class MergeAlbumViewModelTest {
         assertEquals(false, viewModel.uiState.value.isSearching)
         assertTrue(viewModel.uiState.value.searchResults.isEmpty())
     }
-
 }

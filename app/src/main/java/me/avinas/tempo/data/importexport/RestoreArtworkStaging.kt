@@ -16,11 +16,21 @@ internal class RestoreArtworkStaging(cacheDir: File, artworkDir: File) : AutoClo
 
     fun stage(name: String, input: InputStream, limit: Long): Long {
         check(!promoted)
-        require(name.isNotBlank() && name.length <= 128 && !name.contains("..") &&
-            !name.contains('/') && !name.contains('\\')) { "Unsafe backup image name" }
-        if (names.size >= BackupArchivePolicy.MAX_IMAGE_ENTRIES) throw IOException("Backup contains too many image entries")
+        require(
+            name.isNotBlank() && name.length <= 128 && !name.contains("..") &&
+                !name.contains('/') && !name.contains('\\')
+        ) { "Unsafe backup image name" }
+        if (names.size >=
+            BackupArchivePolicy.MAX_IMAGE_ENTRIES
+        ) {
+            throw IOException("Backup contains too many image entries")
+        }
         if (!names.add(name)) throw IOException("Duplicate backup image entry")
-        if (!stagingDir.isDirectory && !stagingDir.mkdirs()) throw IOException("Cannot stage backup artwork")
+        if (!stagingDir.isDirectory &&
+            !stagingDir.mkdirs()
+        ) {
+            throw IOException("Cannot stage backup artwork")
+        }
         val file = File(stagingDir, name)
         var size = 0L
         try {
@@ -30,7 +40,11 @@ internal class RestoreArtworkStaging(cacheDir: File, artworkDir: File) : AutoClo
                     val read = input.read(buffer)
                     if (read < 0) break
                     size += read
-                    if (size > limit) throw SecurityException("Image entry exceeds import size limit")
+                    if (size >
+                        limit
+                    ) {
+                        throw SecurityException("Image entry exceeds import size limit")
+                    }
                     output.write(buffer, 0, read)
                 }
             }
@@ -47,12 +61,22 @@ internal class RestoreArtworkStaging(cacheDir: File, artworkDir: File) : AutoClo
         // Drop unused ZIP image entries before the operation can retain files.
         val unused = names.filterNot { it in referencedNames }
         for (name in unused) {
-            if (!File(stagingDir, name).delete()) throw IOException("Cannot discard unreferenced backup artwork")
+            if (!File(
+                    stagingDir,
+                    name
+                ).delete()
+            ) {
+                throw IOException("Cannot discard unreferenced backup artwork")
+            }
             names.remove(name)
         }
         if (names.isEmpty()) return emptyMap()
         val parent = requireNotNull(destinationDir.parentFile)
-        if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Cannot create artwork directory")
+        if (!parent.isDirectory &&
+            !parent.mkdirs()
+        ) {
+            throw IOException("Cannot create artwork directory")
+        }
         // A unique operation directory is renamed within app-private storage. Never replace a
         // live filename, even when restoring the same archive repeatedly.
         if (destinationDir.exists() || !stagingDir.renameTo(destinationDir)) {

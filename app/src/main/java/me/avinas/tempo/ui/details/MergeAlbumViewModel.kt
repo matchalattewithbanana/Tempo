@@ -4,10 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.local.dao.AlbumSearchResult
 import me.avinas.tempo.data.repository.AlbumMergeRepository
-import javax.inject.Inject
 
 /**
  * UI state for album merge dialog.
@@ -114,7 +114,7 @@ class MergeAlbumViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             query = query,
             searchResults = emptyList(),
-            isSearching = eligible,
+            isSearching = eligible
         )
         if (!eligible) return
         val sourceId = sourceAlbumId
@@ -124,7 +124,7 @@ class MergeAlbumViewModel @Inject constructor(
                 val results = albumMergeRepository.searchAlbums(
                     query = trimmed,
                     excludeAlbumId = sourceId.takeIf { it > 0 },
-                    limit = 25,
+                    limit = 25
                 )
                 currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
@@ -135,7 +135,7 @@ class MergeAlbumViewModel @Inject constructor(
                 Log.e(TAG, "Search failed: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
-                    mergeStatus = AlbumMergeStatus.Error(e.message ?: "Search failed"),
+                    mergeStatus = AlbumMergeStatus.Error(e.message ?: "Search failed")
                 )
             }
         }

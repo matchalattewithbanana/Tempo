@@ -4,13 +4,13 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.ui.onboarding.dataStore
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Optional artwork preference. Null means the existing automatic source order.
@@ -18,7 +18,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class CoverArtSourcePreference @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context
 ) {
     companion object {
         val PREFERENCE_KEY = stringPreferencesKey("preferred_album_art_provider")
@@ -34,17 +34,16 @@ class CoverArtSourcePreference @Inject constructor(
         val PROVIDERS = listOf(
             AlbumArtSource.MUSICBRAINZ,
             AlbumArtSource.ITUNES,
-            AlbumArtSource.DEEZER,
+            AlbumArtSource.DEEZER
         )
 
-        fun decode(value: String?): AlbumArtSource? =
-            PROVIDERS.firstOrNull { it.name == value }
+        fun decode(value: String?): AlbumArtSource? = PROVIDERS.firstOrNull { it.name == value }
 
         /** Pure arbitration so priority changes do not affect other metadata fields. */
         fun shouldReplace(
             current: AlbumArtSource,
             incoming: AlbumArtSource,
-            preferred: AlbumArtSource?,
+            preferred: AlbumArtSource?
         ): Boolean = current.shouldBeReplacedBy(incoming, preferred)
     }
 
@@ -56,8 +55,11 @@ class CoverArtSourcePreference @Inject constructor(
     suspend fun setPreferredSource(source: AlbumArtSource?) {
         require(source == null || source in PROVIDERS)
         context.dataStore.edit { prefs ->
-            if (source == null) prefs.remove(PREFERENCE_KEY)
-            else prefs[PREFERENCE_KEY] = source.name
+            if (source == null) {
+                prefs.remove(PREFERENCE_KEY)
+            } else {
+                prefs[PREFERENCE_KEY] = source.name
+            }
         }
     }
 

@@ -27,7 +27,7 @@ class AlbumArtSourceTest {
             AlbumArtSource.DEEZER,
             AlbumArtSource.ITUNES,
             AlbumArtSource.MUSICBRAINZ,
-            AlbumArtSource.SPOTIFY,
+            AlbumArtSource.SPOTIFY
         )
 
         automaticSources.forEach { source ->

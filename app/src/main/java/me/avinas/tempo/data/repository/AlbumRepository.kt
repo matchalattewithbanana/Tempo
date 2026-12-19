@@ -1,7 +1,7 @@
 package me.avinas.tempo.data.repository
 
-import me.avinas.tempo.data.local.entities.Album
 import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.local.entities.Album
 
 interface AlbumRepository {
     fun getById(id: Long): Flow<Album?>

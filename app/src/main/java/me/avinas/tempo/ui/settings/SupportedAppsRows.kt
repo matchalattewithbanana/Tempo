@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.util.displayDurationUnits
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -49,8 +48,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -61,7 +58,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -93,7 +90,9 @@ import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.SettingsSectionHeader
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDialogShape
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
@@ -105,6 +104,7 @@ import me.avinas.tempo.ui.theme.TextPrimary
 import me.avinas.tempo.ui.theme.TextQuaternary
 import me.avinas.tempo.ui.theme.TextSecondary
 import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.util.displayDurationUnits
 
 /**
  * Semaphore that limits the number of concurrent PackageManager icon loads.
@@ -151,7 +151,11 @@ internal fun TrackingRulesCard(
                 subtitle = if (overrideCount == 0) {
                     stringResource(R.string.tracking_content_exception_types)
                 } else {
-                    pluralStringResource(R.plurals.tracking_saved_rules, overrideCount, overrideCount)
+                    pluralStringResource(
+                        R.plurals.tracking_saved_rules,
+                        overrideCount,
+                        overrideCount
+                    )
                 },
                 onClick = onOverridesClick
             )
@@ -312,7 +316,10 @@ internal fun AppPreferenceItem(
                 IconButton(onClick = onRemove) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.supported_apps_remove_action, app.displayName),
+                        contentDescription = stringResource(
+                            R.string.supported_apps_remove_action,
+                            app.displayName
+                        ),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -322,7 +329,10 @@ internal fun AppPreferenceItem(
                 IconButton(onClick = onBlock) {
                     Icon(
                         Icons.Default.Block,
-                        contentDescription = stringResource(R.string.supported_apps_block_action, app.displayName),
+                        contentDescription = stringResource(
+                            R.string.supported_apps_block_action,
+                            app.displayName
+                        ),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                     )
                 }
@@ -445,14 +455,21 @@ internal fun DetectedAppItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val heard = if (app.lastTitle.isNullOrBlank()) null
-                    else stringResource(R.string.supported_apps_heard, app.lastTitle)
-                val detections = if (app.detectionCount > 1) stringResource(
-                    R.string.supported_apps_detection_count,
-                    java.text.NumberFormat.getIntegerInstance(
-                        androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-                    ).format(app.detectionCount),
-                ) else null
+                val heard = if (app.lastTitle.isNullOrBlank()) {
+                    null
+                } else {
+                    stringResource(R.string.supported_apps_heard, app.lastTitle)
+                }
+                val detections = if (app.detectionCount > 1) {
+                    stringResource(
+                        R.string.supported_apps_detection_count,
+                        java.text.NumberFormat.getIntegerInstance(
+                            androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                        ).format(app.detectionCount)
+                    )
+                } else {
+                    null
+                }
                 val detail = listOfNotNull(heard, detections).joinToString(" • ")
                 if (detail.isNotEmpty()) {
                     Text(
@@ -467,7 +484,9 @@ internal fun DetectedAppItem(
 
             TextButton(
                 onClick = onBlock,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             ) {
                 Text(stringResource(R.string.supported_apps_block))
             }
@@ -527,7 +546,9 @@ internal fun AllowableAppItem(
 
             TextButton(
                 onClick = onBlock,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             ) {
                 Text(stringResource(R.string.supported_apps_block))
             }
@@ -553,10 +574,7 @@ internal fun AllowableAppItem(
  * is always no and a toggle would imply otherwise.
  */
 @Composable
-internal fun NeverTrackedAppItem(
-    app: InstalledApp,
-    showDivider: Boolean = true
-) {
+internal fun NeverTrackedAppItem(app: InstalledApp, showDivider: Boolean = true) {
     Column {
         Row(
             modifier = Modifier
@@ -640,4 +658,3 @@ fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
         }
     }
 }
-

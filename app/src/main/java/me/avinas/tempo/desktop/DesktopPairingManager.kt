@@ -4,16 +4,16 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import me.avinas.tempo.data.local.dao.DesktopPairingDao
-import me.avinas.tempo.data.local.entities.DesktopPairingSession
-import org.json.JSONException
-import org.json.JSONObject
 import java.security.KeyPair
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import me.avinas.tempo.data.local.dao.DesktopPairingDao
+import me.avinas.tempo.data.local.entities.DesktopPairingSession
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Holds the data extracted from a desktop Tempo QR code.
@@ -74,12 +74,19 @@ class DesktopPairingManager @Inject constructor(
                     )
                 }
                 else -> {
-                    Log.w(TAG, "v${version} QR pairing is deprecated — upgrade desktop app to use v3 (ECDH)")
+                    Log.w(
+                        TAG,
+                        "v$version QR pairing is deprecated — upgrade desktop app to use v3 (ECDH)"
+                    )
                     val token = obj.optString("token").trim().ifBlank { null }
                     val ip = obj.optString("ip").trim().ifBlank { null }
                     val port = obj.optInt("port", 0).takeIf { it > 0 }
                     val deviceName = obj.optString("device_name").trim().ifBlank { null }
-                    if (token == null || token.length !in MIN_TOKEN_LENGTH..MAX_TOKEN_LENGTH) return null
+                    if (token == null ||
+                        token.length !in MIN_TOKEN_LENGTH..MAX_TOKEN_LENGTH
+                    ) {
+                        return null
+                    }
                     DesktopQrData(
                         token = token,
                         ip = ip,
@@ -108,11 +115,16 @@ class DesktopPairingManager @Inject constructor(
                 phonePublicKey = EcdhKeyExchange.publicKeyToBase64(keyPair.public)
                 desktopPublicKey = qrData.pubKey
 
-                val sharedSecret = EcdhKeyExchange.deriveSharedSecret(keyPair.private, desktopPubKey)
+                val sharedSecret = EcdhKeyExchange.deriveSharedSecret(
+                    keyPair.private,
+                    desktopPubKey
+                )
                 authToken = EcdhKeyExchange.deriveAuthToken(sharedSecret)
             } else {
                 Log.e(TAG, "Failed to parse desktop ECDH public key — cannot complete v3 pairing")
-                throw IllegalStateException("Failed to parse desktop ECDH public key. Try generating a new QR code.")
+                throw IllegalStateException(
+                    "Failed to parse desktop ECDH public key. Try generating a new QR code."
+                )
             }
         } else {
             authToken = qrData.token ?: UUID.randomUUID().toString().replace("-", "")
@@ -146,8 +158,7 @@ class DesktopPairingManager @Inject constructor(
         return session
     }
 
-    suspend fun getActiveSession(): DesktopPairingSession? =
-        desktopPairingDao.getActiveSession()
+    suspend fun getActiveSession(): DesktopPairingSession? = desktopPairingDao.getActiveSession()
 
     suspend fun validateToken(token: String): DesktopPairingSession? {
         val session = desktopPairingDao.getActiveSession() ?: return null
@@ -217,8 +228,8 @@ class DesktopPairingManager @Inject constructor(
         return "0.0.0.0"
     }
 
-    fun getPhonePublicKey(): String? {
-        return phoneKeyPair?.let { EcdhKeyExchange.publicKeyToBase64(it.public) }
+    fun getPhonePublicKey(): String? = phoneKeyPair?.let {
+        EcdhKeyExchange.publicKeyToBase64(it.public)
     }
 
     fun getPhoneKeyPair(): KeyPair? = phoneKeyPair

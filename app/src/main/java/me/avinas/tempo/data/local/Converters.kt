@@ -17,7 +17,6 @@ object Converters {
     const val LIST_DELIMITER = "|||"
     private const val SEP = LIST_DELIMITER
 
-
     @TypeConverter
     @JvmStatic
     fun fromStringList(list: List<String>?): String {
@@ -92,46 +91,40 @@ object Converters {
                 }
             }
     }
-    
+
     @TypeConverter
     @JvmStatic
     fun fromEnrichmentStatus(status: EnrichmentStatus): String = status.name
-    
+
     @TypeConverter
     @JvmStatic
-    fun toEnrichmentStatus(value: String): EnrichmentStatus {
-        return try {
-            EnrichmentStatus.valueOf(value)
-        } catch (e: Exception) {
-            EnrichmentStatus.PENDING
-        }
+    fun toEnrichmentStatus(value: String): EnrichmentStatus = try {
+        EnrichmentStatus.valueOf(value)
+    } catch (e: Exception) {
+        EnrichmentStatus.PENDING
     }
-    
+
     @TypeConverter
     @JvmStatic
     fun fromSpotifyEnrichmentStatus(status: SpotifyEnrichmentStatus): String = status.name
-    
+
     @TypeConverter
     @JvmStatic
-    fun toSpotifyEnrichmentStatus(value: String): SpotifyEnrichmentStatus {
-        return try {
-            SpotifyEnrichmentStatus.valueOf(value)
-        } catch (e: Exception) {
-            SpotifyEnrichmentStatus.NOT_ATTEMPTED
-        }
+    fun toSpotifyEnrichmentStatus(value: String): SpotifyEnrichmentStatus = try {
+        SpotifyEnrichmentStatus.valueOf(value)
+    } catch (e: Exception) {
+        SpotifyEnrichmentStatus.NOT_ATTEMPTED
     }
-    
+
     @TypeConverter
     @JvmStatic
     fun fromAudioFeaturesSource(source: AudioFeaturesSource): String = source.name
-    
+
     @TypeConverter
     @JvmStatic
-    fun toAudioFeaturesSource(value: String): AudioFeaturesSource {
-        return try {
-            AudioFeaturesSource.valueOf(value)
-        } catch (e: Exception) {
-            AudioFeaturesSource.NONE
-        }
+    fun toAudioFeaturesSource(value: String): AudioFeaturesSource = try {
+        AudioFeaturesSource.valueOf(value)
+    } catch (e: Exception) {
+        AudioFeaturesSource.NONE
     }
 }

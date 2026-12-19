@@ -44,18 +44,16 @@ fun isVerySmallScreen(): Boolean {
 
 // Two-tier adaptive sizing (legacy)
 @Composable
-fun adaptiveSize(normal: Dp, small: Dp): Dp {
-    return if (isSmallScreen()) small else normal
-}
+fun adaptiveSize(normal: Dp, small: Dp): Dp = if (isSmallScreen()) small else normal
 
 // Three-tier adaptive sizing with verySmall (legacy)
 @Composable
 fun adaptiveSize(normal: Dp, small: Dp, verySmall: Dp): Dp {
     val config = LocalConfiguration.current
     return when {
-         config.screenHeightDp < 600 -> verySmall
-         config.screenHeightDp < 700 -> small
-         else -> normal
+        config.screenHeightDp < 600 -> verySmall
+        config.screenHeightDp < 700 -> small
+        else -> normal
     }
 }
 
@@ -75,7 +73,7 @@ fun adaptiveSizeByCategory(expanded: Dp, medium: Dp, compact: Dp): Dp {
 fun scaledSize(baseDp: Dp, minScale: Float = 0.85f, maxScale: Float = 1.15f): Dp {
     val config = LocalConfiguration.current
     val heightDp = config.screenHeightDp
-    
+
     // Reference height: 720dp (typical 6.2" phone)
     val referenceHeight = 720f
     val scale = when {
@@ -83,15 +81,14 @@ fun scaledSize(baseDp: Dp, minScale: Float = 0.85f, maxScale: Float = 1.15f): Dp
         heightDp > 850 -> maxScale // Large screens
         else -> (heightDp / referenceHeight).coerceIn(minScale, maxScale)
     }
-    
+
     return baseDp * scale
 }
 
 // Two-tier adaptive text sizing (legacy)
 @Composable
-fun adaptiveTextUnit(normal: TextUnit, small: TextUnit): TextUnit {
-    return if (isSmallScreen()) small else normal
-}
+fun adaptiveTextUnit(normal: TextUnit, small: TextUnit): TextUnit =
+    if (isSmallScreen()) small else normal
 
 // New three-tier adaptive text sizing
 @Composable
@@ -105,9 +102,7 @@ fun adaptiveTextUnitByCategory(expanded: TextUnit, medium: TextUnit, compact: Te
 }
 
 @Composable
-fun <T> adaptiveValue(normal: T, small: T): T {
-    return if (isSmallScreen()) small else normal
-}
+fun <T> adaptiveValue(normal: T, small: T): T = if (isSmallScreen()) small else normal
 
 @Composable
 fun rememberScreenHeightPercentage(percentage: Float): Dp {
@@ -126,7 +121,7 @@ fun rememberScreenWidthPercentage(percentage: Float): Dp {
 }
 
 /**
- * Returns a Dp value as a percentage of screen height, 
+ * Returns a Dp value as a percentage of screen height,
  * clamped between min and max values. This prevents
  * elements from becoming too small on compact screens
  * or too large on expanded screens.

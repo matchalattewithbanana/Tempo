@@ -3,22 +3,17 @@ package me.avinas.tempo.ui.details
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.repository.ArtistSplitRepository
-import javax.inject.Inject
 
 /**
  * UI model for one track row inside a split group.
  */
-data class SplitTrackUi(
-    val id: Long,
-    val title: String,
-    val album: String?,
-    val selected: Boolean
-)
+data class SplitTrackUi(val id: Long, val title: String, val album: String?, val selected: Boolean)
 
 /**
  * UI model for one raw-name group in the split dialog.
@@ -161,17 +156,22 @@ class SplitArtistViewModel @Inject constructor(
 
         val moves = state.groups.mapNotNull { group ->
             val ids = group.tracks.filter { it.selected }.map { it.id }
-            if (ids.isEmpty() || group.targetName.isBlank()) null
-            else ArtistSplitRepository.SplitMove(
-                trackIds = ids,
-                targetName = group.targetName.trim(),
-                rawName = group.rawName
-            )
+            if (ids.isEmpty() || group.targetName.isBlank()) {
+                null
+            } else {
+                ArtistSplitRepository.SplitMove(
+                    trackIds = ids,
+                    targetName = group.targetName.trim(),
+                    rawName = group.rawName
+                )
+            }
         }
 
         if (moves.isEmpty()) {
             _uiState.value = state.copy(
-                status = ArtistSplitStatus.Error("Select at least one track and a target artist name")
+                status = ArtistSplitStatus.Error(
+                    "Select at least one track and a target artist name"
+                )
             )
             return
         }

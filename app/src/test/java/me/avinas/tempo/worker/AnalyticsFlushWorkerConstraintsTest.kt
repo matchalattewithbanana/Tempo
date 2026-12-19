@@ -30,12 +30,12 @@ class AnalyticsFlushWorkerConstraintsTest {
 
         assertTrue(
             "analytics upload must not be restricted to Wi-Fi",
-            constraints.requiredNetworkType != NetworkType.UNMETERED,
+            constraints.requiredNetworkType != NetworkType.UNMETERED
         )
         assertEquals(
             "any working connection is enough to carry a few hundred bytes",
             NetworkType.CONNECTED,
-            constraints.requiredNetworkType,
+            constraints.requiredNetworkType
         )
     }
 

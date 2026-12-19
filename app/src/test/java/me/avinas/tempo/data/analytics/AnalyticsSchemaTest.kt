@@ -33,7 +33,7 @@ class AnalyticsSchemaTest {
         assertEquals(
             "an event with no sample is never inspected by the privacy checks",
             declared,
-            sampled,
+            sampled
         )
     }
 

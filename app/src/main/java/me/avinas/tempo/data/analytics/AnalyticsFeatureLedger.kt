@@ -4,9 +4,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 /**
  * Remembers which features this install has already reported using.
@@ -25,36 +25,34 @@ import javax.inject.Singleton
  */
 @Singleton
 class AnalyticsFeatureLedger
-    @Inject
-    constructor(
-        private val dataStore: DataStore<Preferences>,
-    ) {
-        /**
-         * Claims the first use of [feature], returning true exactly once per install.
-         *
-         * Read and write both happen inside `edit`, which DataStore serialises, so two
-         * concurrent call sites cannot both be told they were first.
-         */
-        suspend fun claimFirstUse(feature: String): Boolean {
-            var first = false
-            dataStore.edit { prefs ->
-                val seen = prefs[reportedKey] ?: emptySet()
-                if (feature !in seen) {
-                    prefs[reportedKey] = seen + feature
-                    first = true
-                }
+@Inject
+constructor(private val dataStore: DataStore<Preferences>) {
+    /**
+     * Claims the first use of [feature], returning true exactly once per install.
+     *
+     * Read and write both happen inside `edit`, which DataStore serialises, so two
+     * concurrent call sites cannot both be told they were first.
+     */
+    suspend fun claimFirstUse(feature: String): Boolean {
+        var first = false
+        dataStore.edit { prefs ->
+            val seen = prefs[reportedKey] ?: emptySet()
+            if (feature !in seen) {
+                prefs[reportedKey] = seen + feature
+                first = true
             }
-            return first
         }
-
-        /** True when nothing has been reported yet, so a pointless write can be skipped. */
-        suspend fun isEmpty(): Boolean = dataStore.data.first()[reportedKey].isNullOrEmpty()
-
-        suspend fun clear() {
-            dataStore.edit { it.remove(reportedKey) }
-        }
-
-        private companion object {
-            val reportedKey = stringSetPreferencesKey("analytics_features_reported")
-        }
+        return first
     }
+
+    /** True when nothing has been reported yet, so a pointless write can be skipped. */
+    suspend fun isEmpty(): Boolean = dataStore.data.first()[reportedKey].isNullOrEmpty()
+
+    suspend fun clear() {
+        dataStore.edit { it.remove(reportedKey) }
+    }
+
+    private companion object {
+        val reportedKey = stringSetPreferencesKey("analytics_features_reported")
+    }
+}

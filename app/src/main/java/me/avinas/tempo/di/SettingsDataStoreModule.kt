@@ -5,11 +5,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import dagger.Module
 import dagger.Provides
+import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import dagger.hilt.InstallIn
-import me.avinas.tempo.ui.onboarding.dataStore
 import javax.inject.Singleton
+import me.avinas.tempo.ui.onboarding.dataStore
 
 /**
  * The app-wide `settings` DataStore, exposed as a binding rather than reached through the
@@ -29,7 +29,6 @@ object SettingsDataStoreModule {
 
     @Provides
     @Singleton
-    fun provideSettingsDataStore(
-        @ApplicationContext context: Context,
-    ): DataStore<Preferences> = context.dataStore
+    fun provideSettingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.dataStore
 }

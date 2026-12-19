@@ -24,7 +24,7 @@ class LastFmImportResultsTest {
         scrobblesArchived: Long = 0,
         duplicatesSkipped: Long = 0,
         totalProcessed: Long = 0,
-        success: Boolean = true,
+        success: Boolean = true
     ) = LastFmImportService.ImportResult(
         success = success,
         eventsImported = eventsImported,
@@ -32,7 +32,7 @@ class LastFmImportResultsTest {
         artistsCreated = 0,
         scrobblesArchived = scrobblesArchived,
         duplicatesSkipped = duplicatesSkipped,
-        totalProcessed = totalProcessed,
+        totalProcessed = totalProcessed
     )
 
     // ── Resume pages ─────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ class LastFmImportResultsTest {
                 tracksCreated = 410,
                 artistsCreated = 120,
                 scrobblesArchived = 200,
-                duplicatesSkipped = 50,
+                duplicatesSkipped = 50
             )
 
         val totals = LastFmImportService.ImportTotals.from(metadata)

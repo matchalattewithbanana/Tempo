@@ -28,13 +28,13 @@ data class QueuedAnalyticsEvent(
      * Nullable, and null for anything queued by an older build; those events simply expire
      * without a key within the day. See `PostHogPayload`.
      */
-    val insertId: String? = null,
+    val insertId: String? = null
 )
 
 /** Converts a schema event into its queue form. Non-String/Int values are dropped. */
 fun AnalyticsEvent.toQueued(
     timestampMillis: Long,
-    insertId: String = UUID.randomUUID().toString(),
+    insertId: String = UUID.randomUUID().toString()
 ): QueuedAnalyticsEvent {
     val strings = mutableMapOf<String, String>()
     val ints = mutableMapOf<String, Int>()
@@ -49,7 +49,7 @@ fun AnalyticsEvent.toQueued(
         name = name,
         stringProps = strings,
         intProps = ints,
-        insertId = insertId,
+        insertId = insertId
     )
 }
 

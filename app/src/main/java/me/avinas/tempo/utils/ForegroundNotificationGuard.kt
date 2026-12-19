@@ -57,20 +57,26 @@ object ForegroundNotificationGuard {
     fun ensureChannelsExist(
         context: Context,
         channelIds: List<String>,
-        logTag: String = TAG,
+        logTag: String = TAG
     ): Boolean {
         if (channelIds.isEmpty()) return true
 
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager == null) {
-            Log.e(logTag, "NotificationManager unavailable; cannot verify ${channelIds.size} channel(s)")
+            Log.e(
+                logTag,
+                "NotificationManager unavailable; cannot verify ${channelIds.size} channel(s)"
+            )
             return false
         }
 
         val missing = channelIds.filter { manager.getNotificationChannel(it) == null }
         if (missing.isEmpty()) return true
 
-        Log.w(logTag, "Notification channel(s) missing ($missing) — recreating before promoting to foreground")
+        Log.w(
+            logTag,
+            "Notification channel(s) missing ($missing) — recreating before promoting to foreground"
+        )
 
         val name = context.applicationInfo.loadLabel(context.packageManager)?.toString()
         missing.forEach { id ->
@@ -80,7 +86,7 @@ object ForegroundNotificationGuard {
                         description = "Tempo background work"
                         setShowBadge(false)
                         lockscreenVisibility = Notification.VISIBILITY_SECRET
-                    },
+                    }
                 )
             } catch (e: Exception) {
                 Log.e(logTag, "Failed to recreate notification channel '$id'", e)
@@ -111,7 +117,7 @@ object ForegroundNotificationGuard {
             channelId = notification.channelId,
             hasSmallIcon = notification.smallIcon != null,
             channelExists = { id -> manager?.getNotificationChannel(id) != null },
-            managerAvailable = manager != null,
+            managerAvailable = manager != null
         )
     }
 
@@ -132,7 +138,7 @@ object ForegroundNotificationGuard {
         hasSmallIcon: Boolean,
         channelExists: (String) -> Boolean,
         managerAvailable: Boolean,
-        sdkInt: Int = Build.VERSION.SDK_INT,
+        sdkInt: Int = Build.VERSION.SDK_INT
     ): String? {
         if (sdkInt >= Build.VERSION_CODES.O && channelId.isNullOrEmpty()) {
             return "notification has no channel id"
@@ -171,23 +177,32 @@ object ForegroundNotificationGuard {
         context: Context,
         channelIds: List<String>,
         logTag: String = TAG,
-        build: () -> Notification?,
+        build: () -> Notification?
     ): Notification? {
         if (!ensureChannelsExist(context, channelIds, logTag)) {
-            Log.e(logTag, "Refusing to promote: not every notification channel exists ($channelIds)")
+            Log.e(
+                logTag,
+                "Refusing to promote: not every notification channel exists ($channelIds)"
+            )
             return null
         }
 
         var attempt = assess(context, logTag, build)
         if (attempt.second != null) {
-            Log.w(logTag, "Foreground notification rejected in pre-flight (${attempt.second}); rebuilding once")
+            Log.w(
+                logTag,
+                "Foreground notification rejected in pre-flight (${attempt.second}); rebuilding once"
+            )
             ensureChannelsExist(context, channelIds, logTag)
             attempt = assess(context, logTag, build)
         }
 
         val (notification, reason) = attempt
         if (notification == null || reason != null) {
-            Log.e(logTag, "Foreground notification still invalid (${reason ?: "not built"}); refusing to promote")
+            Log.e(
+                logTag,
+                "Foreground notification still invalid (${reason ?: "not built"}); refusing to promote"
+            )
             return null
         }
         return notification
@@ -213,7 +228,7 @@ object ForegroundNotificationGuard {
         context: Context,
         channelIds: List<String>,
         logTag: String = TAG,
-        build: () -> Notification?,
+        build: () -> Notification?
     ): Notification? {
         buildPromotable(context, channelIds, logTag, build)?.let { return it }
 
@@ -236,7 +251,7 @@ object ForegroundNotificationGuard {
     private fun assess(
         context: Context,
         logTag: String,
-        build: () -> Notification?,
+        build: () -> Notification?
     ): Pair<Notification?, String?> {
         val notification = runCatchingNotification(logTag, build)
         return notification to notification?.let { rejectionReason(context, it) }
@@ -256,7 +271,7 @@ object ForegroundNotificationGuard {
         notificationId: Int,
         requestedChannelId: String,
         notification: Notification,
-        logTag: String = TAG,
+        logTag: String = TAG
     ): ForegroundInfo {
         if (isPostable(context, notification)) {
             return foregroundInfo(notificationId, notification)
@@ -264,7 +279,7 @@ object ForegroundNotificationGuard {
 
         Log.w(
             logTag,
-            "Foreground notification unusable on '$requestedChannelId'; retrying on '$FALLBACK_CHANNEL_ID'",
+            "Foreground notification unusable on '$requestedChannelId'; retrying on '$FALLBACK_CHANNEL_ID'"
         )
 
         if (ensureChannelsExist(context, listOf(FALLBACK_CHANNEL_ID), logTag)) {
@@ -274,7 +289,7 @@ object ForegroundNotificationGuard {
 
         throw IllegalStateException(
             "No usable notification channel for foreground work: '$requestedChannelId' and " +
-                "'$FALLBACK_CHANNEL_ID' are both unavailable",
+                "'$FALLBACK_CHANNEL_ID' are both unavailable"
         )
     }
 
@@ -284,29 +299,29 @@ object ForegroundNotificationGuard {
      * The framework validates only the channel and the small icon, so a plain notification is
      * enough to keep the promotion valid when a worker's richer notification cannot be used.
      */
-    private fun minimalFallback(context: Context): Notification =
-        NotificationCompat
-            .Builder(context, FALLBACK_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Tempo")
-            .setContentText("Working in the background...")
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setOngoing(true)
-            .setShowWhen(false)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+    private fun minimalFallback(context: Context): Notification = NotificationCompat
+        .Builder(context, FALLBACK_CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle("Tempo")
+        .setContentText("Working in the background...")
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .setOngoing(true)
+        .setShowWhen(false)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .build()
 
     private fun foregroundInfo(notificationId: Int, notification: Notification): ForegroundInfo =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            ForegroundInfo(
+                notificationId,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
         } else {
             ForegroundInfo(notificationId, notification)
         }
 
-    private fun runCatchingNotification(
-        logTag: String,
-        build: () -> Notification?,
-    ): Notification? =
+    private fun runCatchingNotification(logTag: String, build: () -> Notification?): Notification? =
         try {
             build()
         } catch (e: Exception) {

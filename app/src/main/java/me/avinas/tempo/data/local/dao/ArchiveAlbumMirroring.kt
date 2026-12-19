@@ -29,7 +29,8 @@ internal suspend fun TrackDao.mirrorManualAlbumsForArchives(rows: List<ScrobbleA
             }
             val title = correctedTitles[key] ?: continue
             if (title != identity.albumTitle) {
-                changed += applyArchiveAlbumCorrection(identity.trackHash, identity.albumTitle, title, now)
+                changed +=
+                    applyArchiveAlbumCorrection(identity.trackHash, identity.albumTitle, title, now)
             }
         }
     }

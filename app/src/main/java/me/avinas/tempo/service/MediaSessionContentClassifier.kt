@@ -11,9 +11,7 @@ import android.util.Log
  * User-controlled content/duration rules remain authoritative through [TrackingRuntimePolicy].
  * Generic MediaSession heuristics are only a fallback when policy defers.
  */
-internal class MediaSessionContentClassifier(
-    private val trackingPolicy: TrackingRuntimePolicy,
-) {
+internal class MediaSessionContentClassifier(private val trackingPolicy: TrackingRuntimePolicy) {
     fun isMusic(controller: MediaController): Boolean {
         val packageName = controller.packageName
         val metadata = controller.metadata ?: return false
@@ -36,7 +34,7 @@ internal class MediaSessionContentClassifier(
                     packageName = packageName,
                     title = title,
                     artist = artist,
-                    durationMs = duration,
+                    durationMs = duration
                 )
             ) {
                 TrackingRuntimePolicy.MediaVerdict.FORCE_ALLOW -> return true

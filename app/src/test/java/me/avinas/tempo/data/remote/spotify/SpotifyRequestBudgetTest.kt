@@ -76,7 +76,10 @@ class SpotifyRequestBudgetTest {
     @Test
     fun failedPersistenceBlocksTheRequest() {
         val clock = Clock()
-        val budget = SpotifyRequestBudget({ null }, { false }, { clock.wall }, { clock.elapsed }, clock.bootCount)
+        val budget =
+            SpotifyRequestBudget({
+                null
+            }, { false }, { clock.wall }, { clock.elapsed }, clock.bootCount)
         assertEquals(TWO_HOURS_MS, budget.reserve())
         assertEquals(TWO_HOURS_MS, budget.reserve())
     }
@@ -95,7 +98,7 @@ class SpotifyRequestBudgetTest {
             },
             nowMs = { wall },
             elapsedMs = { elapsed },
-            bootCount = bootCount,
+            bootCount = bootCount
         )
 
         fun advance(ms: Long) {

@@ -13,12 +13,12 @@ class TrackAliasManualArtworkTest {
         val source = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://source.example/cover.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val target = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = "https://target.example/cover.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
 
         assertEquals(target, preferredManualArtwork(source, target))
@@ -29,12 +29,12 @@ class TrackAliasManualArtworkTest {
         val source = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://source.example/cover.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val target = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = "https://automatic.example/cover.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
 
         assertEquals(source, preferredManualArtwork(source, target))
@@ -45,30 +45,30 @@ class TrackAliasManualArtworkTest {
         val emptyManual = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = null,
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val automatic = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = "https://automatic.example/cover.jpg",
-            albumArtSource = AlbumArtSource.MUSICBRAINZ,
+            albumArtSource = AlbumArtSource.MUSICBRAINZ
         )
 
         assertNull(preferredManualArtwork(emptyManual, automatic))
     }
+
     @Test
     fun targetAutomaticResetBeatsSourceManualArtwork() {
         val source = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://source.example/cover.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val target = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = null,
-            albumArtSource = AlbumArtSource.USER_RESET,
+            albumArtSource = AlbumArtSource.USER_RESET
         )
 
         assertNull(preferredManualArtwork(source, target))
     }
-
 }

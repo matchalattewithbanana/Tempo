@@ -2,13 +2,6 @@ package me.avinas.tempo.desktop
 
 import android.os.Build
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.UUID
@@ -17,6 +10,13 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 @Singleton
 class DesktopPairingCallbackClient @Inject constructor(
@@ -61,7 +61,15 @@ class DesktopPairingCallbackClient @Inject constructor(
         val signature = computeHmac(authToken, signedMessage)
 
         runCatching {
-            postPairingConfirmation(desktopAddress, desktopPort, authToken, body, signature, timestamp, nonce)
+            postPairingConfirmation(
+                desktopAddress,
+                desktopPort,
+                authToken,
+                body,
+                signature,
+                timestamp,
+                nonce
+            )
         }.onFailure {
             Log.w(TAG, "Direct desktop pairing callback failed", it)
         }.getOrDefault(false)
@@ -101,7 +109,9 @@ class DesktopPairingCallbackClient @Inject constructor(
     private fun resolveLocalIpv4(ip: String): Inet4Address? {
         if (!IPV4_LITERAL.matches(ip)) return null
         val address = InetAddress.getByName(ip) as? Inet4Address ?: return null
-        return if (address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress) {
+        return if (address.isLoopbackAddress || address.isSiteLocalAddress ||
+            address.isLinkLocalAddress
+        ) {
             address
         } else {
             Log.w(TAG, "Rejecting desktop pairing callback to non-local IP")

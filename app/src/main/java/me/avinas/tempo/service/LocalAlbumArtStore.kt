@@ -18,18 +18,11 @@ import me.avinas.tempo.data.repository.TrackRepository
  * Callers only provide media metadata. Bitmap decoding details, file naming/downsampling and the
  * "only fill a missing track art URL" policy remain hidden here.
  */
-internal class LocalAlbumArtStore(
-    context: Context,
-    private val trackRepository: TrackRepository,
-) {
+internal class LocalAlbumArtStore(context: Context, private val trackRepository: TrackRepository) {
     private val appContext = context.applicationContext
     private val directory = File(appContext.filesDir, ALBUM_ART_DIR)
 
-    fun extractAndSave(
-        notification: Notification,
-        title: String,
-        artist: String,
-    ): String? {
+    fun extractAndSave(notification: Notification, title: String, artist: String): String? {
         // Returning known art first avoids unparcelling or decoding repeated notification icons.
         cachedArtUrl(artFile(title, artist))?.let { return it }
         return extract(notification)?.let { save(it, title, artist) }
@@ -42,11 +35,7 @@ internal class LocalAlbumArtStore(
         if (file.isFile && file.length() > 0L) "file://${file.absolutePath}" else null
 
     @Synchronized
-    fun save(
-        bitmap: Bitmap,
-        title: String,
-        artist: String,
-    ): String? {
+    fun save(bitmap: Bitmap, title: String, artist: String): String? {
         return try {
             if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
                 throw java.io.IOException("Could not create local album-art directory")
@@ -80,10 +69,7 @@ internal class LocalAlbumArtStore(
         }
     }
 
-    suspend fun applyFallbackIfMissing(
-        trackId: Long,
-        localArtUrl: String,
-    ) {
+    suspend fun applyFallbackIfMissing(trackId: Long, localArtUrl: String) {
         try {
             val track = trackRepository.getById(trackId).first() ?: return
             if (track.albumArtUrl.isNullOrBlank()) {
@@ -96,34 +82,30 @@ internal class LocalAlbumArtStore(
         }
     }
 
-    private fun extract(notification: Notification): Bitmap? =
-        try {
-            val extras = notification.extras
+    private fun extract(notification: Notification): Bitmap? = try {
+        val extras = notification.extras
 
-            @Suppress("DEPRECATION")
-            extras.getParcelable<Bitmap>(Notification.EXTRA_LARGE_ICON)?.let { return it }
+        @Suppress("DEPRECATION")
+        extras.getParcelable<Bitmap>(Notification.EXTRA_LARGE_ICON)?.let { return it }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                notification.getLargeIcon()?.let { icon ->
-                    try {
-                        icon.loadDrawable(appContext)?.let { return it.toBitmap() }
-                    } catch (failure: Exception) {
-                        Log.w(TAG, "Unable to load notification large-icon drawable", failure)
-                    }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            notification.getLargeIcon()?.let { icon ->
+                try {
+                    icon.loadDrawable(appContext)?.let { return it.toBitmap() }
+                } catch (failure: Exception) {
+                    Log.w(TAG, "Unable to load notification large-icon drawable", failure)
                 }
             }
-
-            @Suppress("DEPRECATION")
-            notification.largeIcon
-        } catch (failure: Exception) {
-            Log.w(TAG, "Unable to extract notification album art", failure)
-            null
         }
 
-    private fun downsample(
-        bitmap: Bitmap,
-        maxDimension: Int,
-    ): Bitmap {
+        @Suppress("DEPRECATION")
+        notification.largeIcon
+    } catch (failure: Exception) {
+        Log.w(TAG, "Unable to extract notification album art", failure)
+        null
+    }
+
+    private fun downsample(bitmap: Bitmap, maxDimension: Int): Bitmap {
         if (bitmap.width <= maxDimension && bitmap.height <= maxDimension) return bitmap
         val (width, height) = boundedArtworkDimensions(bitmap.width, bitmap.height, maxDimension)
         return Bitmap.createScaledBitmap(bitmap, width, height, true)

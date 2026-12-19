@@ -21,7 +21,7 @@ import okio.source
  */
 internal class BackupArchiveReader(
     private val context: Context,
-    private val codec: TempoExportJsonCodec,
+    private val codec: TempoExportJsonCodec
 ) {
     sealed interface Result {
         data class Success(
@@ -29,7 +29,7 @@ internal class BackupArchiveReader(
             val extractedImages: Map<String, String>,
             val pathMapping: Map<String, String>,
             val stagedEventCount: Int,
-            val stagedArchiveCount: Int,
+            val stagedArchiveCount: Int
         ) : Result
 
         data class Error(val message: String) : Result
@@ -38,7 +38,7 @@ internal class BackupArchiveReader(
     fun read(
         uri: Uri,
         stagingStore: RestoreStagingStore,
-        artworkStaging: RestoreArtworkStaging,
+        artworkStaging: RestoreArtworkStaging
     ): Result {
         var exportData: TempoExportData? = null
         var dataEntrySeen = false
@@ -53,14 +53,16 @@ internal class BackupArchiveReader(
                     when {
                         entry.name == TempoExportData.DATA_FILENAME -> {
                             if (dataEntrySeen) {
-                                throw SecurityException("Backup contains duplicate ${TempoExportData.DATA_FILENAME} entries")
+                                throw SecurityException(
+                                    "Backup contains duplicate ${TempoExportData.DATA_FILENAME} entries"
+                                )
                             }
                             dataEntrySeen = true
                             val reader = JsonReader.of(
                                 LimitedEntryInputStream(
                                     zipIn,
-                                    BackupArchivePolicy.MAX_DATA_JSON_BYTES,
-                                ).source().buffer(),
+                                    BackupArchivePolicy.MAX_DATA_JSON_BYTES
+                                ).source().buffer()
                             )
                             exportData =
                                 stagingStore.writeBatch {
@@ -73,7 +75,7 @@ internal class BackupArchiveReader(
                                                     BackupArchivePolicy.MAX_IMPORTED_EVENTS
                                                 ) {
                                                     throw SecurityException(
-                                                        "Backup contains too many listening events",
+                                                        "Backup contains too many listening events"
                                                     )
                                                 }
                                                 stagingStore.stage(event, evidence)
@@ -85,13 +87,13 @@ internal class BackupArchiveReader(
                                                     BackupArchivePolicy.MAX_IMPORTED_ARCHIVE_ROWS
                                                 ) {
                                                     throw SecurityException(
-                                                        "Backup contains too many archive rows",
+                                                        "Backup contains too many archive rows"
                                                     )
                                                 }
                                                 stagingStore.stage(row)
                                                 stagedArchiveCount++
-                                            },
-                                        ),
+                                            }
+                                        )
                                     )
                                 }
                         }
@@ -113,8 +115,8 @@ internal class BackupArchiveReader(
                                     zipIn,
                                     minOf(
                                         BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES,
-                                        remainingBudget,
-                                    ),
+                                        remainingBudget
+                                    )
                                 )
                             }
                         }
@@ -142,7 +144,7 @@ internal class BackupArchiveReader(
             extractedImages = extractedImages,
             pathMapping = pathMapping,
             stagedEventCount = stagedEventCount,
-            stagedArchiveCount = stagedArchiveCount,
+            stagedArchiveCount = stagedArchiveCount
         )
     }
 
@@ -152,10 +154,8 @@ internal class BackupArchiveReader(
 }
 
 /** Enforces a decompressed ZIP entry limit without closing its owning ZIP stream. */
-private class LimitedEntryInputStream(
-    private val source: InputStream,
-    private val limit: Long,
-) : InputStream() {
+private class LimitedEntryInputStream(private val source: InputStream, private val limit: Long) :
+    InputStream() {
     private var bytesRead = 0L
 
     override fun read(): Int {

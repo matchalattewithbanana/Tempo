@@ -12,13 +12,13 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://manual.example/new.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val staleAutomatic = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/old.jpg",
             albumArtSource = AlbumArtSource.ITUNES,
-            genres = listOf("Pop"),
+            genres = listOf("Pop")
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(current, staleAutomatic)
@@ -33,13 +33,13 @@ class AutomaticArtworkWriteGuardTest {
         val currentAfterReset = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = null,
-            albumArtSource = AlbumArtSource.USER_RESET,
+            albumArtSource = AlbumArtSource.USER_RESET
         )
         val staleManual = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://manual.example/old.jpg",
             albumArtSource = AlbumArtSource.USER_SELECTED,
-            genres = listOf("Rock"),
+            genres = listOf("Rock")
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(currentAfterReset, staleManual)
@@ -54,33 +54,34 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/old.jpg",
-            albumArtSource = AlbumArtSource.DEEZER,
+            albumArtSource = AlbumArtSource.DEEZER
         )
         val incoming = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://musicbrainz.example/new.jpg",
-            albumArtSource = AlbumArtSource.MUSICBRAINZ,
+            albumArtSource = AlbumArtSource.MUSICBRAINZ
         )
 
         assertEquals(incoming, mergeAutomaticEnrichmentArtwork(current, incoming))
     }
+
     @Test
     fun resetTombstoneClearsOnlyWhenRealAutomaticArtworkArrives() {
         val currentAfterReset = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = null,
-            albumArtSource = AlbumArtSource.USER_RESET,
+            albumArtSource = AlbumArtSource.USER_RESET
         )
         val incomingWithoutArtwork = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = null,
             albumArtSource = AlbumArtSource.NONE,
-            genres = listOf("Pop"),
+            genres = listOf("Pop")
         )
         val incomingWithArtwork = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/new.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
 
         val stillReset = mergeAutomaticEnrichmentArtwork(currentAfterReset, incomingWithoutArtwork)
@@ -101,13 +102,13 @@ class AutomaticArtworkWriteGuardTest {
             albumArtUrlSmall = "https://spotify.example/winner-small.jpg",
             albumArtUrlLarge = "https://spotify.example/winner-large.jpg",
             albumArtSource = AlbumArtSource.SPOTIFY,
-            genres = listOf("Old"),
+            genres = listOf("Old")
         )
         val staleLowerPriority = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/stale.jpg",
             albumArtSource = AlbumArtSource.DEEZER,
-            genres = listOf("Pop"),
+            genres = listOf("Pop")
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(current, staleLowerPriority)
@@ -124,13 +125,13 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/cover.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
         val incomingWithoutArtwork = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = null,
             albumArtSource = AlbumArtSource.NONE,
-            tags = listOf("favorite"),
+            tags = listOf("favorite")
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(current, incomingWithoutArtwork)
@@ -145,12 +146,12 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/old.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
         val refreshed = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/new.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
 
         assertEquals(refreshed, mergeAutomaticEnrichmentArtwork(current, refreshed))
@@ -167,18 +168,18 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://spotify.example/current.jpg",
-            albumArtSource = AlbumArtSource.SPOTIFY,
+            albumArtSource = AlbumArtSource.SPOTIFY
         )
         val deezerArt = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/preferred.jpg",
-            albumArtSource = AlbumArtSource.DEEZER,
+            albumArtSource = AlbumArtSource.DEEZER
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(
             current = current,
             incoming = deezerArt,
-            preferred = AlbumArtSource.DEEZER,
+            preferred = AlbumArtSource.DEEZER
         )
 
         assertEquals(AlbumArtSource.DEEZER, merged.albumArtSource)
@@ -190,18 +191,18 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/preferred.jpg",
-            albumArtSource = AlbumArtSource.DEEZER,
+            albumArtSource = AlbumArtSource.DEEZER
         )
         val spotifyArt = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://spotify.example/later.jpg",
-            albumArtSource = AlbumArtSource.SPOTIFY,
+            albumArtSource = AlbumArtSource.SPOTIFY
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(
             current = current,
             incoming = spotifyArt,
-            preferred = AlbumArtSource.DEEZER,
+            preferred = AlbumArtSource.DEEZER
         )
 
         assertEquals(AlbumArtSource.DEEZER, merged.albumArtSource)
@@ -213,12 +214,12 @@ class AutomaticArtworkWriteGuardTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://spotify.example/current.jpg",
-            albumArtSource = AlbumArtSource.SPOTIFY,
+            albumArtSource = AlbumArtSource.SPOTIFY
         )
         val deezerArt = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/lower.jpg",
-            albumArtSource = AlbumArtSource.DEEZER,
+            albumArtSource = AlbumArtSource.DEEZER
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(current, deezerArt)
@@ -232,18 +233,18 @@ class AutomaticArtworkWriteGuardTest {
         val manual = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://manual.example/pinned.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val preferredArt = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://deezer.example/preferred.jpg",
-            albumArtSource = AlbumArtSource.DEEZER,
+            albumArtSource = AlbumArtSource.DEEZER
         )
 
         val merged = mergeAutomaticEnrichmentArtwork(
             current = manual,
             incoming = preferredArt,
-            preferred = AlbumArtSource.DEEZER,
+            preferred = AlbumArtSource.DEEZER
         )
 
         assertEquals(AlbumArtSource.USER_SELECTED, merged.albumArtSource)

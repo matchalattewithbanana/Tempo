@@ -12,7 +12,7 @@ class StatsAlbumNavigationTest {
             "Same Name" to "Artist A",
             "Same Name" to "Artist B",
             "" to "",
-            "Album" to "Artist",
+            "Album" to "Artist"
         )
         val opened = mutableListOf<Pair<String, String>>()
         for ((title, artist) in albums) {
@@ -22,13 +22,15 @@ class StatsAlbumNavigationTest {
                 albumArtUrl = null,
                 playCount = 2,
                 totalTimeMs = 1000,
-                uniqueTracks = 2,
+                uniqueTracks = 2
             )
             resolveNavigation(
                 item,
                 onTrack = { error("Album was routed to a track") },
                 onArtist = { error("Album was routed to an artist") },
-                onAlbum = { selectedTitle, selectedArtist -> opened.add(selectedTitle to selectedArtist) },
+                onAlbum = { selectedTitle, selectedArtist ->
+                    opened.add(selectedTitle to selectedArtist)
+                }
             )
         }
         assertEquals(albums, opened)

@@ -20,7 +20,7 @@ internal fun ProfileModal(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -28,15 +28,15 @@ internal fun ProfileModal(
             dismissOnBackPress = true,
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
-            dismissOnClickOutside = false,
-        ),
+            dismissOnClickOutside = false
+        )
     ) {
         Box(
             modifier = modifier
                 .fillMaxSize()
                 .semantics { paneTitle = title },
             contentAlignment = Alignment.Center,
-            content = content,
+            content = content
         )
     }
 }

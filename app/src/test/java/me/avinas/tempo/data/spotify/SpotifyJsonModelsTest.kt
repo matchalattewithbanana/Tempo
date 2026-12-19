@@ -1,15 +1,19 @@
 package me.avinas.tempo.data.spotify
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class SpotifyJsonModelsTest {
 
     private fun expectedEpochMillis(
-        year: Int, month: Int, day: Int,
-        hour: Int, minute: Int, second: Int = 0
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int,
+        minute: Int,
+        second: Int = 0
     ): Long = LocalDateTime.of(year, month, day, hour, minute, second)
         .toInstant(ZoneOffset.UTC)
         .toEpochMilli()

@@ -4,12 +4,12 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
 import me.avinas.tempo.data.analytics.AnalyticsGate
 import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.NoOpAnalyticsTracker
 import me.avinas.tempo.data.analytics.PostHogClient
-import javax.inject.Singleton
 
 /**
  * The single swap point for analytics. Call sites inject [AnalyticsTracker] and never care
@@ -30,7 +30,12 @@ object AnalyticsModule {
     @Provides
     @Singleton
     fun provideAnalyticsTracker(client: PostHogClient): AnalyticsTracker =
-        if (AnalyticsGate.isBuildConfigured(endpoint = BuildConfig.ANALYTICS_ENDPOINT, isDebug = BuildConfig.DEBUG, debugPreview = BuildConfig.ANALYTICS_DEBUG_PREVIEW)) {
+        if (AnalyticsGate.isBuildConfigured(
+                endpoint = BuildConfig.ANALYTICS_ENDPOINT,
+                isDebug = BuildConfig.DEBUG,
+                debugPreview = BuildConfig.ANALYTICS_DEBUG_PREVIEW
+            )
+        ) {
             client
         } else {
             NoOpAnalyticsTracker()

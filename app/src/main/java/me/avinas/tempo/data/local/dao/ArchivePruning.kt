@@ -28,7 +28,9 @@ internal suspend fun AppDatabase.pruneCoveredArchive(snapshot: ScrobbleArchive):
         }
         if (!snapshot.musicbrainzId.isNullOrBlank() && !track.musicbrainzId.isNullOrBlank() &&
             snapshot.musicbrainzId != track.musicbrainzId
-        ) return@withTransaction false
+        ) {
+            return@withTransaction false
+        }
         if (!listeningEventDao().hasCompleteArchiveCoverage(track.id, required)) {
             return@withTransaction false
         }
@@ -39,7 +41,7 @@ internal suspend fun AppDatabase.pruneCoveredArchive(snapshot: ScrobbleArchive):
 /** Shared exact timestamp/multiplicity postcondition for pruning and promotion. */
 internal suspend fun ListeningEventDao.hasCompleteArchiveCoverage(
     trackId: Long,
-    required: Map<Long, Int>,
+    required: Map<Long, Int>
 ): Boolean {
     for (chunk in required.keys.chunked(256)) {
         currentCoroutineContext().ensureActive()

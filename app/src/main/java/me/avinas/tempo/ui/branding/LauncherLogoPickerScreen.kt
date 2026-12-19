@@ -1,7 +1,5 @@
 package me.avinas.tempo.ui.branding
 
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import android.widget.ImageView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,8 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import me.avinas.tempo.R
 import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,29 +67,37 @@ fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
                 title = { Text(stringResource(R.string.logo_picker_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.settings_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back)
+                        )
                     }
-                },
+                }
             )
-        },
+        }
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 152.dp),
             modifier = Modifier.fillMaxSize().padding(padding).selectableGroup(),
             contentPadding = PaddingValues(18.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(bottom = 8.dp)) {
-                    Text(stringResource(R.string.logo_picker_intro),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.logo_picker_intro),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.logo_picker_launcher_note),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(R.string.logo_picker_launcher_note),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             items(LauncherLogo.entries, key = { it.aliasClassName }) { logo ->
@@ -109,36 +117,54 @@ fun LauncherLogoPickerScreen(onNavigateBack: () -> Unit) {
                             }
                         },
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        }
                     ),
-                    border = BorderStroke(if (isSelected) 2.dp else 1.dp,
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant),
-                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(
+                        if (isSelected) 2.dp else 1.dp,
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        }
+                    ),
+                    shape = MaterialTheme.shapes.large
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        Box(contentAlignment = Alignment.TopEnd,
-                            modifier = Modifier.size(104.dp)) {
+                        Box(
+                            contentAlignment = Alignment.TopEnd,
+                            modifier = Modifier.size(104.dp)
+                        ) {
                             LauncherLogoPreview(logo, modifier = Modifier.size(100.dp))
                             if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null,
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp))
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
                         }
-                        Text(title, textAlign = TextAlign.Center,
+                        Text(
+                            title,
+                            textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(logo.descriptionRes),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(logo.descriptionRes),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            minLines = 2)
+                            minLines = 2
+                        )
                     }
                 }
             }
@@ -157,6 +183,6 @@ fun LauncherLogoPreview(logo: LauncherLogo, modifier: Modifier = Modifier) {
             }
         },
         update = { view -> view.setImageResource(logo.imageRes) },
-        modifier = modifier,
+        modifier = modifier
     )
 }

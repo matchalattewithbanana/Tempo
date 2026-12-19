@@ -12,7 +12,7 @@ class HomeDashboardLoadKeyTest {
         request = HomeDashboardLoader.Request(TimeRange.TODAY, false, emptySet(), true),
         revision = 7,
         date = LocalDate.of(2026, 12, 9),
-        zone = ZoneId.of("Asia/Kolkata"),
+        zone = ZoneId.of("Asia/Kolkata")
     )
 
     @Test fun sameDashboardCanBeReusedOnReturn() {
@@ -28,7 +28,7 @@ class HomeDashboardLoadKeyTest {
             saved.copy(zone = ZoneId.of("UTC")),
             saved.copy(request = saved.request.copy(timeRange = TimeRange.ALL_TIME)),
             saved.copy(request = saved.request.copy(extended = true)),
-            saved.copy(request = saved.request.copy(showSummaryChart = false)),
+            saved.copy(request = saved.request.copy(showSummaryChart = false))
         )
         assertTrue(changes.none { it.canReuse(saved, hasTotals = true, loadFailed = false) })
     }

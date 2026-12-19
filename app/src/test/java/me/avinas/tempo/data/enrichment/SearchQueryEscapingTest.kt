@@ -80,18 +80,20 @@ class SearchQueryEscapingTest {
         assertEquals("""x\" OR artist\:\"Drake""", escaped)
         assertTrue(
             "no live quote may survive escaping: $escaped",
-            liveQuotes(escaped).isEmpty(),
+            liveQuotes(escaped).isEmpty()
         )
     }
 
     @Test
     fun builtQueryKeepsThePayloadInsideItsPhrase() {
         // Mirrors buildSearchQuery(): recording:"<title>" AND artist:"<artist>"
-        val query = "recording:\"${escapeLuceneQuery("""x" OR artist:"Drake""")}\" AND artist:\"Drake\""
+        val query = "recording:\"${escapeLuceneQuery(
+            """x" OR artist:"Drake"""
+        )}\" AND artist:\"Drake\""
 
         assertEquals(
             """recording:"x\" OR artist\:\"Drake" AND artist:"Drake"""",
-            query,
+            query
         )
         // Only the four quotes the builder itself contributes stay live: two around
         // the recording phrase and two around the artist phrase. The payload adds none.
@@ -100,11 +102,18 @@ class SearchQueryEscapingTest {
 
     @Test
     fun payloadWithOnlyQuotesCannotBreakOut() {
-        for (payload in listOf("\"", "\"\"", "\" OR \"", "a\"\"b", "\\\"", "a\" OR recording:\"b")) {
+        for (payload in listOf(
+            "\"",
+            "\"\"",
+            "\" OR \"",
+            "a\"\"b",
+            "\\\"",
+            "a\" OR recording:\"b"
+        )) {
             val escaped = escapeLuceneQuery(payload)
             assertTrue(
                 "payload <$payload> escaped to <$escaped> still contains a live quote",
-                liveQuotes(escaped).isEmpty(),
+                liveQuotes(escaped).isEmpty()
             )
         }
     }

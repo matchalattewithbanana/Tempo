@@ -1,13 +1,13 @@
 package me.avinas.tempo.data.remote.interceptors
 
 import android.util.Log
-import okhttp3.Interceptor
-import okhttp3.Response
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
 import kotlin.math.pow
+import okhttp3.Interceptor
+import okhttp3.Response
 
 /**
  * Small, bounded retries for idempotent HTTP requests. A server-directed
@@ -58,7 +58,9 @@ class RetryInterceptor @Inject constructor() : Interceptor {
                 // Avoid long overflow and respect the server's requested delay.
                 if (afterSeconds > MAX_BACKOFF_MS / 1_000L) return response
                 afterSeconds * 1_000L
-            } else calculateBackoff(attempt)
+            } else {
+                calculateBackoff(attempt)
+            }
 
             response.close()
             Log.d(TAG, "Retrying GET after ${delayMs}ms (attempt ${attempt + 1})")
@@ -76,7 +78,8 @@ class RetryInterceptor @Inject constructor() : Interceptor {
         }
     }
 
-    private fun calculateBackoff(retryCount: Int): Long =
-        min((INITIAL_BACKOFF_MS * BACKOFF_MULTIPLIER.pow(retryCount.toDouble())).toLong(),
-            MAX_BACKOFF_MS)
+    private fun calculateBackoff(retryCount: Int): Long = min(
+        (INITIAL_BACKOFF_MS * BACKOFF_MULTIPLIER.pow(retryCount.toDouble())).toLong(),
+        MAX_BACKOFF_MS
+    )
 }

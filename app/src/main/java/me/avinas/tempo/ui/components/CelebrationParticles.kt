@@ -21,15 +21,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TempoWarning
-import me.avinas.tempo.ui.theme.TempoAccent
-import me.avinas.tempo.ui.theme.TempoWarningBright
-import me.avinas.tempo.ui.theme.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import me.avinas.tempo.ui.theme.TempoAccent
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.TempoWarningBright
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 private enum class ParticleType {
     RIBBON,
@@ -174,13 +174,16 @@ fun CelebrationParticlesCanvas(
         particles.forEach { particle ->
             // Physics trajectory calculation
             // v(t) with exponential drag damping
-            val radialDist = particle.initialSpeed * (1f - (1f - p * 0.95f) * (1f - p * 0.95f)) * 0.75f
+            val radialDist =
+                particle.initialSpeed * (1f - (1f - p * 0.95f) * (1f - p * 0.95f)) * 0.75f
 
             // Gravity effect pulls downward increasingly as time progresses
             val dropY = 0.5f * particle.gravity * timeSeconds * timeSeconds
 
             // Wobble across horizontal axis
-            val wobble = sin(timeSeconds * particle.flutterFrequency + particle.flutterPhase) * particle.wobbleAmplitude
+            val wobble =
+                sin(timeSeconds * particle.flutterFrequency + particle.flutterPhase) *
+                    particle.wobbleAmplitude
 
             val posX = burstOrigin.x + cos(particle.initialAngleRad) * radialDist + wobble
             val posY = burstOrigin.y + sin(particle.initialAngleRad) * radialDist * 0.75f + dropY
@@ -192,7 +195,9 @@ fun CelebrationParticlesCanvas(
                 (p / 0.08f).coerceIn(0f, 1f)
             }
 
-            if (alpha <= 0.01f || posX < -40f || posX > size.width + 40f || posY > size.height + 40f) {
+            if (alpha <= 0.01f || posX < -40f || posX > size.width + 40f ||
+                posY > size.height + 40f
+            ) {
                 return@forEach
             }
 
@@ -243,11 +248,7 @@ fun CelebrationParticlesCanvas(
     }
 }
 
-private fun DrawScope.drawShockwaveRings(
-    center: Offset,
-    progress: Float,
-    colors: List<Color>
-) {
+private fun DrawScope.drawShockwaveRings(center: Offset, progress: Float, colors: List<Color>) {
     val primary = colors.firstOrNull() ?: TempoWarning
     val secondary = colors.getOrNull(1) ?: TempoPrimary
 
@@ -357,12 +358,19 @@ private fun DrawScope.drawMusicNoteParticle(
                 val flagPath = Path().apply {
                     moveTo(6.5f * scale, 1.5f * scale)
                     cubicTo(
-                        9.5f * scale, 2f * scale,
-                        11f * scale, 4.5f * scale,
-                        10.5f * scale, 7f * scale
+                        9.5f * scale,
+                        2f * scale,
+                        11f * scale,
+                        4.5f * scale,
+                        10.5f * scale,
+                        7f * scale
                     )
                 }
-                drawPath(path = flagPath, color = noteColor, style = Stroke(width = strokeW, cap = StrokeCap.Round))
+                drawPath(
+                    path = flagPath,
+                    color = noteColor,
+                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                )
             } else {
                 // Paired musical note (♫)
                 drawOval(

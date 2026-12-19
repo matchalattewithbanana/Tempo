@@ -7,6 +7,7 @@ internal const val RANKED_ALBUM_ELIGIBILITY = """
     t.album IS NOT NULL AND TRIM(t.album) != ''
     AND (t.album_manually_set = 1 OR em.release_type IS NULL OR LOWER(em.release_type) != 'single')
 """
+
 // One row per played track, before joining unique enrichment or grouping by album/artist.
 internal const val PLAYED_TRACK_TOTALS = """
     event_totals AS (

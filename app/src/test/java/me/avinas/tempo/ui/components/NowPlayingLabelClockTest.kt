@@ -8,9 +8,18 @@ class NowPlayingLabelClockTest {
     private val started = 1_000L
 
     @Test fun wakesAtFreshnessVerificationAndExpiryBoundaries() {
-        assertEquals(started + PLAYBACK_FRESH_MS, nextPlaybackLabelChange(started, started, started))
-        assertEquals(started + PLAYBACK_VERIFIED_MS, nextPlaybackLabelChange(started + PLAYBACK_FRESH_MS, started, started))
-        assertEquals(started + PLAYBACK_VISIBLE_MS, nextPlaybackLabelChange(started + PLAYBACK_VERIFIED_MS, started, started))
+        assertEquals(
+            started + PLAYBACK_FRESH_MS,
+            nextPlaybackLabelChange(started, started, started)
+        )
+        assertEquals(
+            started + PLAYBACK_VERIFIED_MS,
+            nextPlaybackLabelChange(started + PLAYBACK_FRESH_MS, started, started)
+        )
+        assertEquals(
+            started + PLAYBACK_VISIBLE_MS,
+            nextPlaybackLabelChange(started + PLAYBACK_VERIFIED_MS, started, started)
+        )
         assertNull(nextPlaybackLabelChange(started + PLAYBACK_VISIBLE_MS, started, started))
     }
 

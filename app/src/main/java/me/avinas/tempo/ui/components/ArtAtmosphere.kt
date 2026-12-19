@@ -1,9 +1,8 @@
 package me.avinas.tempo.ui.components
 
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,13 +31,14 @@ import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import me.avinas.tempo.ui.theme.rememberReducedMotion
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 /**
  * Full-screen blurred backdrop layer rendered from track artwork.
@@ -58,11 +58,7 @@ private const val ARRIVAL_DURATION_MS = 1100
 private const val DISSOLVE_DURATION_MS = 450
 
 @Composable
-fun ArtAtmosphereLayer(
-    artUrl: String?,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
+fun ArtAtmosphereLayer(artUrl: String?, tint: Color, modifier: Modifier = Modifier) {
     val appearancePalette = LocalTempoPalette.current
     val policy = me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy.current
     if (!policy.allowArtworkBackdrop) return
@@ -81,7 +77,10 @@ fun ArtAtmosphereLayer(
             base = null
             reveal.animateTo(
                 0f,
-                tween(if (reducedMotion) 0 else DISSOLVE_DURATION_MS, easing = FastOutLinearInEasing),
+                tween(
+                    if (reducedMotion) 0 else DISSOLVE_DURATION_MS,
+                    easing = FastOutLinearInEasing
+                )
             )
             overlay = null
             reveal.snapTo(1f)
@@ -92,7 +91,7 @@ fun ArtAtmosphereLayer(
                 .data(artUrl)
                 .size(64, 64)
                 .allowHardware(false)
-                .build(),
+                .build()
         )
         val bitmap = (result.image as? BitmapImage)?.bitmap
         if (bitmap == null) {
@@ -135,18 +134,18 @@ fun ArtAtmosphereLayer(
                     background.copy(alpha = 0.80f),
                     background.copy(alpha = 0.55f),
                     background.copy(alpha = 0.74f),
-                    background.copy(alpha = 0.92f),
-                ),
+                    background.copy(alpha = 0.92f)
+                )
             )
             val tintWash = Brush.radialGradient(
                 colors = listOf(tint.copy(alpha = 0.07f), Color.Transparent),
                 center = Offset(w / 2f, h * 0.32f),
-                radius = max(w, h),
+                radius = max(w, h)
             )
             val vignette = Brush.radialGradient(
                 colors = listOf(Color.Transparent, background.copy(alpha = 0.55f)),
                 center = Offset(w / 2f, h / 2f),
-                radius = max(w, h) * 0.85f,
+                radius = max(w, h) * 0.85f
             )
 
             onDrawBehind {
@@ -155,7 +154,13 @@ fun ArtAtmosphereLayer(
                 val roomAlpha = if (base == null) progress else 1f
                 base?.let { drawWashedArt(it, saturationFilter, alpha = 1f, extraZoom = 0f) }
                 overlay?.let {
-                    drawWashedArt(it, saturationFilter, alpha = progress, extraZoom = ARRIVAL_ZOOM * (1f - progress))
+                    drawWashedArt(
+                        it,
+                        saturationFilter,
+                        alpha = progress,
+                        extraZoom =
+                        ARRIVAL_ZOOM * (1f - progress)
+                    )
                 }
                 drawRect(brush = scrim, alpha = roomAlpha)
                 drawRect(brush = tintWash, alpha = roomAlpha)
@@ -166,7 +171,7 @@ fun ArtAtmosphereLayer(
                 drawIntoCanvas { it.nativeCanvas.drawPaint(grainPaint) }
                 grainPaint.alpha = grainAlpha
             }
-        },
+        }
     )
 }
 
@@ -177,7 +182,7 @@ private fun DrawScope.drawWashedArt(
     image: ImageBitmap,
     saturationFilter: ColorFilter?,
     alpha: Float,
-    extraZoom: Float,
+    extraZoom: Float
 ) {
     val w = size.width
     val h = size.height
@@ -190,11 +195,11 @@ private fun DrawScope.drawWashedArt(
         srcSize = IntSize(image.width, image.height),
         dstOffset = IntOffset(
             ((w - dstW) / 2f).roundToInt(),
-            ((h - dstH) / 2f).roundToInt(),
+            ((h - dstH) / 2f).roundToInt()
         ),
         dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt()),
         alpha = alpha,
-        colorFilter = saturationFilter,
+        colorFilter = saturationFilter
     )
 }
 
@@ -212,7 +217,10 @@ private fun gaussianWash(source: android.graphics.Bitmap): android.graphics.Bitm
         boxBlurVertical(pixels, w, h, radius)
     }
     return android.graphics.Bitmap.createBitmap(
-        pixels, w, h, android.graphics.Bitmap.Config.ARGB_8888
+        pixels,
+        w,
+        h,
+        android.graphics.Bitmap.Config.ARGB_8888
     )
 }
 
@@ -274,7 +282,9 @@ private object GrainNoise {
     fun paint(alpha: Float): android.graphics.Paint {
         val size = 128
         val bitmap = android.graphics.Bitmap.createBitmap(
-            size, size, android.graphics.Bitmap.Config.ARGB_8888
+            size,
+            size,
+            android.graphics.Bitmap.Config.ARGB_8888
         )
         val pixels = IntArray(size * size)
         val random = Random(seed = 7)
@@ -287,7 +297,7 @@ private object GrainNoise {
             shader = android.graphics.BitmapShader(
                 bitmap,
                 android.graphics.Shader.TileMode.REPEAT,
-                android.graphics.Shader.TileMode.REPEAT,
+                android.graphics.Shader.TileMode.REPEAT
             )
         }
     }

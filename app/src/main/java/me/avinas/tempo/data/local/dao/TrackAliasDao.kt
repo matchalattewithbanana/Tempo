@@ -30,15 +30,17 @@ interface TrackAliasDao {
         AND original_artist = :artist COLLATE NOCASE
         ORDER BY id DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun findAlias(title: String, artist: String): TrackAlias?
 
-    @Query("""
+    @Query(
+        """
         SELECT EXISTS(SELECT 1 FROM track_aliases
           WHERE original_title = :title COLLATE NOCASE AND original_artist = :artist COLLATE NOCASE
             AND target_track_id != :trackId)
-    """)
+    """
+    )
     suspend fun hasForeignAlias(title: String, artist: String, trackId: Long): Boolean
 
     /**
@@ -59,19 +61,19 @@ interface TrackAliasDao {
         AND a.original_artist = :artist COLLATE NOCASE
         ORDER BY a.id DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun findAliasTargetTrack(title: String, artist: String): Track?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAlias(alias: TrackAlias): Long
-    
+
     @Query("SELECT * FROM track_aliases WHERE target_track_id = :trackId")
     suspend fun getAliasesForTrack(trackId: Long): List<TrackAlias>
-    
+
     @Query("DELETE FROM track_aliases WHERE target_track_id = :trackId")
     suspend fun clearAliasesForTrack(trackId: Long)
-    
+
     /**
      * Get all track aliases for export.
      */

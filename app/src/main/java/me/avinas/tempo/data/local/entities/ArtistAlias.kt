@@ -8,11 +8,11 @@ import androidx.room.PrimaryKey
 
 /**
  * Represents an alias mapping for artist deduplication.
- * 
+ *
  * When a user manually merges "Billie Eilish - Topic" into "Billie Eilish",
  * we create an alias here. Future plays of "Billie Eilish - Topic" will
  * automatically be re-mapped to "Billie Eilish".
- * 
+ *
  * This is similar to TrackAlias but for artists instead of tracks.
  */
 @Entity(
@@ -32,28 +32,28 @@ import androidx.room.PrimaryKey
 )
 data class ArtistAlias(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    
+
     /**
      * The target (canonical) artist ID that this alias points to.
      * All plays for the original artist name will be attributed to this artist.
      */
     @ColumnInfo(name = "target_artist_id")
     val targetArtistId: Long,
-    
+
     /**
      * The original artist name that was merged.
      * Kept for display purposes and debugging.
      */
     @ColumnInfo(name = "original_name")
     val originalName: String,
-    
+
     /**
      * Normalized version of original name for lookup.
      * Uses Artist.normalizeName() for consistency.
      */
     @ColumnInfo(name = "original_name_normalized")
     val originalNameNormalized: String,
-    
+
     /**
      * Timestamp when this alias was created.
      */
@@ -64,12 +64,10 @@ data class ArtistAlias(
         /**
          * Create an alias from an original artist name to a target artist.
          */
-        fun create(originalName: String, targetArtistId: Long): ArtistAlias {
-            return ArtistAlias(
-                targetArtistId = targetArtistId,
-                originalName = originalName,
-                originalNameNormalized = Artist.normalizeName(originalName)
-            )
-        }
+        fun create(originalName: String, targetArtistId: Long): ArtistAlias = ArtistAlias(
+            targetArtistId = targetArtistId,
+            originalName = originalName,
+            originalNameNormalized = Artist.normalizeName(originalName)
+        )
     }
 }

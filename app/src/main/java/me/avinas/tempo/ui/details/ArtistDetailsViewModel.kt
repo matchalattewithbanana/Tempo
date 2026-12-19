@@ -4,20 +4,20 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import me.avinas.tempo.data.local.entities.Artist
-import me.avinas.tempo.data.repository.ArtistRenameRepository
-import me.avinas.tempo.data.repository.StatsRepository
-import me.avinas.tempo.data.stats.ArtistDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import me.avinas.tempo.data.repository.ManualMetadataRepository
-import me.avinas.tempo.data.repository.ArtistManualFields
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.data.repository.ArtistManualFields
+import me.avinas.tempo.data.repository.ArtistRenameRepository
+import me.avinas.tempo.data.repository.ManualMetadataRepository
+import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.stats.ArtistDetails
 
 @HiltViewModel
 class ArtistDetailsViewModel @Inject constructor(
@@ -52,7 +52,7 @@ class ArtistDetailsViewModel @Inject constructor(
         } else if (!savedArtistName.isNullOrEmpty()) {
             loadArtistByName(savedArtistName)
         }
-        
+
         // Observe metadata updates from enrichment to refresh artist image
         viewModelScope.launch {
             statsRepository.observeMetadataUpdates().collect {
@@ -80,7 +80,10 @@ class ArtistDetailsViewModel @Inject constructor(
             try {
                 val details = statsRepository.getArtistDetails(artistId)
 
-                Log.d(TAG, "Successfully loaded details for artist ID $artistId: name=${details.artist.name}, playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}")
+                Log.d(
+                    TAG,
+                    "Successfully loaded details for artist ID $artistId: name=${details.artist.name}, playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}"
+                )
 
                 _uiState.update {
                     it.copy(
@@ -92,18 +95,19 @@ class ArtistDetailsViewModel @Inject constructor(
 
                 // Fetch percentile
                 if (details.personalPlayCount > 0) {
-                     val percentile = statsRepository.getArtistRankPercentile(
-                         details.personalPlayCount,
-                         me.avinas.tempo.data.stats.TimeRange.ALL_TIME
-                     )
-                     _uiState.update { it.copy(artistPercentile = percentile) }
+                    val percentile = statsRepository.getArtistRankPercentile(
+                        details.personalPlayCount,
+                        me.avinas.tempo.data.stats.TimeRange.ALL_TIME
+                    )
+                    _uiState.update { it.copy(artistPercentile = percentile) }
                 }
 
                 // On-demand artist image: if missing, fetch it now (once per screen entry).
                 // refreshArtistImage() does the API lookup + reloads, so the observer isn't needed here.
-                if (!hasTriggeredImageRefresh
-                    && details.artist.imageUrl.isNullOrBlank()
-                    && details.personalPlayCount > 0) {
+                if (!hasTriggeredImageRefresh &&
+                    details.artist.imageUrl.isNullOrBlank() &&
+                    details.personalPlayCount > 0
+                ) {
                     hasTriggeredImageRefresh = true
                     refreshArtistImage()
                 }
@@ -142,7 +146,10 @@ class ArtistDetailsViewModel @Inject constructor(
                 val details = statsRepository.getArtistDetailsByName(artistName)
 
                 if (details != null) {
-                    Log.d(TAG, "Successfully loaded details for '$artistName': playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}")
+                    Log.d(
+                        TAG,
+                        "Successfully loaded details for '$artistName': playCount=${details.personalPlayCount}, imageUrl=${details.artist.imageUrl}"
+                    )
                 } else {
                     Log.w(TAG, "No details found for artist: '$artistName'")
                 }
@@ -151,17 +158,23 @@ class ArtistDetailsViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         artistDetails = details,
-                        error = if (details == null) "No listening history found for $artistName" else null
+                        error = if (details ==
+                            null
+                        ) {
+                            "No listening history found for $artistName"
+                        } else {
+                            null
+                        }
                     )
                 }
 
                 // Fetch percentile if details loaded successfully
                 if (details != null && details.personalPlayCount > 0) {
-                     val percentile = statsRepository.getArtistRankPercentile(
-                         details.personalPlayCount,
-                         me.avinas.tempo.data.stats.TimeRange.ALL_TIME
-                     )
-                     _uiState.update { it.copy(artistPercentile = percentile) }
+                    val percentile = statsRepository.getArtistRankPercentile(
+                        details.personalPlayCount,
+                        me.avinas.tempo.data.stats.TimeRange.ALL_TIME
+                    )
+                    _uiState.update { it.copy(artistPercentile = percentile) }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load artist details for '$artistName'", e)
@@ -191,16 +204,16 @@ class ArtistDetailsViewModel @Inject constructor(
             // Don't invalidate entire cache - enrichment already did that
             // Just fetch fresh data for this specific artist
             val details = statsRepository.getArtistDetails(artistId)
-            
+
             Log.d(TAG, "Quietly reloaded artist $artistId: imageUrl=${details.artist.imageUrl}")
-            
+
             _uiState.update {
                 it.copy(
                     artistDetails = details,
                     isRefreshingImage = false // Hide loading state now that we have fresh data
                 )
             }
-            
+
             // Update percentile if needed
             if (details.personalPlayCount > 0) {
                 val percentile = statsRepository.getArtistRankPercentile(
@@ -244,14 +257,23 @@ class ArtistDetailsViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to refresh artist image", e)
-                _uiState.update { it.copy(error = "Failed to refresh artist image", isRefreshingImage = false) }
+                _uiState.update {
+                    it.copy(error = "Failed to refresh artist image", isRefreshingImage = false)
+                }
             }
         }
     }
 
     fun showMetadataEditor() {
-        _uiState.update { it.copy(metadataEditor = it.artistDetails?.artist?.takeIf { artist -> artist.id > 0L },
-            manualMetadataError = false) }
+        _uiState.update {
+            it.copy(
+                metadataEditor = it.artistDetails?.artist?.takeIf { artist ->
+                    artist.id >
+                        0L
+                },
+                manualMetadataError = false
+            )
+        }
     }
 
     fun dismissMetadataEditor() {
@@ -267,24 +289,33 @@ class ArtistDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val saved = manualMetadataRepository.saveArtist(original, draft)
-                _uiState.update { state -> state.copy(
-                    metadataEditor = null,
-                    isSavingManualMetadata = false,
-                    artistDetails = state.artistDetails?.takeIf { it.artist.id == saved.id }
-                        ?.let { details ->
-                            details.copy(
-                                artist = saved,
-                                topGenres = saved.genres.take(5),
-                                country = if (saved.countryManuallySet) saved.country else saved.country ?: details.country,
-                            )
-                        } ?: state.artistDetails,
-                ) }
+                _uiState.update { state ->
+                    state.copy(
+                        metadataEditor = null,
+                        isSavingManualMetadata = false,
+                        artistDetails = state.artistDetails?.takeIf { it.artist.id == saved.id }
+                            ?.let { details ->
+                                details.copy(
+                                    artist = saved,
+                                    topGenres = saved.genres.take(5),
+                                    country = if (saved.countryManuallySet) {
+                                        saved.country
+                                    } else {
+                                        saved.country
+                                            ?: details.country
+                                    }
+                                )
+                            } ?: state.artistDetails
+                    )
+                }
                 if (currentArtistId == saved.id) reloadArtistQuietly(saved.id)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Log.e(TAG, "Manual artist metadata save failed", error)
-                _uiState.update { it.copy(isSavingManualMetadata = false, manualMetadataError = true) }
+                _uiState.update {
+                    it.copy(isSavingManualMetadata = false, manualMetadataError = true)
+                }
             }
         }
     }
@@ -293,24 +324,28 @@ class ArtistDetailsViewModel @Inject constructor(
 
     /** Show the rename dialog. */
     fun showRenameDialog() {
-        _uiState.update { it.copy(
-            showRenameDialog = true,
-            detectedSplitArtists = emptyList(),
-            isDetectingSplits = false,
-            isRenaming = false,
-            renameSuccess = null
-        ) }
+        _uiState.update {
+            it.copy(
+                showRenameDialog = true,
+                detectedSplitArtists = emptyList(),
+                isDetectingSplits = false,
+                isRenaming = false,
+                renameSuccess = null
+            )
+        }
     }
 
     /** Hide the rename dialog and reset rename state. */
     fun dismissRenameDialog() {
-        _uiState.update { it.copy(
-            showRenameDialog = false,
-            detectedSplitArtists = emptyList(),
-            isDetectingSplits = false,
-            isRenaming = false,
-            renameSuccess = null
-        ) }
+        _uiState.update {
+            it.copy(
+                showRenameDialog = false,
+                detectedSplitArtists = emptyList(),
+                isDetectingSplits = false,
+                isRenaming = false,
+                renameSuccess = null
+            )
+        }
     }
 
     // Split Flow
@@ -341,10 +376,12 @@ class ArtistDetailsViewModel @Inject constructor(
                     performRename(artistId, newName, emptyList())
                 } else {
                     // Found split artists — show merge confirmation
-                    _uiState.update { it.copy(
-                        detectedSplitArtists = splits,
-                        isDetectingSplits = false
-                    ) }
+                    _uiState.update {
+                        it.copy(
+                            detectedSplitArtists = splits,
+                            isDetectingSplits = false
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to detect splits", e)
@@ -369,11 +406,20 @@ class ArtistDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isRenaming = true, renameSuccess = null) }
             try {
-                val resultArtistId = artistRenameRepository.renameAndMerge(artistId, newName, mergeIds)
-                _uiState.update { it.copy(isRenaming = false, renameSuccess = resultArtistId != null) }
+                val resultArtistId = artistRenameRepository.renameAndMerge(
+                    artistId,
+                    newName,
+                    mergeIds
+                )
+                _uiState.update {
+                    it.copy(isRenaming = false, renameSuccess = resultArtistId != null)
+                }
 
                 if (resultArtistId != null) {
-                    Log.i(TAG, "Successfully renamed artist $artistId to '$newName' (result ID: $resultArtistId)")
+                    Log.i(
+                        TAG,
+                        "Successfully renamed artist $artistId to '$newName' (result ID: $resultArtistId)"
+                    )
                     // Force reload to show updated name/stats
                     // Use resultArtistId because a merge may have moved data to a different artist
                     currentArtistId = null // Reset so loadArtistById doesn't skip
@@ -404,5 +450,5 @@ data class ArtistDetailsUiState(
     val showSplitDialog: Boolean = false,
     val metadataEditor: Artist? = null,
     val isSavingManualMetadata: Boolean = false,
-    val manualMetadataError: Boolean = false,
+    val manualMetadataError: Boolean = false
 )

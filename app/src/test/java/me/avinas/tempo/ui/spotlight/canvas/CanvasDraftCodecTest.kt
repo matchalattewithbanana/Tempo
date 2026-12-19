@@ -10,18 +10,28 @@ import org.junit.Test
 class CanvasDraftCodecTest {
     @Test fun savesCardReferencesBackgroundAndTextFormatting() {
         val viewport = CanvasViewport(360f, 640f, 1f)
-        val card = SpotlightCardData.ListeningPeak(peakTime = "21:00", peakTimeRange = "21–22", totalMinutes = 42)
+        val card = SpotlightCardData.ListeningPeak(
+            peakTime = "21:00",
+            peakTimeRange = "21–22",
+            totalMinutes = 42
+        )
         val text = CanvasTextItem(
             text = "मेरी शाम",
-            style = TextStyle(fontPreset = FontPreset.Mono, color = Color.Yellow, isBold = true,
-                alignment = TextAlign.Right, hasBackground = true, backgroundColor = Color.Blue),
+            style = TextStyle(
+                fontPreset = FontPreset.Mono,
+                color = Color.Yellow,
+                isBold = true,
+                alignment = TextAlign.Right,
+                hasBackground = true,
+                backgroundColor = Color.Blue
+            )
         )
         val state = CanvasState(
             canvasItems = listOf(CanvasCardItem(cardData = card, rotation = 12f, zIndex = 2)),
             textItems = listOf(text),
             selectedBackground = CanvasBackground.Aurora,
             showTextEditor = true,
-            editingTextId = text.id,
+            editingTextId = text.id
         )
         val draft = CanvasDraft.from(state, viewport)
         val decoded = requireNotNull(CanvasDraftCodec.decode(CanvasDraftCodec.encode(draft)))

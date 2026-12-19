@@ -12,7 +12,7 @@ class PlaybackPositionEstimatorTest {
                 lastPositionUpdateElapsedMs = 100_000L,
                 observedElapsedMs = 102_000L,
                 speed = 1f,
-                playing = true,
+                playing = true
             )
         )
     }

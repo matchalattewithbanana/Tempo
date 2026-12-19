@@ -15,26 +15,53 @@ class ManualMetadataEditTest {
 
     @Test fun lockingCapturesDisplayedValueAndUnlockingPreservesCurrentValue() {
         val original = ManualField("displayed", false)
-        assertEquals(ManualField("displayed", true),
-            mergeManualField(ManualField("automatic", false), original, original.copy(locked = true)))
+        assertEquals(
+            ManualField("displayed", true),
+            mergeManualField(
+                ManualField("automatic", false),
+                original,
+                original.copy(locked = true)
+            )
+        )
         val locked = original.copy(locked = true)
-        assertEquals(ManualField("concurrent", false),
-            mergeManualField(ManualField("concurrent", true), locked, locked.copy(locked = false)))
+        assertEquals(
+            ManualField("concurrent", false),
+            mergeManualField(ManualField("concurrent", true), locked, locked.copy(locked = false))
+        )
     }
 
     @Test fun explicitArtistCountrySuppressesStaleRankingAndEnrichment() = runTest {
         val current = Artist(name = "Artist", imageUrl = null, countryManuallySet = true)
-        assertNull(resolveArtistCountry(current, "US") { error("Locked null must not query enrichment") })
-        assertEquals("IN", resolveArtistCountry(current.copy(country = "IN"), "US") {
-            error("Locked country must not query enrichment")
-        })
-        assertEquals("GB", resolveArtistCountry(current.copy(countryManuallySet = false), "US") { "GB" })
-        assertEquals("US", resolveArtistCountry(null, "US") { error("Cached unresolved country should be retained") })
+        assertNull(
+            resolveArtistCountry(current, "US") {
+                error("Locked null must not query enrichment")
+            }
+        )
+        assertEquals(
+            "IN",
+            resolveArtistCountry(current.copy(country = "IN"), "US") {
+                error("Locked country must not query enrichment")
+            }
+        )
+        assertEquals(
+            "GB",
+            resolveArtistCountry(current.copy(countryManuallySet = false), "US") {
+                "GB"
+            }
+        )
+        assertEquals(
+            "US",
+            resolveArtistCountry(null, "US") {
+                error("Cached unresolved country should be retained")
+            }
+        )
     }
 
     @Test fun explicitEmptyValueIsNotAnAutomaticGap() {
         val original = ManualField<Long?>(120000L, false)
-        assertEquals(ManualField<Long?>(null, true),
-            mergeManualField(original, original, ManualField(null, true)))
+        assertEquals(
+            ManualField<Long?>(null, true),
+            mergeManualField(original, original, ManualField(null, true))
+        )
     }
 }

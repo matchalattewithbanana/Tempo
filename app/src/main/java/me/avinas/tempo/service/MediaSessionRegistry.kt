@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal class MediaSessionRegistry(
     context: Context,
     private val listenerComponent: ComponentName,
-    private val onControllersChanged: (List<MediaController>) -> Unit,
+    private val onControllersChanged: (List<MediaController>) -> Unit
 ) {
     private val appContext = context.applicationContext
     private var manager: MediaSessionManager? = null
@@ -57,7 +57,7 @@ internal class MediaSessionRegistry(
             Log.w(
                 TAG,
                 "MediaSessionManager access denied - notification access may not be granted",
-                failure,
+                failure
             )
             false
         } catch (failure: Exception) {
@@ -86,7 +86,10 @@ internal class MediaSessionRegistry(
 
     fun packagesSnapshot(): Set<String> = controllers.keys.toSet()
 
-    fun entriesSnapshot(): List<Pair<String, MediaController>> = controllers.entries.map { it.key to it.value }
+    fun entriesSnapshot(): List<Pair<String, MediaController>> = controllers.entries.map {
+        it.key to
+            it.value
+    }
 
     fun valuesSnapshot(): List<MediaController> = controllers.values.toList()
 
@@ -98,14 +101,14 @@ internal class MediaSessionRegistry(
         val previous = controllers[controller.packageName] ?: return false
         if (previous.sessionToken == controller.sessionToken) return false
         detach(controller.packageName)
-        Log.i(TAG, "MediaSession token changed for ${controller.packageName}; attaching new controller")
+        Log.i(
+            TAG,
+            "MediaSession token changed for ${controller.packageName}; attaching new controller"
+        )
         return true
     }
 
-    fun attach(
-        controller: MediaController,
-        callback: MediaController.Callback,
-    ) {
+    fun attach(controller: MediaController, callback: MediaController.Callback) {
         controller.registerCallback(callback)
         controllers[controller.packageName] = controller
         callbacks[controller.packageName] = callback
@@ -135,10 +138,7 @@ internal class MediaSessionRegistry(
      * Session-destroyed callbacks can race a replacement token. Remove only the callback that is
      * still current for this package; stale callbacks must not tear down the replacement.
      */
-    fun detachIfCurrent(
-        packageName: String,
-        callback: MediaController.Callback,
-    ): Boolean {
+    fun detachIfCurrent(packageName: String, callback: MediaController.Callback): Boolean {
         if (callbacks[packageName] !== callback) return false
         detach(packageName)
         return true

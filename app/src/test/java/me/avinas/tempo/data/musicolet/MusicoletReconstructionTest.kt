@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.musicolet
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 /**
  * Musicolet's files overlap: a month's plays are inside its year and inside its weeks.
@@ -20,69 +20,69 @@ class MusicoletReconstructionTest {
 
     private val now = instant("2026-10-15T12:00:00Z")
 
-    private fun song(
-        totalPlays: Long,
-        lastPlayedMs: Long? = null,
-    ) = MusicoletSong(
+    private fun song(totalPlays: Long, lastPlayedMs: Long? = null) = MusicoletSong(
         title = "Song",
         artist = "Artist",
         album = null,
         durationMs = 180_000L,
         totalPlays = totalPlays,
-        lastPlayedMs = lastPlayedMs,
+        lastPlayedMs = lastPlayedMs
     )
 
-    private fun month(
-        songIndex: Int = 0,
-        year: Int,
-        month: Int,
-        plays: Long,
-    ) = MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.MONTH, year, month, plays)
+    private fun month(songIndex: Int = 0, year: Int, month: Int, plays: Long) =
+        MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.MONTH, year, month, plays)
 
-    private fun year(
-        songIndex: Int = 0,
-        year: Int,
-        plays: Long,
-    ) = MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.YEAR, year, null, plays)
+    private fun year(songIndex: Int = 0, year: Int, plays: Long) =
+        MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.YEAR, year, null, plays)
 
-    private fun week(
-        songIndex: Int = 0,
-        year: Int,
-        week: Int,
-        plays: Long,
-    ) = MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.WEEK, year, week, plays)
+    private fun week(songIndex: Int = 0, year: Int, week: Int, plays: Long) =
+        MusicoletPeriodPlays(songIndex, MusicoletPeriodKind.WEEK, year, week, plays)
 
     private fun plan(
         songs: List<MusicoletSong>,
         periods: List<MusicoletPeriodPlays>,
-        includeUndated: Boolean = false,
-    ): MusicoletReconstruction.Plan =
-        MusicoletReconstruction.plan(
-            backup =
-                MusicoletParsedBackup(
-                    songs = songs,
-                    periodPlays = periods,
-                    periodFilesRead = periods.size,
-                    unmatchedPeriodPlays = 0,
-                    warnings = emptyList(),
-                ),
-            options = MusicoletReconstruction.Options(includeUndatedPlays = includeUndated),
-            nowMs = now,
-            zone = zone,
-        )
+        includeUndated: Boolean = false
+    ): MusicoletReconstruction.Plan = MusicoletReconstruction.plan(
+        backup =
+        MusicoletParsedBackup(
+            songs = songs,
+            periodPlays = periods,
+            periodFilesRead = periods.size,
+            unmatchedPeriodPlays = 0,
+            warnings = emptyList()
+        ),
+        options = MusicoletReconstruction.Options(includeUndatedPlays = includeUndated),
+        nowMs = now,
+        zone = zone
+    )
 
     @Test
     fun `each month's plays land inside that month`() {
         val result =
             plan(
                 listOf(song(totalPlays = 5)),
-                listOf(month(year = 2026, month = 6, plays = 3), month(year = 2026, month = 7, plays = 2)),
+                listOf(
+                    month(year = 2026, month = 6, plays = 3),
+                    month(year = 2026, month = 7, plays = 2)
+                )
             )
 
         val plays = result.songPlays.single().timestamps
         assertEquals(5, plays.size)
-        assertEquals(3, plays.count { it in instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z") })
-        assertEquals(2, plays.count { it in instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z") })
+        assertEquals(
+            3,
+            plays.count {
+                it in
+                    instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z")
+            }
+        )
+        assertEquals(
+            2,
+            plays.count {
+                it in
+                    instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z")
+            }
+        )
         assertEquals(0L, result.undatedPlays)
         assertFalse(result.truncated)
     }
@@ -93,7 +93,7 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 3)),
-                listOf(month(year = 2026, month = 6, plays = 3), year(year = 2026, plays = 40)),
+                listOf(month(year = 2026, month = 6, plays = 3), year(year = 2026, plays = 40))
             )
 
         assertEquals(3, result.songPlays.single().timestamps.size)
@@ -107,7 +107,12 @@ class MusicoletReconstructionTest {
 
         val plays = result.songPlays.single().timestamps
         assertEquals(4, plays.size)
-        assertTrue(plays.all { it in instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z") })
+        assertTrue(
+            plays.all {
+                it in
+                    instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z")
+            }
+        )
     }
 
     @Test
@@ -115,23 +120,34 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 3)),
-                listOf(MusicoletPeriodPlays(0, MusicoletPeriodKind.MONTH, 2019, null, 3)),
+                listOf(MusicoletPeriodPlays(0, MusicoletPeriodKind.MONTH, 2019, null, 3))
             )
 
         val plays = result.songPlays.single().timestamps
         assertEquals(3, plays.size)
-        assertTrue(plays.all { it in instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z") })
+        assertTrue(
+            plays.all {
+                it in
+                    instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z")
+            }
+        )
     }
 
     /** A backup holding nothing but weekly files still imports. */
     @Test
     fun `weekly files are used when there is nothing coarser`() {
-        val result = plan(listOf(song(totalPlays = 2)), listOf(week(year = 2026, week = 10, plays = 2)))
+        val result =
+            plan(listOf(song(totalPlays = 2)), listOf(week(year = 2026, week = 10, plays = 2)))
 
         val plays = result.songPlays.single().timestamps
         assertEquals(2, plays.size)
         // ISO week 10 of 2026 is 2–8 March.
-        assertTrue(plays.all { it in instant("2026-03-01T00:00:00Z") until instant("2026-03-09T00:00:00Z") })
+        assertTrue(
+            plays.all {
+                it in
+                    instant("2026-03-01T00:00:00Z") until instant("2026-03-09T00:00:00Z")
+            }
+        )
     }
 
     /** Weeks are redundant once months exist, for the same reason years are. */
@@ -140,7 +156,10 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 3)),
-                listOf(month(year = 2026, month = 3, plays = 3), week(year = 2026, week = 10, plays = 9)),
+                listOf(
+                    month(year = 2026, month = 3, plays = 3),
+                    week(year = 2026, week = 10, plays = 9)
+                )
             )
 
         assertEquals(3, result.songPlays.single().timestamps.size)
@@ -156,7 +175,7 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 3, lastPlayedMs = lastPlayed)),
-                listOf(month(year = 2026, month = 6, plays = 3)),
+                listOf(month(year = 2026, month = 6, plays = 3))
             )
 
         val plays = result.songPlays.single().timestamps
@@ -172,7 +191,7 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 2, lastPlayedMs = lastPlayed)),
-                listOf(month(year = 2026, month = 6, plays = 2)),
+                listOf(month(year = 2026, month = 6, plays = 2))
             )
 
         val plays = result.songPlays.single().timestamps
@@ -202,7 +221,7 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 8)),
-                listOf(month(year = 2026, month = 6, plays = 5)),
+                listOf(month(year = 2026, month = 6, plays = 5))
             )
 
         assertEquals(5, result.songPlays.single().timestamps.size)
@@ -216,8 +235,11 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 8)),
-                listOf(month(year = 2026, month = 6, plays = 5), month(year = 2026, month = 7, plays = 1)),
-                includeUndated = true,
+                listOf(
+                    month(year = 2026, month = 6, plays = 5),
+                    month(year = 2026, month = 7, plays = 1)
+                ),
+                includeUndated = true
             )
 
         val plays = result.songPlays.single().timestamps
@@ -226,14 +248,27 @@ class MusicoletReconstructionTest {
         assertEquals(2L, result.anchoredUndatedPlays)
         assertEquals(2L, result.undatedPlays)
         // Anchored to June, not spread into July.
-        assertEquals(7, plays.count { it in instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z") })
-        assertEquals(1, plays.count { it in instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z") })
+        assertEquals(
+            7,
+            plays.count {
+                it in
+                    instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z")
+            }
+        )
+        assertEquals(
+            1,
+            plays.count {
+                it in
+                    instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z")
+            }
+        )
     }
 
     /** Period files can be stale relative to the lifetime count; a negative residual is not a thing. */
     @Test
     fun `a total below the period sum is not treated as undated plays`() {
-        val result = plan(listOf(song(totalPlays = 1)), listOf(month(year = 2026, month = 6, plays = 5)))
+        val result =
+            plan(listOf(song(totalPlays = 1)), listOf(month(year = 2026, month = 6, plays = 5)))
 
         assertEquals(5, result.songPlays.single().timestamps.size)
         assertEquals(0L, result.undatedPlays)
@@ -247,8 +282,8 @@ class MusicoletReconstructionTest {
                 listOf(
                     month(year = 2026, month = 6, plays = 2),
                     // The current, incomplete month.
-                    month(year = 2026, month = 10, plays = 4),
-                ),
+                    month(year = 2026, month = 10, plays = 4)
+                )
             )
 
         for (timestamp in result.songPlays.single().timestamps) {
@@ -262,7 +297,7 @@ class MusicoletReconstructionTest {
         val result =
             plan(
                 listOf(song(totalPlays = 2, lastPlayedMs = instant("2027-01-01T00:00:00Z"))),
-                listOf(month(year = 2026, month = 6, plays = 2)),
+                listOf(month(year = 2026, month = 6, plays = 2))
             )
 
         val plays = result.songPlays.single().timestamps
@@ -278,8 +313,8 @@ class MusicoletReconstructionTest {
                 listOf(song(totalPlays = 1), song(totalPlays = 2)),
                 listOf(
                     MusicoletPeriodPlays(0, MusicoletPeriodKind.MONTH, 2026, 6, 1),
-                    MusicoletPeriodPlays(1, MusicoletPeriodKind.MONTH, 2019, 2, 2),
-                ),
+                    MusicoletPeriodPlays(1, MusicoletPeriodKind.MONTH, 2019, 2, 2)
+                )
             )
 
         assertEquals(2, result.songPlays.size)
@@ -288,7 +323,7 @@ class MusicoletReconstructionTest {
         assertTrue(
             result.songPlays.all { songPlays ->
                 songPlays.timestamps.zipWithNext().all { (a, b) -> a < b }
-            },
+            }
         )
     }
 

@@ -20,13 +20,12 @@ object ClayTokens {
 }
 
 /** Linear blend between two colors. The workhorse behind rims and edges. */
-fun mix(a: Color, b: Color, t: Float): Color =
-    Color(
-        red = a.red + (b.red - a.red) * t,
-        green = a.green + (b.green - a.green) * t,
-        blue = a.blue + (b.blue - a.blue) * t,
-        alpha = 1f
-    )
+fun mix(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = 1f
+)
 
 /** Attached slab-side tone: the base pulled toward black, hue kept. */
 fun clayEdge(base: Color): Color = mix(base, Color.Black, 0.45f)

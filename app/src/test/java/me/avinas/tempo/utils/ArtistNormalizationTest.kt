@@ -27,15 +27,15 @@ class ArtistNormalizationTest {
     fun `comma-separated collaborators are not collapsed by punctuation normalization`() {
         assertEquals(
             listOf("Kid Cudi", "Eminem"),
-            ArtistParser.getAllArtists("Kid Cudi, Eminem"),
+            ArtistParser.getAllArtists("Kid Cudi, Eminem")
         )
         assertEquals(
             listOf("Crosby, Stills, Nash & Young"),
-            ArtistParser.getAllArtists("Crosby, Stills, Nash & Young"),
+            ArtistParser.getAllArtists("Crosby, Stills, Nash & Young")
         )
         assertEquals(
             listOf("Bell, Biv DeVoe"),
-            ArtistParser.getAllArtists("Bell, Biv DeVoe"),
+            ArtistParser.getAllArtists("Bell, Biv DeVoe")
         )
     }
 

@@ -7,7 +7,7 @@ internal fun HomeUiState.withDashboardSection(section: HomeDashboardLoader.Secti
             totalListeningTimeMs = section.value.totalTimeMs,
             hasLoadedTotals = true,
             hasData = section.value.playCount > 0,
-            loadFailed = false,
+            loadFailed = false
         )
         is HomeDashboardLoader.Section.Summary -> copy(
             periodComparison = section.comparison,
@@ -16,25 +16,25 @@ internal fun HomeUiState.withDashboardSection(section: HomeDashboardLoader.Secti
             dailyAvgMs = section.dailyAverageMs,
             activeDaysCount = section.activeDaysCount,
             totalDaysCount = section.totalDaysCount,
-            peakDayMs = section.peakDayMs,
+            peakDayMs = section.peakDayMs
         )
         is HomeDashboardLoader.Section.Identity -> copy(
             userName = section.userName,
             profileImagePath = section.profileImagePath,
             isNewUser = section.isNewUser,
-            isGamificationEnabled = section.isGamificationEnabled,
+            isGamificationEnabled = section.isGamificationEnabled
         )
         is HomeDashboardLoader.Section.Today -> copy(
             todayOverview = section.overview,
             todayTopTrack = section.topTrack,
             todayTopArtist = section.topArtist,
             todayHourlyDistribution = section.hourlyDistribution,
-            todayPeriodComparison = section.comparison,
+            todayPeriodComparison = section.comparison
         )
         is HomeDashboardLoader.Section.Highlights -> copy(
             topTrack = section.topTrack,
             topArtist = section.topArtist,
-            spotlightTopTrack = section.spotlightTopTrack,
+            spotlightTopTrack = section.spotlightTopTrack
         )
         is HomeDashboardLoader.Section.Insights -> copy(insights = section.items)
     }

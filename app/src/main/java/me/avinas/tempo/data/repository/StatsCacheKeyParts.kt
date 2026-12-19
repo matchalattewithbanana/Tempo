@@ -18,8 +18,14 @@ internal object StatsCacheKeyParts {
         for (value in values) {
             val bytes = value.toByteArray(Charsets.UTF_8)
             val length = bytes.size
-            digest.update(byteArrayOf((length ushr 24).toByte(), (length ushr 16).toByte(),
-                (length ushr 8).toByte(), length.toByte()))
+            digest.update(
+                byteArrayOf(
+                    (length ushr 24).toByte(),
+                    (length ushr 16).toByte(),
+                    (length ushr 8).toByte(),
+                    length.toByte()
+                )
+            )
             digest.update(bytes)
         }
         return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }

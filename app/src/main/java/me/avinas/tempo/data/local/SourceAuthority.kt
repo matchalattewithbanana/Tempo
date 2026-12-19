@@ -23,7 +23,6 @@ package me.avinas.tempo.data.local
 object SourceAuthority {
     const val APPLE_MUSIC_EXPORT = "com.apple.android.music.import.csv"
 
-
     fun rank(source: String): Int = when {
         source.startsWith("desktop:") -> 90
         source.contains("import.reconstructed") -> 40

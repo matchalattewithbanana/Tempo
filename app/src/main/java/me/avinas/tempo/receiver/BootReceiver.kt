@@ -6,8 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.service.notification.NotificationListenerService
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.util.Log
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
@@ -29,16 +29,13 @@ class BootReceiver : BroadcastReceiver() {
         private var hasHandledBoot = false
     }
 
-    override fun onReceive(
-        context: Context,
-        intent: Intent,
-    ) {
+    override fun onReceive(context: Context, intent: Intent) {
         Log.i(TAG, "Boot completed: ${intent.action}")
 
         when (intent.action) {
             // Only handle BOOT_COMPLETED (not LOCKED_BOOT_COMPLETED) to avoid duplicate bindings
             Intent.ACTION_BOOT_COMPLETED,
-            "android.intent.action.QUICKBOOT_POWERON",
+            "android.intent.action.QUICKBOOT_POWERON"
             -> {
                 handleBootCompleted(context)
             }
@@ -79,7 +76,7 @@ class BootReceiver : BroadcastReceiver() {
                 context.packageManager.setComponentEnabledSetting(
                     componentName,
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP,
+                    PackageManager.DONT_KILL_APP
                 )
                 Log.i(TAG, "MusicTrackingService component re-enabled")
                 reportRevived(context)
@@ -104,7 +101,7 @@ class BootReceiver : BroadcastReceiver() {
         val flat =
             Settings.Secure.getString(
                 context.contentResolver,
-                "enabled_notification_listeners",
+                "enabled_notification_listeners"
             )
         return flat?.split(':')?.any {
             ComponentName.unflattenFromString(it) == component
@@ -140,7 +137,7 @@ class BootReceiver : BroadcastReceiver() {
                         // way is not knowable from here.
                         gapMillis = null,
                         by = RevivedBy.BOOT,
-                        recovery = RecoveryAction.COMPONENT_REENABLE,
+                        recovery = RecoveryAction.COMPONENT_REENABLE
                     )
                 }
             } catch (e: Exception) {

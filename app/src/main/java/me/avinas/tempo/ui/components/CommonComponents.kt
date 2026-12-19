@@ -2,9 +2,9 @@ package me.avinas.tempo.ui.components
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 
 @Composable
 fun StatCard(
@@ -45,12 +45,12 @@ fun StatCard(
     val scale by animateFloatAsState(
         targetValue = if (!animateEntry || isVisible) 1f else 0.97f,
         animationSpec = if (animateEntry) motionScheme.fastSpatialSpec() else snap(),
-        label = "scale",
+        label = "scale"
     )
     val alpha by animateFloatAsState(
         targetValue = if (!animateEntry || isVisible) 1f else 0f,
         animationSpec = if (animateEntry) motionScheme.fastEffectsSpec() else snap(),
-        label = "alpha",
+        label = "alpha"
     )
     LaunchedEffect(animateEntry) {
         isVisible = true
@@ -116,14 +116,21 @@ fun TrendLine(
             } else {
                 val prevX = (index - 1) * stepX
                 val prevY = height - ((dataPoints[index - 1] - minVal) / range * height)
-                
+
                 val controlPoint1X = prevX + (x - prevX) / 2
                 val controlPoint1Y = prevY
                 val controlPoint2X = prevX + (x - prevX) / 2
                 val controlPoint2Y = y
 
                 path.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
-                fillPath.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
+                fillPath.cubicTo(
+                    controlPoint1X,
+                    controlPoint1Y,
+                    controlPoint2X,
+                    controlPoint2Y,
+                    x,
+                    y
+                )
             }
         }
 

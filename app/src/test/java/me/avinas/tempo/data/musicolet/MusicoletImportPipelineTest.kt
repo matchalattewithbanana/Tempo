@@ -1,14 +1,14 @@
 package me.avinas.tempo.data.musicolet
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import me.avinas.tempo.data.local.SourceAuthority
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 /**
  * The whole read path against one synthetic backup: an encrypted ZIP, written the way
@@ -37,23 +37,32 @@ class MusicoletImportPipelineTest {
                     durationMs = 200_000L,
                     totalPlays = 5,
                     lastPlayedMs = instant("2026-07-18T20:00:00Z"),
-                    logPath = "Storage/primary/Music/replay.mp3",
+                    logPath = "Storage/primary/Music/replay.mp3"
                 ),
                 MusicoletFixtures.SongRow(
                     title = "Old Song",
                     artist = "Artist Three",
                     totalPlays = 4,
-                    logPath = "/storage/emulated/0/Music/old.mp3",
-                ),
-            ),
+                    logPath = "/storage/emulated/0/Music/old.mp3"
+                )
+            )
         )
 
         val june = temp.newFile("june.db")
-        MusicoletFixtures.writePeriodDatabase(june, listOf("/storage/emulated/0/Music/replay.mp3" to 3L))
+        MusicoletFixtures.writePeriodDatabase(
+            june,
+            listOf("/storage/emulated/0/Music/replay.mp3" to 3L)
+        )
         val july = temp.newFile("july.db")
-        MusicoletFixtures.writePeriodDatabase(july, listOf("/storage/emulated/0/Music/replay.mp3" to 2L))
+        MusicoletFixtures.writePeriodDatabase(
+            july,
+            listOf("/storage/emulated/0/Music/replay.mp3" to 2L)
+        )
         val year2019 = temp.newFile("2019.db")
-        MusicoletFixtures.writePeriodDatabase(year2019, listOf("/storage/emulated/0/Music/old.mp3" to 4L))
+        MusicoletFixtures.writePeriodDatabase(
+            year2019,
+            listOf("/storage/emulated/0/Music/old.mp3" to 4L)
+        )
 
         val backup = temp.newFile("musicolet_backup.zip")
         MusicoletFixtures.zip(
@@ -63,19 +72,22 @@ class MusicoletImportPipelineTest {
                 "PCs_M_2026.6" to MusicoletFixtures.encrypt(june.readBytes()),
                 "PCs_M_2026.7" to MusicoletFixtures.encrypt(july.readBytes()),
                 "PCs_Y_2019" to MusicoletFixtures.encrypt(year2019.readBytes()),
-                "0.musicolet.backup" to MusicoletFixtures.encrypt("{\"note\":\"manifest\"}".toByteArray()),
-            ),
+                "0.musicolet.backup" to
+                    MusicoletFixtures.encrypt("{\"note\":\"manifest\"}".toByteArray())
+            )
         )
 
         val workDir = temp.newFolder("work")
-        val archive = backup.inputStream().use { MusicoletArchiveReader.read(it, backup.name, workDir) }
+        val archive = backup.inputStream().use {
+            MusicoletArchiveReader.read(it, backup.name, workDir)
+        }
         val parsed = MusicoletBackupParser(JdbcMusicoletTableOpener()).parse(archive)
         val plan =
             MusicoletReconstruction.plan(
                 backup = parsed,
                 options = MusicoletReconstruction.Options(includeUndatedPlays = false),
                 nowMs = instant("2026-10-15T12:00:00Z"),
-                zone = zone,
+                zone = zone
             )
 
         assertEquals(2, parsed.songs.size)
@@ -86,14 +98,31 @@ class MusicoletImportPipelineTest {
         val old = plan.songPlays.first { it.songIndex == 1 }.timestamps
 
         assertEquals(5, replay.size)
-        assertEquals(3, replay.count { it in instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z") })
-        assertEquals(2, replay.count { it in instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z") })
+        assertEquals(
+            3,
+            replay.count {
+                it in
+                    instant("2026-06-01T00:00:00Z") until instant("2026-07-01T00:00:00Z")
+            }
+        )
+        assertEquals(
+            2,
+            replay.count {
+                it in
+                    instant("2026-07-01T00:00:00Z") until instant("2026-08-01T00:00:00Z")
+            }
+        )
         // The exact last-played time is preserved.
         assertEquals(instant("2026-07-18T20:00:00Z"), replay.last())
 
         // The year-only song is placed across 2019.
         assertEquals(4, old.size)
-        assertTrue(old.all { it in instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z") })
+        assertTrue(
+            old.all {
+                it in
+                    instant("2019-01-01T00:00:00Z") until instant("2020-01-01T00:00:00Z")
+            }
+        )
 
         assertEquals(0L, plan.undatedPlays)
         assertEquals(0L, plan.droppedPlays)
@@ -110,28 +139,38 @@ class MusicoletImportPipelineTest {
                     title = "Replay",
                     artist = "Artist",
                     totalPlays = 7,
-                    logPath = "/storage/emulated/0/Music/replay.mp3",
-                ),
-            ),
+                    logPath = "/storage/emulated/0/Music/replay.mp3"
+                )
+            )
         )
         val month = temp.newFile("month.db")
-        MusicoletFixtures.writePeriodDatabase(month, listOf("/storage/emulated/0/Music/replay.mp3" to 7L))
+        MusicoletFixtures.writePeriodDatabase(
+            month,
+            listOf("/storage/emulated/0/Music/replay.mp3" to 7L)
+        )
 
         val backup = temp.newFile("backup.zip")
         MusicoletFixtures.zip(
             backup,
             mapOf(
                 "DB_SONGS_LOG" to MusicoletFixtures.encrypt(songDb.readBytes()),
-                "PCs_M_2025.11" to MusicoletFixtures.encrypt(month.readBytes()),
-            ),
+                "PCs_M_2025.11" to MusicoletFixtures.encrypt(month.readBytes())
+            )
         )
 
         fun run(): List<Long> {
             val workDir = temp.newFolder()
-            val archive = backup.inputStream().use { MusicoletArchiveReader.read(it, backup.name, workDir) }
+            val archive = backup.inputStream().use {
+                MusicoletArchiveReader.read(it, backup.name, workDir)
+            }
             val parsed = MusicoletBackupParser(JdbcMusicoletTableOpener()).parse(archive)
             return MusicoletReconstruction
-                .plan(parsed, MusicoletReconstruction.Options(), instant("2026-10-15T12:00:00Z"), zone)
+                .plan(
+                    parsed,
+                    MusicoletReconstruction.Options(),
+                    instant("2026-10-15T12:00:00Z"),
+                    zone
+                )
                 .songPlays
                 .single()
                 .timestamps

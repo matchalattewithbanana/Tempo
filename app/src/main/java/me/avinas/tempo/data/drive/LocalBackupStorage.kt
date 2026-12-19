@@ -56,9 +56,17 @@ object LocalBackupStorage {
             val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
             val directoryUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocumentId)
             val projection = arrayOf(DocumentsContract.Document.COLUMN_MIME_TYPE)
-            context.contentResolver.query(directoryUri, projection, null, null, null)?.use { cursor ->
+            context.contentResolver.query(
+                directoryUri,
+                projection,
+                null,
+                null,
+                null
+            )?.use { cursor ->
                 if (!cursor.moveToFirst()) return@use false
-                val mimeColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val mimeColumn = cursor.getColumnIndexOrThrow(
+                    DocumentsContract.Document.COLUMN_MIME_TYPE
+                )
                 cursor.getString(mimeColumn) == DocumentsContract.Document.MIME_TYPE_DIR
             } ?: false
         } catch (e: Exception) {
@@ -92,10 +100,7 @@ object LocalBackupStorage {
             .apply()
     }
 
-    internal fun buildAutomaticBackupFileName(
-        timestamp: String,
-        idempotencyKey: String?
-    ): String {
+    internal fun buildAutomaticBackupFileName(timestamp: String, idempotencyKey: String?): String {
         val stableKey = idempotencyKey
             ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
             ?.take(180)
@@ -103,11 +108,7 @@ object LocalBackupStorage {
         return "$FILE_PREFIX${stableKey ?: timestamp}.tempo"
     }
 
-    fun persist(
-        context: Context,
-        sourceFile: File,
-        idempotencyKey: String? = null
-    ): String {
+    fun persist(context: Context, sourceFile: File, idempotencyKey: String? = null): String {
         require(sourceFile.exists() && sourceFile.length() > 0L) {
             "Backup source file is missing or empty"
         }
@@ -241,8 +242,12 @@ object LocalBackupStorage {
 
         return try {
             resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-                val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val idColumn = cursor.getColumnIndexOrThrow(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID
+                )
+                val nameColumn = cursor.getColumnIndexOrThrow(
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                )
                 val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
                 val matches = mutableListOf<Pair<Uri, Long?>>()
 
@@ -274,17 +279,24 @@ object LocalBackupStorage {
         // Retention must never turn a verified copy into a failed/deleted backup.
         try {
             val resolver = context.contentResolver
-            val creationOrder = context.getSharedPreferences("${PREFS_NAME}_creation_order", Context.MODE_PRIVATE)
+            val creationOrder = context.getSharedPreferences(
+                "${PREFS_NAME}_creation_order",
+                Context.MODE_PRIVATE
+            )
             val protectedKey = protectedUri.toString()
             // First successful verification establishes a durable per-document order. Do not
             // refresh this timestamp on retries. URI keys remain valid if the provider renames.
             if (!creationOrder.contains(protectedKey) && !creationOrder.edit()
-                    .putLong(protectedKey, System.currentTimeMillis()).commit()) {
+                    .putLong(protectedKey, System.currentTimeMillis()).commit()
+            ) {
                 Log.w(TAG, "Skipping retention: unable to persist backup creation order")
                 return
             }
             val protectedId = DocumentsContract.getDocumentId(protectedUri)
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocumentId)
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+                treeUri,
+                treeDocumentId
+            )
             val projection = arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -293,12 +305,22 @@ object LocalBackupStorage {
             )
             val backups = mutableListOf<LocalBackupRetention.Backup>()
             resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-                val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                val idColumn = cursor.getColumnIndexOrThrow(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID
+                )
+                val nameColumn = cursor.getColumnIndexOrThrow(
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                )
+                val modifiedColumn = cursor.getColumnIndex(
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED
+                )
                 val mimeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
                 while (cursor.moveToNext()) {
-                    if (mimeColumn >= 0 && cursor.getString(mimeColumn) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    if (mimeColumn >= 0 &&
+                        cursor.getString(mimeColumn) == DocumentsContract.Document.MIME_TYPE_DIR
+                    ) {
+                        continue
+                    }
                     val id = cursor.getString(idColumn)
                     val name = cursor.getString(nameColumn).orEmpty()
                     val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
@@ -309,7 +331,9 @@ object LocalBackupStorage {
                     // UUID names without either date are deliberately retained.
                     val modified = if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) {
                         cursor.getLong(modifiedColumn).takeIf { it > 0L }
-                    } else null
+                    } else {
+                        null
+                    }
                     val createdAt = creationOrder.getLong(key, 0L).takeIf { it > 0L }
                         ?: modified ?: LocalBackupRetention.legacyTimestamp(name)
                     backups += LocalBackupRetention.Backup(id, createdAt)

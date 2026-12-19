@@ -17,6 +17,12 @@ import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -31,12 +37,6 @@ import me.avinas.tempo.data.drive.LocalBackupStorage
 import me.avinas.tempo.data.importexport.ImportExportManager
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.utils.ForegroundNotificationGuard
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 /**
  * Periodic device backup worker.
@@ -70,8 +70,7 @@ class LocalBackupWorker @AssistedInject constructor(
             archiveLength: Long,
             readyMarkerRunId: String?,
             backupRunId: String
-        ): Boolean =
-            archiveExists && archiveLength > 0L && readyMarkerRunId == backupRunId
+        ): Boolean = archiveExists && archiveLength > 0L && readyMarkerRunId == backupRunId
 
         fun schedule(context: Context, intervalHours: Long) {
             if (intervalHours <= 0L) {
@@ -249,15 +248,14 @@ class LocalBackupWorker @AssistedInject constructor(
         return fresh
     }
 
-    private fun runStateDir(): File =
-        File(context.cacheDir, "tempo_local_backup_runs/$id")
+    private fun runStateDir(): File = File(context.cacheDir, "tempo_local_backup_runs/$id")
 
     private fun cleanupRunState() {
         File(context.cacheDir, "tempo_local_backup_runs/$id").deleteRecursively()
     }
 
-    private fun retryOrFinish(runStateDir: File, message: String, startedAt: Long): Result {
-        return if (shouldRetryFailure(runAttemptCount)) {
+    private fun retryOrFinish(runStateDir: File, message: String, startedAt: Long): Result =
+        if (shouldRetryFailure(runAttemptCount)) {
             Log.w(TAG, "Retrying device backup after failure (attempt=$runAttemptCount): $message")
             Result.retry()
         } else {
@@ -269,7 +267,6 @@ class LocalBackupWorker @AssistedInject constructor(
             runStateDir.deleteRecursively()
             Result.success()
         }
-    }
 
     private fun notifyTerminalFailure(title: String, message: String) {
         showNotification(title, message)
@@ -326,7 +323,7 @@ class LocalBackupWorker @AssistedInject constructor(
             notificationId = NOTIFICATION_ID,
             requestedChannelId = CHANNEL_ID,
             notification = notification,
-            logTag = TAG,
+            logTag = TAG
         )
     }
 }

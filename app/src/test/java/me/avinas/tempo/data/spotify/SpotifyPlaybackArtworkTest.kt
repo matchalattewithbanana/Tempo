@@ -13,8 +13,8 @@ class SpotifyPlaybackArtworkTest {
             images = listOf(
                 SpotifyImage("https://cdn.example/large.jpg", 1000, 1000),
                 SpotifyImage("https://cdn.example/medium.jpg", 300, 300),
-                SpotifyImage("https://cdn.example/small.jpg", 64, 64),
-            ),
+                SpotifyImage("https://cdn.example/small.jpg", 64, 64)
+            )
         )
         assertEquals("https://cdn.example/medium.jpg", album.nowPlayingArtworkUrl)
     }
@@ -29,11 +29,11 @@ class SpotifyPlaybackArtworkTest {
             positionMs = 5000L,
             durationMs = 200000L,
             deviceName = "Office Speaker",
-            albumArtUri = "https://cdn.example/remote.jpg",
+            albumArtUri = "https://cdn.example/remote.jpg"
         )
         assertEquals(
             "https://cdn.example/remote.jpg",
-            SpotifyBroadcastPresence.presence.value?.albumArtUri,
+            SpotifyBroadcastPresence.presence.value?.albumArtUri
         )
         SpotifyBroadcastPresence.clearForPackage("com.spotify.music")
     }
@@ -48,7 +48,7 @@ class SpotifyPlaybackArtworkTest {
             positionMs = 100L,
             durationMs = 120000L,
             deviceName = null,
-            albumArtUri = "https://cdn.example/remote.jpg",
+            albumArtUri = "https://cdn.example/remote.jpg"
         )
         SpotifyBroadcastPresence.publishFromLocal(
             packageName = "com.spotify.music",
@@ -58,11 +58,11 @@ class SpotifyPlaybackArtworkTest {
             playing = true,
             positionMs = 200L,
             durationMs = 120000L,
-            albumArtUri = "content://trusted-player/cover",
+            albumArtUri = "content://trusted-player/cover"
         )
         assertEquals(
             "content://trusted-player/cover",
-            SpotifyBroadcastPresence.presence.value?.albumArtUri,
+            SpotifyBroadcastPresence.presence.value?.albumArtUri
         )
         SpotifyBroadcastPresence.clearForPackage("com.spotify.music")
     }

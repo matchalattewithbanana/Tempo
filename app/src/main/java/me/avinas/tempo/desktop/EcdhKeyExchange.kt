@@ -2,15 +2,15 @@ package me.avinas.tempo.desktop
 
 import android.util.Base64
 import android.util.Log
+import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
-import java.security.spec.ECGenParameterSpec
-import java.security.spec.X509EncodedKeySpec
-import java.security.spec.PKCS8EncodedKeySpec
-import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.interfaces.ECPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -68,47 +68,46 @@ object EcdhKeyExchange {
      * Decodes a base64url SEC1 uncompressed point (what the desktop sends), falling back to
      * X.509 SubjectPublicKeyInfo.
      */
-    fun base64ToPublicKey(base64: String): PublicKey? {
-        return try {
-            val bytes = decodeBase64Flexible(base64)
-            if (bytes.isNotEmpty() && bytes[0] == SEC1_UNCOMPRESSED_PREFIX) {
-                require(bytes.size == 65) { "Invalid SEC1 public key length" }
-                // SEC1 uncompressed point format — reconstruct X.509 SubjectPublicKeyInfo
-                val ecSpec = ECGenParameterSpec(CURVE_NAME)
-                val keyFactory = KeyFactory.getInstance(CURVE)
-                val params = java.security.AlgorithmParameters.getInstance(CURVE)
-                params.init(ecSpec)
-                val ecParams = params.getParameterSpec(java.security.spec.ECParameterSpec::class.java)
-                val w = java.security.spec.ECPoint(
-                    java.math.BigInteger(1, bytes.copyOfRange(1, 1 + 32)),
-                    java.math.BigInteger(1, bytes.copyOfRange(1 + 32, 1 + 64))
-                )
-                val pubKeySpec = java.security.spec.ECPublicKeySpec(w, ecParams)
-                keyFactory.generatePublic(pubKeySpec)
-            } else {
-                // X.509 SubjectPublicKeyInfo format
-                val spec = X509EncodedKeySpec(bytes)
-                KeyFactory.getInstance(CURVE).generatePublic(spec)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to decode public key", e)
-            null
+    fun base64ToPublicKey(base64: String): PublicKey? = try {
+        val bytes = decodeBase64Flexible(base64)
+        if (bytes.isNotEmpty() && bytes[0] == SEC1_UNCOMPRESSED_PREFIX) {
+            require(bytes.size == 65) { "Invalid SEC1 public key length" }
+            // SEC1 uncompressed point format — reconstruct X.509 SubjectPublicKeyInfo
+            val ecSpec = ECGenParameterSpec(CURVE_NAME)
+            val keyFactory = KeyFactory.getInstance(CURVE)
+            val params = java.security.AlgorithmParameters.getInstance(CURVE)
+            params.init(ecSpec)
+            val ecParams = params.getParameterSpec(
+                java.security.spec.ECParameterSpec::class.java
+            )
+            val w = java.security.spec.ECPoint(
+                java.math.BigInteger(1, bytes.copyOfRange(1, 1 + 32)),
+                java.math.BigInteger(1, bytes.copyOfRange(1 + 32, 1 + 64))
+            )
+            val pubKeySpec = java.security.spec.ECPublicKeySpec(w, ecParams)
+            keyFactory.generatePublic(pubKeySpec)
+        } else {
+            // X.509 SubjectPublicKeyInfo format
+            val spec = X509EncodedKeySpec(bytes)
+            KeyFactory.getInstance(CURVE).generatePublic(spec)
         }
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to decode public key", e)
+        null
     }
 
-    fun privateKeyToBase64(privateKey: PrivateKey): String {
-        return Base64.encodeToString(privateKey.encoded, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
-    }
+    fun privateKeyToBase64(privateKey: PrivateKey): String = Base64.encodeToString(
+        privateKey.encoded,
+        Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING
+    )
 
-    fun base64ToPrivateKey(base64: String): PrivateKey? {
-        return try {
-            val bytes = decodeBase64Flexible(base64)
-            val spec = PKCS8EncodedKeySpec(bytes)
-            KeyFactory.getInstance(CURVE).generatePrivate(spec)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to decode private key", e)
-            null
-        }
+    fun base64ToPrivateKey(base64: String): PrivateKey? = try {
+        val bytes = decodeBase64Flexible(base64)
+        val spec = PKCS8EncodedKeySpec(bytes)
+        KeyFactory.getInstance(CURVE).generatePrivate(spec)
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to decode private key", e)
+        null
     }
 
     fun deriveSharedSecret(privateKey: PrivateKey, publicKey: PublicKey): ByteArray {

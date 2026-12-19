@@ -10,17 +10,18 @@ class DeezerImportWorkerTest {
     @Test
     fun workerInputAndOutputKeysAreConsistent() {
         val inputData = workDataOf(
-            DeezerImportWorker.KEY_FILE_URI to "file:///data/user/0/me.avinas.tempo/files/deezer_imports/deezer-import-1234.xlsx",
+            DeezerImportWorker.KEY_FILE_URI to
+                "file:///data/user/0/me.avinas.tempo/files/deezer_imports/deezer-import-1234.xlsx"
         )
         assertEquals(
             "file:///data/user/0/me.avinas.tempo/files/deezer_imports/deezer-import-1234.xlsx",
-            inputData.getString(DeezerImportWorker.KEY_FILE_URI),
+            inputData.getString(DeezerImportWorker.KEY_FILE_URI)
         )
 
         val enqueueResult =
             DeezerImportWorker.EnqueueResult(
                 workId = java.util.UUID.fromString("00000000-0000-0000-0000-000000000004"),
-                requestAccepted = false,
+                requestAccepted = false
             )
         assertEquals(false, enqueueResult.requestAccepted)
 
@@ -32,7 +33,7 @@ class DeezerImportWorkerTest {
             DeezerImportWorker.KEY_SHORT_PLAYS_SKIPPED to 5,
             DeezerImportWorker.KEY_MALFORMED_ROWS to 0,
             DeezerImportWorker.KEY_TOTAL_ENTRIES to 107,
-            DeezerImportWorker.KEY_WARNINGS to arrayOf("Metadata warning", "Artist warning"),
+            DeezerImportWorker.KEY_WARNINGS to arrayOf("Metadata warning", "Artist warning")
         )
         assertEquals(true, outputSuccess.getBoolean(DeezerImportWorker.KEY_SUCCESS, false))
         assertEquals(15, outputSuccess.getInt(DeezerImportWorker.KEY_TRACKS_IMPORTED, -1))
@@ -43,15 +44,18 @@ class DeezerImportWorkerTest {
         assertEquals(107, outputSuccess.getInt(DeezerImportWorker.KEY_TOTAL_ENTRIES, -1))
         assertEquals(
             listOf("Metadata warning", "Artist warning"),
-            outputSuccess.getStringArray(DeezerImportWorker.KEY_WARNINGS)?.toList(),
+            outputSuccess.getStringArray(DeezerImportWorker.KEY_WARNINGS)?.toList()
         )
 
         val outputFailure = workDataOf(
             DeezerImportWorker.KEY_SUCCESS to false,
-            DeezerImportWorker.KEY_ERROR_MESSAGE to "No file selected",
+            DeezerImportWorker.KEY_ERROR_MESSAGE to "No file selected"
         )
         assertEquals(false, outputFailure.getBoolean(DeezerImportWorker.KEY_SUCCESS, true))
-        assertEquals("No file selected", outputFailure.getString(DeezerImportWorker.KEY_ERROR_MESSAGE))
+        assertEquals(
+            "No file selected",
+            outputFailure.getString(DeezerImportWorker.KEY_ERROR_MESSAGE)
+        )
     }
 
     @Test

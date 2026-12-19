@@ -10,8 +10,11 @@ class SpotifyRecentHistoryPagingPolicyTest {
 
     @Test fun `full page moves backward rather than losing older plays`() {
         val decision = policy.afterPage(
-            count = 50, oldestValidPlayedAt = 500_000L,
-            requestedBefore = null, lowerBound = 100_000L, pagesFetched = 1,
+            count = 50,
+            oldestValidPlayedAt = 500_000L,
+            requestedBefore = null,
+            lowerBound = 100_000L,
+            pagesFetched = 1
         )
         assertEquals(500_000L, decision.nextBefore)
         assertFalse(decision.complete)
@@ -20,8 +23,11 @@ class SpotifyRecentHistoryPagingPolicyTest {
 
     @Test fun `reaching prior sync overlap ends historical scan`() {
         val decision = policy.afterPage(
-            count = 50, oldestValidPlayedAt = 99_999L,
-            requestedBefore = 500_000L, lowerBound = 100_000L, pagesFetched = 2,
+            count = 50,
+            oldestValidPlayedAt = 99_999L,
+            requestedBefore = 500_000L,
+            lowerBound = 100_000L,
+            pagesFetched = 2
         )
         assertTrue(decision.complete)
     }

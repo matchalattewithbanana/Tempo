@@ -19,7 +19,7 @@ private class PolicyRulesContext : ContextWrapper(null) {
 
     private val editor = Proxy.newProxyInstance(
         SharedPreferences.Editor::class.java.classLoader,
-        arrayOf(SharedPreferences.Editor::class.java),
+        arrayOf(SharedPreferences.Editor::class.java)
     ) { proxy, method, args ->
         when (method.name) {
             "putLong", "putBoolean" -> {
@@ -38,7 +38,7 @@ private class PolicyRulesContext : ContextWrapper(null) {
 
     private val preferences = Proxy.newProxyInstance(
         SharedPreferences::class.java.classLoader,
-        arrayOf(SharedPreferences::class.java),
+        arrayOf(SharedPreferences::class.java)
     ) { _, method, args ->
         when (method.name) {
             "getLong" -> values[args!![0]] as? Long ?: args[1]
@@ -62,7 +62,7 @@ class TrackingRuntimePolicyTest {
     fun appSnapshotPreservesCuratedAllowlistWhileHonoringExplicitDisable() {
         assertEquals(
             TrackingDecision.ALLOW,
-            policy.decidePackage("com.spotify.music"),
+            policy.decidePackage("com.spotify.music")
         )
 
         policy.updateAppPreferences(
@@ -70,15 +70,15 @@ class TrackingRuntimePolicyTest {
                 AppPreference(
                     packageName = "com.spotify.music",
                     displayName = "Spotify",
-                    isEnabled = false,
-                ),
-            ),
+                    isEnabled = false
+                )
+            )
         )
 
         assertTrue(policy.appPreferencesReady)
         assertEquals(
             TrackingDecision.BLOCKED,
-            policy.decidePackage("com.spotify.music"),
+            policy.decidePackage("com.spotify.music")
         )
     }
 
@@ -88,8 +88,8 @@ class TrackingRuntimePolicyTest {
             UserPreferences(
                 mergeAlternateVersions = false,
                 filterPodcasts = false,
-                filterAudiobooks = false,
-            ),
+                filterAudiobooks = false
+            )
         )
 
         assertFalse(policy.mergeAlternateVersions)
@@ -98,16 +98,16 @@ class TrackingRuntimePolicyTest {
             policy.evaluateMedia(
                 packageName = "au.com.shiftyjelly.pocketcasts",
                 title = "Episode 5",
-                artist = "Podcast",
-            ),
+                artist = "Podcast"
+            )
         )
         assertEquals(
             TrackingRuntimePolicy.MediaVerdict.DEFER,
             policy.evaluateMedia(
                 packageName = "com.audible.application",
                 title = "Chapter 5",
-                artist = "Author",
-            ),
+                artist = "Author"
+            )
         )
     }
 
@@ -118,9 +118,9 @@ class TrackingRuntimePolicyTest {
                 mark(
                     contentType = "ALWAYS_MUSIC",
                     title = "Long live set",
-                    artist = "Artist",
-                ),
-            ),
+                    artist = "Artist"
+                )
+            )
         )
 
         assertEquals(
@@ -134,9 +134,9 @@ class TrackingRuntimePolicyTest {
                     title = "Long live set",
                     artist = "Artist",
                     genre = "podcast",
-                    durationMs = 4 * 60 * 60 * 1000L,
-                ),
-            ),
+                    durationMs = 4 * 60 * 60 * 1000L
+                )
+            )
         )
     }
 
@@ -147,9 +147,9 @@ class TrackingRuntimePolicyTest {
                 mark(
                     contentType = "NON_MUSIC",
                     title = "Voice note",
-                    artist = "Friend",
-                ),
-            ),
+                    artist = "Friend"
+                )
+            )
         )
 
         assertEquals(
@@ -157,8 +157,8 @@ class TrackingRuntimePolicyTest {
             policy.evaluateMedia(
                 packageName = "com.example.player",
                 title = "Voice note",
-                artist = "Friend",
-            ),
+                artist = "Friend"
+            )
         )
     }
 
@@ -170,8 +170,8 @@ class TrackingRuntimePolicyTest {
                 packageName = "com.spotify.music",
                 title = "Very long programme",
                 artist = "Artist",
-                durationMs = 21 * 60 * 1000L,
-            ),
+                durationMs = 21 * 60 * 1000L
+            )
         )
 
         assertEquals(
@@ -183,9 +183,9 @@ class TrackingRuntimePolicyTest {
                 metadata = LocalMediaMetadata(
                     title = "Episode 12",
                     artist = "Host",
-                    genre = "podcast",
-                ),
-            ),
+                    genre = "podcast"
+                )
+            )
         )
     }
 
@@ -193,27 +193,23 @@ class TrackingRuntimePolicyTest {
     fun trackingUnrecognizedSwitchRemainsPartOfPackagePolicy() {
         assertEquals(
             TrackingDecision.UNKNOWN,
-            policy.decidePackage("com.example.niche"),
+            policy.decidePackage("com.example.niche")
         )
 
         rules.trackUnrecognizedApps = true
 
         assertEquals(
             TrackingDecision.ALLOW,
-            policy.decidePackage("com.example.niche"),
+            policy.decidePackage("com.example.niche")
         )
     }
 
-    private fun mark(
-        contentType: String,
-        title: String,
-        artist: String,
-    ) = ManualContentMark(
+    private fun mark(contentType: String, title: String, artist: String) = ManualContentMark(
         targetTrackId = 0,
         patternType = "TITLE_ARTIST",
         originalTitle = title,
         originalArtist = artist,
         patternValue = title,
-        contentType = contentType,
+        contentType = contentType
     )
 }

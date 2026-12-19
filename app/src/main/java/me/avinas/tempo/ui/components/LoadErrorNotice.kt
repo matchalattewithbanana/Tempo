@@ -34,28 +34,30 @@ internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = MaterialTheme.shapes.large,
         color = colors.errorContainer,
-        contentColor = colors.onErrorContainer,
+        contentColor = colors.onErrorContainer
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TempoEmblem(
                 icon = Icons.Outlined.ErrorOutline,
                 size = 44.dp,
-                style = TempoEmblemStyle.WARNING,
+                style = TempoEmblemStyle.WARNING
             )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(
                     onClick = onRetry,
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = colors.onErrorContainer,
-                        contentColor = colors.errorContainer,
+                        contentColor = colors.errorContainer
                     ),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null)
                     Text(stringResource(R.string.common_retry))

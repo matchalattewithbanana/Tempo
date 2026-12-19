@@ -1,11 +1,11 @@
 package me.avinas.tempo.data.musicolet
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /**
  * Every timestamp an import creates is an estimate, so the properties that make the
@@ -20,15 +20,25 @@ class MusicoletPlaySynthesizerTest {
     private val june =
         MusicoletPlaySynthesizer.Bucket(
             startMs = instant("2026-06-01T00:00:00Z"),
-            endMs = instant("2026-07-01T00:00:00Z"),
+            endMs = instant("2026-07-01T00:00:00Z")
         )
 
     private val now = instant("2026-10-15T12:00:00Z")
 
     @Test
     fun `the same period always yields the same plays`() {
-        val first = MusicoletPlaySynthesizer.spread(june, requested = 40, notAfterMs = now, zone = zone)
-        val second = MusicoletPlaySynthesizer.spread(june, requested = 40, notAfterMs = now, zone = zone)
+        val first = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 40,
+            notAfterMs = now,
+            zone = zone
+        )
+        val second = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 40,
+            notAfterMs = now,
+            zone = zone
+        )
 
         assertEquals(40, first.timestamps.size)
         assertEquals(first.timestamps, second.timestamps)
@@ -36,14 +46,19 @@ class MusicoletPlaySynthesizerTest {
 
     @Test
     fun `plays are ordered and at least the dedup tolerance apart`() {
-        val placed = MusicoletPlaySynthesizer.spread(june, requested = 500, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 500,
+            notAfterMs = now,
+            zone = zone
+        )
 
         assertEquals(500, placed.timestamps.size)
         placed.timestamps.zipWithNext { earlier, later ->
             assertTrue("$later must follow $earlier", later > earlier)
             assertTrue(
                 "gap ${later - earlier}ms is too small to survive same-source dedup",
-                later - earlier >= MusicoletPlaySynthesizer.MIN_SPACING_MS,
+                later - earlier >= MusicoletPlaySynthesizer.MIN_SPACING_MS
             )
         }
     }
@@ -54,11 +69,16 @@ class MusicoletPlaySynthesizerTest {
         val currentMonth =
             MusicoletPlaySynthesizer.Bucket(
                 startMs = instant("2026-10-01T00:00:00Z"),
-                endMs = instant("2026-11-01T00:00:00Z"),
+                endMs = instant("2026-11-01T00:00:00Z")
             )
         val notAfter = instant("2026-10-05T09:00:00Z")
 
-        val placed = MusicoletPlaySynthesizer.spread(currentMonth, requested = 30, notAfterMs = notAfter, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            currentMonth,
+            requested = 30,
+            notAfterMs = notAfter,
+            zone = zone
+        )
 
         assertTrue(placed.timestamps.isNotEmpty())
         for (timestamp in placed.timestamps) {
@@ -70,7 +90,12 @@ class MusicoletPlaySynthesizerTest {
     /** Musicolet has no hour for a play, so none is invented overnight. */
     @Test
     fun `plays fall inside waking hours`() {
-        val placed = MusicoletPlaySynthesizer.spread(june, requested = 90, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 90,
+            notAfterMs = now,
+            zone = zone
+        )
         val hours =
             placed.timestamps.map {
                 Instant.ofEpochMilli(it).atZone(zone).hour
@@ -82,11 +107,19 @@ class MusicoletPlaySynthesizerTest {
 
     @Test
     fun `plays spread across the whole period`() {
-        val placed = MusicoletPlaySynthesizer.spread(june, requested = 30, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 30,
+            notAfterMs = now,
+            zone = zone
+        )
         val first = placed.timestamps.first()
         val last = placed.timestamps.last()
 
-        assertTrue("first play should be early in the month", first - june.startMs < 3L * 24 * 3_600_000)
+        assertTrue(
+            "first play should be early in the month",
+            first - june.startMs < 3L * 24 * 3_600_000
+        )
         assertTrue("last play should be late in the month", june.endMs - last < 3L * 24 * 3_600_000)
     }
 
@@ -98,7 +131,12 @@ class MusicoletPlaySynthesizerTest {
     @Test
     fun `a period is never given more plays than the cap allows`() {
         val requested = MusicoletPlaySynthesizer.MAX_PLAYS_PER_BUCKET + 5_000
-        val placed = MusicoletPlaySynthesizer.spread(june, requested = requested, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = requested,
+            notAfterMs = now,
+            zone = zone
+        )
 
         assertTrue(placed.timestamps.size <= MusicoletPlaySynthesizer.MAX_PLAYS_PER_BUCKET)
         assertEquals((requested - placed.timestamps.size).toLong(), placed.dropped)
@@ -112,9 +150,14 @@ class MusicoletPlaySynthesizerTest {
         val tiny =
             MusicoletPlaySynthesizer.Bucket(
                 startMs = instant("2026-06-01T08:00:00Z"),
-                endMs = instant("2026-06-01T08:00:04Z"),
+                endMs = instant("2026-06-01T08:00:04Z")
             )
-        val placed = MusicoletPlaySynthesizer.spread(tiny, requested = 3, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            tiny,
+            requested = 3,
+            notAfterMs = now,
+            zone = zone
+        )
 
         assertTrue(placed.timestamps.isEmpty())
         assertEquals(3L, placed.dropped)
@@ -122,7 +165,12 @@ class MusicoletPlaySynthesizerTest {
 
     @Test
     fun `a period with no plays places nothing`() {
-        val placed = MusicoletPlaySynthesizer.spread(june, requested = 0, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            june,
+            requested = 0,
+            notAfterMs = now,
+            zone = zone
+        )
         assertTrue(placed.timestamps.isEmpty())
         assertEquals(0L, placed.dropped)
     }
@@ -133,9 +181,14 @@ class MusicoletPlaySynthesizerTest {
         val future =
             MusicoletPlaySynthesizer.Bucket(
                 startMs = instant("2027-01-01T00:00:00Z"),
-                endMs = instant("2027-02-01T00:00:00Z"),
+                endMs = instant("2027-02-01T00:00:00Z")
             )
-        val placed = MusicoletPlaySynthesizer.spread(future, requested = 5, notAfterMs = now, zone = zone)
+        val placed = MusicoletPlaySynthesizer.spread(
+            future,
+            requested = 5,
+            notAfterMs = now,
+            zone = zone
+        )
 
         assertTrue(placed.timestamps.isEmpty())
         assertEquals(5L, placed.dropped)

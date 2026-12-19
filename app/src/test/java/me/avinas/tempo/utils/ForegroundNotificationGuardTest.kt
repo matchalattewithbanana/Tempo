@@ -29,7 +29,7 @@ class ForegroundNotificationGuardTest {
             reject(
                 channelId = "tempo_tracking_channel",
                 hasSmallIcon = true,
-                channelExists = { it == "tempo_tracking_channel" },
+                channelExists = { it == "tempo_tracking_channel" }
             )
 
         assertNull(reason)
@@ -42,7 +42,7 @@ class ForegroundNotificationGuardTest {
             reject(
                 channelId = "tempo_tracking_channel",
                 hasSmallIcon = true,
-                channelExists = { false },
+                channelExists = { false }
             )
 
         assertEquals("invalid channel for service notification: tempo_tracking_channel", reason)
@@ -76,7 +76,7 @@ class ForegroundNotificationGuardTest {
             reject(
                 channelId = "tempo_tracking_channel",
                 hasSmallIcon = true,
-                managerAvailable = false,
+                managerAvailable = false
             )
 
         assertEquals("NotificationManager unavailable", reason)
@@ -109,7 +109,7 @@ class ForegroundNotificationGuardTest {
             reject(
                 channelId = "tempo_tracking_channel",
                 hasSmallIcon = false,
-                channelExists = { false },
+                channelExists = { false }
             )
 
         assertEquals("invalid channel for service notification: tempo_tracking_channel", reason)
@@ -120,13 +120,12 @@ class ForegroundNotificationGuardTest {
         hasSmallIcon: Boolean,
         channelExists: (String) -> Boolean = { true },
         managerAvailable: Boolean = true,
-        sdkInt: Int = sdkO,
-    ): String? =
-        ForegroundNotificationGuard.rejectionReason(
-            channelId = channelId,
-            hasSmallIcon = hasSmallIcon,
-            channelExists = channelExists,
-            managerAvailable = managerAvailable,
-            sdkInt = sdkInt,
-        )
+        sdkInt: Int = sdkO
+    ): String? = ForegroundNotificationGuard.rejectionReason(
+        channelId = channelId,
+        hasSmallIcon = hasSmallIcon,
+        channelExists = channelExists,
+        managerAvailable = managerAvailable,
+        sdkInt = sdkInt
+    )
 }

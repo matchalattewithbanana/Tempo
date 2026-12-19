@@ -3,13 +3,13 @@ package me.avinas.tempo.data.repository
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.Converters
 import me.avinas.tempo.data.local.dao.ArtistDao
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * One-time repair for legacy List<String> column corruption in `artists.genres`

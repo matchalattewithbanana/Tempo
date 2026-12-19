@@ -2,6 +2,10 @@ package me.avinas.tempo.data.enrichment
 
 import android.util.Log
 import com.squareup.moshi.Moshi
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Singleton
+import kotlinx.coroutines.delay
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.entities.AudioFeaturesSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -11,15 +15,11 @@ import me.avinas.tempo.data.remote.reccobeats.ReccoBeatsAudioFeatures
 import me.avinas.tempo.data.remote.reccobeats.ReccoBeatsTrack
 import me.avinas.tempo.data.remote.spotify.SpotifyAudioFeatures
 import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.delay
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import javax.inject.Inject
-import javax.inject.Named
-import javax.inject.Singleton
 
 /**
  * Enriches track metadata with ReccoBeats audio features, acoustic attributes, and mood heuristics.
@@ -34,7 +34,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
     companion object {
         private const val TAG = "ReccoBeatsEnrichment"
         private const val RATE_LIMIT_DELAY_MS = 200L
-        
+
         // Match threshold for fuzzy track matching
         private const val MIN_MATCH_SCORE = 0.7
     }
@@ -55,7 +55,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
             val albumArtUrl: String? = null,
             val releaseDate: String? = null
         ) : ReccoBeatsResult()
-        
+
         object TrackNotFound : ReccoBeatsResult()
         object AudioFeaturesNotAvailable : ReccoBeatsResult()
         data class Error(val message: String, val retryable: Boolean = true) : ReccoBeatsResult()
@@ -75,7 +75,10 @@ class ReccoBeatsEnrichmentService @Inject constructor(
     ): ReccoBeatsResult {
         return try {
             if (ArtistParser.isUnknownArtist(track.artist)) {
-                Log.d(TAG, "Skipping ReccoBeats enrichment for track ${track.id}: artist is unknown")
+                Log.d(
+                    TAG,
+                    "Skipping ReccoBeats enrichment for track ${track.id}: artist is unknown"
+                )
                 return ReccoBeatsResult.TrackNotFound
             }
 
@@ -108,7 +111,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                 Log.w(TAG, "Error during ReccoBeats search: ${e.message}")
                 ReccoBeatsResult.Error(e.message ?: "Search failed", retryable = false)
             }
-            
+
             if (searchResult is ReccoBeatsResult.Success) {
                 updateMetadataWithReccoBeats(track.id, existingMetadata, searchResult)
                 return searchResult
@@ -127,7 +130,10 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                     }
                 } catch (e: Exception) {
                     // Audio analysis failed but this shouldn't crash the enrichment
-                    Log.w(TAG, "ReccoBeats audio analysis failed for track ${track.id}: ${e.message}")
+                    Log.w(
+                        TAG,
+                        "ReccoBeats audio analysis failed for track ${track.id}: ${e.message}"
+                    )
                     // Continue to return searchResult below
                 }
             } else if (previewUrl != null) {
@@ -145,61 +151,67 @@ class ReccoBeatsEnrichmentService @Inject constructor(
     /**
      * Fetch audio features using a track ID (Spotify ID or ReccoBeats ID).
      */
-    private suspend fun fetchAudioFeaturesById(id: String): ReccoBeatsResult {
-        return try {
-            val response = reccoBeatsApi.getAudioFeatures(id)
-            
-            when {
-                response.isSuccessful -> {
-                    val features = response.body()
-                    if (features != null) {
-                        ReccoBeatsResult.Success(
-                            reccoBeatsId = null,
-                            spotifyId = id,
-                            audioFeatures = features,
-                            mood = features.deriveMood(),
-                            energyLevel = features.deriveEnergyLevel(),
-                            genreHints = features.deriveGenreHints()
-                        )
-                    } else {
-                        ReccoBeatsResult.AudioFeaturesNotAvailable
-                    }
-                }
-                response.code() == 404 -> {
-                    Log.d(TAG, "Track $id not found in ReccoBeats")
-                    ReccoBeatsResult.TrackNotFound
-                }
-                response.code() == 429 -> {
-                    Log.w(TAG, "ReccoBeats rate limited")
-                    ReccoBeatsResult.Error("Rate limited", retryable = true)
-                }
-                else -> {
-                    Log.w(TAG, "ReccoBeats API error: ${response.code()} - ${response.message()}")
-                    ReccoBeatsResult.Error("API error: ${response.code()}", retryable = response.code() >= 500)
+    private suspend fun fetchAudioFeaturesById(id: String): ReccoBeatsResult = try {
+        val response = reccoBeatsApi.getAudioFeatures(id)
+
+        when {
+            response.isSuccessful -> {
+                val features = response.body()
+                if (features != null) {
+                    ReccoBeatsResult.Success(
+                        reccoBeatsId = null,
+                        spotifyId = id,
+                        audioFeatures = features,
+                        mood = features.deriveMood(),
+                        energyLevel = features.deriveEnergyLevel(),
+                        genreHints = features.deriveGenreHints()
+                    )
+                } else {
+                    ReccoBeatsResult.AudioFeaturesNotAvailable
                 }
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error fetching audio features from ReccoBeats", e)
-            ReccoBeatsResult.Error(e.message ?: "Unknown error", retryable = true)
+            response.code() == 404 -> {
+                Log.d(TAG, "Track $id not found in ReccoBeats")
+                ReccoBeatsResult.TrackNotFound
+            }
+            response.code() == 429 -> {
+                Log.w(TAG, "ReccoBeats rate limited")
+                ReccoBeatsResult.Error("Rate limited", retryable = true)
+            }
+            else -> {
+                Log.w(TAG, "ReccoBeats API error: ${response.code()} - ${response.message()}")
+                ReccoBeatsResult.Error(
+                    "API error: ${response.code()}",
+                    retryable =
+                    response.code() >= 500
+                )
+            }
         }
+    } catch (e: Exception) {
+        Log.e(TAG, "Error fetching audio features from ReccoBeats", e)
+        ReccoBeatsResult.Error(e.message ?: "Unknown error", retryable = true)
     }
 
     private suspend fun searchAndEnrich(track: Track): ReccoBeatsResult {
         val cleanTitle = ArtistParser.cleanTrackTitle(track.title)
         val primaryArtist = ArtistParser.getPrimaryArtist(track.artist)
-        
+
         // Build search query - Retrofit will handle URL encoding for @Query parameters
         // Do NOT manually encode as that causes double-encoding and 404 errors
         val query = "$primaryArtist $cleanTitle"
 
         return try {
             val searchResponse = reccoBeatsApi.searchTracks(query)
-            
+
             if (!searchResponse.isSuccessful) {
                 return when (searchResponse.code()) {
                     404 -> ReccoBeatsResult.TrackNotFound // Track not in ReccoBeats database
                     429 -> ReccoBeatsResult.Error("Rate limited", retryable = true)
-                    else -> ReccoBeatsResult.Error("Search failed: ${searchResponse.code()}", retryable = searchResponse.code() >= 500)
+                    else -> ReccoBeatsResult.Error(
+                        "Search failed: ${searchResponse.code()}",
+                        retryable =
+                        searchResponse.code() >= 500
+                    )
                 }
             }
 
@@ -216,12 +228,17 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                 return ReccoBeatsResult.TrackNotFound
             }
 
-            Log.d(TAG, "Found match: '${bestMatch.name}' by ${bestMatch.artists.joinToString { it.name }}")
+            Log.d(
+                TAG,
+                "Found match: '${bestMatch.name}' by ${bestMatch.artists.joinToString {
+                    it.name
+                }}"
+            )
 
             // Get audio features for matched track
             delay(RATE_LIMIT_DELAY_MS)
             val featuresResponse = reccoBeatsApi.getAudioFeatures(bestMatch.id)
-            
+
             if (!featuresResponse.isSuccessful || featuresResponse.body() == null) {
                 Log.w(TAG, "Failed to get audio features for matched track")
                 return ReccoBeatsResult.AudioFeaturesNotAvailable
@@ -256,8 +273,8 @@ class ReccoBeatsEnrichmentService @Inject constructor(
         return tracks
             .map { track ->
                 val titleScore = calculateSimilarity(normalizeString(track.name), normalizedTitle)
-                val artistScore = track.artists.maxOfOrNull { 
-                    calculateSimilarity(normalizeString(it.name), normalizedArtist) 
+                val artistScore = track.artists.maxOfOrNull {
+                    calculateSimilarity(normalizeString(it.name), normalizedArtist)
                 } ?: 0.0
                 val combinedScore = (titleScore * 0.6 + artistScore * 0.4)
                 track to combinedScore
@@ -271,9 +288,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
      * Delegates to the shared Unicode-aware normalizer so non-ASCII (e.g. Japanese) names are
      * preserved instead of being stripped to "".
      */
-    private fun normalizeString(str: String): String {
-        return ArtistParser.normalizeForSearch(str)
-    }
+    private fun normalizeString(str: String): String = ArtistParser.normalizeForSearch(str)
 
     /** Jaccard-like token similarity of two strings, 0.0 to 1.0. */
     private fun calculateSimilarity(s1: String, s2: String): Double {
@@ -282,10 +297,10 @@ class ReccoBeatsEnrichmentService @Inject constructor(
 
         val words1 = s1.split(" ").toSet()
         val words2 = s2.split(" ").toSet()
-        
+
         val intersection = words1.intersect(words2).size
         val union = words1.union(words2).size
-        
+
         return if (union > 0) intersection.toDouble() / union else 0.0
     }
 
@@ -299,9 +314,9 @@ class ReccoBeatsEnrichmentService @Inject constructor(
             val downloadRequest = Request.Builder()
                 .url(previewUrl)
                 .build()
-            
+
             val downloadResponse = okHttpClient.newCall(downloadRequest).execute()
-            
+
             if (!downloadResponse.isSuccessful) {
                 Log.w(TAG, "Failed to download preview audio: ${downloadResponse.code}")
                 return ReccoBeatsResult.Error("Failed to download preview", retryable = false)
@@ -321,11 +336,15 @@ class ReccoBeatsEnrichmentService @Inject constructor(
 
             // Create multipart request
             val requestBody = audioBytes.toRequestBody("audio/mpeg".toMediaTypeOrNull())
-            val multipartBody = MultipartBody.Part.createFormData("audioFile", "preview.mp3", requestBody)
+            val multipartBody = MultipartBody.Part.createFormData(
+                "audioFile",
+                "preview.mp3",
+                requestBody
+            )
 
             // Upload to ReccoBeats for analysis
             val analysisResponse = reccoBeatsApi.analyzeAudioFile(multipartBody)
-            
+
             when {
                 analysisResponse.isSuccessful -> {
                     val features = analysisResponse.body()
@@ -347,7 +366,10 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                 }
                 else -> {
                     Log.w(TAG, "Audio analysis failed: ${analysisResponse.code()}")
-                    ReccoBeatsResult.Error("Analysis failed: ${analysisResponse.code()}", retryable = false)
+                    ReccoBeatsResult.Error(
+                        "Analysis failed: ${analysisResponse.code()}",
+                        retryable = false
+                    )
                 }
             }
         } catch (e: Exception) {
@@ -416,7 +438,10 @@ class ReccoBeatsEnrichmentService @Inject constructor(
         )
 
         enrichedMetadataDao.upsertFromAutomaticEnrichment(updated)
-        Log.d(TAG, "Saved ReccoBeats data for track $trackId: mood=${result.mood}, energy=${result.energyLevel}")
+        Log.d(
+            TAG,
+            "Saved ReccoBeats data for track $trackId: mood=${result.mood}, energy=${result.energyLevel}"
+        )
     }
 
     /** JSON in Spotify's shape, which the UI components expect. */
@@ -428,9 +453,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
     /**
      * Batch-enrich each track in turn, one rate-limit delay apart; returns how many succeeded.
      */
-    suspend fun enrichBatch(
-        tracks: List<Pair<Track, EnrichedMetadata?>>
-    ): Int {
+    suspend fun enrichBatch(tracks: List<Pair<Track, EnrichedMetadata?>>): Int {
         var enrichedCount = 0
 
         for ((track, metadata) in tracks) {

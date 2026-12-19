@@ -21,22 +21,22 @@ package me.avinas.tempo.utils
 object ImageUrlHostAllowlist {
 
     private val ALLOWED_EXACT_HOSTS = setOf(
-        "archive.org",                  // Cover Art Archive via archive.org
-        "coverartarchive.org",          // Cover Art Archive direct host
-        "musicbrainz.org",              // MusicBrainz
-        "lastfm.freetls.fastly.net",    // Last.fm image CDN
+        "archive.org", // Cover Art Archive via archive.org
+        "coverartarchive.org", // Cover Art Archive direct host
+        "musicbrainz.org", // MusicBrainz
+        "lastfm.freetls.fastly.net" // Last.fm image CDN
     )
 
     // Suffix-anchored (a leading dot) so "notscdn.co.attacker.com" can never pass.
     private val ALLOWED_HOST_SUFFIXES = listOf(
-        ".scdn.co",                     // Spotify album/artist art (i.scdn.co, thisis-images.scdn.co, ...)
-        ".spotifycdn.com",              // Spotify CDN variant
-        ".coverartarchive.org",         // Cover Art Archive (MusicBrainz)
-        ".mzstatic.com",                // Apple / iTunes CDN (is1-ssl.mzstatic.com, ...)
-        ".dzcdn.net",                   // Deezer CDN (e-cdns-images.dzcdn.net, ...)
-        ".ytimg.com",                   // YouTube thumbnails
-        ".discogs.com",                 // Discogs images
-        ".musicbrainz.org",             // MusicBrainz
+        ".scdn.co", // Spotify album/artist art (i.scdn.co, thisis-images.scdn.co, ...)
+        ".spotifycdn.com", // Spotify CDN variant
+        ".coverartarchive.org", // Cover Art Archive (MusicBrainz)
+        ".mzstatic.com", // Apple / iTunes CDN (is1-ssl.mzstatic.com, ...)
+        ".dzcdn.net", // Deezer CDN (e-cdns-images.dzcdn.net, ...)
+        ".ytimg.com", // YouTube thumbnails
+        ".discogs.com", // Discogs images
+        ".musicbrainz.org" // MusicBrainz
     )
 
     /**
@@ -50,8 +50,7 @@ object ImageUrlHostAllowlist {
     }
 
     /** Returns only the URLs that pass [isAllowed], preserving order and duplicates. */
-    fun filterAllowed(urls: Collection<String>): List<String> =
-        urls.filter(::isAllowed)
+    fun filterAllowed(urls: Collection<String>): List<String> = urls.filter(::isAllowed)
 
     /**
      * Extracts the lowercase host from an http(s) URL without android.net.Uri so the

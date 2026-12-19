@@ -11,14 +11,14 @@ import me.avinas.tempo.data.stats.TopTrack
 internal data class StatsPageWindow(
     val items: List<StatItem>,
     val lastPage: Int,
-    val hasMore: Boolean,
+    val hasMore: Boolean
 )
 
 /** Refresh the already browsed prefix, not just page zero. Stop at the actual end. */
 internal suspend fun loadStatsWindow(
     firstPage: Int,
     lastPage: Int,
-    fetch: suspend (Int) -> PaginatedResult<out StatItem>,
+    fetch: suspend (Int) -> PaginatedResult<out StatItem>
 ): StatsPageWindow {
     require(firstPage >= 0 && lastPage >= firstPage)
     val items = mutableListOf<StatItem>()

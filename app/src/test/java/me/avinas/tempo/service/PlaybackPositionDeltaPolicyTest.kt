@@ -17,6 +17,9 @@ class PlaybackPositionDeltaPolicyTest {
     }
 
     @Test fun `invalid playback speed falls back safely`() {
-        assertEquals(12_000L, PlaybackPositionDeltaPolicy.maximumExpectedProgressMs(10_000L, Float.NaN))
+        assertEquals(
+            12_000L,
+            PlaybackPositionDeltaPolicy.maximumExpectedProgressMs(10_000L, Float.NaN)
+        )
     }
 }

@@ -1,14 +1,14 @@
 package me.avinas.tempo.data.repository
 
-import me.avinas.tempo.data.local.entities.ListeningEvent
 import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.local.entities.ListeningEvent
 
 interface ListeningRepository {
     fun eventsForTrack(trackId: Long): Flow<List<ListeningEvent>>
     fun all(): Flow<List<ListeningEvent>>
     fun recentEvents(limit: Int): Flow<List<ListeningEvent>>
     fun eventsInRange(startTime: Long, endTime: Long): Flow<List<ListeningEvent>>
-    
+
     suspend fun insert(event: ListeningEvent): Long
     suspend fun insertAll(events: List<ListeningEvent>): List<Long>
     suspend fun delete(event: ListeningEvent)
@@ -24,7 +24,7 @@ interface ListeningRepository {
      * (including test fakes) remain backward-compatible by accepting events by default.
      */
     suspend fun shouldPersist(event: ListeningEvent): Boolean = true
-    
+
     // Enhanced engagement queries
     suspend fun getSkipCountForTrack(trackId: Long): Int
     suspend fun getReplayCountForTrack(trackId: Long): Int

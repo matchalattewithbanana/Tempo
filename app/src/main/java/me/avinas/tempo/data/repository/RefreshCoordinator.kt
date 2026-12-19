@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.repository
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Lightweight event bus for coordinating data refresh across the app.
@@ -18,7 +18,11 @@ import javax.inject.Singleton
 @Singleton
 class RefreshCoordinator @Inject constructor() {
 
-    private val _refreshEvents = MutableSharedFlow<RefreshEvent>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    private val _refreshEvents =
+        MutableSharedFlow<RefreshEvent>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
+        )
     val refreshEvents: SharedFlow<RefreshEvent> = _refreshEvents.asSharedFlow()
 
     /** Called by MusicTrackingService after saving a new ListeningEvent. */

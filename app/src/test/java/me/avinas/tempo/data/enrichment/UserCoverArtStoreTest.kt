@@ -23,7 +23,7 @@ class UserCoverArtStoreTest {
     fun contentHashDistinguishesDifferentImages() {
         assertNotEquals(
             contentHash(byteArrayOf(1, 2, 3)),
-            contentHash(byteArrayOf(1, 2, 4)),
+            contentHash(byteArrayOf(1, 2, 4))
         )
     }
 
@@ -34,7 +34,7 @@ class UserCoverArtStoreTest {
         assertEquals("user_cover_42_$hash.jpg", userCoverFileName(42L, hash))
         assertNotEquals(
             userCoverFileName(42L, hash),
-            userCoverFileName(43L, hash),
+            userCoverFileName(43L, hash)
         )
     }
 
@@ -43,7 +43,10 @@ class UserCoverArtStoreTest {
         val ownCover = "file:///data/user/0/me.avinas.tempo/files/album_art/user_cover_7_abc123.jpg"
 
         assertTrue(isUserCoverArtUrl(ownCover, trackId = 7L))
-        assertFalse("another track's cover must not match", isUserCoverArtUrl(ownCover, trackId = 8L))
+        assertFalse(
+            "another track's cover must not match",
+            isUserCoverArtUrl(ownCover, trackId = 8L)
+        )
     }
 
     @Test

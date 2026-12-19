@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.desktop
 
 import com.squareup.moshi.JsonReader
-import okio.buffer
-import okio.source
 import java.io.EOFException
 import java.io.InputStream
+import okio.buffer
+import okio.source
 
 /**
  * Streaming reader for play export JSON files from the Tempo Stats browser extension.
@@ -15,7 +15,7 @@ import java.io.InputStream
  */
 internal class ExtensionPlaysJsonParser(
     private val maxRecords: Int = MAX_RECORDS,
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
 
     /**
@@ -38,14 +38,10 @@ internal class ExtensionPlaysJsonParser(
         val seekCount: Int,
         val positionUpdatesCount: Int,
         val totalPauseDurationMs: Long,
-        val sessionId: String?,
+        val sessionId: String?
     )
 
-    data class Summary(
-        val parsed: Int,
-        val malformed: Int,
-        val truncated: Boolean,
-    )
+    data class Summary(val parsed: Int, val malformed: Int, val truncated: Boolean)
 
     /**
      * Reads [stream] to completion, invoking [onRecord] for each valid play.
@@ -130,7 +126,7 @@ internal class ExtensionPlaysJsonParser(
     private suspend fun readArrayElement(
         reader: JsonReader,
         cursor: RecordCursor,
-        onRecord: suspend (Record) -> Unit,
+        onRecord: suspend (Record) -> Unit
     ): RecordCursor {
         if (reader.peek() != JsonReader.Token.BEGIN_OBJECT) {
             reader.skipValue()
@@ -261,7 +257,7 @@ internal class ExtensionPlaysJsonParser(
             seekCount = seekCount.coerceIn(0, MAX_COUNTER),
             positionUpdatesCount = positionUpdatesCount.coerceIn(0, MAX_COUNTER),
             totalPauseDurationMs = totalPauseDurationMs.coerceIn(0L, MAX_DURATION_MS),
-            sessionId = sessionId,
+            sessionId = sessionId
         )
     }
 
@@ -344,4 +340,3 @@ private const val FUTURE_TOLERANCE_MS = 7L * 24 * 60 * 60 * 1000 // Clock skew t
 private val WRAPPER_ARRAY_KEYS = setOf("plays", "items", "entries", "data", "history")
 
 private val CONTENT_TYPES = setOf("MUSIC", "PODCAST", "AUDIOBOOK")
-

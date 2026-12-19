@@ -36,29 +36,28 @@ private sealed interface ImageDestination {
     data class File(val uri: Uri) : ImageDestination
 }
 
-internal class CardShareActions(
-    val busy: Boolean,
-    val share: () -> Unit,
-    val save: () -> Unit,
-)
+internal class CardShareActions(val busy: Boolean, val share: () -> Unit, val save: () -> Unit)
 
 @Composable
 internal fun rememberCardShareActions(
     controller: CaptureController,
     fileName: String = "tempo-card.png",
     feature: TempoFeature = TempoFeature.SHARE_CARD,
-    onShared: suspend () -> Unit = {},
+    onShared: suspend () -> Unit = {}
 ): CardShareActions {
     val context = LocalContext.current
     val latestOnShared by rememberUpdatedState(onShared)
     var destination by remember(controller) { mutableStateOf<ImageDestination?>(null) }
 
-    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        if (uri != null && destination == null) {
-            destination = ImageDestination.File(uri)
-            controller.capture()
+    val savePicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("image/png")
+        ) { uri ->
+            if (uri != null && destination == null) {
+                destination = ImageDestination.File(uri)
+                controller.capture()
+            }
         }
-    }
 
     LaunchedEffect(controller, context) {
         controller.capturedBitmap.collect { bitmap ->
@@ -75,8 +74,16 @@ internal fun rememberCardShareActions(
             }
             when {
                 request == null -> Unit
-                !success -> Toast.makeText(context, R.string.share_export_failed, Toast.LENGTH_SHORT).show()
-                request is ImageDestination.File -> Toast.makeText(context, R.string.share_image_saved, Toast.LENGTH_SHORT).show()
+                !success -> Toast.makeText(
+                    context,
+                    R.string.share_export_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+                request is ImageDestination.File -> Toast.makeText(
+                    context,
+                    R.string.share_image_saved,
+                    Toast.LENGTH_SHORT
+                ).show()
                 else -> latestOnShared()
             }
         }
@@ -106,7 +113,7 @@ internal fun rememberCardShareActions(
                     Toast.makeText(context, R.string.share_export_failed, Toast.LENGTH_SHORT).show()
                 }
             }
-        },
+        }
     )
 }
 
@@ -116,7 +123,7 @@ internal fun ShareOutputButtons(
     modifier: Modifier = Modifier,
     text: String? = null,
     links: List<Pair<String, String>> = emptyList(),
-    enabled: Boolean = true,
+    enabled: Boolean = true
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -124,16 +131,35 @@ internal fun ShareOutputButtons(
     fun copy(value: String) {
         val copied = ShareUtils.copyText(context, value)
         if (!copied || android.os.Build.VERSION.SDK_INT < 33) {
-            Toast.makeText(context, if (copied) R.string.share_copied else R.string.share_export_failed, Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                if (copied) R.string.share_copied else R.string.share_export_failed,
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = actions.share, enabled = available, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-            if (actions.busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            else Text(stringResource(R.string.share_image))
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Button(
+            onClick = actions.share,
+            enabled = available,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+        ) {
+            if (actions.busy) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Text(stringResource(R.string.share_image))
+            }
         }
-        OutlinedButton(onClick = actions.save, enabled = available, modifier = Modifier.heightIn(min = 48.dp)) {
+        OutlinedButton(
+            onClick = actions.save,
+            enabled = available,
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) {
             Text(stringResource(R.string.share_save_png))
         }
         if (!text.isNullOrBlank() || links.isNotEmpty()) {
@@ -143,13 +169,21 @@ internal fun ShareOutputButtons(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (!text.isNullOrBlank()) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.share_as_text)) }, onClick = {
+                        DropdownMenuItem(text = {
+                            Text(stringResource(R.string.share_as_text))
+                        }, onClick = {
                             menuOpen = false
                             if (!ShareUtils.shareText(context, text)) {
-                                Toast.makeText(context, R.string.share_export_failed, Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    R.string.share_export_failed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.share_copy_text)) }, onClick = {
+                        DropdownMenuItem(text = {
+                            Text(stringResource(R.string.share_copy_text))
+                        }, onClick = {
                             menuOpen = false
                             copy(text)
                         })

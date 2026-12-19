@@ -13,7 +13,7 @@ internal object PlaybackTransitionPolicy {
     enum class Action {
         UPDATE,
         NEW,
-        IGNORE,
+        IGNORE
     }
 
     data class Existing(
@@ -22,19 +22,12 @@ internal object PlaybackTransitionPolicy {
         val listenedMs: Long,
         val positionProgressMs: Long,
         val lastKnownPositionMs: Long,
-        val estimatedDurationMs: Long?,
+        val estimatedDurationMs: Long?
     )
 
-    data class Decision(
-        val action: Action,
-        val replayDetected: Boolean = false,
-    )
+    data class Decision(val action: Action, val replayDetected: Boolean = false)
 
-    fun fromNotification(
-        existing: Existing?,
-        title: String,
-        artist: String,
-    ): Decision {
+    fun fromNotification(existing: Existing?, title: String, artist: String): Decision {
         if (existing == null) return Decision(Action.NEW)
 
         val sameTrack =
@@ -42,7 +35,7 @@ internal object PlaybackTransitionPolicy {
                 existing = existing,
                 title = title,
                 artist = artist,
-                allowUnknownIncomingArtist = false,
+                allowUnknownIncomingArtist = false
             )
         if (!sameTrack) return Decision(Action.NEW)
 
@@ -54,7 +47,7 @@ internal object PlaybackTransitionPolicy {
 
         return Decision(
             action = if (replay) Action.NEW else Action.UPDATE,
-            replayDetected = replay,
+            replayDetected = replay
         )
     }
 
@@ -64,7 +57,7 @@ internal object PlaybackTransitionPolicy {
         artist: String,
         isPlaying: Boolean,
         currentPositionMs: Long,
-        reportedDurationMs: Long,
+        reportedDurationMs: Long
     ): Decision {
         if (existing == null) {
             return Decision(if (isPlaying) Action.NEW else Action.IGNORE)
@@ -75,7 +68,7 @@ internal object PlaybackTransitionPolicy {
                 existing = existing,
                 title = title,
                 artist = artist,
-                allowUnknownIncomingArtist = true,
+                allowUnknownIncomingArtist = true
             )
         if (!sameTrack) {
             return Decision(if (isPlaying) Action.NEW else Action.IGNORE)
@@ -111,7 +104,7 @@ internal object PlaybackTransitionPolicy {
 
         return Decision(
             action = if (replay) Action.NEW else Action.UPDATE,
-            replayDetected = replay,
+            replayDetected = replay
         )
     }
 
@@ -119,7 +112,7 @@ internal object PlaybackTransitionPolicy {
         existing: Existing,
         title: String,
         artist: String,
-        allowUnknownIncomingArtist: Boolean,
+        allowUnknownIncomingArtist: Boolean
     ): Boolean {
         if (existing.title != title) return false
         if (existing.artist == artist) return true

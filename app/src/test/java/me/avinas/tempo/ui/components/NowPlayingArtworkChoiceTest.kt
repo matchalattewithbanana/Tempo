@@ -8,7 +8,8 @@ class NowPlayingArtworkChoiceTest {
     private val id = NowPlayingArtworkIdentity("com.spotify.music", "Song", "Artist")
 
     @Test fun `enriched artwork preferred and local file kept as fallback`() {
-        val chosen = selectNowPlayingArtwork(id, "file:///data/cover.jpg", "https://example.org/cover.jpg")
+        val chosen =
+            selectNowPlayingArtwork(id, "file:///data/cover.jpg", "https://example.org/cover.jpg")
         assertEquals("https://example.org/cover.jpg", chosen.remoteUrl)
         assertEquals("file:///data/cover.jpg", chosen.localUrl)
     }
@@ -29,6 +30,7 @@ class NowPlayingArtworkChoiceTest {
         val chosen = selectNowPlayingArtwork(id, null, "https://cdn.example/art.jpg")
         assertEquals(id, chosen.identity)
     }
+
     @Test fun `different known albums never share the wrong cover`() {
         assertEquals(false, isSafeNowPlayingArtworkAlbum("Original Album", "Live Edition"))
         assertEquals(true, isSafeNowPlayingArtworkAlbum("Original Album", "original album"))

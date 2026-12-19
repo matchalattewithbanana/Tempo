@@ -28,7 +28,11 @@ object ArchiveTimestampCodec {
             require(timestamp >= previous) { "Archive timestamps must be sorted" }
             if (compact) {
                 val delta = timestamp - previous
-                if (delta < 0L || delta > MAX_LEGACY_DELTA_MS || delta % 1000L != 0L) compact = false
+                if (delta < 0L || delta > MAX_LEGACY_DELTA_MS ||
+                    delta % 1000L != 0L
+                ) {
+                    compact = false
+                }
             }
             previous = timestamp
         }
@@ -42,8 +46,11 @@ object ArchiveTimestampCodec {
         previous = values.next()
         while (values.hasNext()) {
             val timestamp = values.next()
-            if (compact) buffer.putInt(((timestamp - previous) / 1000L).toInt())
-            else buffer.putLong(timestamp)
+            if (compact) {
+                buffer.putInt(((timestamp - previous) / 1000L).toInt())
+            } else {
+                buffer.putLong(timestamp)
+            }
             previous = timestamp
         }
         return buffer.array()
@@ -60,7 +67,11 @@ object ArchiveTimestampCodec {
         val count = if (v2) buffer.int else marker
         if (count <= 0) return emptyList()
         val requiredBytes = (count - 1L) * (if (v2) 8 else 4)
-        if (requiredBytes > buffer.remaining() || (v2 && requiredBytes != buffer.remaining().toLong())) return emptyList()
+        if (requiredBytes > buffer.remaining() ||
+            (v2 && requiredBytes != buffer.remaining().toLong())
+        ) {
+            return emptyList()
+        }
         val timestamps = ArrayList<Long>(count)
         var current = baseTimestamp
         timestamps.add(current)

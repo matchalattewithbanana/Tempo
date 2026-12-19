@@ -19,11 +19,7 @@ data class DriveBackupInfo(
 /**
  * User's Google account information.
  */
-data class GoogleAccount(
-    val email: String,
-    val displayName: String?,
-    val photoUrl: String?
-)
+data class GoogleAccount(val email: String, val displayName: String?, val photoUrl: String?)
 
 /**
  * Result of Google Sign-In operation.

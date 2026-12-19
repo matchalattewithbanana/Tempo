@@ -49,12 +49,12 @@ internal fun GeneralSettingsSection(
     onPickProfileImage: () -> Unit,
     onSelectLanguage: () -> Unit,
     modifier: Modifier = Modifier,
-    profileOnly: Boolean = false,
+    profileOnly: Boolean = false
 ) {
     SettingsSectionList(
         state = state,
         tone = SettingsSection.GENERAL.tone,
-        modifier = modifier,
+        modifier = modifier
     ) {
         item(key = SettingsGroup.GENERAL_PROFILE.itemKey) {
             if (!profileOnly) SettingsSectionHeader(stringResource(R.string.settings_profile))
@@ -62,11 +62,11 @@ internal fun GeneralSettingsSection(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier.size(64.dp).clickable(onClick = onPickProfileImage),
-                            contentAlignment = Alignment.BottomEnd,
+                            contentAlignment = Alignment.BottomEnd
                         ) {
                             Box(
                                 modifier = Modifier
@@ -76,12 +76,12 @@ internal fun GeneralSettingsSection(
                                         brush = androidx.compose.ui.graphics.Brush.linearGradient(
                                             colors = listOf(
                                                 MaterialTheme.colorScheme.primary,
-                                                MaterialTheme.colorScheme.primaryContainer,
-                                            ),
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            )
                                         ),
-                                        shape = CircleShape,
+                                        shape = CircleShape
                                     ),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) {
                                 if (uiState.profileImagePath.isNullOrBlank()) {
                                     Text(
@@ -89,14 +89,16 @@ internal fun GeneralSettingsSection(
                                             ?.toString()?.uppercase() ?: "U",
                                         style = MaterialTheme.typography.headlineMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else {
                                     CachedAsyncImage(
                                         imageUrl = uiState.profileImagePath,
-                                        contentDescription = stringResource(R.string.settings_profile_photo),
+                                        contentDescription = stringResource(
+                                            R.string.settings_profile_photo
+                                        ),
                                         modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
+                                        contentScale = ContentScale.Crop
                                     )
                                 }
                             }
@@ -104,14 +106,16 @@ internal fun GeneralSettingsSection(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                 tonalElevation = 0.dp,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(22.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
-                                        contentDescription = stringResource(R.string.settings_change_photo),
+                                        contentDescription = stringResource(
+                                            R.string.settings_change_photo
+                                        ),
                                         tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(12.dp),
+                                        modifier = Modifier.size(12.dp)
                                     )
                                 }
                             }
@@ -122,7 +126,7 @@ internal fun GeneralSettingsSection(
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable(onClick = onEditName)
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 8.dp)
                         ) {
                             Text(
                                 text = uiState.userName,
@@ -130,30 +134,30 @@ internal fun GeneralSettingsSection(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = stringResource(R.string.settings_tap_to_edit),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(onClick = onEditName) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = stringResource(R.string.settings_update_name),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     if (!uiState.profileImagePath.isNullOrBlank()) {
                         TextButton(
                             onClick = viewModel::removeProfileImage,
-                            modifier = Modifier.align(Alignment.End),
+                            modifier = Modifier.align(Alignment.End)
                         ) {
                             Text(
                                 text = stringResource(R.string.settings_remove_photo),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -170,7 +174,7 @@ internal fun GeneralSettingsSection(
                 SettingsOption(
                     title = stringResource(R.string.settings_language_title),
                     subtitle = currentLanguageSubtitle,
-                    onClick = onSelectLanguage,
+                    onClick = onSelectLanguage
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -184,14 +188,14 @@ internal fun GeneralSettingsSection(
                         title = stringResource(R.string.settings_daily_summary),
                         subtitle = stringResource(R.string.settings_daily_summary_desc),
                         checked = uiState.dailySummaryEnabled,
-                        onCheckedChange = viewModel::toggleDailySummary,
+                        onCheckedChange = viewModel::toggleDailySummary
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitch(
                         title = stringResource(R.string.settings_weekly_recap),
                         subtitle = stringResource(R.string.settings_weekly_recap_desc),
                         checked = uiState.weeklyRecapEnabled,
-                        onCheckedChange = viewModel::toggleWeeklyRecap,
+                        onCheckedChange = viewModel::toggleWeeklyRecap
                     )
                     if (uiState.isGamificationEnabled) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -199,14 +203,14 @@ internal fun GeneralSettingsSection(
                             title = stringResource(R.string.settings_daily_challenges),
                             subtitle = stringResource(R.string.settings_daily_challenges_desc),
                             checked = uiState.dailyChallengesEnabled,
-                            onCheckedChange = viewModel::toggleDailyChallenges,
+                            onCheckedChange = viewModel::toggleDailyChallenges
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         SettingsSwitch(
                             title = stringResource(R.string.settings_achievements),
                             subtitle = stringResource(R.string.settings_achievements_desc),
                             checked = uiState.achievementsEnabled,
-                            onCheckedChange = viewModel::toggleAchievements,
+                            onCheckedChange = viewModel::toggleAchievements
                         )
                     }
                 }
@@ -222,14 +226,14 @@ internal fun GeneralSettingsSection(
                         title = stringResource(R.string.settings_enable_gamification),
                         subtitle = stringResource(R.string.settings_enable_gamification_desc),
                         checked = uiState.isGamificationEnabled,
-                        onCheckedChange = viewModel::toggleGamificationEnabled,
+                        onCheckedChange = viewModel::toggleGamificationEnabled
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitch(
                         title = stringResource(R.string.settings_hide_streaks),
                         subtitle = stringResource(R.string.settings_hide_streaks_desc),
                         checked = uiState.hideStreaks,
-                        onCheckedChange = viewModel::toggleHideStreaks,
+                        onCheckedChange = viewModel::toggleHideStreaks
                     )
                 }
             }

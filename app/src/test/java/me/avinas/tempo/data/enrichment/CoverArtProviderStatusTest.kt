@@ -12,13 +12,13 @@ class CoverArtProviderStatusTest {
     fun iTunesAllFailuresRemainErrors() {
         val result = resolveITunesCoverSearchTerminalResult(
             hadSuccessfulResponse = false,
-            lastProviderError = "network down",
+            lastProviderError = "network down"
         )
 
         assertTrue(result is ITunesEnrichmentService.iTunesResult.Error)
         assertEquals(
             "network down",
-            (result as ITunesEnrichmentService.iTunesResult.Error).message,
+            (result as ITunesEnrichmentService.iTunesResult.Error).message
         )
     }
 
@@ -26,7 +26,7 @@ class CoverArtProviderStatusTest {
     fun iTunesSuccessfulLookupWithoutMatchIsNotFound() {
         val result = resolveITunesCoverSearchTerminalResult(
             hadSuccessfulResponse = true,
-            lastProviderError = "later transient error",
+            lastProviderError = "later transient error"
         )
 
         assertSame(ITunesEnrichmentService.iTunesResult.NotFound, result)
@@ -61,7 +61,7 @@ class CoverArtProviderStatusTest {
                     albumArtUrl = "https://example.test/base.jpg",
                     albumArtUrlSmall = "https://example.test/small.jpg",
                     albumArtUrlLarge = "https://example.test/large.jpg",
-                    albumTitle = "Album",
+                    albumTitle = "Album"
                 )
             )
         )
@@ -71,6 +71,7 @@ class CoverArtProviderStatusTest {
         assertEquals("https://example.test/large.jpg", result.candidate?.albumArtUrl)
         assertEquals("Album", result.candidate?.albumTitle)
     }
+
     @Test
     fun lastFmMismatchedAutocorrectedIdentityIsRejected() {
         val result = mapLastFmCoverSearchResult(
@@ -80,10 +81,10 @@ class CoverArtProviderStatusTest {
                 albumArtUrl = "https://lastfm.example/wrong.jpg",
                 albumTitle = "Wrong Album",
                 trackTitle = "Stay Live Forever",
-                artistName = "Drake Bell",
+                artistName = "Drake Bell"
             ),
             expectedTitle = "Stay",
-            expectedArtist = "Drake",
+            expectedArtist = "Drake"
         )
 
         assertEquals(CoverArtLookupStatus.NOT_FOUND, result.status)
@@ -99,14 +100,13 @@ class CoverArtProviderStatusTest {
                 albumArtUrl = "https://lastfm.example/right.jpg",
                 albumTitle = "Album",
                 trackTitle = "Stay",
-                artistName = "Drake",
+                artistName = "Drake"
             ),
             expectedTitle = "Stay",
-            expectedArtist = "Drake",
+            expectedArtist = "Drake"
         )
 
         assertEquals(CoverArtLookupStatus.FOUND, result.status)
         assertEquals("https://lastfm.example/right.jpg", result.candidate?.albumArtUrl)
     }
-
 }

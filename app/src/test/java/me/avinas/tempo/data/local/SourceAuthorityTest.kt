@@ -9,7 +9,7 @@ class SourceAuthorityTest {
     fun deezerXlsxExportHasFirstPartyExportAuthority() {
         assertEquals(
             70,
-            SourceAuthority.rank("com.deezer.music.import.xlsx"),
+            SourceAuthority.rank("com.deezer.music.import.xlsx")
         )
     }
 
@@ -17,7 +17,7 @@ class SourceAuthorityTest {
     fun liveDeezerPlaybackStillOutranksImportedHistory() {
         assertEquals(
             100,
-            SourceAuthority.rank("deezer.android.app"),
+            SourceAuthority.rank("deezer.android.app")
         )
     }
 }

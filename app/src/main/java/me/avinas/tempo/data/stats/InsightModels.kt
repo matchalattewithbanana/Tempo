@@ -24,15 +24,18 @@ data class MoodAggregates(
 ) {
     /** True if all data is from actual audio analysis, not genre-based estimation */
     val isFullyVerified: Boolean get() = estimated_sample_size == 0
-    
+
     /** Percentage of data that is real (vs estimated) */
-    val realDataPercent: Int get() = if (sample_size > 0) (real_sample_size * 100) / sample_size else 0
+    val realDataPercent: Int get() = if (sample_size >
+        0
+    ) {
+        (real_sample_size * 100) / sample_size
+    } else {
+        0
+    }
 }
 
-data class DiscoveryTrend(
-    val month: String,
-    val new_artists_count: Int
-)
+data class DiscoveryTrend(val month: String, val new_artists_count: Int)
 
 data class InsightCardData(
     val title: String,
@@ -45,52 +48,45 @@ data class InsightCardData(
 
 sealed class InsightPayload {
     object TextOnly : InsightPayload()
-    
+
     data class GamificationProgress(
         val level: UserLevel,
         val nextBadge: Badge?,
         val recentBadges: List<Badge> = emptyList()
     ) : InsightPayload()
 
-    data class MoodData(
-        val valence: Float,
-        val energy: Float
-    ) : InsightPayload()
+    data class MoodData(val valence: Float, val energy: Float) : InsightPayload()
 
-    data class PeakTimeData(
-        val peakHour: Int,
-        val hourlyDistribution: List<HourlyDistribution>
-    ) : InsightPayload()
+    data class PeakTimeData(val peakHour: Int, val hourlyDistribution: List<HourlyDistribution>) :
+        InsightPayload()
 
-    data class BingeData(
-        val artist: String,
-        val playCount: Int,
-        val durationMs: Long
-    ) : InsightPayload()
+    data class BingeData(val artist: String, val playCount: Int, val durationMs: Long) :
+        InsightPayload()
 
-    data class DiscoveryData(
-        val newArtistsCount: Int,
-        val trends: List<DiscoveryTrend>
-    ) : InsightPayload()
+    data class DiscoveryData(val newArtistsCount: Int, val trends: List<DiscoveryTrend>) :
+        InsightPayload()
 
-    data class StreakData(
-        val days: Int
-    ) : InsightPayload()
+    data class StreakData(val days: Int) : InsightPayload()
 
-    data class GenreData(
-        val genre: String
-    ) : InsightPayload()
+    data class GenreData(val genre: String) : InsightPayload()
 
-    data class FeatureValue(
-        val type: InsightType,
-        val value: Float
-    ) : InsightPayload()
+    data class FeatureValue(val type: InsightType, val value: Float) : InsightPayload()
 
-    data class TempoValue(
-        val bpm: Float
-    ) : InsightPayload()
+    data class TempoValue(val bpm: Float) : InsightPayload()
 }
 
 enum class InsightType {
-    MOOD, DISCOVERY, BINGE, GENRE, PEAK_TIME, LOYALTY, ENERGY, DANCEABILITY, TEMPO, ACOUSTICNESS, STREAK, ENGAGEMENT, RATE_APP
+    MOOD,
+    DISCOVERY,
+    BINGE,
+    GENRE,
+    PEAK_TIME,
+    LOYALTY,
+    ENERGY,
+    DANCEABILITY,
+    TEMPO,
+    ACOUSTICNESS,
+    STREAK,
+    ENGAGEMENT,
+    RATE_APP
 }

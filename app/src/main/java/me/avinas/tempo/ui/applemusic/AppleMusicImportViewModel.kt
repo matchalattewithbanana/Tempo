@@ -4,18 +4,17 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.applemusic.AppleMusicImportService
-import javax.inject.Inject
 
 @HiltViewModel
-class AppleMusicImportViewModel @Inject constructor(
-    private val importer: AppleMusicImportService,
-) : ViewModel() {
+class AppleMusicImportViewModel @Inject constructor(private val importer: AppleMusicImportService) :
+    ViewModel() {
     private val _files = MutableStateFlow<List<Uri>>(emptyList())
     val files = _files.asStateFlow()
     private val _state = MutableStateFlow<State>(State.Ready)
@@ -67,7 +66,7 @@ class AppleMusicImportViewModel @Inject constructor(
         data class Cancelled(val summary: AppleMusicImportService.Summary) : State
         data class Failed(
             val problem: AppleMusicImportService.Problem,
-            val summary: AppleMusicImportService.Summary,
+            val summary: AppleMusicImportService.Summary
         ) : State
     }
 }

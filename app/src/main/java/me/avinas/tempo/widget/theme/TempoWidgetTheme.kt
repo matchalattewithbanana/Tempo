@@ -12,12 +12,12 @@ object TempoWidgetColors {
     val OnPrimary = Color(0xFF003825)
     val PrimaryContainer = Color(0xFF005138)
     val OnPrimaryContainer = Color(0xFF9CF8CE)
-    
+
     val Secondary = Color(0xFFCCC2DC)
     val OnSecondary = Color(0xFF332D41)
     val SecondaryContainer = Color(0xFF4A4458)
     val OnSecondaryContainer = Color(0xFFE8DEF8)
-    
+
     val Tertiary = Color(0xFFEFB8C8)
     val OnTertiary = Color(0xFF492532)
     val TertiaryContainer = Color(0xFF633B48)
@@ -34,7 +34,7 @@ object TempoWidgetColors {
     // Specific Widget Gradients/Accents
     val WidgetBackgroundGradientStart = Color(0xFF202826)
     val WidgetBackgroundGradientEnd = Color(0xFF101413)
-    
+
     val GlassSurface = Color(0xFF2D2A37).copy(alpha = 0.85f)
 }
 
@@ -63,7 +63,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHigh = Color(0xFF2D3C35),
     surfaceContainerHighest = Color(0xFF37483F),
     outline = TempoWidgetColors.Outline,
-    outlineVariant = Color(0xFF45574E),
+    outlineVariant = Color(0xFF45574E)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -91,7 +91,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHigh = Color(0xFFE0EBE1),
     surfaceContainerHighest = Color(0xFFD8E5DA),
     outline = Color(0xFF6B8075),
-    outlineVariant = Color(0xFFC0D2C5),
+    outlineVariant = Color(0xFFC0D2C5)
 )
 
 @Composable

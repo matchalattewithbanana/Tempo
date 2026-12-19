@@ -1,9 +1,9 @@
 package me.avinas.tempo.data.stats
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class ChallengeEngineTest {
     @Test
@@ -15,7 +15,7 @@ class ChallengeEngineTest {
                 avgMinutesPerDay = 65,
                 avgUniqueArtistsPerDay = 10,
                 topArtists = listOf("Artist A", "Artist B"),
-                topGenres = listOf("Rock", "Pop"),
+                topGenres = listOf("Rock", "Pop")
             )
 
         val challenges = ChallengeEngine.generateChallenges(dateString, metrics)
@@ -50,7 +50,7 @@ class ChallengeEngineTest {
                 avgMinutesPerDay = 240,
                 avgUniqueArtistsPerDay = 30,
                 topArtists = listOf("A"),
-                topGenres = listOf("Rock"),
+                topGenres = listOf("Rock")
             )
         val light =
             ChallengeEngine.UserHistoryMetrics(
@@ -58,7 +58,7 @@ class ChallengeEngineTest {
                 avgMinutesPerDay = 10,
                 avgUniqueArtistsPerDay = 2,
                 topArtists = emptyList(),
-                topGenres = emptyList(),
+                topGenres = emptyList()
             )
 
         for (day in 1..14) {
@@ -67,10 +67,16 @@ class ChallengeEngineTest {
             val lightCh = ChallengeEngine.generateChallenges(date, light)
 
             (heavyCh + lightCh).filter { it.challengeId.startsWith("discovery_artists") }.forEach {
-                assertTrue("new-artist target ${it.targetValue} out of range", it.targetValue in 2..5)
+                assertTrue(
+                    "new-artist target ${it.targetValue} out of range",
+                    it.targetValue in 2..5
+                )
             }
             (heavyCh + lightCh).filter { it.challengeId.startsWith("discovery_genres") }.forEach {
-                assertTrue("new-genre target ${it.targetValue} out of range", it.targetValue in 1..3)
+                assertTrue(
+                    "new-genre target ${it.targetValue} out of range",
+                    it.targetValue in 1..3
+                )
             }
         }
     }
@@ -83,7 +89,7 @@ class ChallengeEngineTest {
                 avgMinutesPerDay = 65,
                 avgUniqueArtistsPerDay = 10,
                 topArtists = listOf("Artist A", "Artist B"),
-                topGenres = listOf("Rock", "Pop"),
+                topGenres = listOf("Rock", "Pop")
             )
         val date = "2023-06-15"
 
@@ -93,7 +99,7 @@ class ChallengeEngineTest {
         // Regenerating the same day must produce identical rewards so XP stays reproducible.
         assertEquals(
             first.map { it.challengeId to it.xpReward },
-            second.map { it.challengeId to it.xpReward },
+            second.map { it.challengeId to it.xpReward }
         )
         first.forEach { c ->
             when (c.difficulty) {
@@ -114,7 +120,7 @@ class ChallengeEngineTest {
                 avgUniqueArtistsPerDay = 10,
                 topArtists = listOf("Artist A"),
                 topGenres = listOf("Rock"),
-                typicalStartHour = 20,
+                typicalStartHour = 20
             )
         val challenges =
             (1..24).flatMap { day ->
@@ -125,7 +131,10 @@ class ChallengeEngineTest {
         // Personalized windows must never be the old hardcoded 5-9 AM for a night owl.
         timeChallenges.forEach { c ->
             val meta = c.targetMetadata
-            assertTrue("time challenge should carry a window in metadata, got $meta", !meta.isNullOrBlank())
+            assertTrue(
+                "time challenge should carry a window in metadata, got $meta",
+                !meta.isNullOrBlank()
+            )
             val start = meta!!.split(",")[0].trim().toInt()
             assertTrue("night-owl window start $start should be in the evening", start >= 16)
         }
@@ -139,7 +148,7 @@ class ChallengeEngineTest {
                 avgMinutesPerDay = 65,
                 avgUniqueArtistsPerDay = 10,
                 topArtists = listOf("Artist A", "Artist B"),
-                topGenres = listOf("Rock", "Pop"),
+                topGenres = listOf("Rock", "Pop")
             )
 
         // Walk enough dates to reach every branch (day-of-year parity picks the type), plus the
@@ -163,21 +172,26 @@ class ChallengeEngineTest {
                 "discovery_genres",
                 "explore_artist",
                 "explore_genre",
-                "time_early_bird",
+                "time_early_bird"
             )
-        val missing = expectedTypes.filterNot { type -> challenges.any { it.challengeId.startsWith(type) } }
+        val missing = expectedTypes.filterNot { type ->
+            challenges.any { it.challengeId.startsWith(type) }
+        }
         assertTrue("Challenge types not exercised: $missing", missing.isEmpty())
 
         challenges.forEach { challenge ->
             assertTrue(
                 "Title '${challenge.title}' still contains an emoji",
-                challenge.title.none { Character.getType(it).toInt() == Character.OTHER_SYMBOL.toInt() },
+                challenge.title.none {
+                    Character.getType(it).toInt() ==
+                        Character.OTHER_SYMBOL.toInt()
+                }
             )
             // The challenge card strips leading non-letter/digit characters from persisted titles
             // (legacy rows predate the icon set), so a fresh title must start with one.
             assertTrue(
                 "Title '${challenge.title}' does not start with a letter or digit",
-                challenge.title.first().isLetterOrDigit(),
+                challenge.title.first().isLetterOrDigit()
             )
         }
     }

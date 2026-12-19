@@ -48,7 +48,7 @@ class DeezerDataImportFailureIntegrationTest {
                 database.trackDao(),
                 database.trackArtistDao(),
                 database.manualContentMarkDao(),
-                database.enrichedMetadataDao(),
+                database.enrichedMetadataDao()
             )
         val expectedFailure = OutOfMemoryError("synthetic import OOM")
         var failNextTrackRead = false
@@ -78,32 +78,32 @@ class DeezerDataImportFailureIntegrationTest {
                 listeningEventDao = database.listeningEventDao(),
                 trackArtistDao = database.trackArtistDao(),
                 artistLinkingService =
-                    ArtistLinkingService(
-                        database.trackDao(),
-                        database.artistDao(),
-                        database.trackArtistDao(),
-                        database.artistAliasDao(),
-                        database,
-                    ),
+                ArtistLinkingService(
+                    database.trackDao(),
+                    database.artistDao(),
+                    database.trackArtistDao(),
+                    database.artistAliasDao(),
+                    database
+                ),
                 enrichedMetadataDao = database.enrichedMetadataDao(),
                 trackRepository = faultingTrackRepository,
-                statsRepository = unusedStatsRepository(),
+                statsRepository = unusedStatsRepository()
             )
 
         val parsed =
             DeezerXlsxParser.ParseResult(
                 entries =
-                    listOf(
-                        DeezerXlsxParser.Entry(
-                            trackName = "Synthetic OOM Track",
-                            artistName = "Synthetic OOM Artist",
-                            albumName = "Synthetic OOM Album",
-                            isrc = "USABC2600001",
-                            listenedAtMillis = 1_790_000_000_000L,
-                            msPlayed = 120_000L,
-                        ),
-                    ),
-                malformedRows = 0,
+                listOf(
+                    DeezerXlsxParser.Entry(
+                        trackName = "Synthetic OOM Track",
+                        artistName = "Synthetic OOM Artist",
+                        albumName = "Synthetic OOM Album",
+                        isrc = "USABC2600001",
+                        listenedAtMillis = 1_790_000_000_000L,
+                        msPlayed = 120_000L
+                    )
+                ),
+                malformedRows = 0
             )
 
         val thrown =
@@ -111,7 +111,7 @@ class DeezerDataImportFailureIntegrationTest {
                 service.importEntries(
                     parsed = parsed,
                     errors = mutableListOf(),
-                    minimumPlayDurationMs = 25_000L,
+                    minimumPlayDurationMs = 25_000L
                 )
                 null
             } catch (failure: Throwable) {
@@ -123,11 +123,10 @@ class DeezerDataImportFailureIntegrationTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun unusedStatsRepository(): StatsRepository =
-        Proxy.newProxyInstance(
-            StatsRepository::class.java.classLoader,
-            arrayOf(StatsRepository::class.java),
-        ) { _, method, _ ->
-            throw AssertionError("Unexpected StatsRepository call: ${method.name}")
-        } as StatsRepository
+    private fun unusedStatsRepository(): StatsRepository = Proxy.newProxyInstance(
+        StatsRepository::class.java.classLoader,
+        arrayOf(StatsRepository::class.java)
+    ) { _, method, _ ->
+        throw AssertionError("Unexpected StatsRepository call: ${method.name}")
+    } as StatsRepository
 }

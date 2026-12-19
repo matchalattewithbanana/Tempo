@@ -22,20 +22,28 @@ class TempoDiscoveryWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<Preferences>()
-            val songs = prefs[stringPreferencesKey(WidgetHub.PREF_DISCOVERY_NEW_TRACKS)]?.toIntOrNull()
-            val artists = prefs[stringPreferencesKey(WidgetHub.PREF_DISCOVERY_NEW_ARTISTS)]?.toIntOrNull()
+            val songs = prefs[
+                stringPreferencesKey(
+                    WidgetHub.PREF_DISCOVERY_NEW_TRACKS
+                )
+            ]?.toIntOrNull()
+            val artists = prefs[
+                stringPreferencesKey(
+                    WidgetHub.PREF_DISCOVERY_NEW_ARTISTS
+                )
+            ]?.toIntOrNull()
 
             ListeningWidgetCard(context, context.getString(R.string.widget_weekly_discovery)) {
                 WidgetMetric(
                     songs?.let { context.getString(R.string.stats_period_number, it) } ?: "—",
                     context.getString(R.string.widget_new_songs),
                     GlanceModifier.defaultWeight(),
-                    highlighted = true,
+                    highlighted = true
                 )
                 WidgetMetric(
                     artists?.let { context.getString(R.string.stats_period_number, it) } ?: "—",
                     context.getString(R.string.widget_new_artists),
-                    GlanceModifier.defaultWeight(),
+                    GlanceModifier.defaultWeight()
                 )
             }
         }

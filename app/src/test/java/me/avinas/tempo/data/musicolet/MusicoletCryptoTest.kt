@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.musicolet
 
+import javax.crypto.Cipher
+import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
-import javax.crypto.Cipher
-import javax.crypto.spec.SecretKeySpec
 
 /**
  * Musicolet encrypts every backup member with Blowfish-ECB under a fixed key. These
@@ -60,7 +60,9 @@ class MusicoletCryptoTest {
     /** A settings or manifest member is not a database, and must not be mistaken for one. */
     @Test
     fun `non database members are refused`() {
-        assertNull(MusicoletCrypto.decryptSqlite(MusicoletFixtures.encrypt("{\"a\":1}".toByteArray())))
+        assertNull(
+            MusicoletCrypto.decryptSqlite(MusicoletFixtures.encrypt("{\"a\":1}".toByteArray()))
+        )
     }
 
     /** Blowfish is a 64-bit block cipher, so a length that is not a multiple of 8 is not its output. */

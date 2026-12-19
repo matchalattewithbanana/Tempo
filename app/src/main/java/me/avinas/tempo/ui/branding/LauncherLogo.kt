@@ -19,18 +19,38 @@ enum class LauncherLogo(
     val aliasClassName: String,
     @AnyRes val imageRes: Int,
     @StringRes val titleRes: Int,
-    @StringRes val descriptionRes: Int,
+    @StringRes val descriptionRes: Int
 ) {
-    ORIGINAL("me.avinas.tempo.launcher.ClassicIcon", R.mipmap.ic_launcher,
-        R.string.logo_original, R.string.logo_original_description),
-    PULSE("me.avinas.tempo.launcher.PulseIcon", R.mipmap.ic_launcher_pulse,
-        R.string.logo_pulse, R.string.logo_pulse_description),
-    CLOCK("me.avinas.tempo.launcher.ClockIcon", R.mipmap.ic_launcher_clock,
-        R.string.logo_clock, R.string.logo_clock_description),
-    TRAIL("me.avinas.tempo.launcher.TrailIcon", R.mipmap.ic_launcher_trail,
-        R.string.logo_trail, R.string.logo_trail_description),
-    VINYL("me.avinas.tempo.launcher.VinylIcon", R.mipmap.ic_launcher_vinyl,
-        R.string.logo_vinyl, R.string.logo_vinyl_description),
+    ORIGINAL(
+        "me.avinas.tempo.launcher.ClassicIcon",
+        R.mipmap.ic_launcher,
+        R.string.logo_original,
+        R.string.logo_original_description
+    ),
+    PULSE(
+        "me.avinas.tempo.launcher.PulseIcon",
+        R.mipmap.ic_launcher_pulse,
+        R.string.logo_pulse,
+        R.string.logo_pulse_description
+    ),
+    CLOCK(
+        "me.avinas.tempo.launcher.ClockIcon",
+        R.mipmap.ic_launcher_clock,
+        R.string.logo_clock,
+        R.string.logo_clock_description
+    ),
+    TRAIL(
+        "me.avinas.tempo.launcher.TrailIcon",
+        R.mipmap.ic_launcher_trail,
+        R.string.logo_trail,
+        R.string.logo_trail_description
+    ),
+    VINYL(
+        "me.avinas.tempo.launcher.VinylIcon",
+        R.mipmap.ic_launcher_vinyl,
+        R.string.logo_vinyl,
+        R.string.logo_vinyl_description
+    )
 }
 
 object LauncherLogoManager {
@@ -46,8 +66,10 @@ object LauncherLogoManager {
         return LauncherLogo.entries.firstOrNull { logo ->
             val state = manager.getComponentEnabledSetting(component(context, logo))
             state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-                (logo == LauncherLogo.ORIGINAL &&
-                    state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                (
+                    logo == LauncherLogo.ORIGINAL &&
+                        state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                    )
         } ?: LauncherLogo.ORIGINAL
     }
 
@@ -66,23 +88,26 @@ object LauncherLogoManager {
                 LauncherLogo.entries.map { logo ->
                     PackageManager.ComponentEnabledSetting(
                         component(context, logo),
-                        if (logo == chosen) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        flags,
+                        if (logo == chosen) {
+                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        } else {
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                        },
+                        flags
                     )
-                },
+                }
             )
         } else {
             manager.setComponentEnabledSetting(
                 component(context, chosen),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                flags,
+                flags
             )
             LauncherLogo.entries.filterNot { it == chosen }.forEach { logo ->
                 manager.setComponentEnabledSetting(
                     component(context, logo),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    flags,
+                    flags
                 )
             }
         }

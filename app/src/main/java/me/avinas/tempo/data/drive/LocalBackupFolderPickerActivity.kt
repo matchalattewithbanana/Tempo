@@ -37,30 +37,31 @@ class LocalBackupFolderPickerActivity : ComponentActivity() {
 
     private lateinit var settingsManager: BackupSettingsManager
 
-    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        lifecycleScope.launch {
-            try {
-                if (uri != null) {
-                    saveFolder(uri)
-                } else {
-                    // The ViewModel may have briefly refreshed/cancelled the periodic
-                    // registration while the picker was open. Restore whatever real
-                    // interval is persisted when the user cancels.
-                    reschedulePersistedInterval()
+    private val folderPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            lifecycleScope.launch {
+                try {
+                    if (uri != null) {
+                        saveFolder(uri)
+                    } else {
+                        // The ViewModel may have briefly refreshed/cancelled the periodic
+                        // registration while the picker was open. Restore whatever real
+                        // interval is persisted when the user cancels.
+                        reschedulePersistedInterval()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@LocalBackupFolderPickerActivity,
+                        "Could not update automatic backups: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } finally {
+                    finish()
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Toast.makeText(
-                    this@LocalBackupFolderPickerActivity,
-                    "Could not update automatic backups: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                finish()
             }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,5 +145,4 @@ class LocalBackupFolderPickerActivity : ComponentActivity() {
             DriveBackupWorker.cancel(this)
         }
     }
-
 }

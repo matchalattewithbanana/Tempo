@@ -29,11 +29,18 @@ internal class AccountSessionGate<C>(private val cancel: (C) -> Unit) {
 
     fun register(expected: Long, call: C): Boolean {
         val accepted = synchronized(lock) {
-            if (expected == generation) { calls += call; true } else false
+            if (expected == generation) {
+                calls += call
+                true
+            } else {
+                false
+            }
         }
         if (!accepted) cancel(call)
         return accepted
     }
 
-    fun finish(call: C) { synchronized(lock) { calls -= call } }
+    fun finish(call: C) {
+        synchronized(lock) { calls -= call }
+    }
 }

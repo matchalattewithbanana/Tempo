@@ -23,7 +23,7 @@ class LastFmSyncCursorTest {
                 currentCursor = cursorSec,
                 minProcessedMs = (cursorSec + 100) * 1000,
                 maxProcessedMs = newest,
-                fullyScanned = true,
+                fullyScanned = true
             )
 
         assertEquals(newest / 1000, result)
@@ -38,7 +38,7 @@ class LastFmSyncCursorTest {
                 currentCursor = cursorSec,
                 minProcessedMs = (cursorSec + 100) * 1000,
                 maxProcessedMs = (cursorSec + 500) * 1000,
-                fullyScanned = false,
+                fullyScanned = false
             )
 
         assertEquals(cursorSec + 100, result)
@@ -53,7 +53,7 @@ class LastFmSyncCursorTest {
                 currentCursor = cursorSec,
                 minProcessedMs = (cursorSec - 9_000) * 1000,
                 maxProcessedMs = (cursorSec - 8_000) * 1000,
-                fullyScanned = false,
+                fullyScanned = false
             )
 
         assertEquals(cursorSec, result)
@@ -66,7 +66,7 @@ class LastFmSyncCursorTest {
                 currentCursor = cursorSec,
                 minProcessedMs = 0,
                 maxProcessedMs = (cursorSec + 7) * 1000 + 999,
-                fullyScanned = true,
+                fullyScanned = true
             )
 
         assertEquals(cursorSec + 7, result)

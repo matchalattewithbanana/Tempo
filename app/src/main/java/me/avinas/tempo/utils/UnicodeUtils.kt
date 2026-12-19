@@ -60,7 +60,10 @@ object UnicodeUtils {
         // Fast path: pure ASCII contains no compatibility variants or marks.
         var isAscii = true
         for (ch in input) {
-            if (ch.code >= 0x80) { isAscii = false; break }
+            if (ch.code >= 0x80) {
+                isAscii = false
+                break
+            }
         }
         if (isAscii) return input
 
@@ -98,14 +101,14 @@ object UnicodeUtils {
      * Cyrillic (all extensions).
      */
     private fun isLatinLikeBase(cp: Int): Boolean = when (cp) {
-        in 0x41..0x5A, in 0x61..0x7A -> true            // Basic Latin
-        in 0xC0..0x24F -> true                           // Latin-1 Suppl. + Ext-A/B
-        in 0x1E00..0x1EFF -> true                        // Latin Ext Additional
-        in 0x2C60..0x2C7F -> true                        // Latin Ext-C
-        in 0xA720..0xA7FF -> true                        // Latin Ext-D
-        in 0x0370..0x03FF, in 0x1F00..0x1FFF -> true     // Greek
-        in 0x0400..0x052F -> true                        // Cyrillic
-        in 0x2DE0..0x2DFF, in 0xA640..0xA69F -> true     // Cyrillic Ext
+        in 0x41..0x5A, in 0x61..0x7A -> true // Basic Latin
+        in 0xC0..0x24F -> true // Latin-1 Suppl. + Ext-A/B
+        in 0x1E00..0x1EFF -> true // Latin Ext Additional
+        in 0x2C60..0x2C7F -> true // Latin Ext-C
+        in 0xA720..0xA7FF -> true // Latin Ext-D
+        in 0x0370..0x03FF, in 0x1F00..0x1FFF -> true // Greek
+        in 0x0400..0x052F -> true // Cyrillic
+        in 0x2DE0..0x2DFF, in 0xA640..0xA69F -> true // Cyrillic Ext
         else -> false
     }
 }

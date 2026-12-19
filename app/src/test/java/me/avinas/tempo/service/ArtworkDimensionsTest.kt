@@ -16,7 +16,7 @@ class ArtworkDimensionsTest {
             Triple(1, 8192, 512) to (1 to 512),
             Triple(8192, 1, 512) to (512 to 1),
             Triple(Int.MAX_VALUE, 1, 512) to (512 to 1),
-            Triple(Int.MAX_VALUE, Int.MAX_VALUE, 512) to (512 to 512),
+            Triple(Int.MAX_VALUE, Int.MAX_VALUE, 512) to (512 to 512)
         )
         for ((input, expected) in cases) {
             assertEquals(expected, boundedArtworkDimensions(input.first, input.second, input.third))

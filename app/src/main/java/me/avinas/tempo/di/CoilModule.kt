@@ -16,16 +16,16 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
+import java.util.concurrent.TimeUnit
+import javax.inject.Qualifier
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
 import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
-import java.io.File
-import java.util.concurrent.TimeUnit
-import javax.inject.Qualifier
-import javax.inject.Singleton
 
 private const val TAG = "CoilModule"
 
@@ -60,73 +60,67 @@ object CoilModule {
         return Cache(cacheDir, 50L * 1024 * 1024)
     }
 
-    private fun createForceCacheInterceptor(): Interceptor {
-        return Interceptor { chain ->
-            val request = chain.request()
-            if (BuildConfig.DEBUG) {
-                Log.d(TAG, "Image request: ${request.url}")
-            }
-            
-            val response = chain.proceed(request)
+    private fun createForceCacheInterceptor(): Interceptor = Interceptor { chain ->
+        val request = chain.request()
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Image request: ${request.url}")
+        }
 
-            // Album art is immutable, so the intent is still to cache it aggressively —
-            // but only as a *fallback*. This is a network interceptor, so whatever we
-            // return here is what OkHttp's CacheInterceptor (which sits outside us)
-            // writes to the disk cache, and rewriting the origin's headers is not free:
-            //   * it discarded the origin's own policy — a CDN's
-            //     `max-age=31536000, immutable` was *shortened* to 30 days, while
-            //     `no-store`/`no-cache`/`must-revalidate` were overridden, and
-            //   * forcing `max-age=30d` made every stored entry unconditionally fresh,
-            //     so OkHttp never issued a conditional request: the stored ETag /
-            //     Last-Modified were dead weight and images never got a cheap 304.
-            // So if the origin told us how to cache — it has a freshness lifetime, or an
-            // explicit do-not-cache directive — pass its response through untouched and
-            // let its directives (and validators) drive freshness and revalidation.
-            // Only synthesise a policy when there is no usable cache metadata at all.
-            val originCacheControl = response.cacheControl
-            val originHasCachePolicy =
-                originCacheControl.noStore ||
-                    originCacheControl.noCache ||
-                    originCacheControl.mustRevalidate ||
-                    originCacheControl.maxAgeSeconds != -1 ||
-                    originCacheControl.sMaxAgeSeconds != -1 ||
-                    response.header("Expires") != null
+        val response = chain.proceed(request)
 
-            if (originHasCachePolicy) {
-                response
-            } else {
-                val cacheControl = CacheControl.Builder()
-                    .maxAge(30, TimeUnit.DAYS)
-                    .build()
+        // Album art is immutable, so the intent is still to cache it aggressively —
+        // but only as a *fallback*. This is a network interceptor, so whatever we
+        // return here is what OkHttp's CacheInterceptor (which sits outside us)
+        // writes to the disk cache, and rewriting the origin's headers is not free:
+        //   * it discarded the origin's own policy — a CDN's
+        //     `max-age=31536000, immutable` was *shortened* to 30 days, while
+        //     `no-store`/`no-cache`/`must-revalidate` were overridden, and
+        //   * forcing `max-age=30d` made every stored entry unconditionally fresh,
+        //     so OkHttp never issued a conditional request: the stored ETag /
+        //     Last-Modified were dead weight and images never got a cheap 304.
+        // So if the origin told us how to cache — it has a freshness lifetime, or an
+        // explicit do-not-cache directive — pass its response through untouched and
+        // let its directives (and validators) drive freshness and revalidation.
+        // Only synthesise a policy when there is no usable cache metadata at all.
+        val originCacheControl = response.cacheControl
+        val originHasCachePolicy =
+            originCacheControl.noStore ||
+                originCacheControl.noCache ||
+                originCacheControl.mustRevalidate ||
+                originCacheControl.maxAgeSeconds != -1 ||
+                originCacheControl.sMaxAgeSeconds != -1 ||
+                response.header("Expires") != null
 
-                response.newBuilder()
-                    // The origin supplied nothing usable, so its (legacy) directives are
-                    // replaced by our fallback. `max-stale` was dropped: OkHttp only
-                    // honours it on requests, so it never extended a response's lifetime.
-                    .removeHeader("Pragma")
-                    .removeHeader("Cache-Control")
-                    .removeHeader("Expires")
-                    .header("Cache-Control", cacheControl.toString())
-                    .build()
-            }
+        if (originHasCachePolicy) {
+            response
+        } else {
+            val cacheControl = CacheControl.Builder()
+                .maxAge(30, TimeUnit.DAYS)
+                .build()
+
+            response.newBuilder()
+                // The origin supplied nothing usable, so its (legacy) directives are
+                // replaced by our fallback. `max-stale` was dropped: OkHttp only
+                // honours it on requests, so it never extended a response's lifetime.
+                .removeHeader("Pragma")
+                .removeHeader("Cache-Control")
+                .removeHeader("Expires")
+                .header("Cache-Control", cacheControl.toString())
+                .build()
         }
     }
 
     @Provides
     @Singleton
     @ImageClient
-    fun provideImageOkHttpClient(
-        @ImageCache cache: Cache
-    ): OkHttpClient {
-        return OkHttpClient.Builder()
-            .cache(cache)
-            .addNetworkInterceptor(createForceCacheInterceptor())
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build()
-    }
+    fun provideImageOkHttpClient(@ImageCache cache: Cache): OkHttpClient = OkHttpClient.Builder()
+        .cache(cache)
+        .addNetworkInterceptor(createForceCacheInterceptor())
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
 
     @Provides
     @Singleton
@@ -136,17 +130,22 @@ object CoilModule {
     ): ImageLoader {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val isLowRamDevice = activityManager.isLowRamDevice
-        
+
         val memoryCachePercent = if (isLowRamDevice) 0.10 else 0.15
         val bitmapConfig = if (isLowRamDevice) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
-        
-        Log.d(TAG, "Coil configured: isLowRam=$isLowRamDevice, memCache=${(memoryCachePercent * 100).toInt()}%, bitmapConfig=$bitmapConfig")
-        
+
+        Log.d(
+            TAG,
+            "Coil configured: isLowRam=$isLowRamDevice, memCache=${(memoryCachePercent * 100).toInt()}%, bitmapConfig=$bitmapConfig"
+        )
+
         return ImageLoader.Builder(context)
             .components {
-                add(OkHttpNetworkFetcherFactory(
-                    callFactory = { okHttpClient }
-                ))
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        callFactory = { okHttpClient }
+                    )
+                )
             }
             .memoryCache {
                 MemoryCache.Builder()
@@ -167,4 +166,3 @@ object CoilModule {
             .build()
     }
 }
-

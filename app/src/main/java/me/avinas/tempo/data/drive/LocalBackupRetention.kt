@@ -27,9 +27,15 @@ internal object LocalBackupRetention {
 
     // Legacy names used local wall time. Only parse the exact timestamp prefix, never a UUID.
     fun legacyTimestamp(displayName: String): Long? {
-        val timestamp = Regex("^tempo_auto_backup_(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}-\\d{3})(?:\\.tempo|[._ -])")
-            .find(displayName)?.groupValues?.get(1) ?: return null
-        val format = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).apply { isLenient = false }
+        val timestamp =
+            Regex(
+                "^tempo_auto_backup_(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}-\\d{3})(?:\\.tempo|[._ -])"
+            )
+                .find(displayName)?.groupValues?.get(1) ?: return null
+        val format = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).apply {
+            isLenient =
+                false
+        }
         val position = ParsePosition(0)
         return format.parse(timestamp, position)?.time
             ?.takeIf { position.index == timestamp.length && it > 0L }

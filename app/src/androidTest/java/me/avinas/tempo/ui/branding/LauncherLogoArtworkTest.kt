@@ -5,8 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import me.avinas.tempo.R
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -20,7 +20,7 @@ class LauncherLogoArtworkTest {
             R.drawable.tempo_logo_pulse_art to R.drawable.tempo_logo_pulse_themed,
             R.drawable.tempo_logo_clock_art to R.drawable.tempo_logo_clock_themed,
             R.drawable.tempo_logo_trail_art to R.drawable.tempo_logo_trail_themed,
-            R.drawable.tempo_logo_vinyl_art to R.drawable.tempo_logo_vinyl_themed,
+            R.drawable.tempo_logo_vinyl_art to R.drawable.tempo_logo_vinyl_themed
         )
         for ((art, themed) in assets) {
             for (resource in listOf(art, themed)) {

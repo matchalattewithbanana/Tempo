@@ -20,7 +20,7 @@ class SettingsCatalogTest {
             gamificationEnabled = true,
             analyticsConfigured = true,
             spotifyConnected = true,
-            spotifyAccountLoaded = true,
+            spotifyAccountLoaded = true
         )
         val titles = items.map { it.titleRes }.toSet()
         assertTrue(me.avinas.tempo.R.string.settings_manage_permissions in titles)
@@ -37,7 +37,7 @@ class SettingsCatalogTest {
             gamificationEnabled = false,
             analyticsConfigured = false,
             spotifyConnected = false,
-            spotifyAccountLoaded = true,
+            spotifyAccountLoaded = true
         )
         val labels = limited.map { it.titleRes }.toSet()
         assertTrue(me.avinas.tempo.R.string.settings_achievements !in labels)
@@ -45,18 +45,24 @@ class SettingsCatalogTest {
         assertTrue(me.avinas.tempo.R.string.settings_spotify_device_broadcasts in labels)
         assertTrue(me.avinas.tempo.R.string.settings_spotify_history_verification !in labels)
         assertTrue(me.avinas.tempo.R.string.settings_spotify_client_id_label in labels)
-        assertEquals(3, limited.single {
-            it.titleRes == me.avinas.tempo.R.string.settings_clear_all
-        }.group.scrollIndexOrNull(false))
+        assertEquals(
+            3,
+            limited.single {
+                it.titleRes == me.avinas.tempo.R.string.settings_clear_all
+            }.group.scrollIndexOrNull(false)
+        )
         val configured = SettingsSearchCatalog.available(
             gamificationEnabled = false,
             analyticsConfigured = true,
             spotifyConnected = false,
-            spotifyAccountLoaded = true,
+            spotifyAccountLoaded = true
         )
-        assertEquals(4, configured.single {
-            it.titleRes == me.avinas.tempo.R.string.settings_clear_all
-        }.group.scrollIndexOrNull(true))
+        assertEquals(
+            4,
+            configured.single {
+                it.titleRes == me.avinas.tempo.R.string.settings_clear_all
+            }.group.scrollIndexOrNull(true)
+        )
     }
 
     @Test fun deviceBroadcastsRemainDiscoverableWithoutSpotifyAccount() {
@@ -65,15 +71,19 @@ class SettingsCatalogTest {
                 gamificationEnabled = false,
                 analyticsConfigured = false,
                 spotifyConnected = false,
-                spotifyAccountLoaded = loaded,
+                spotifyAccountLoaded = loaded
             )
-            assertTrue(entries.any {
-                it.titleRes == me.avinas.tempo.R.string.settings_spotify_device_broadcasts &&
-                    it.group == SettingsGroup.CONNECTIONS_SERVICES
-            })
-            assertTrue(entries.none {
-                it.titleRes == me.avinas.tempo.R.string.settings_spotify_history_verification
-            })
+            assertTrue(
+                entries.any {
+                    it.titleRes == me.avinas.tempo.R.string.settings_spotify_device_broadcasts &&
+                        it.group == SettingsGroup.CONNECTIONS_SERVICES
+                }
+            )
+            assertTrue(
+                entries.none {
+                    it.titleRes == me.avinas.tempo.R.string.settings_spotify_history_verification
+                }
+            )
         }
     }
 
@@ -92,7 +102,7 @@ class SettingsCatalogTest {
                 }
                 assertEquals(
                     visible.indices.toList(),
-                    visible.map { it.scrollIndexOrNull(analyticsEnabled) },
+                    visible.map { it.scrollIndexOrNull(analyticsEnabled) }
                 )
             }
         }
@@ -108,16 +118,21 @@ class SettingsCatalogTest {
     @Test fun diagnosticsUsesItsPageTitleAndHasOneSearchRoute() {
         val diagnostics = SettingsDestination.YOUR_DATA
         assertEquals(me.avinas.tempo.R.string.settings_data_diagnostics, diagnostics.titleRes)
-        assertEquals(me.avinas.tempo.R.string.settings_data_diagnostics_desc, diagnostics.subtitleRes)
-        assertTrue(SettingsSearchCatalog.available(true, true, true, true).none {
-            it.titleRes == diagnostics.titleRes
-        })
+        assertEquals(
+            me.avinas.tempo.R.string.settings_data_diagnostics_desc,
+            diagnostics.subtitleRes
+        )
+        assertTrue(
+            SettingsSearchCatalog.available(true, true, true, true).none {
+                it.titleRes == diagnostics.titleRes
+            }
+        )
     }
 
     @Test fun destinationTitlesAreUnique() {
         assertEquals(
             SettingsDestination.entries.size,
-            SettingsDestination.entries.map { it.titleRes }.toSet().size,
+            SettingsDestination.entries.map { it.titleRes }.toSet().size
         )
     }
 }

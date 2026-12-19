@@ -10,7 +10,8 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 internal const val SPOTIFY_THROTTLED_HEADER = "X-Tempo-Spotify-Throttled"
 
 internal class SpotifyQuotaInterceptor(private val budget: SpotifyRequestBudget) {
-    private class QuotaUnavailable(val waitMs: Long) : IOException("Spotify request deferred by Tempo")
+    private class QuotaUnavailable(val waitMs: Long) :
+        IOException("Spotify request deferred by Tempo")
 
     // A network interceptor also sees HTTP follow-ups, which can otherwise bypass an application interceptor.
     val network = Interceptor { chain ->
@@ -39,14 +40,13 @@ internal class SpotifyQuotaInterceptor(private val budget: SpotifyRequestBudget)
         }
     }
 
-    private fun deferred(request: Request, waitMs: Long): Response =
-        Response.Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(429)
-            .message("Tempo Spotify request limit")
-            .header(SPOTIFY_THROTTLED_HEADER, "true")
-            .header("Retry-After", ((waitMs - 1) / 1_000 + 1).toString())
-            .body("Tempo allows one Spotify Web API request every 120 minutes.".toResponseBody())
-            .build()
+    private fun deferred(request: Request, waitMs: Long): Response = Response.Builder()
+        .request(request)
+        .protocol(Protocol.HTTP_1_1)
+        .code(429)
+        .message("Tempo Spotify request limit")
+        .header(SPOTIFY_THROTTLED_HEADER, "true")
+        .header("Retry-After", ((waitMs - 1) / 1_000 + 1).toString())
+        .body("Tempo allows one Spotify Web API request every 120 minutes.".toResponseBody())
+        .build()
 }

@@ -3,6 +3,14 @@ package me.avinas.tempo.data.repository
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ManualContentMarkDao
 import me.avinas.tempo.data.local.dao.TrackArtistDao
@@ -12,14 +20,6 @@ import me.avinas.tempo.data.local.dao.isManagedLocalArtworkFile
 import me.avinas.tempo.data.local.dao.managedArtworkFileOrNull
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withContext
-import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
 class RoomTrackRepository @Inject constructor(
@@ -57,10 +57,11 @@ class RoomTrackRepository @Inject constructor(
     override fun getById(id: Long): Flow<Track?> = dao.getById(id)
     override suspend fun findBySpotifyId(spotifyId: String): Track? = dao.findBySpotifyId(spotifyId)
     override suspend fun findByYoutubeId(youtubeId: String): Track? = dao.findByYoutubeId(youtubeId)
-    override suspend fun findByMusicBrainzId(musicbrainzId: String): Track? = dao.findByMusicBrainzId(musicbrainzId)
+    override suspend fun findByMusicBrainzId(musicbrainzId: String): Track? =
+        dao.findByMusicBrainzId(musicbrainzId)
     override suspend fun findByTitleAndArtist(title: String, artist: String): Track? =
         dao.findByTitleAndArtist(title, artist)
-    override suspend fun findByTitleAndArtistFuzzy(title: String, artist: String): Track? = 
+    override suspend fun findByTitleAndArtistFuzzy(title: String, artist: String): Track? =
         dao.findByTitleAndArtistFuzzy(title, artist)
     override suspend fun findCandidatesByTitle(title: String): List<Track> =
         dao.findCandidatesByTitle(title)
@@ -77,10 +78,7 @@ class RoomTrackRepository @Inject constructor(
         dao.updateTitle(trackId, title)
     override suspend fun resetManualAlbumMembership(trackId: Long): Int =
         dao.resetManualAlbumMembership(trackId)
-    override suspend fun updateAutomaticAlbumArtUrl(
-        trackId: Long,
-        albumArtUrl: String?,
-    ): String? {
+    override suspend fun updateAutomaticAlbumArtUrl(trackId: Long, albumArtUrl: String?): String? {
         // content:// is local artwork too, but Tempo does not own its backing
         // file. Only managed file:// backups need the stale-file existence guard.
         if (!isManagedLocalArtworkFile(albumArtUrl)) {
@@ -109,7 +107,7 @@ class RoomTrackRepository @Inject constructor(
                     }
                     dao.promoteLocalAlbumArtToCanonicalIfMatches(
                         trackId = trackId,
-                        expectedLocalUrl = localUrl,
+                        expectedLocalUrl = localUrl
                     ) ?: dao.getCurrentTrackAlbumArtUrl(trackId)
                 }
             }
@@ -144,23 +142,22 @@ class RoomTrackRepository @Inject constructor(
 
     override suspend fun consumeLocalAlbumArtBackup(
         trackId: Long,
-        expectedLocalUrl: String,
-    ): String? =
-        withContext(Dispatchers.IO) {
-            withAlbumArtBackupLock {
-                val canonicalRemote =
-                    dao.promoteLocalAlbumArtToCanonicalIfMatches(
-                        trackId = trackId,
-                        expectedLocalUrl = expectedLocalUrl,
-                    )
+        expectedLocalUrl: String
+    ): String? = withContext(Dispatchers.IO) {
+        withAlbumArtBackupLock {
+            val canonicalRemote =
+                dao.promoteLocalAlbumArtToCanonicalIfMatches(
+                    trackId = trackId,
+                    expectedLocalUrl = expectedLocalUrl
+                )
 
-                if (canonicalRemote != null) {
-                    deleteLocalAlbumArtIfUnreferenced(expectedLocalUrl)
-                }
-
-                canonicalRemote
+            if (canonicalRemote != null) {
+                deleteLocalAlbumArtIfUnreferenced(expectedLocalUrl)
             }
+
+            canonicalRemote
         }
+    }
 
     override suspend fun discardLocalAlbumArtBackup(expectedLocalUrl: String) =
         withContext(Dispatchers.IO) {
@@ -174,39 +171,38 @@ class RoomTrackRepository @Inject constructor(
     override suspend fun updateYoutubeIdIfMissing(trackId: Long, youtubeId: String): Int =
         dao.updateYoutubeIdIfMissing(trackId, youtubeId)
     override fun all(): Flow<List<Track>> = dao.all()
-    
-    override suspend fun searchTracks(query: String): List<Track> =
-        dao.searchByTitleOrArtist(query)
-    
+
+    override suspend fun searchTracks(query: String): List<Track> = dao.searchByTitleOrArtist(query)
+
     override suspend fun deleteById(id: Long): Int = dao.deleteById(id)
-    
+
     override suspend fun updateContentTypeByArtist(artistName: String, contentType: String): Int =
         dao.updateContentTypeByArtist(artistName, contentType)
-    
+
     override suspend fun getTrackIdsByArtist(artistName: String): List<Long> =
         dao.getTrackIdsByArtist(artistName)
-    
-    override suspend fun deleteByArtist(artistName: String): Int =
-        dao.deleteByArtist(artistName)
 
-    override suspend fun deleteTrackWithAllData(trackId: Long): DeleteResult = withContext(Dispatchers.IO) {
-        try {
-            Log.d(TAG, "Deleting track $trackId and all associated data")
-            
-            val deleted = dao.deleteTrackWithAllData(trackId)
-            
-            if (deleted > 0) {
-                Log.d(TAG, "Successfully deleted track $trackId and all associated data")
-                DeleteResult(success = true)
-            } else {
-                Log.w(TAG, "Track $trackId not found for deletion")
-                DeleteResult(success = false, error = "Track not found")
+    override suspend fun deleteByArtist(artistName: String): Int = dao.deleteByArtist(artistName)
+
+    override suspend fun deleteTrackWithAllData(trackId: Long): DeleteResult =
+        withContext(Dispatchers.IO) {
+            try {
+                Log.d(TAG, "Deleting track $trackId and all associated data")
+
+                val deleted = dao.deleteTrackWithAllData(trackId)
+
+                if (deleted > 0) {
+                    Log.d(TAG, "Successfully deleted track $trackId and all associated data")
+                    DeleteResult(success = true)
+                } else {
+                    Log.w(TAG, "Track $trackId not found for deletion")
+                    DeleteResult(success = false, error = "Track not found")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to delete track $trackId", e)
+                DeleteResult(success = false, error = e.message ?: "Failed to delete track")
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to delete track $trackId", e)
-            DeleteResult(success = false, error = e.message ?: "Failed to delete track")
         }
-    }
 }

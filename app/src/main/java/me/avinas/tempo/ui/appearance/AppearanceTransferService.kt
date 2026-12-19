@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 /** Owns bounded JSON file I/O for Appearance Studio import/export. */
 @Singleton
 class AppearanceTransferService @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context
 ) {
     suspend fun read(uri: Uri): AppearanceSettings = withContext(Dispatchers.IO) {
         requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->

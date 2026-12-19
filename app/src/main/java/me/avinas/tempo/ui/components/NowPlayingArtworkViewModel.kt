@@ -3,6 +3,7 @@ package me.avinas.tempo.ui.components
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -21,35 +22,32 @@ import kotlinx.coroutines.flow.stateIn
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.service.SpotifyBroadcastPresence
-import javax.inject.Inject
 
 /** Stable identity: position/progress callbacks must not trigger a database artwork lookup. */
 internal data class NowPlayingArtworkIdentity(
     val packageName: String,
     val title: String,
     val artist: String,
-    val album: String? = null,
+    val album: String? = null
 )
 
 internal data class NowPlayingArtworkChoice(
     val identity: NowPlayingArtworkIdentity,
     val remoteUrl: String?,
-    val localUrl: String?,
+    val localUrl: String?
 )
 
 /** A known, conflicting release must not borrow the artwork of another album. */
-internal fun isSafeNowPlayingArtworkAlbum(
-    observedAlbum: String?,
-    storedAlbum: String?,
-): Boolean = observedAlbum.isNullOrBlank() ||
-    storedAlbum.isNullOrBlank() ||
-    observedAlbum.trim().equals(storedAlbum.trim(), ignoreCase = true)
+internal fun isSafeNowPlayingArtworkAlbum(observedAlbum: String?, storedAlbum: String?): Boolean =
+    observedAlbum.isNullOrBlank() ||
+        storedAlbum.isNullOrBlank() ||
+        observedAlbum.trim().equals(storedAlbum.trim(), ignoreCase = true)
 
 /** Pure source-precedence policy; no network lookup is made by the card itself. */
 internal fun selectNowPlayingArtwork(
     identity: NowPlayingArtworkIdentity,
     storedArtUrl: String?,
-    enrichedArtUrl: String?,
+    enrichedArtUrl: String?
 ): NowPlayingArtworkChoice {
     val stored = storedArtUrl?.takeIf { it.isNotBlank() }
     val enriched = enrichedArtUrl?.takeIf { it.isNotBlank() }
@@ -59,7 +57,7 @@ internal fun selectNowPlayingArtwork(
     return NowPlayingArtworkChoice(
         identity = identity,
         remoteUrl = enriched?.takeUnless(isLocal) ?: stored?.takeUnless(isLocal),
-        localUrl = stored?.takeIf(isLocal),
+        localUrl = stored?.takeIf(isLocal)
     )
 }
 
@@ -71,7 +69,7 @@ internal fun selectNowPlayingArtwork(
 @HiltViewModel
 class NowPlayingArtworkViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
-    private val enrichedMetadataRepository: EnrichedMetadataRepository,
+    private val enrichedMetadataRepository: EnrichedMetadataRepository
 ) : ViewModel() {
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val artwork: StateFlow<NowPlayingArtworkChoice?> =
@@ -96,7 +94,10 @@ class NowPlayingArtworkViewModel @Inject constructor(
                             // recording and show the wrong cover. Exact library
                             // identity is safer; the MediaSession/API can supply
                             // artwork while a track is being inserted.
-                            val track = trackRepository.findByTitleAndArtist(identity.title, identity.artist)
+                            val track = trackRepository.findByTitleAndArtist(
+                                identity.title,
+                                identity.artist
+                            )
                             if (track != null) {
                                 if (!isSafeNowPlayingArtworkAlbum(identity.album, track.album)) {
                                     emit(null)
@@ -115,14 +116,14 @@ class NowPlayingArtworkViewModel @Inject constructor(
                         emitAll(
                             combine(
                                 trackRepository.getById(trackId),
-                                enrichedMetadataRepository.forTrack(trackId),
+                                enrichedMetadataRepository.forTrack(trackId)
                             ) { currentTrack, metadata ->
                                 selectNowPlayingArtwork(
                                     identity = identity,
                                     storedArtUrl = currentTrack?.albumArtUrl,
                                     enrichedArtUrl = metadata?.albumArtUrl
                                         ?: metadata?.albumArtUrlLarge
-                                        ?: metadata?.albumArtUrlSmall,
+                                        ?: metadata?.albumArtUrlSmall
                                 )
                             }
                         )

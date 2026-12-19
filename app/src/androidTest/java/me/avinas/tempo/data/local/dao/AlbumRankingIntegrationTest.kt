@@ -19,18 +19,40 @@ class AlbumRankingIntegrationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
-            suspend fun play(artist: String, album: String, track: Int, releaseType: String? = null): Long {
-                val trackId = db.trackDao().insert(Track(
-                    title = "Track $track", artist = artist, album = album, duration = 180_000,
-                    albumArtUrl = null, spotifyId = null, musicbrainzId = null,
-                ))
+            suspend fun play(
+                artist: String,
+                album: String,
+                track: Int,
+                releaseType: String? = null
+            ): Long {
+                val trackId = db.trackDao().insert(
+                    Track(
+                        title = "Track $track",
+                        artist = artist,
+                        album = album,
+                        duration = 180_000,
+                        albumArtUrl = null,
+                        spotifyId = null,
+                        musicbrainzId = null
+                    )
+                )
                 if (releaseType != null) {
-                    db.enrichedMetadataDao().upsert(EnrichedMetadata(trackId = trackId, releaseType = releaseType))
+                    db.enrichedMetadataDao().upsert(
+                        EnrichedMetadata(trackId = trackId, releaseType = releaseType)
+                    )
                 }
-                db.listeningEventDao().insertAllBatchedWithDedup(listOf(ListeningEvent(
-                    track_id = trackId, timestamp = 1_700_000_000_000 + track,
-                    playDuration = 60_000, completionPercentage = 33, source = "fixture", wasSkipped = false,
-                )))
+                db.listeningEventDao().insertAllBatchedWithDedup(
+                    listOf(
+                        ListeningEvent(
+                            track_id = trackId,
+                            timestamp = 1_700_000_000_000 + track,
+                            playDuration = 60_000,
+                            completionPercentage = 33,
+                            source = "fixture",
+                            wasSkipped = false
+                        )
+                    )
+                )
                 return trackId
             }
             for (track in 1..2) {
@@ -45,9 +67,18 @@ class AlbumRankingIntegrationTest {
             val overview = dao.getCombinedBasicStatsFiltered(0, end, false, false)
             assertEquals(2, overview.uniqueAlbums)
             assertEquals(7, overview.playCount)
-            assertEquals("Artist A", dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 0).single().artist)
-            assertEquals("Artist B", dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 1).single().artist)
-            assertEquals(emptyList<Any>(), dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 2))
+            assertEquals(
+                "Artist A",
+                dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 0).single().artist
+            )
+            assertEquals(
+                "Artist B",
+                dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 1).single().artist
+            )
+            assertEquals(
+                emptyList<Any>(),
+                dao.getTopAlbumsByPlayCountFiltered(0, end, false, false, 1, 2)
+            )
 
             // Two provider-labelled singles become an album when the user assigns them.
             val first = play("Artist E", "Manual compilation", 11, "SINGLE")

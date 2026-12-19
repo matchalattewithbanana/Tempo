@@ -13,12 +13,10 @@ internal object ListeningEventReconciliation {
     data class Slot(
         val play: ListeningImportPolicy.Play,
         val existingId: Long? = null,
-        val trackId: Long,
+        val trackId: Long
     )
 
-    class Candidates(
-        private val equivalentByTrackId: Map<Long, List<Long>>,
-    ) {
+    class Candidates(private val equivalentByTrackId: Map<Long, List<Long>>) {
         private val byTimestamp = TreeMap<Long, MutableList<Slot>>()
 
         fun add(slot: Slot) {
@@ -46,7 +44,9 @@ internal object ListeningEventReconciliation {
                     // Exact same-source evidence takes precedence over a fuzzy temporal match.
                     val identity = if (slot.play == play) {
                         if (slot.trackId == trackId) 2 else 1
-                    } else 0
+                    } else {
+                        0
+                    }
                     val previous = closest
                     if (previous == null || identity > bestIdentity ||
                         (identity == bestIdentity && distance < shortest)
@@ -60,7 +60,9 @@ internal object ListeningEventReconciliation {
                         // Identical same-track rows are interchangeable for this decision.
                         if (slot.trackId != previous.trackId || slot.play != previous.play) {
                             ambiguous = true
-                        } else if ((slot.existingId ?: Long.MAX_VALUE) < (previous.existingId ?: Long.MAX_VALUE)) {
+                        } else if ((slot.existingId ?: Long.MAX_VALUE) <
+                            (previous.existingId ?: Long.MAX_VALUE)
+                        ) {
                             closest = slot
                         }
                     }
@@ -73,16 +75,15 @@ internal object ListeningEventReconciliation {
     fun shouldReplace(
         conflict: Slot,
         incoming: ListeningImportPolicy.Play,
-        replaceExistingOnMatch: Boolean,
-    ): Boolean =
-        conflict.existingId != null && (
-            incoming.authority > conflict.play.authority ||
-                (
-                    replaceExistingOnMatch &&
-                        incoming.authority == conflict.play.authority &&
-                        incoming.source == conflict.play.source
+        replaceExistingOnMatch: Boolean
+    ): Boolean = conflict.existingId != null && (
+        incoming.authority > conflict.play.authority ||
+            (
+                replaceExistingOnMatch &&
+                    incoming.authority == conflict.play.authority &&
+                    incoming.source == conflict.play.source
                 )
-            )
+        )
 
     data class Plan(
         val toInsert: List<ListeningEvent>,
@@ -91,7 +92,7 @@ internal object ListeningEventReconciliation {
         // Additional source evidence owned by surviving existing rows.
         val retainedObservations: Map<Long, Set<Observation>> = emptyMap(),
         // Positionally aligned with toInsert; Room assigns local IDs at commit.
-        val insertedObservations: List<Set<Observation>> = emptyList(),
+        val insertedObservations: List<Set<Observation>> = emptyList()
     )
 
     /**
@@ -104,7 +105,7 @@ internal object ListeningEventReconciliation {
         existingSlots: List<Slot>,
         equivalentByTrackId: Map<Long, List<Long>>,
         replaceExistingOnMatch: Boolean,
-        persistedObservations: Map<Long, Set<Observation>> = emptyMap(),
+        persistedObservations: Map<Long, Set<Observation>> = emptyMap()
     ): Plan {
         val candidates = Candidates(equivalentByTrackId)
         existingSlots.forEach(candidates::add)
@@ -143,7 +144,7 @@ internal object ListeningEventReconciliation {
                 .sortedWith(
                     compareByDescending<Pair<ListeningEvent, ListeningImportPolicy.Play>> {
                         it.second.authority
-                    }.thenBy { it.second.timestamp },
+                    }.thenBy { it.second.timestamp }
                 )
 
         for ((event, play) in incoming) {
@@ -160,11 +161,15 @@ internal object ListeningEventReconciliation {
                 }
                 else -> candidates.closest(event.track_id, play)
             }
-            val prior = closest?.let { claims[it] }.orEmpty().filter { sourceStream(it.play.source) == stream }
+            val prior = closest?.let { claims[it] }.orEmpty().filter {
+                sourceStream(it.play.source) ==
+                    stream
+            }
             // Do not fall back to a weaker match if the closest candidate already
             // represents a different observation from this source stream.
             val conflict = closest?.takeIf {
-                prior.isEmpty() || observation in prior || it.play == play && it.trackId == event.track_id
+                prior.isEmpty() || observation in prior ||
+                    it.play == play && it.trackId == event.track_id
             }
             var carried: Set<Observation> = emptySet()
             if (conflict != null) {
@@ -196,7 +201,7 @@ internal object ListeningEventReconciliation {
             retainedObservations = claims.entries.mapNotNull { (slot, evidence) ->
                 slot.existingId?.let { it to evidence.toSet() }
             }.toMap(),
-            insertedObservations = insertedSlots.map { claims[it].orEmpty().toSet() },
+            insertedObservations = insertedSlots.map { claims[it].orEmpty().toSet() }
         )
     }
 
@@ -204,8 +209,11 @@ internal object ListeningEventReconciliation {
 
     fun observationKey(trackId: Long, play: ListeningImportPolicy.Play): Observation {
         // Promotion and normal import are representations of the same Last.fm anchor.
-        val identity = if (sourceStream(play.source) == "fm.last.import")
-            play.copy(source = "fm.last.import", duration = 0L, endTimestamp = null) else play
+        val identity = if (sourceStream(play.source) == "fm.last.import") {
+            play.copy(source = "fm.last.import", duration = 0L, endTimestamp = null)
+        } else {
+            play
+        }
         return Observation(trackId, identity)
     }
 
@@ -221,7 +229,7 @@ internal object ListeningEventReconciliation {
      */
     fun partition(
         events: List<ListeningEvent>,
-        equivalentByTrackId: Map<Long, List<Long>>,
+        equivalentByTrackId: Map<Long, List<Long>>
     ): List<List<ListeningEvent>> {
         val tracks = events.map { it.track_id }.distinct()
         val parent = IntArray(tracks.size) { it }
@@ -261,7 +269,9 @@ internal object ListeningEventReconciliation {
 
     fun windows(events: List<ListeningEvent>): List<LongRange> {
         val windows = ArrayList<LongRange>()
-        for (range in events.map { searchRange(ListeningImportPolicy.Play(it)) }.sortedBy { it.first }) {
+        for (range in events.map {
+            searchRange(ListeningImportPolicy.Play(it))
+        }.sortedBy { it.first }) {
             val previous = windows.lastOrNull()
             if (
                 previous != null &&
@@ -279,8 +289,11 @@ internal object ListeningEventReconciliation {
     private fun searchRange(play: ListeningImportPolicy.Play): LongRange {
         val padding = ListeningImportPolicy.searchPadding(play)
         val timestamp = play.timestamp
-        return (timestamp.coerceAtLeast(Long.MIN_VALUE + padding) - padding)..
-            (timestamp.coerceAtMost(Long.MAX_VALUE - padding) + padding)
+        return (
+            timestamp.coerceAtLeast(
+                Long.MIN_VALUE + padding
+            ) - padding
+            )..(timestamp.coerceAtMost(Long.MAX_VALUE - padding) + padding)
     }
 
     private const val QUERY_JOIN_GAP_MS = 1_000L

@@ -8,21 +8,21 @@ import android.os.Build
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import me.avinas.tempo.ui.onboarding.dataStore
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.ui.onboarding.dataStore
 
 data class ProfileIdentity(
     val userName: String = DEFAULT_USER_NAME,
@@ -50,7 +50,8 @@ class ProfileIdentityManager @Inject constructor(
     val profileIdentity: Flow<ProfileIdentity> = context.dataStore.data
         .map { preferences ->
             ProfileIdentity(
-                userName = preferences[USER_NAME_KEY]?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_NAME,
+                userName =
+                preferences[USER_NAME_KEY]?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_NAME,
                 profileImagePath = preferences[PROFILE_IMAGE_PATH_KEY]?.takeIf { it.isNotBlank() }
             )
         }
@@ -70,7 +71,9 @@ class ProfileIdentityManager @Inject constructor(
             val squareBitmap = cropToSquare(bitmap)
             val finalBitmap = scaleDown(squareBitmap, MAX_PROFILE_IMAGE_SIZE)
             val directory = getProfileImageDir()
-            check(directory.isDirectory || directory.mkdirs()) { "Could not create profile image directory" }
+            check(directory.isDirectory || directory.mkdirs()) {
+                "Could not create profile image directory"
+            }
             // A unique destination keeps the previous visible avatar intact on failed writes.
             val targetFile = File(directory, "profile_avatar_${UUID.randomUUID()}.jpg")
             val previousPath = getStoredProfileImagePath()
@@ -102,8 +105,11 @@ class ProfileIdentityManager @Inject constructor(
         imageWrites.withLock {
             val previousPath = getStoredProfileImagePath()
             context.dataStore.edit { preferences ->
-                if (path.isNullOrBlank()) preferences.remove(PROFILE_IMAGE_PATH_KEY)
-                else preferences[PROFILE_IMAGE_PATH_KEY] = path
+                if (path.isNullOrBlank()) {
+                    preferences.remove(PROFILE_IMAGE_PATH_KEY)
+                } else {
+                    preferences[PROFILE_IMAGE_PATH_KEY] = path
+                }
             }
             deleteOwnedProfileArtwork(previousPath, path)
         }
@@ -116,8 +122,7 @@ class ProfileIdentityManager @Inject constructor(
         ownedProfileArtwork(previous, getProfileImageDir())?.let { runCatching { it.delete() } }
     }
 
-    suspend fun getStoredProfileImagePath(): String? =
-        getProfileIdentity().profileImagePath
+    suspend fun getStoredProfileImagePath(): String? = getProfileIdentity().profileImagePath
 
     fun getProfileImageDir(): File = File(context.filesDir, PROFILE_IMAGE_DIR)
 
@@ -160,13 +165,12 @@ class ProfileIdentityManager @Inject constructor(
         return Bitmap.createBitmap(source, left, top, size, size)
     }
 
-    private fun scaleDown(source: Bitmap, maxSize: Int): Bitmap {
-        return if (source.width <= maxSize && source.height <= maxSize) {
+    private fun scaleDown(source: Bitmap, maxSize: Int): Bitmap =
+        if (source.width <= maxSize && source.height <= maxSize) {
             source
         } else {
             Bitmap.createScaledBitmap(source, maxSize, maxSize, true)
         }
-    }
 
     private fun File.toFileUri(): String = "file://$absolutePath"
 }

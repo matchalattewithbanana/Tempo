@@ -1,15 +1,15 @@
 package me.avinas.tempo.data.repository
 
+import com.squareup.moshi.Moshi
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.entities.SpotifyEnrichmentStatus
 import me.avinas.tempo.data.remote.spotify.SpotifyAudioFeatures
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.data.remote.spotify.SpotifyTokenStorage
-import com.squareup.moshi.Moshi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Repository for Spotify-related data operations.
@@ -20,37 +20,37 @@ interface SpotifyRepository {
      * Check if Spotify is connected.
      */
     fun isConnected(): Boolean
-    
+
     /**
      * Get the connected user's display name.
      */
     fun getUserDisplayName(): String?
-    
+
     /**
      * Get count of tracks with Spotify audio features.
      */
     suspend fun getEnrichedTracksCount(): Int
-    
+
     /**
      * Get count of tracks pending Spotify enrichment.
      */
     suspend fun getPendingTracksCount(): Int
-    
+
     /**
      * Get aggregated audio features stats for all enriched tracks.
      */
     suspend fun getAggregatedAudioFeatures(): AggregatedAudioStats?
-    
+
     /**
      * Get Spotify enrichment statistics.
      */
     suspend fun getEnrichmentStats(): Map<SpotifyEnrichmentStatus, Int>
-    
+
     /**
      * Queue all eligible tracks for Spotify enrichment.
      */
     suspend fun queueAllForEnrichment()
-    
+
     /**
      * Clear all Spotify data (for disconnect).
      */
@@ -84,33 +84,27 @@ class RoomSpotifyRepository @Inject constructor(
     private val moshi: Moshi
 ) : SpotifyRepository {
 
-    override fun isConnected(): Boolean {
-        return authManager.isConnected()
-    }
+    override fun isConnected(): Boolean = authManager.isConnected()
 
-    override fun getUserDisplayName(): String? {
-        return tokenStorage.getUserDisplayName()
-    }
+    override fun getUserDisplayName(): String? = tokenStorage.getUserDisplayName()
 
-    override suspend fun getEnrichedTracksCount(): Int {
-        return enrichedMetadataDao.countTracksWithSpotifyFeatures()
-    }
+    override suspend fun getEnrichedTracksCount(): Int =
+        enrichedMetadataDao.countTracksWithSpotifyFeatures()
 
-    override suspend fun getPendingTracksCount(): Int {
-        return enrichedMetadataDao.countTracksPendingSpotifyEnrichment()
-    }
+    override suspend fun getPendingTracksCount(): Int =
+        enrichedMetadataDao.countTracksPendingSpotifyEnrichment()
 
     override suspend fun getAggregatedAudioFeatures(): AggregatedAudioStats? {
         // Get all tracks with Spotify features
         val tracksWithFeatures = enrichedMetadataDao.getTracksNeedingSpotifyEnrichment(1000)
             .filter { it.audioFeaturesJson != null }
-        
+
         if (tracksWithFeatures.isEmpty()) {
             return null
         }
 
         val adapter = moshi.adapter(SpotifyAudioFeatures::class.java)
-        
+
         var totalEnergy = 0f
         var totalValence = 0f
         var totalDanceability = 0f
@@ -157,10 +151,9 @@ class RoomSpotifyRepository @Inject constructor(
         )
     }
 
-    override suspend fun getEnrichmentStats(): Map<SpotifyEnrichmentStatus, Int> {
-        return enrichedMetadataDao.getSpotifyEnrichmentStats()
+    override suspend fun getEnrichmentStats(): Map<SpotifyEnrichmentStatus, Int> =
+        enrichedMetadataDao.getSpotifyEnrichmentStats()
             .associate { it.status to it.count }
-    }
 
     override suspend fun queueAllForEnrichment() {
         enrichedMetadataDao.queueAllForSpotifyEnrichment()

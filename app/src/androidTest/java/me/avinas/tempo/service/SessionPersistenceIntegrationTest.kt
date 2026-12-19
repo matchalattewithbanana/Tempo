@@ -5,10 +5,10 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.UUID
 import java.io.StringWriter
-import org.json.JSONObject
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,13 +31,17 @@ class SessionPersistenceIntegrationTest {
                 assertTrue(prefs.edit().putString("active_sessions", raw).commit())
                 assertTrue(storage.loadSessions().isEmpty())
                 assertFalse(prefs.contains("active_sessions"))
-                assertTrue(prefs.all.any { (key, value) ->
-                    key.startsWith("quarantined_sessions_") && value == raw
-                })
+                assertTrue(
+                    prefs.all.any { (key, value) ->
+                        key.startsWith("quarantined_sessions_") && value == raw
+                    }
+                )
             }
             val now = System.currentTimeMillis()
-            val live = SessionState("live", "player", 1L, "Song", "Artist", null,
-                now, now, 60_000L, false, 0, null)
+            val live = SessionState(
+                "live", "player", 1L, "Song", "Artist", null,
+                now, now, 60_000L, false, 0, null
+            )
             storage.saveSessions(mapOf(live.sessionId to live))
             assertEquals(listOf(live), storage.loadSessions())
             storage.clearSessions()
@@ -52,8 +56,10 @@ class SessionPersistenceIntegrationTest {
             val export = JSONObject(writer.toString())
             assertEquals("tempo-session-recovery-v1", export.getString("format"))
             val payloads = export.getJSONArray("payloads")
-            assertEquals(setOf("{broken", "null", "[null]", "[{}]"),
-                (0 until payloads.length()).map { payloads.getString(it) }.toSet())
+            assertEquals(
+                setOf("{broken", "null", "[null]", "[{}]"),
+                (0 until payloads.length()).map { payloads.getString(it) }.toSet()
+            )
             assertEquals(4, recovery.count())
             assertEquals(listOf(live), storage.loadSessions())
             recovery.discard()

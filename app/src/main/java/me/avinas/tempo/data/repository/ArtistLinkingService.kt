@@ -2,6 +2,10 @@ package me.avinas.tempo.data.repository
 
 import android.util.Log
 import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.ArtistDao
@@ -12,10 +16,6 @@ import me.avinas.tempo.data.local.entities.ArtistRole
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackArtist
 import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Extracts artist names from raw track strings, persists [Artist] records,
@@ -27,37 +27,43 @@ class ArtistLinkingService @Inject constructor(
     private val artistDao: ArtistDao,
     private val trackArtistDao: TrackArtistDao,
     private val artistAliasDao: ArtistAliasDao,
-    private val database: AppDatabase,
+    private val database: AppDatabase
 ) {
     companion object {
         private const val TAG = "ArtistLinkingService"
     }
-    
+
     /** Links [track] to its primary and featured artist records, inserting new artists as needed. */
     suspend fun linkArtistsForTrack(track: Track): Track = withContext(Dispatchers.IO) {
         if (track.artist.isBlank()) {
             Log.d(TAG, "Skipping track ${track.id} - no artist")
             return@withContext track
         }
-        
+
         // Parse the artist string
         val parsedArtists = ArtistParser.parse(track.artist)
-        
+
         // Get or create primary artists
         val primaryArtists = parsedArtists.primaryArtists.mapNotNull { artistName ->
-            if (artistName.isBlank() || ArtistParser.isUnknownArtist(artistName)) null
-            else getOrCreateArtist(artistName)
+            if (artistName.isBlank() || ArtistParser.isUnknownArtist(artistName)) {
+                null
+            } else {
+                getOrCreateArtist(artistName)
+            }
         }
-        
+
         // Get or create featured artists
         val featuredArtists = parsedArtists.featuredArtists.mapNotNull { artistName ->
-            if (artistName.isBlank() || ArtistParser.isUnknownArtist(artistName)) null
-            else getOrCreateArtist(artistName)
+            if (artistName.isBlank() || ArtistParser.isUnknownArtist(artistName)) {
+                null
+            } else {
+                getOrCreateArtist(artistName)
+            }
         }
-        
+
         // Determine the primary artist (first one)
         val primaryArtist = primaryArtists.firstOrNull()
-        
+
         // Reconstruct the artist string based on resolved canonical artists
         val primaryNames = primaryArtists.map { it.name }
         val featuredNames = featuredArtists.map { it.name }
@@ -74,10 +80,12 @@ class ArtistLinkingService @Inject constructor(
                 artistStringChanged = true
             }
         }
-        
+
         // Update track with primary artist ID and artist name if needed
         var updatedTrack = track
-        if (primaryArtist != null && (track.primaryArtistId != primaryArtist.id || artistStringChanged)) {
+        if (primaryArtist != null &&
+            (track.primaryArtistId != primaryArtist.id || artistStringChanged)
+        ) {
             updatedTrack = track.copy(
                 primaryArtistId = primaryArtist.id,
                 artist = updatedArtistString
@@ -95,10 +103,10 @@ class ArtistLinkingService @Inject constructor(
             updatedTrack = track.copy(artist = updatedArtistString)
             trackDao.updatePreservingManualArtwork(updatedTrack)
         }
-        
+
         // Clear existing relationships and create new ones
         trackArtistDao.deleteAllForTrack(track.id)
-        
+
         // Link primary artists
         var creditOrder = 0
         primaryArtists.forEach { artist ->
@@ -111,7 +119,7 @@ class ArtistLinkingService @Inject constructor(
                 )
             )
         }
-        
+
         // Link featured artists
         featuredArtists.forEach { artist ->
             trackArtistDao.insert(
@@ -123,19 +131,19 @@ class ArtistLinkingService @Inject constructor(
                 )
             )
         }
-        
+
         updatedTrack
     }
-    
+
     /**
      * Get or create an artist by name.
-     * 
+     *
      * First checks if this artist name has been merged (aliased) to another artist.
      * If so, returns the target artist instead of creating a duplicate.
      */
     suspend fun getOrCreateArtist(name: String, imageUrl: String? = null): Artist {
         val normalizedName = Artist.normalizeName(name)
-        
+
         // Check if this name has an alias (was merged into another artist)
         artistAliasDao.findAlias(normalizedName)?.let { alias ->
             artistDao.getArtistById(alias.targetArtistId)?.let { targetArtist ->
@@ -143,13 +151,13 @@ class ArtistLinkingService @Inject constructor(
                 return targetArtist
             }
         }
-        
+
         // Try to find existing artist by normalized name
         artistDao.getArtistByNormalizedName(normalizedName)?.let { return it }
-        
+
         // Try exact name match
         artistDao.getArtistByName(name)?.let { return it }
-        
+
         // Create new artist
         val newArtist = Artist(
             name = name.trim(),
@@ -159,20 +167,20 @@ class ArtistLinkingService @Inject constructor(
             musicbrainzId = null,
             spotifyId = null
         )
-        
+
         val id = artistDao.insert(newArtist)
-        
+
         return if (id > 0) {
             Log.d(TAG, "Created new artist: '$name' with ID $id")
             newArtist.copy(id = id)
         } else {
             // Insert failed (likely race condition), try to get again
-            artistDao.getArtistByNormalizedName(normalizedName) 
-                ?: artistDao.getArtistByName(name) 
+            artistDao.getArtistByNormalizedName(normalizedName)
+                ?: artistDao.getArtistByName(name)
                 ?: newArtist.copy(id = id)
         }
     }
-    
+
     /**
      * Get or create an artist by name, with additional metadata.
      */
@@ -185,14 +193,14 @@ class ArtistLinkingService @Inject constructor(
         genres: List<String> = emptyList()
     ): Artist {
         val normalizedName = Artist.normalizeName(name)
-        
+
         // Check if this name has an alias (was merged into another artist)
         artistAliasDao.findAlias(normalizedName)?.let { alias ->
             artistDao.getArtistById(alias.targetArtistId)?.let { targetArtist ->
                 // Alias resolved silently - update its metadata and return it
                 var needsUpdate = false
                 var updated = targetArtist
-                
+
                 if (imageUrl != null && targetArtist.imageUrl.isNullOrBlank()) {
                     updated = updated.copy(imageUrl = imageUrl)
                     needsUpdate = true
@@ -213,26 +221,29 @@ class ArtistLinkingService @Inject constructor(
                     updated = updated.copy(genres = genres)
                     needsUpdate = true
                 }
-                
+
                 if (needsUpdate) {
                     artistDao.update(updated)
-                    Log.d(TAG, "Updated alias target artist '${targetArtist.name}' with new metadata")
+                    Log.d(
+                        TAG,
+                        "Updated alias target artist '${targetArtist.name}' with new metadata"
+                    )
                 }
                 return updated
             }
         }
-        
+
         // Try to find existing artist
         var existingArtist = artistDao.getArtistByNormalizedName(normalizedName)
             ?: artistDao.getArtistByName(name)
             ?: spotifyId?.let { artistDao.getArtistBySpotifyId(it) }
             ?: musicbrainzId?.let { artistDao.getArtistByMusicBrainzId(it) }
-        
+
         if (existingArtist != null) {
             // Update existing artist with new metadata if available
             var needsUpdate = false
             var updated = existingArtist
-            
+
             if (imageUrl != null && existingArtist.imageUrl.isNullOrBlank()) {
                 updated = updated.copy(imageUrl = imageUrl)
                 needsUpdate = true
@@ -253,15 +264,15 @@ class ArtistLinkingService @Inject constructor(
                 updated = updated.copy(genres = genres)
                 needsUpdate = true
             }
-            
+
             if (needsUpdate) {
                 artistDao.update(updated)
                 Log.d(TAG, "Updated artist '${existingArtist.name}' with new metadata")
             }
-            
+
             return updated
         }
-        
+
         // Create new artist
         val newArtist = Artist(
             name = name.trim(),
@@ -272,20 +283,20 @@ class ArtistLinkingService @Inject constructor(
             spotifyId = spotifyId,
             country = country
         )
-        
+
         val id = artistDao.insert(newArtist)
-        
+
         return if (id > 0) {
             Log.d(TAG, "Created new artist: '$name' with ID $id and metadata")
             newArtist.copy(id = id)
         } else {
             // Fallback
-            artistDao.getArtistByNormalizedName(normalizedName) 
-                ?: artistDao.getArtistByName(name) 
+            artistDao.getArtistByNormalizedName(normalizedName)
+                ?: artistDao.getArtistByName(name)
                 ?: newArtist.copy(id = id)
         }
     }
-    
+
     /**
      * Placeholder for tracks with no valid artist data, so they can be marked as
      * processed without violating FK constraints.
@@ -293,10 +304,10 @@ class ArtistLinkingService @Inject constructor(
     private suspend fun getOrCreateUnknownArtist(): Artist {
         val unknownName = "Unknown Artist"
         val normalizedName = Artist.normalizeName(unknownName)
-        
+
         // Try to find existing Unknown Artist
         artistDao.getArtistByNormalizedName(normalizedName)?.let { return it }
-        
+
         // Create new Unknown Artist
         val newArtist = Artist(
             name = unknownName,
@@ -306,7 +317,7 @@ class ArtistLinkingService @Inject constructor(
             musicbrainzId = null,
             spotifyId = null
         )
-        
+
         val id = artistDao.insert(newArtist)
         return if (id > 0) {
             newArtist.copy(id = id)
@@ -314,7 +325,7 @@ class ArtistLinkingService @Inject constructor(
             artistDao.getArtistByNormalizedName(normalizedName) ?: newArtist
         }
     }
-    
+
     /** Read the current row and commit its artist links together. */
     suspend fun linkUnlinkedTrack(trackId: Long): Track? = database.withTransaction {
         val track = trackDao.getTrackById(trackId) ?: return@withTransaction null
@@ -329,22 +340,22 @@ class ArtistLinkingService @Inject constructor(
         track.primaryArtistId?.let { artistId ->
             artistDao.getArtistById(artistId)?.let { return it }
         }
-        
+
         // Otherwise, create and link
         if (track.artist.isNotBlank() && !ArtistParser.isUnknownArtist(track.artist)) {
             val parsedArtists = ArtistParser.parse(track.artist)
             val primaryName = parsedArtists.primaryArtist
-            
+
             if (primaryName.isNotBlank()) {
                 val artist = getOrCreateArtist(primaryName)
                 trackDao.updatePrimaryArtistId(track.id, artist.id)
                 return artist
             }
         }
-        
+
         return null
     }
-    
+
     /**
      * Get all artists for a track, creating if necessary.
      */
@@ -354,7 +365,7 @@ class ArtistLinkingService @Inject constructor(
         if (existingArtists.isNotEmpty()) {
             return existingArtists
         }
-        
+
         // If no links exist, create them
         linkArtistsForTrack(track)
         return trackArtistDao.getArtistsForTrack(track.id)

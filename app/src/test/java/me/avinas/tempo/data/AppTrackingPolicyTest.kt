@@ -21,13 +21,13 @@ class AppTrackingPolicyTest {
         enabled: Set<String> = emptySet(),
         blocked: Set<String> = emptySet(),
         disabled: Set<String> = emptySet(),
-        trackUnrecognized: Boolean = false,
+        trackUnrecognized: Boolean = false
     ) = AppTrackingPolicy.decide(
         packageName = packageName,
         userEnabledPackages = enabled,
         userBlockedPackages = blocked,
         userDisabledPackages = disabled,
-        trackUnrecognizedApps = trackUnrecognized,
+        trackUnrecognizedApps = trackUnrecognized
     )
 
     // ---- The reported bugs -------------------------------------------------
@@ -48,7 +48,7 @@ class AppTrackingPolicyTest {
         val decision = decide(
             "com.viber.voip",
             enabled = setOf("com.viber.voip"),
-            trackUnrecognized = true,
+            trackUnrecognized = true
         )
         assertEquals(TrackingDecision.NEVER_TRACKED, decision)
         assertFalse(decision.shouldTrack)
@@ -60,12 +60,12 @@ class AppTrackingPolicyTest {
             "com.android.soundrecorder",
             "com.google.android.dialer",
             "com.android.voicemail",
-            "com.samsung.android.incallui",
+            "com.samsung.android.incallui"
         ).forEach { packageName ->
             assertEquals(
                 "expected $packageName to be never-tracked",
                 TrackingDecision.NEVER_TRACKED,
-                decide(packageName),
+                decide(packageName)
             )
         }
     }
@@ -93,12 +93,12 @@ class AppTrackingPolicyTest {
             "com.spotify.music",
             "com.google.android.apps.youtube.music",
             "com.maxmpz.audioplayer",
-            "com.dd3boh.outertune",
+            "com.dd3boh.outertune"
         ).forEach { packageName ->
             assertEquals(
                 "expected $packageName to be allowed",
                 TrackingDecision.ALLOW,
-                decide(packageName),
+                decide(packageName)
             )
         }
     }
@@ -113,7 +113,7 @@ class AppTrackingPolicyTest {
     fun `user-added apps are tracked`() {
         assertEquals(
             TrackingDecision.ALLOW,
-            decide("com.example.niche.player", enabled = setOf("com.example.niche.player")),
+            decide("com.example.niche.player", enabled = setOf("com.example.niche.player"))
         )
     }
 
@@ -134,8 +134,8 @@ class AppTrackingPolicyTest {
             decide(
                 "com.example.player",
                 enabled = setOf("com.example.player"),
-                blocked = setOf("com.example.player"),
-            ),
+                blocked = setOf("com.example.player")
+            )
         )
     }
 
@@ -160,7 +160,7 @@ class AppTrackingPolicyTest {
     fun `unblocking a long-tail blocked app is possible`() {
         assertEquals(
             TrackingDecision.ALLOW,
-            decide("com.kmplayer", enabled = setOf("com.kmplayer")),
+            decide("com.kmplayer", enabled = setOf("com.kmplayer"))
         )
     }
 
@@ -170,7 +170,7 @@ class AppTrackingPolicyTest {
         // the static set won unconditionally and the button silently did nothing.
         assertEquals(
             TrackingDecision.ALLOW,
-            decide("com.google.android.youtube", enabled = setOf("com.google.android.youtube")),
+            decide("com.google.android.youtube", enabled = setOf("com.google.android.youtube"))
         )
     }
 
@@ -188,11 +188,11 @@ class AppTrackingPolicyTest {
     fun `opt-in tracking never overrides a hard block`() {
         assertEquals(
             TrackingDecision.NEVER_TRACKED,
-            decide("org.thoughtcrime.securesms", trackUnrecognized = true),
+            decide("org.thoughtcrime.securesms", trackUnrecognized = true)
         )
         assertEquals(
             TrackingDecision.BLOCKED,
-            decide("com.netflix.mediaclient", trackUnrecognized = true),
+            decide("com.netflix.mediaclient", trackUnrecognized = true)
         )
     }
 
@@ -231,11 +231,11 @@ class AppTrackingPolicyTest {
         // would silently stop filtering podcasts or audiobooks.
         assertEquals(
             DefaultMusicApps.PODCAST_APPS.map { it.packageName }.toSet(),
-            DefaultMusicApps.PODCAST_PACKAGES,
+            DefaultMusicApps.PODCAST_PACKAGES
         )
         assertEquals(
             DefaultMusicApps.AUDIOBOOK_APPS.map { it.packageName }.toSet(),
-            DefaultMusicApps.AUDIOBOOK_PACKAGES,
+            DefaultMusicApps.AUDIOBOOK_PACKAGES
         )
     }
 
@@ -248,8 +248,8 @@ class AppTrackingPolicyTest {
                 "com.spotify.music",
                 enabled = noUserChoices,
                 blocked = noUserChoices,
-                disabled = noUserChoices,
-            ),
+                disabled = noUserChoices
+            )
         )
     }
 }

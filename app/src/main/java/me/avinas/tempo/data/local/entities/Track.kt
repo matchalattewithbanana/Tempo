@@ -23,8 +23,8 @@ import androidx.room.PrimaryKey
             entity = Artist::class,
             parentColumns = ["id"],
             childColumns = ["primary_artist_id"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
+            onDelete = ForeignKey.SET_NULL
+        )
     ],
     indices = [
         Index(value = ["spotify_id"], unique = true),
@@ -34,8 +34,8 @@ import androidx.room.PrimaryKey
         Index(value = ["album"]),
         Index(value = ["primary_artist_id"]),
         Index(value = ["title", "artist"]), // For duplicate detection
-        Index(value = ["content_type"]), // For content filtering
-    ],
+        Index(value = ["content_type"]) // For content filtering
+    ]
 )
 data class Track(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -75,5 +75,5 @@ data class Track(
     val albumManuallySet: Boolean = false,
     /** Manual duration choice, including an explicitly unknown duration. */
     @ColumnInfo(name = "duration_manually_set", defaultValue = "0")
-    val durationManuallySet: Boolean = false,
+    val durationManuallySet: Boolean = false
 )

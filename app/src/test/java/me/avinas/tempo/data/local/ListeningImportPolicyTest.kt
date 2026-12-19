@@ -13,7 +13,7 @@ class ListeningImportPolicyTest {
         startMs: Long = start,
         durationMs: Long = 180_000L,
         endMs: Long? = startMs + durationMs,
-        session: String? = null,
+        session: String? = null
     ) = ListeningImportPolicy.Play(startMs, endMs, durationMs, source, session)
 
     @Test fun overlappingMeasuredExportsWithShiftedStartsAreOnePlay() {
@@ -25,8 +25,11 @@ class ListeningImportPolicyTest {
 
     @Test fun measuredAdjacentReplaysRemainIndependent() {
         val first = play("com.spotify.music.import.json", durationMs = 45_000L)
-        val second = play("com.apple.android.music.import.csv",
-            startMs = start + 45_000L, durationMs = 45_000L)
+        val second = play(
+            "com.apple.android.music.import.csv",
+            startMs = start + 45_000L,
+            durationMs = 45_000L
+        )
         assertNull(ListeningImportPolicy.matchDistance(first, second))
     }
 
@@ -37,11 +40,16 @@ class ListeningImportPolicyTest {
     }
 
     @Test fun minutePrecisionSpotifyEndIsMatchedAgainstExtendedEnd() {
-        val older = play("com.spotify.music.import.json", startMs = start - 180_000L,
-            endMs = start)
-        val extended = play("com.spotify.music.import.json",
+        val older = play(
+            "com.spotify.music.import.json",
+            startMs = start - 180_000L,
+            endMs = start
+        )
+        val extended = play(
+            "com.spotify.music.import.json",
             startMs = start + 41_000L - 180_000L,
-            endMs = start + 41_000L)
+            endMs = start + 41_000L
+        )
         assertNotNull(ListeningImportPolicy.matchDistance(older, extended))
     }
 
@@ -61,14 +69,20 @@ class ListeningImportPolicyTest {
 
     @Test fun distinctSessionIdsKeepRapidRepeats() {
         val first = play("com.spotify.music", session = "session-1")
-        val second = play("com.spotify.music", startMs = start + 1_000L,
-            session = "session-2")
+        val second = play(
+            "com.spotify.music",
+            startMs = start + 1_000L,
+            session = "session-2"
+        )
         assertNull(ListeningImportPolicy.matchDistance(first, second))
     }
 
     @Test fun sameProviderShortMeasuredAdjacentPlaysRemainSeparate() {
-        for (source in listOf("com.spotify.music.import.json", "com.apple.android.music.import.csv",
-            "com.deezer.music.import.xlsx")) {
+        for (source in listOf(
+            "com.spotify.music.import.json",
+            "com.apple.android.music.import.csv",
+            "com.deezer.music.import.xlsx"
+        )) {
             val first = play(source, durationMs = 2000L)
             val next = play(source, startMs = start + 2000L, durationMs = 2000L)
             assertNull(ListeningImportPolicy.matchDistance(first, next))
@@ -77,7 +91,11 @@ class ListeningImportPolicyTest {
     }
 
     @Test fun stableProviderAnchorsDoNotCollapseRapidDistinctObservations() {
-        for (source in listOf("com.spotify.music.import", "fm.last.import", "fm.last.import.promoted")) {
+        for (source in listOf(
+            "com.spotify.music.import",
+            "fm.last.import",
+            "fm.last.import.promoted"
+        )) {
             val first = play(source, durationMs = 0L, endMs = null)
             val next = first.copy(timestamp = start + 1000L)
             assertNull(ListeningImportPolicy.matchDistance(first, next))
@@ -86,18 +104,32 @@ class ListeningImportPolicyTest {
         val normal = play("fm.last.import", durationMs = 0L, endMs = null)
         val promoted = normal.copy(source = "fm.last.import.promoted")
         assertNotNull(ListeningImportPolicy.matchDistance(normal, promoted))
-        assertNull(ListeningImportPolicy.matchDistance(normal, promoted.copy(timestamp = start + 1000L)))
+        assertNull(
+            ListeningImportPolicy.matchDistance(
+                normal,
+                promoted.copy(
+                    timestamp =
+                    start + 1000L
+                )
+            )
+        )
     }
 
     @Test fun desktopSessionIdentityTakesPrecedenceOverTimestampJitter() {
         val first = play("desktop:SpotifyWeb", session = "one")
         assertNull(ListeningImportPolicy.matchDistance(first, first.copy(sessionId = "two")))
-        assertNotNull(ListeningImportPolicy.matchDistance(first, first.copy(timestamp = start + 500L)))
+        assertNotNull(
+            ListeningImportPolicy.matchDistance(first, first.copy(timestamp = start + 500L))
+        )
     }
 
     @Test fun spotifyApiEndAnchorMatchesAnExportWithoutDurationEstimation() {
-        val unknownApi = play("com.spotify.music.import",
-            startMs = start + 180_000L, durationMs = 0L, endMs = null)
+        val unknownApi = play(
+            "com.spotify.music.import",
+            startMs = start + 180_000L,
+            durationMs = 0L,
+            endMs = null
+        )
         val exported = play("com.spotify.music.import.json")
         assertNotNull(ListeningImportPolicy.matchDistance(unknownApi, exported))
     }

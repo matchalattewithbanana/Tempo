@@ -14,20 +14,20 @@ class EventFingerprintSessionIdentityTest {
         source = "com.spotify.music",
         wasSkipped = false,
         isReplay = false,
-        sessionId = sessionId,
+        sessionId = sessionId
     )
 
     @Test fun `separate observed sessions never share a fingerprint`() {
         assertNotEquals(
             EventFingerprint.compute(event("session-1")),
-            EventFingerprint.compute(event("session-2")),
+            EventFingerprint.compute(event("session-2"))
         )
     }
 
     @Test fun `same session is idempotent across process restart`() {
         assertEquals(
             EventFingerprint.compute(event("session-1")),
-            EventFingerprint.compute(event("session-1").copy()),
+            EventFingerprint.compute(event("session-1").copy())
         )
     }
 
@@ -35,10 +35,13 @@ class EventFingerprintSessionIdentityTest {
         val imported = event(null)
         assertEquals(
             EventFingerprint.compute(
-                imported.source, imported.track_id, imported.timestamp,
-                imported.playDuration, imported.endTimestamp,
+                imported.source,
+                imported.track_id,
+                imported.timestamp,
+                imported.playDuration,
+                imported.endTimestamp
             ),
-            EventFingerprint.compute(imported),
+            EventFingerprint.compute(imported)
         )
     }
 }
