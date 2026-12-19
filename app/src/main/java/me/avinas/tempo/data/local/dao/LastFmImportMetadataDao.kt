@@ -1,6 +1,11 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.LastFmImportMetadata
 
@@ -9,106 +14,118 @@ import me.avinas.tempo.data.local.entities.LastFmImportMetadata
  */
 @Dao
 interface LastFmImportMetadataDao {
-    
+
     // Basic CRUD Operations
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(metadata: LastFmImportMetadata): Long
-    
+
     @Update
     suspend fun update(metadata: LastFmImportMetadata)
-    
+
     @Delete
     suspend fun delete(metadata: LastFmImportMetadata)
-    
+
     @Query("DELETE FROM lastfm_import_metadata WHERE id = :id")
     suspend fun deleteById(id: Long): Int
-    
+
     // Query Operations
     @Query("SELECT * FROM lastfm_import_metadata WHERE id = :id")
     suspend fun getById(id: Long): LastFmImportMetadata?
-    
+
     @Query("SELECT * FROM lastfm_import_metadata WHERE id = :id")
     fun observeById(id: Long): Flow<LastFmImportMetadata?>
-    
+
     @Query("SELECT * FROM lastfm_import_metadata ORDER BY import_started_at DESC")
     suspend fun getAll(): List<LastFmImportMetadata>
-    
+
     @Query("SELECT * FROM lastfm_import_metadata ORDER BY import_started_at DESC")
     fun observeAll(): Flow<List<LastFmImportMetadata>>
-    
+
     /**
      * Get the most recent import for a username.
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM lastfm_import_metadata 
         WHERE lastfm_username = :username 
         ORDER BY import_started_at DESC 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getLatestForUsername(username: String): LastFmImportMetadata?
-    
+
     /**
      * Get the most recent completed import for a username (for sync cursor).
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM lastfm_import_metadata 
         WHERE lastfm_username = :username 
         AND status = 'COMPLETED'
         ORDER BY import_completed_at DESC 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getLatestCompletedForUsername(username: String): LastFmImportMetadata?
-    
+
     /**
      * Get the most recent completed import (any username, for incremental sync).
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM lastfm_import_metadata 
         WHERE status = 'COMPLETED'
         ORDER BY import_completed_at DESC 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getLatestCompleted(): LastFmImportMetadata?
-    
+
     /**
      * Check if there's an in-progress import.
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM lastfm_import_metadata 
         WHERE status IN ('PENDING', 'DISCOVERING', 'IN_PROGRESS', 'ARCHIVING')
         ORDER BY import_started_at DESC 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getActiveImport(): LastFmImportMetadata?
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT * FROM lastfm_import_metadata 
         WHERE status IN ('PENDING', 'DISCOVERING', 'IN_PROGRESS', 'ARCHIVING')
         ORDER BY import_started_at DESC 
         LIMIT 1
-    """)
+    """
+    )
     fun observeActiveImport(): Flow<LastFmImportMetadata?>
-    
+
     /**
      * Check if any import has been completed for a username.
      */
-    @Query("""
+    @Query(
+        """
         SELECT EXISTS(
             SELECT 1 FROM lastfm_import_metadata 
             WHERE lastfm_username = :username 
             AND status = 'COMPLETED'
         )
-    """)
+    """
+    )
     suspend fun hasCompletedImport(username: String): Boolean
-    
+
     // Progress Updates
-    
+
     /**
      * Update import status.
      */
     @Query("UPDATE lastfm_import_metadata SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String)
-    
+
     /**
      * Update import progress.
      *
@@ -117,7 +134,8 @@ interface LastFmImportMetadataDao {
      * attempt has nothing to resume from and its progress screen restarts at zero - the
      * "0 active listens" a user sees on every retry after an interrupted import.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE lastfm_import_metadata 
         SET current_page = :currentPage, 
             scrobbles_processed = :scrobblesProcessed,
@@ -127,7 +145,8 @@ interface LastFmImportMetadataDao {
             scrobbles_archived = :scrobblesArchived,
             duplicates_skipped = :duplicatesSkipped
         WHERE id = :id
-    """)
+    """
+    )
     suspend fun updateProgress(
         id: Long,
         currentPage: Int,
@@ -136,13 +155,14 @@ interface LastFmImportMetadataDao {
         tracksCreated: Long,
         artistsCreated: Long,
         scrobblesArchived: Long,
-        duplicatesSkipped: Long,
+        duplicatesSkipped: Long
     )
-    
+
     /**
      * Update import results.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE lastfm_import_metadata 
         SET events_imported = :eventsImported,
             tracks_created = :tracksCreated,
@@ -150,49 +170,56 @@ interface LastFmImportMetadataDao {
             scrobbles_archived = :scrobblesArchived,
             duplicates_skipped = :duplicatesSkipped
         WHERE id = :id
-    """)
+    """
+    )
     suspend fun updateResults(
-        id: Long, 
-        eventsImported: Long, 
-        tracksCreated: Long, 
+        id: Long,
+        eventsImported: Long,
+        tracksCreated: Long,
         artistsCreated: Long,
         scrobblesArchived: Long,
         duplicatesSkipped: Long
     )
-    
+
     /**
      * Mark import as completed.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE lastfm_import_metadata 
         SET status = 'COMPLETED',
             import_completed_at = :completedAt,
             last_sync_cursor = :syncCursor,
             last_sync_timestamp = :completedAt
         WHERE id = :id
-    """)
+    """
+    )
     suspend fun markCompleted(id: Long, completedAt: Long, syncCursor: Long?)
-    
+
     /**
      * Mark import as failed.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE lastfm_import_metadata 
         SET status = 'FAILED',
             import_completed_at = :failedAt,
             error_message = :errorMessage
         WHERE id = :id
-    """)
+    """
+    )
     suspend fun markFailed(id: Long, failedAt: Long, errorMessage: String)
-    
+
     /**
      * Update sync cursor for incremental imports.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE lastfm_import_metadata 
         SET last_sync_cursor = :cursor,
             last_sync_timestamp = :timestamp
         WHERE id = :id
-    """)
+    """
+    )
     suspend fun updateSyncCursor(id: Long, cursor: Long, timestamp: Long)
 }

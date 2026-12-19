@@ -1,20 +1,26 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
-import me.avinas.tempo.data.local.entities.AlbumArtSource
-import me.avinas.tempo.data.local.entities.Artist
-import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.local.entities.ScrobbleArchive
-import me.avinas.tempo.data.local.entities.TrackMetadataPatch
-import kotlinx.coroutines.flow.Flow
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 
 @Dao
 interface TrackDao {
-    
+
     // Basic CRUD Operations
-    
+
     @Query("SELECT * FROM tracks WHERE id = :id")
     fun getById(id: Long): Flow<Track?>
 
@@ -24,18 +30,21 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     suspend fun getTracksByIds(ids: List<Long>): List<Track>
 
-    @Query("""
+    @Query(
+        """
         SELECT t.id AS trackId,
                COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) AS artworkUrl
         FROM tracks t
         LEFT JOIN enriched_metadata em ON em.track_id = t.id
         WHERE t.id IN (:trackIds)
-    """)
+    """
+    )
     fun observeArtwork(trackIds: List<Long>): Flow<List<TrackArtworkRow>>
 
     // A unanimous track cover is valid for any period's subset of the album.
     // A partial or conflicting set must keep the cover from the ranking snapshot.
-    @Query("""
+    @Query(
+        """
         WITH track_art AS (
             SELECT t.album, t.artist,
                    COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) AS artworkUrl
@@ -50,7 +59,8 @@ interface TrackDao {
             COUNT(artworkUrl) = 0
             OR (COUNT(artworkUrl) = COUNT(*) AND MIN(artworkUrl) = MAX(artworkUrl))
         )
-    """)
+    """
+    )
     fun observeAlbumArtwork(titles: List<String>): Flow<List<RankedAlbumArtworkRow>>
 
     @Query("SELECT * FROM tracks WHERE spotify_id = :spotifyId LIMIT 1")
@@ -58,7 +68,7 @@ interface TrackDao {
 
     @Query("SELECT * FROM tracks WHERE youtube_id = :youtubeId LIMIT 1")
     suspend fun findByYoutubeId(youtubeId: String): Track?
-    
+
     @Query("SELECT * FROM tracks WHERE musicbrainz_id = :musicbrainzId LIMIT 1")
     suspend fun findByMusicBrainzId(musicbrainzId: String): Track?
 
@@ -74,7 +84,8 @@ interface TrackDao {
     // Only apply a same-artist correction to denormalized track membership.
     // A cross-artist alias requires a separate artist identity decision.
     // An existing canonical title always wins over an old alias.
-    @Query("""
+    @Query(
+        """
         SELECT CASE WHEN COUNT(*) = 1 THEN MAX(a.title) END FROM album_aliases aa
         JOIN albums a ON a.id = aa.target_album_id AND a.artist_id = aa.artist_id
         WHERE aa.original_title = :title
@@ -90,13 +101,20 @@ interface TrackDao {
           AND (:releaseId IS NULL OR aa.original_release_id = :releaseId
             OR a.musicbrainz_id = :releaseId
             OR (aa.original_release_id IS NULL AND a.musicbrainz_id IS NULL))
-    """)
-    suspend fun correctedAutomaticAlbumTitle(artistId: Long?, artistName: String, title: String, releaseId: String? = null): String?
+    """
+    )
+    suspend fun correctedAutomaticAlbumTitle(
+        artistId: Long?,
+        artistName: String,
+        title: String,
+        releaseId: String? = null
+    ): String?
 
     suspend fun resolveAutomaticAlbum(track: Track): Track {
         val title = track.album ?: return track
         if (track.albumManuallySet || title.isBlank()) return track
-        val corrected = correctedAutomaticAlbumTitle(track.primaryArtistId, track.artist, title) ?: return track
+        val corrected =
+            correctedAutomaticAlbumTitle(track.primaryArtistId, track.artist, title) ?: return track
         return track.copy(album = corrected)
     }
 
@@ -108,15 +126,21 @@ interface TrackDao {
         // Cache by scope and historical title within this batch; no persistent
         // cache can go stale after a concurrent user correction.
         val titles = HashMap<Triple<Long?, String, String>, String?>()
-        return insertTrackRows(tracks.map { track ->
-            val title = track.album
-            if (track.albumManuallySet || title.isNullOrBlank()) track
-            else {
-                val key = Triple(track.primaryArtistId, track.artist, title)
-                if (!titles.containsKey(key)) titles[key] = correctedAutomaticAlbumTitle(key.first, key.second, key.third)
-                track.copy(album = titles[key] ?: title)
+        return insertTrackRows(
+            tracks.map { track ->
+                val title = track.album
+                if (track.albumManuallySet || title.isNullOrBlank()) {
+                    track
+                } else {
+                    val key = Triple(track.primaryArtistId, track.artist, title)
+                    if (!titles.containsKey(key)) {
+                        titles[key] =
+                            correctedAutomaticAlbumTitle(key.first, key.second, key.third)
+                    }
+                    track.copy(album = titles[key] ?: title)
+                }
             }
-        })
+        )
     }
 
     @Update
@@ -126,12 +150,20 @@ interface TrackDao {
     @Transaction
     suspend fun update(track: Track) {
         val current = getTrackById(track.id) ?: return
-        updateRowUnchecked(resolveAutomaticAlbum(track.copy(
-            album = if (current.albumManuallySet) current.album else track.album,
-            albumManuallySet = current.albumManuallySet,
-            duration = if (current.durationManuallySet) current.duration else track.duration,
-            durationManuallySet = current.durationManuallySet,
-        )))
+        updateRowUnchecked(
+            resolveAutomaticAlbum(
+                track.copy(
+                    album = if (current.albumManuallySet) current.album else track.album,
+                    albumManuallySet = current.albumManuallySet,
+                    duration = if (current.durationManuallySet) {
+                        current.duration
+                    } else {
+                        track.duration
+                    },
+                    durationManuallySet = current.durationManuallySet
+                )
+            )
+        )
     }
 
     /**
@@ -145,28 +177,36 @@ interface TrackDao {
         val current = checkNotNull(getTrackById(trackId)) { "Resolved track no longer exists" }
         val updated = resolveAutomaticAlbum(patch.applyTo(current))
         if (updated != current) {
-            check(updateIdentityAndMissingMetadata(
-                trackId, updated.spotifyId, updated.musicbrainzId, updated.youtubeId,
-                updated.album, updated.duration,
-            ) == 1) { "Resolved track disappeared during metadata backfill" }
+            check(
+                updateIdentityAndMissingMetadata(
+                    trackId,
+                    updated.spotifyId,
+                    updated.musicbrainzId,
+                    updated.youtubeId,
+                    updated.album,
+                    updated.duration
+                ) == 1
+            ) { "Resolved track disappeared during metadata backfill" }
         }
         return updated
     }
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks SET spotify_id = :spotifyId, musicbrainz_id = :musicbrainzId,
             youtube_id = :youtubeId,
             album = CASE WHEN album_manually_set = 1 THEN album ELSE :album END,
             duration = CASE WHEN duration_manually_set = 1 THEN duration ELSE :duration END
         WHERE id = :trackId
-    """)
+    """
+    )
     suspend fun updateIdentityAndMissingMetadata(
         trackId: Long,
         spotifyId: String?,
         musicbrainzId: String?,
         youtubeId: String?,
         album: String?,
-        duration: Long?,
+        duration: Long?
     ): Int
 
     /**
@@ -175,14 +215,16 @@ interface TrackDao {
      * the currently stored URL prevents a stale Track snapshot from resurrecting an
      * old cover after the user changed or reset it.
      */
-    @Query("""
+    @Query(
+        """
         SELECT album_art_url FROM enriched_metadata
         WHERE track_id = :trackId
         AND album_art_source = 'USER_SELECTED'
         AND album_art_url IS NOT NULL
         AND album_art_url != ''
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getManualAlbumArtUrl(trackId: Long): String?
 
     @Query("SELECT album_art_source FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
@@ -207,7 +249,7 @@ interface TrackDao {
             source = source,
             manualArtUrl = manualArt,
             currentTrackArtUrl = currentTrackArt,
-            incomingArtUrl = currentTrackArt,
+            incomingArtUrl = currentTrackArt
         )
         update(track.copy(albumArtUrl = preservedArtwork))
     }
@@ -221,10 +263,7 @@ interface TrackDao {
      * Track row. USER_SELECTED and USER_RESET retain their stronger protections.
      */
     @Transaction
-    suspend fun updateAutomaticAlbumArtUrl(
-        trackId: Long,
-        albumArtUrl: String?,
-    ): String? {
+    suspend fun updateAutomaticAlbumArtUrl(trackId: Long, albumArtUrl: String?): String? {
         val source = getAlbumArtSource(trackId)
         val manualArt = if (source == AlbumArtSource.USER_SELECTED) {
             getManualAlbumArtUrl(trackId)
@@ -247,12 +286,12 @@ interface TrackDao {
             manualArtUrl = manualArt,
             currentTrackArtUrl = currentTrackArt,
             canonicalAutomaticArtUrl = canonicalAutomaticArt,
-            incomingArtUrl = albumArtUrl,
+            incomingArtUrl = albumArtUrl
         )
 
         updateAlbumArtUrl(
             trackId = trackId,
-            albumArtUrl = resolvedArtwork,
+            albumArtUrl = resolvedArtwork
         )
         return resolvedArtwork
     }
@@ -267,7 +306,8 @@ interface TrackDao {
     suspend fun updateTitle(trackId: Long, title: String): Int
 
     /** Reject a stale editor or an identity already owned by another recording. */
-    @Query("""
+    @Query(
+        """
         UPDATE tracks SET title = :newTitle
         WHERE id = :trackId AND title = :expectedTitle AND artist = :expectedArtist
           AND NOT EXISTS (
@@ -280,9 +320,13 @@ interface TrackDao {
               AND a.original_artist = :expectedArtist COLLATE NOCASE
               AND a.original_title COLLATE NOCASE IN (:newTitle, :expectedTitle)
           )
-    """)
+    """
+    )
     suspend fun renameUnambiguousTrack(
-        trackId: Long, expectedTitle: String, expectedArtist: String, newTitle: String,
+        trackId: Long,
+        expectedTitle: String,
+        expectedArtist: String,
+        newTitle: String
     ): Int
 
     /** Update only content classification without overwriting concurrently refreshed metadata. */
@@ -293,17 +337,19 @@ interface TrackDao {
     @Query("UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId")
     suspend fun updateAlbumArtUrl(trackId: Long, albumArtUrl: String?)
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks
         SET album_art_url = :replacementUrl
         WHERE id = :trackId
         AND album_art_url = :expectedLocalUrl
         AND (album_art_url LIKE 'file://%' OR album_art_url LIKE 'content://%')
-    """)
+    """
+    )
     suspend fun replaceLocalAlbumArtUrlIfMatches(
         trackId: Long,
         expectedLocalUrl: String,
-        replacementUrl: String,
+        replacementUrl: String
     ): Int
 
     /**
@@ -316,7 +362,7 @@ interface TrackDao {
     @Transaction
     suspend fun promoteLocalAlbumArtToCanonicalIfMatches(
         trackId: Long,
-        expectedLocalUrl: String,
+        expectedLocalUrl: String
     ): String? {
         val source = getAlbumArtSource(trackId)
         if (source?.isApiSource() != true) return null
@@ -330,30 +376,40 @@ interface TrackDao {
             replaceLocalAlbumArtUrlIfMatches(
                 trackId = trackId,
                 expectedLocalUrl = expectedLocalUrl,
-                replacementUrl = canonicalRemote,
+                replacementUrl = canonicalRemote
             )
 
         return canonicalRemote.takeIf { updated > 0 }
     }
 
-    @Query("UPDATE tracks SET youtube_id = :youtubeId WHERE id = :trackId AND (youtube_id IS NULL OR youtube_id = '')")
+    @Query(
+        "UPDATE tracks SET youtube_id = :youtubeId WHERE id = :trackId AND (youtube_id IS NULL OR youtube_id = '')"
+    )
     suspend fun updateYoutubeIdIfMissing(trackId: Long, youtubeId: String): Int
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks
         SET musicbrainz_id = :recordingId, album = CASE
             WHEN album_manually_set = 0 AND album IS :expectedAlbum AND (album IS NULL OR album = '') THEN :albumTitle
             ELSE album END
         WHERE id = :trackId
-    """)
+    """
+    )
     suspend fun saveMusicBrainzRecordingRow(
-        trackId: Long, recordingId: String, albumTitle: String?, expectedAlbum: String?,
+        trackId: Long,
+        recordingId: String,
+        albumTitle: String?,
+        expectedAlbum: String?
     )
 
     @Transaction
     suspend fun saveMusicBrainzRecording(
-        trackId: Long, recordingId: String, albumTitle: String?, expectedAlbum: String?,
-        releaseId: String? = null,
+        trackId: Long,
+        recordingId: String,
+        albumTitle: String?,
+        expectedAlbum: String?,
+        releaseId: String? = null
     ) {
         val track = getTrackById(trackId) ?: return
         val corrected = albumTitle?.let {
@@ -363,7 +419,9 @@ interface TrackDao {
     }
 
     /** Explicit edit: value and provenance change atomically, without editing listening events. */
-    @Query("UPDATE tracks SET duration = :duration, duration_manually_set = :locked WHERE id = :trackId")
+    @Query(
+        "UPDATE tracks SET duration = :duration, duration_manually_set = :locked WHERE id = :trackId"
+    )
     suspend fun setDurationOverride(trackId: Long, duration: Long?, locked: Boolean): Int
 
     // ponytail: album membership is denormalized via the `album` string column, matched
@@ -371,7 +429,8 @@ interface TrackDao {
     @Query("UPDATE tracks SET album = :albumTitle, album_manually_set = 1 WHERE id = :trackId")
     suspend fun setTrackAlbum(trackId: Long, albumTitle: String?)
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks SET album = (
             SELECT title FROM albums WHERE id = :albumId
         ), album_manually_set = 1
@@ -384,10 +443,12 @@ interface TrackDao {
                   AND other.artist_id = a.artist_id AND other.title = a.title COLLATE NOCASE
               )
         )
-    """)
+    """
+    )
     suspend fun assignTrackToAlbum(trackId: Long, albumId: Long): Int
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks SET album = NULL, album_manually_set = 1
         WHERE id = :trackId AND EXISTS (
             SELECT 1 FROM albums a JOIN artists ar ON ar.id = a.artist_id
@@ -398,7 +459,8 @@ interface TrackDao {
                   AND other.artist_id = a.artist_id AND other.title = a.title COLLATE NOCASE
               )
         )
-    """)
+    """
+    )
     suspend fun removeTrackFromAlbum(trackId: Long, albumId: Long): Int
 
     /**
@@ -407,20 +469,25 @@ interface TrackDao {
      */
     @Transaction
     suspend fun changeAlbumMembership(trackId: Long, albumId: Long, remove: Boolean): Int {
-        val changed = if (remove) removeTrackFromAlbum(trackId, albumId)
-            else assignTrackToAlbum(trackId, albumId)
+        val changed = if (remove) {
+            removeTrackFromAlbum(trackId, albumId)
+        } else {
+            assignTrackToAlbum(trackId, albumId)
+        }
         if (changed == 1) {
             val track = checkNotNull(getTrackById(trackId))
             mirrorManualAlbumToArchive(
-                track.id, ScrobbleArchive.generateTrackHash(track.artist, track.title),
-                System.currentTimeMillis(),
+                track.id,
+                ScrobbleArchive.generateTrackHash(track.artist, track.title),
+                System.currentTimeMillis()
             )
         }
         return changed
     }
 
     /** Only display metadata changes; the archive's timestamps and counts are never rewritten. */
-    @Query("""
+    @Query(
+        """
         UPDATE scrobbles_archive
         SET album_name = (SELECT album FROM tracks WHERE id = :trackId), updated_at = :now
         WHERE track_hash = :trackHash AND EXISTS (
@@ -440,11 +507,13 @@ interface TrackDao {
                     AND a.original_title = t.title COLLATE NOCASE AND a.original_artist = t.artist COLLATE NOCASE
               )
         )
-    """)
+    """
+    )
     suspend fun mirrorManualAlbumToArchive(trackId: Long, trackHash: String, now: Long): Int
 
     /** Read only archive identities that are not governed by an explicit track choice. */
-    @Query("""
+    @Query(
+        """
         SELECT sa.track_hash AS trackHash, sa.artist_name AS artistName, sa.album_name AS albumTitle
         FROM scrobbles_archive sa
         WHERE sa.track_hash IN (:hashes) AND sa.album_name IS NOT NULL AND sa.album_name != ''
@@ -452,36 +521,54 @@ interface TrackDao {
               SELECT 1 FROM tracks t WHERE t.album_manually_set = 1
                 AND t.title = sa.track_title COLLATE NOCASE AND t.artist = sa.artist_name COLLATE NOCASE
           )
-    """)
-    suspend fun getAutomaticArchiveAlbumIdentities(hashes: List<String>): List<AutomaticArchiveAlbumIdentity>
+    """
+    )
+    suspend fun getAutomaticArchiveAlbumIdentities(
+        hashes: List<String>
+    ): List<AutomaticArchiveAlbumIdentity>
 
-    @Query("""
+    @Query(
+        """
         UPDATE scrobbles_archive SET album_name = :correctedTitle, updated_at = :now
         WHERE track_hash = :hash AND album_name = :originalTitle
-    """)
-    suspend fun applyArchiveAlbumCorrection(hash: String, originalTitle: String, correctedTitle: String, now: Long): Int
+    """
+    )
+    suspend fun applyArchiveAlbumCorrection(
+        hash: String,
+        originalTitle: String,
+        correctedTitle: String,
+        now: Long
+    ): Int
 
     /** Fetch only manual identities relevant to a bounded import page. */
-    @Query("""
+    @Query(
+        """
         SELECT id, title, artist FROM tracks
         WHERE album_manually_set = 1 AND title COLLATE NOCASE IN (:titles)
-    """)
-    suspend fun getManualAlbumArchiveIdentities(titles: List<String>): List<ManualAlbumArchiveIdentity>
+    """
+    )
+    suspend fun getManualAlbumArchiveIdentities(
+        titles: List<String>
+    ): List<ManualAlbumArchiveIdentity>
 
     /** Resume automatic gap-fill without deleting the currently assigned album. */
-    @Query("UPDATE tracks SET album_manually_set = 0 WHERE id = :trackId AND album_manually_set = 1")
+    @Query(
+        "UPDATE tracks SET album_manually_set = 0 WHERE id = :trackId AND album_manually_set = 1"
+    )
     suspend fun resetManualAlbumMembership(trackId: Long): Int
 
     // ponytail: match on primary_artist_id (feat. tracks keep the main artist as
     // primary) with exact-string fallback for legacy unlinked tracks.
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks
         WHERE (primary_artist_id = :artistId OR LOWER(artist) = LOWER(:artistName))
         AND (album IS NULL OR album != :albumTitle)
         AND (:query = '' OR INSTR(LOWER(title), LOWER(:query)) > 0)
         ORDER BY title ASC, id ASC
         LIMIT 100
-    """)
+    """
+    )
     suspend fun getCandidateTracksForAlbum(
         artistName: String,
         albumTitle: String,
@@ -489,7 +576,8 @@ interface TrackDao {
         artistId: Long
     ): List<Track>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks
         WHERE album = :albumTitle
         AND (
@@ -497,14 +585,16 @@ interface TrackDao {
             OR LOWER(artist) = LOWER(:artistName)
         )
         ORDER BY title ASC
-    """)
+    """
+    )
     suspend fun getTracksForAlbumByArtist(
         albumTitle: String,
         artistId: Long,
         artistName: String
     ): List<Track>
 
-    @Query("""
+    @Query(
+        """
         UPDATE tracks
         SET album = :targetAlbumTitle, album_manually_set = 1
         WHERE album = :sourceAlbumTitle
@@ -512,14 +602,15 @@ interface TrackDao {
             primary_artist_id = :artistId
             OR LOWER(artist) = LOWER(:artistName)
         )
-    """)
+    """
+    )
     suspend fun reassignAlbumTracks(
         sourceAlbumTitle: String,
         targetAlbumTitle: String,
         artistId: Long,
         artistName: String
     ): Int
-    
+
     @Query("DELETE FROM tracks WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
@@ -540,26 +631,28 @@ interface TrackDao {
 
     @Query("SELECT * FROM tracks ORDER BY title ASC")
     fun all(): Flow<List<Track>>
-    
+
     @Query("SELECT * FROM tracks ORDER BY title ASC")
     suspend fun getAllSync(): List<Track>
-    
+
     @Query("SELECT COUNT(*) FROM tracks")
     suspend fun getCount(): Int
 
     @Query("SELECT album_art_url FROM tracks WHERE album_art_url LIKE 'file://%'")
     suspend fun getLocalImageUrls(): List<String>
 
-    @Query("""
+    @Query(
+        """
         SELECT
             (SELECT COUNT(*) FROM tracks WHERE album_art_url = :albumArtUrl) +
             (SELECT COUNT(*) FROM albums WHERE artwork_url = :albumArtUrl) +
             (SELECT COUNT(*) FROM artists WHERE image_url = :albumArtUrl)
-    """)
+    """
+    )
     suspend fun countAlbumArtUrlReferences(albumArtUrl: String): Int
-    
+
     // Find by Title and Artist
-    
+
     /**
      * Find track by exact title and artist match (case-insensitive).
      *
@@ -569,26 +662,31 @@ interface TrackDao {
      * DatabaseModule creates the optional composite NOCASE title/artist index on open for both
      * fresh and upgraded installations. The query remains correct without it.
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks 
         WHERE title = :title COLLATE NOCASE
         AND artist = :artist COLLATE NOCASE
         ORDER BY id ASC
         LIMIT 1
-    """)
+    """
+    )
     suspend fun findByTitleAndArtist(title: String, artist: String): Track?
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks WHERE title = :title COLLATE NOCASE
           AND artist = :artist COLLATE NOCASE ORDER BY id ASC LIMIT 2
-    """)
+    """
+    )
     suspend fun findExactIdentityCandidates(title: String, artist: String): List<Track>
-    
+
     /**
      * Find track by title with fuzzy artist match.
      * Uses INSTR instead of LIKE to avoid SQL wildcard matching on '%' or '_'.
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks 
         WHERE title = :title COLLATE NOCASE
         AND (
@@ -598,7 +696,8 @@ interface TrackDao {
         )
         ORDER BY id ASC
         LIMIT 1
-    """)
+    """
+    )
     suspend fun findByTitleAndArtistFuzzy(title: String, artist: String): Track?
 
     /**
@@ -612,62 +711,69 @@ interface TrackDao {
      * Fuzzy artist match without loading the whole table. `INSTR` keeps `%` and `_`
      * in names literal (no wildcard surprises).
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks 
         WHERE INSTR(LOWER(artist), LOWER(:artist)) > 0
         OR INSTR(LOWER(:artist), LOWER(artist)) > 0
         LIMIT 200
-    """)
+    """
+    )
     suspend fun findCandidatesByArtist(artist: String): List<Track>
 
     /**
      * Fuzzy title or artist match, same `INSTR` reasoning as [findCandidatesByArtist].
      */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM tracks 
         WHERE INSTR(LOWER(title), LOWER(:title)) > 0
         OR INSTR(LOWER(artist), LOWER(:artist)) > 0
         LIMIT 200
-    """)
+    """
+    )
     suspend fun findFuzzyCandidates(title: String, artist: String): List<Track>
-    
+
     // Queries by Artist ID
-    
+
     @Query("SELECT * FROM tracks WHERE primary_artist_id = :artistId ORDER BY title ASC")
     suspend fun getTracksByPrimaryArtist(artistId: Long): List<Track>
-    
+
     @Query("SELECT * FROM tracks WHERE primary_artist_id = :artistId ORDER BY title ASC")
     fun observeTracksByPrimaryArtist(artistId: Long): Flow<List<Track>>
-    
+
     @Query("SELECT COUNT(*) FROM tracks WHERE primary_artist_id = :artistId")
     suspend fun getTrackCountByPrimaryArtist(artistId: Long): Int
-    
+
     // Queries for Linking
-    
+
     @Query(
         "SELECT id FROM tracks WHERE primary_artist_id IS NULL AND id > :afterId " +
-            "AND TRIM(artist) != '' ORDER BY id LIMIT :limit",
+            "AND TRIM(artist) != '' ORDER BY id LIMIT :limit"
     )
     suspend fun getUnlinkedArtistTrackIds(afterId: Long, limit: Int): List<Long>
-    
+
     @Query("UPDATE tracks SET primary_artist_id = :artistId WHERE id = :trackId")
     suspend fun updatePrimaryArtistId(trackId: Long, artistId: Long?)
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT a.* FROM artists a
         INNER JOIN tracks t ON t.primary_artist_id = a.id
         WHERE t.id = :trackId
-    """)
+    """
+    )
     suspend fun getPrimaryArtistForTrack(trackId: Long): Artist?
-    
+
     // Search Operations
-    
+
     /**
      * Search tracks by title.
      * Limited to 50 results to prevent memory issues with large libraries.
      * INSTR keeps '%'/'_' in the query literal (no wildcard surprises).
      */
-    @Query("""
+    @Query(
+        """
         WITH matches AS (
             SELECT id FROM tracks
             WHERE INSTR(LOWER(title), LOWER(:query)) > 0
@@ -685,15 +791,17 @@ interface TrackDao {
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         ORDER BY t.title ASC, t.id ASC
-    """)
+    """
+    )
     suspend fun searchByTitle(query: String): List<Track>
-    
+
     /**
      * Search tracks by artist name.
      * Limited to 50 results to prevent memory issues with large libraries.
      * INSTR keeps '%'/'_' in the query literal (no wildcard surprises).
      */
-    @Query("""
+    @Query(
+        """
         WITH matches AS (
             SELECT id FROM tracks
             WHERE INSTR(LOWER(artist), LOWER(:query)) > 0
@@ -711,15 +819,17 @@ interface TrackDao {
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         ORDER BY t.title ASC, t.id ASC
-    """)
+    """
+    )
     suspend fun searchByArtist(query: String): List<Track>
-    
+
     /**
      * Preserve the two independent 50-result caps and title-first ordering of
      * library search, while fetching each matching track's artwork only once.
      * Group the bounded candidate sets, not the entire library.
      */
-    @Query("""
+    @Query(
+        """
         WITH title_matches AS (
             SELECT id FROM tracks
             WHERE INSTR(LOWER(title), LOWER(:query)) > 0
@@ -749,34 +859,35 @@ interface TrackDao {
         INNER JOIN tracks t ON t.id = m.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         ORDER BY m.priority ASC, t.title ASC, t.id ASC
-    """)
+    """
+    )
     suspend fun searchByTitleOrArtist(query: String): List<Track>
 
     // Content Type Operations
-    
+
     /**
      * Update content type for all tracks from a specific artist.
      * Used when user marks an entire artist as podcast/audiobook.
      */
     @Query("UPDATE tracks SET content_type = :contentType WHERE LOWER(artist) = LOWER(:artistName)")
     suspend fun updateContentTypeByArtist(artistName: String, contentType: String): Int
-    
+
     /**
      * Get all track IDs for a specific artist.
      * Used when deleting all content from an artist.
      */
     @Query("SELECT id FROM tracks WHERE LOWER(artist) = LOWER(:artistName)")
     suspend fun getTrackIdsByArtist(artistName: String): List<Long>
-    
+
     /**
      * Delete all tracks from a specific artist.
      * Returns the number of deleted rows.
      */
     @Query("DELETE FROM tracks WHERE LOWER(artist) = LOWER(:artistName)")
     suspend fun deleteByArtist(artistName: String): Int
-    
+
     // Artist Merge Operations
-    
+
     /**
      * Replace old artist name with new artist name in the artist column.
      * Used during artist merge to update the raw artist string.
@@ -784,7 +895,7 @@ interface TrackDao {
      */
     @Query("UPDATE tracks SET artist = :newArtistName WHERE LOWER(artist) = LOWER(:oldArtistName)")
     suspend fun replaceArtistName(oldArtistName: String, newArtistName: String): Int
-    
+
     /**
      * Tracks whose artist string contains the given name anywhere
      * (case-insensitive). Uses INSTR instead of LIKE so names containing
@@ -803,18 +914,16 @@ interface TrackDao {
     suspend fun updateArtistString(trackId: Long, artist: String): Int
 }
 
-
 internal fun resolveProtectedTrackArtwork(
     source: AlbumArtSource?,
     manualArtUrl: String?,
     currentTrackArtUrl: String?,
-    incomingArtUrl: String?,
-): String? =
-    when (source) {
-        AlbumArtSource.USER_SELECTED -> manualArtUrl ?: currentTrackArtUrl ?: incomingArtUrl
-        AlbumArtSource.USER_RESET -> null
-        else -> incomingArtUrl
-    }
+    incomingArtUrl: String?
+): String? = when (source) {
+    AlbumArtSource.USER_SELECTED -> manualArtUrl ?: currentTrackArtUrl ?: incomingArtUrl
+    AlbumArtSource.USER_RESET -> null
+    else -> incomingArtUrl
+}
 
 /**
  * Resolve a Track-table artwork write produced by automatic tracking/enrichment.
@@ -830,7 +939,7 @@ internal fun resolveAutomaticTrackArtwork(
     manualArtUrl: String?,
     currentTrackArtUrl: String?,
     canonicalAutomaticArtUrl: String?,
-    incomingArtUrl: String?,
+    incomingArtUrl: String?
 ): String? {
     val hasCanonicalRemoteArtwork =
         source?.isApiSource() == true &&
@@ -849,16 +958,14 @@ internal fun resolveAutomaticTrackArtwork(
         source = source,
         manualArtUrl = manualArtUrl,
         currentTrackArtUrl = currentTrackArtUrl,
-        incomingArtUrl = automaticCandidate,
+        incomingArtUrl = automaticCandidate
     )
 }
 
-internal fun isLocalBackupArtwork(url: String?): Boolean =
-    url?.startsWith("file://") == true ||
-        url?.startsWith("content://") == true
+internal fun isLocalBackupArtwork(url: String?): Boolean = url?.startsWith("file://") == true ||
+    url?.startsWith("content://") == true
 
-internal fun isManagedLocalArtworkFile(url: String?): Boolean =
-    url?.startsWith("file://") == true
+internal fun isManagedLocalArtworkFile(url: String?): Boolean = url?.startsWith("file://") == true
 
 /**
  * Resolve a `file://` artwork URL to the file it names, but only when that file
@@ -876,10 +983,7 @@ internal fun isManagedLocalArtworkFile(url: String?): Boolean =
  * @return the canonical file, or null when the URL is not a `file://` URI, names
  *   nothing, or resolves outside [managedRoot].
  */
-internal fun managedArtworkFileOrNull(
-    url: String?,
-    managedRoot: File,
-): File? {
+internal fun managedArtworkFileOrNull(url: String?, managedRoot: File): File? {
     if (!isManagedLocalArtworkFile(url)) return null
 
     // Formats produced by Tempo are "file://" + an absolute path, giving a third
@@ -912,15 +1016,18 @@ internal fun isRemoteArtwork(url: String?): Boolean =
 internal fun shouldPreserveLocalTrackBackup(
     source: AlbumArtSource,
     canonicalArtworkUrl: String?,
-    currentTrackArtworkUrl: String?,
-): Boolean =
-    source.isApiSource() &&
-        isRemoteArtwork(canonicalArtworkUrl) &&
-        isLocalBackupArtwork(currentTrackArtworkUrl)
+    currentTrackArtworkUrl: String?
+): Boolean = source.isApiSource() &&
+    isRemoteArtwork(canonicalArtworkUrl) &&
+    isLocalBackupArtwork(currentTrackArtworkUrl)
 
 data class TrackArtworkRow(val trackId: Long, val artworkUrl: String?)
 
 data class RankedAlbumArtworkRow(val album: String, val artist: String, val artworkUrl: String?)
 
 data class ManualAlbumArchiveIdentity(val id: Long, val title: String, val artist: String)
-data class AutomaticArchiveAlbumIdentity(val trackHash: String, val artistName: String, val albumTitle: String)
+data class AutomaticArchiveAlbumIdentity(
+    val trackHash: String,
+    val artistName: String,
+    val albumTitle: String
+)

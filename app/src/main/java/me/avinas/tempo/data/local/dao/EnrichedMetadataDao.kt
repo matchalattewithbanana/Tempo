@@ -1,18 +1,24 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.local.entities.SpotifyEnrichmentStatus
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EnrichedMetadataDao {
-    
+
     @Query("SELECT * FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
     fun forTrack(trackId: Long): Flow<EnrichedMetadata?>
-    
+
     @Query("SELECT * FROM enriched_metadata WHERE track_id = :trackId LIMIT 1")
     suspend fun forTrackSync(trackId: Long): EnrichedMetadata?
 
@@ -24,7 +30,7 @@ interface EnrichedMetadataDao {
 
     @Query("SELECT * FROM enriched_metadata WHERE track_id IN (:trackIds)")
     suspend fun forTracksSync(trackIds: List<Long>): List<EnrichedMetadata>
-    
+
     @Query("SELECT * FROM enriched_metadata WHERE musicbrainz_recording_id = :mbid LIMIT 1")
     suspend fun findByMusicBrainzId(mbid: String): EnrichedMetadata?
 
@@ -53,7 +59,7 @@ interface EnrichedMetadataDao {
     @Transaction
     suspend fun upsertFromAutomaticEnrichment(
         metadata: EnrichedMetadata,
-        preferred: AlbumArtSource? = null,
+        preferred: AlbumArtSource? = null
     ): Long {
         val current = forTrackSync(metadata.trackId)
         val resolved = mergeAutomaticEnrichmentArtwork(current, metadata, preferred)
@@ -72,7 +78,7 @@ interface EnrichedMetadataDao {
             shouldPreserveLocalTrackBackup(
                 source = resolved.albumArtSource,
                 canonicalArtworkUrl = resolved.albumArtUrl,
-                currentTrackArtworkUrl = currentTrackArtwork,
+                currentTrackArtworkUrl = currentTrackArtwork
             ) -> Unit
             !resolved.albumArtUrl.isNullOrBlank() ->
                 updateTrackAlbumArtUrlForArtwork(resolved.trackId, resolved.albumArtUrl)
@@ -88,7 +94,9 @@ interface EnrichedMetadataDao {
     suspend fun getTrackArtworkMirrors(trackIds: List<Long>): List<TrackArtworkMirror>
 
     // Null-safe comparison avoids dirtying tracks and waking observers for unchanged artwork.
-    @Query("UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId AND album_art_url IS NOT :albumArtUrl")
+    @Query(
+        "UPDATE tracks SET album_art_url = :albumArtUrl WHERE id = :trackId AND album_art_url IS NOT :albumArtUrl"
+    )
     suspend fun updateTrackAlbumArtUrlForArtwork(trackId: Long, albumArtUrl: String?)
 
     /**
@@ -103,7 +111,7 @@ interface EnrichedMetadataDao {
         albumArtUrl: String,
         albumArtUrlSmall: String,
         albumArtUrlLarge: String,
-        timestamp: Long,
+        timestamp: Long
     ): Long {
         val current = forTrackSync(trackId) ?: EnrichedMetadata(trackId = trackId)
         val updated = current.copy(
@@ -111,7 +119,7 @@ interface EnrichedMetadataDao {
             albumArtUrlSmall = albumArtUrlSmall,
             albumArtUrlLarge = albumArtUrlLarge,
             albumArtSource = AlbumArtSource.USER_SELECTED,
-            cacheTimestamp = timestamp,
+            cacheTimestamp = timestamp
         )
         val rowId = upsert(updated)
         updateTrackAlbumArtUrlForArtwork(trackId, albumArtUrl)
@@ -126,10 +134,7 @@ interface EnrichedMetadataDao {
      * manual URL.
      */
     @Transaction
-    suspend fun resetArtworkToAutomatic(
-        trackId: Long,
-        timestamp: Long,
-    ): Long {
+    suspend fun resetArtworkToAutomatic(trackId: Long, timestamp: Long): Long {
         val current = forTrackSync(trackId) ?: EnrichedMetadata(trackId = trackId)
         val reset = current.copy(
             albumArtUrl = null,
@@ -138,13 +143,13 @@ interface EnrichedMetadataDao {
             albumArtSource = AlbumArtSource.USER_RESET,
             enrichmentStatus = EnrichmentStatus.PENDING,
             retryCount = 0,
-            cacheTimestamp = timestamp,
+            cacheTimestamp = timestamp
         )
         val rowId = upsert(reset)
         updateTrackAlbumArtUrlForArtwork(trackId, null)
         return rowId
     }
-    
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(metadata: List<EnrichedMetadata>): List<Long>
 
@@ -156,7 +161,7 @@ interface EnrichedMetadataDao {
     @Transaction
     suspend fun upsertAllFromAutomaticEnrichment(
         metadata: List<EnrichedMetadata>,
-        preferred: AlbumArtSource? = null,
+        preferred: AlbumArtSource? = null
     ): List<Long> {
         if (metadata.isEmpty()) return emptyList()
 
@@ -172,7 +177,7 @@ interface EnrichedMetadataDao {
             val resolved = mergeAutomaticEnrichmentArtwork(
                 current = currentByTrackId[item.trackId],
                 incoming = item,
-                preferred = preferred,
+                preferred = preferred
             )
             currentByTrackId[item.trackId] = resolved
             merged += resolved
@@ -195,7 +200,7 @@ interface EnrichedMetadataDao {
                 shouldPreserveLocalTrackBackup(
                     source = resolved.albumArtSource,
                     canonicalArtworkUrl = resolved.albumArtUrl,
-                    currentTrackArtworkUrl = currentTrackArtwork,
+                    currentTrackArtworkUrl = currentTrackArtwork
                 ) -> currentTrackArtwork
                 !resolved.albumArtUrl.isNullOrBlank() -> resolved.albumArtUrl
                 else -> currentTrackArtwork
@@ -209,7 +214,7 @@ interface EnrichedMetadataDao {
 
         return rowIds
     }
-    
+
     @Update
     suspend fun update(metadata: EnrichedMetadata)
 
@@ -218,8 +223,9 @@ interface EnrichedMetadataDao {
 
     @Query("DELETE FROM enriched_metadata WHERE track_id = :trackId")
     suspend fun deleteByTrackId(trackId: Long)
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         LEFT JOIN (
             SELECT track_id, COUNT(*) as play_count, MAX(timestamp) as last_played
@@ -229,7 +235,8 @@ interface EnrichedMetadataDao {
         WHERE em.enrichment_status = :status
         ORDER BY COALESCE(le.play_count, 0) DESC, COALESCE(le.last_played, 0) DESC, em.id ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTracksNeedingEnrichment(
         status: EnrichmentStatus = EnrichmentStatus.PENDING,
         limit: Int = 10
@@ -239,7 +246,8 @@ interface EnrichedMetadataDao {
      * Post-import enrichment for large backlogs (e.g. YouTube Music imports with thousands of
      * tracks): frequently played songs first, rarely played ones deferred to the periodic worker.
      */
-    @Query("""
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         INNER JOIN (
             SELECT track_id, COUNT(*) as play_count, MAX(timestamp) as last_played
@@ -250,49 +258,56 @@ interface EnrichedMetadataDao {
         WHERE em.enrichment_status = :status
         ORDER BY le.play_count DESC, le.last_played DESC, em.id ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTopPlayedTracksNeedingEnrichment(
         status: EnrichmentStatus = EnrichmentStatus.PENDING,
         minPlayCount: Int = 2,
         limit: Int = 50
     ): List<EnrichedMetadata>
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT * FROM enriched_metadata 
         WHERE enrichment_status = :status 
         AND retry_count < :maxRetries
         AND (last_enrichment_attempt IS NULL OR last_enrichment_attempt < :retryAfter)
         ORDER BY retry_count ASC, id ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTracksToRetry(
         status: EnrichmentStatus = EnrichmentStatus.FAILED,
         maxRetries: Int = 5,
         retryAfter: Long = System.currentTimeMillis() - 3600000, // 1 hour ago
         limit: Int = 5
     ): List<EnrichedMetadata>
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT * FROM enriched_metadata 
         WHERE enrichment_status = :status 
         AND cache_timestamp < :staleThreshold
         ORDER BY cache_timestamp ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getStaleMetadata(
         status: EnrichmentStatus = EnrichmentStatus.ENRICHED,
         staleThreshold: Long,
         limit: Int = 5
     ): List<EnrichedMetadata>
-    
+
     /** Manual refresh: back to [newStatus] with the retry counter cleared. */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET enrichment_status = :newStatus, retry_count = 0
         WHERE track_id = :trackId
-    """)
+    """
+    )
     suspend fun markForReEnrichment(
-        trackId: Long, 
+        trackId: Long,
         newStatus: EnrichmentStatus = EnrichmentStatus.PENDING
     )
 
@@ -311,14 +326,16 @@ interface EnrichedMetadataDao {
      * issue one unbounded UPDATE across a library that can hold tens of thousands of
      * rows. The worker drains the PENDING backlog in batches.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata
         SET enrichment_status = 'PENDING', retry_count = 0
         WHERE album_art_source != :preferredSource
           AND album_art_source IN ('LOCAL', 'DEEZER', 'ITUNES', 'MUSICBRAINZ', 'SPOTIFY')
           AND album_art_url IS NOT NULL
           AND album_art_url != ''
-    """)
+    """
+    )
     suspend fun requeueTracksNotMatchingCoverSource(preferredSource: AlbumArtSource): Int
 
     /**
@@ -328,28 +345,33 @@ interface EnrichedMetadataDao {
      * against: arbitration is the fixed priority order and any automatic row may end up
      * with a different winner than the one the previous preference pinned.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata
         SET enrichment_status = 'PENDING', retry_count = 0
         WHERE album_art_source IN ('LOCAL', 'DEEZER', 'ITUNES', 'MUSICBRAINZ', 'SPOTIFY')
           AND album_art_url IS NOT NULL
           AND album_art_url != ''
-    """)
+    """
+    )
     suspend fun requeueAllAutomaticArtworkSources(): Int
-    
+
     @Query("SELECT COUNT(*) FROM enriched_metadata WHERE enrichment_status = :status")
     suspend fun countByStatus(status: EnrichmentStatus): Int
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT enrichment_status, COUNT(*) as count 
         FROM enriched_metadata 
         GROUP BY enrichment_status
-    """)
+    """
+    )
     suspend fun getEnrichmentStats(): List<EnrichmentStatusCount>
-    
+
     // Spotify Enrichment Queries
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         LEFT JOIN (
             SELECT track_id, COUNT(*) as play_count 
@@ -361,64 +383,77 @@ interface EnrichedMetadataDao {
         AND em.spotify_id IS NULL
         ORDER BY COALESCE(le.play_count, 0) DESC, em.id ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTracksNeedingSpotifyEnrichment(limit: Int = 10): List<EnrichedMetadata>
-    
+
     /** Tracks with both a Spotify id and audio features. */
-    @Query("SELECT COUNT(*) FROM enriched_metadata WHERE spotify_id IS NOT NULL AND audio_features_json IS NOT NULL")
+    @Query(
+        "SELECT COUNT(*) FROM enriched_metadata WHERE spotify_id IS NOT NULL AND audio_features_json IS NOT NULL"
+    )
     suspend fun countTracksWithSpotifyFeatures(): Int
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT COUNT(*) FROM enriched_metadata 
         WHERE enrichment_status = 'ENRICHED'
         AND (spotify_enrichment_status = 'NOT_ATTEMPTED' OR spotify_enrichment_status = 'PENDING')
-    """)
+    """
+    )
     suspend fun countTracksPendingSpotifyEnrichment(): Int
-    
+
     /**
      * Called when the user first connects Spotify, to queue tracks imported before the connection.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET spotify_enrichment_status = 'PENDING'
         WHERE enrichment_status = 'ENRICHED'
         AND spotify_enrichment_status = 'NOT_ATTEMPTED'
-    """)
+    """
+    )
     suspend fun queueAllForSpotifyEnrichment()
-    
-    @Query("""
+
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET spotify_enrichment_status = :status,
             spotify_enrichment_error = :error,
             spotify_last_attempt = :timestamp
         WHERE track_id = :trackId
-    """)
+    """
+    )
     suspend fun updateSpotifyEnrichmentStatus(
         trackId: Long,
         status: SpotifyEnrichmentStatus,
         error: String? = null,
         timestamp: Long = System.currentTimeMillis()
     )
-    
+
     /**
      * For disconnect: nulls the Spotify ids and feature blobs as well as the status.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET spotify_id = NULL,
             audio_features_json = NULL,
             spotify_enrichment_status = 'NOT_ATTEMPTED',
             spotify_enrichment_error = NULL,
             spotify_last_attempt = NULL
-    """)
+    """
+    )
     suspend fun clearAllSpotifyData()
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT spotify_enrichment_status, COUNT(*) as count 
         FROM enriched_metadata 
         WHERE enrichment_status = 'ENRICHED'
         GROUP BY spotify_enrichment_status
-    """)
+    """
+    )
     suspend fun getSpotifyEnrichmentStats(): List<SpotifyEnrichmentStatusCount>
 
     /** For deduplication. */
@@ -434,25 +469,28 @@ interface EnrichedMetadataDao {
         SELECT track_id, isrc
         FROM enriched_metadata
         WHERE isrc IS NOT NULL AND TRIM(isrc) != ''
-        """,
+        """
     )
     suspend fun getTrackIsrcRefs(): List<TrackIsrcRef>
-    
+
     /** Backfills `tracks.album_art_url` from rows enriched but still missing art. */
-    @Query("""
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         INNER JOIN tracks t ON em.track_id = t.id
         WHERE em.enrichment_status = 'ENRICHED'
         AND em.album_art_url IS NOT NULL AND em.album_art_url != ''
         AND (t.album_art_url IS NULL OR t.album_art_url = '')
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getEnrichedTracksWithMissingAlbumArt(limit: Int = 50): List<EnrichedMetadata>
-    
+
     /**
      * Blanks the artist image URL on every source so the images get re-fetched.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET spotify_artist_image_url = NULL,
             itunes_artist_image_url = NULL,
@@ -461,34 +499,40 @@ interface EnrichedMetadataDao {
         WHERE track_id IN (
             SELECT track_id FROM track_artists WHERE artist_id = :artistId
         )
-    """)
+    """
+    )
     suspend fun clearArtistImagesForArtist(artistId: Long)
-    
+
     /**
      * Writes one cached Spotify artist image to every track by that artist.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata 
         SET spotify_artist_image_url = :imageUrl
         WHERE spotify_artist_id = :spotifyArtistId
-    """)
+    """
+    )
     suspend fun updateArtistImageUrl(spotifyArtistId: String, imageUrl: String)
-    
+
     /** One row per distinct `spotify_artist_id` that has no cached image yet. */
-    @Query("""
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         WHERE em.spotify_artist_id IS NOT NULL
         AND em.spotify_artist_image_url IS NULL
         GROUP BY em.spotify_artist_id
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTracksNeedingArtistImage(limit: Int = 10): List<EnrichedMetadata>
-    
+
     /**
      * Enriched tracks the APIs left incomplete (no cover art, empty genres, no preview URL),
      * retried periodically.
      */
-    @Query("""
+    @Query(
+        """
         SELECT em.* FROM enriched_metadata em
         LEFT JOIN (
             SELECT track_id, COUNT(*) as play_count 
@@ -504,17 +548,19 @@ interface EnrichedMetadataDao {
         AND (em.last_enrichment_attempt IS NULL OR em.last_enrichment_attempt < :retryAfter)
         ORDER BY COALESCE(le.play_count, 0) DESC, em.id ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getEnrichedTracksWithIncompleteData(
         retryAfter: Long = System.currentTimeMillis() - (7 * 24 * 60 * 60 * 1000L), // 7 days ago
         limit: Int = 5
     ): List<EnrichedMetadata>
-    
+
     /**
      * Fallback when external sources don't provide genres for a track: distinct genre strings
      * from other enriched tracks by the same artist.
      */
-    @Query("""
+    @Query(
+        """
         SELECT em.genres FROM enriched_metadata em
         INNER JOIN tracks t ON em.track_id = t.id
         WHERE t.artist LIKE '%' || :artistName || '%'
@@ -523,13 +569,14 @@ interface EnrichedMetadataDao {
         AND LENGTH(em.genres) > 5
         AND em.track_id != :excludeTrackId
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun getGenresFromArtistOtherTracks(
         artistName: String,
         excludeTrackId: Long,
         limit: Int = 5
     ): List<String>
-    
+
     @Query("SELECT * FROM enriched_metadata")
     suspend fun getAllSync(): List<EnrichedMetadata>
 
@@ -541,17 +588,22 @@ interface EnrichedMetadataDao {
      * legacy JSON-array format (e.g. `["pop", "rock"]`) instead of the
      * `|||`-delimited format. Used by the one-time list column repair.
      */
-    @Query("""
+    @Query(
+        """
         SELECT id FROM enriched_metadata
         WHERE (tags LIKE '[%' AND tags LIKE '%]')
            OR (genres LIKE '[%' AND genres LIKE '%]')
-    """)
+    """
+    )
     suspend fun getIdsWithLegacyListFormat(): List<Long>
 
-    @Query("SELECT album_art_url FROM enriched_metadata WHERE album_art_url LIKE 'file://%' UNION SELECT spotify_artist_image_url FROM enriched_metadata WHERE spotify_artist_image_url LIKE 'file://%' UNION SELECT album_art_url_small FROM enriched_metadata WHERE album_art_url_small LIKE 'file://%' UNION SELECT album_art_url_large FROM enriched_metadata WHERE album_art_url_large LIKE 'file://%' UNION SELECT itunes_artist_image_url FROM enriched_metadata WHERE itunes_artist_image_url LIKE 'file://%' UNION SELECT deezer_artist_image_url FROM enriched_metadata WHERE deezer_artist_image_url LIKE 'file://%' UNION SELECT lastfm_artist_image_url FROM enriched_metadata WHERE lastfm_artist_image_url LIKE 'file://%'")
+    @Query(
+        "SELECT album_art_url FROM enriched_metadata WHERE album_art_url LIKE 'file://%' UNION SELECT spotify_artist_image_url FROM enriched_metadata WHERE spotify_artist_image_url LIKE 'file://%' UNION SELECT album_art_url_small FROM enriched_metadata WHERE album_art_url_small LIKE 'file://%' UNION SELECT album_art_url_large FROM enriched_metadata WHERE album_art_url_large LIKE 'file://%' UNION SELECT itunes_artist_image_url FROM enriched_metadata WHERE itunes_artist_image_url LIKE 'file://%' UNION SELECT deezer_artist_image_url FROM enriched_metadata WHERE deezer_artist_image_url LIKE 'file://%' UNION SELECT lastfm_artist_image_url FROM enriched_metadata WHERE lastfm_artist_image_url LIKE 'file://%'"
+    )
     suspend fun getLocalImageUrls(): List<String>
 
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) FROM enriched_metadata
         WHERE album_art_url = :url
            OR album_art_url_small = :url
@@ -560,25 +612,30 @@ interface EnrichedMetadataDao {
            OR itunes_artist_image_url = :url
            OR deezer_artist_image_url = :url
            OR lastfm_artist_image_url = :url
-    """)
+    """
+    )
     suspend fun countImageUrlReferences(url: String): Int
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT COUNT(DISTINCT em.track_id) FROM enriched_metadata em
         INNER JOIN listening_events le ON em.track_id = le.track_id
         WHERE em.enrichment_status = :status
         AND le.source = 'fm.last.import'
-    """)
+    """
+    )
     suspend fun countPendingFromLastFmImport(
         status: EnrichmentStatus = EnrichmentStatus.PENDING
     ): Int
-    
-    @Query("""
+
+    @Query(
+        """
         SELECT COUNT(DISTINCT em.track_id) FROM enriched_metadata em
         INNER JOIN listening_events le ON em.track_id = le.track_id
         WHERE em.enrichment_status = :status
         AND le.source = 'fm.last.import'
-    """)
+    """
+    )
     suspend fun countEnrichedFromLastFmImport(
         status: EnrichmentStatus = EnrichmentStatus.ENRICHED
     ): Int
@@ -586,23 +643,27 @@ interface EnrichedMetadataDao {
     /**
      * Retries enrichment for existing tracks after a YouTube Music import. Returns rows updated.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata
         SET enrichment_status = 'PENDING', retry_count = 0
         WHERE track_id IN (:trackIds)
         AND (enrichment_status = 'FAILED'
              OR (enrichment_status = 'ENRICHED' AND (album_art_url IS NULL OR album_art_url = '')))
-    """)
+    """
+    )
     suspend fun requeueTracksForEnrichment(trackIds: List<Long>): Int
 
     /**
      * For creating PENDING entries for existing tracks that were never queued for enrichment.
      */
-    @Query("""
+    @Query(
+        """
         SELECT t.id FROM tracks t
         WHERE t.id IN (:trackIds)
         AND t.id NOT IN (SELECT track_id FROM enriched_metadata)
-    """)
+    """
+    )
     suspend fun findTrackIdsWithoutEnrichedMetadata(trackIds: List<Long>): List<Long>
 
     /**
@@ -617,13 +678,15 @@ interface EnrichedMetadataDao {
      * errors) and SKIPPED (deferred) tracks are always requeued.
      * Returns the number of rows updated.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata
         SET enrichment_status = 'PENDING', retry_count = 0
         WHERE enrichment_status IN ('FAILED', 'SKIPPED')
            OR (enrichment_status = 'NOT_FOUND'
                AND (last_enrichment_attempt IS NULL OR last_enrichment_attempt <= :notFoundAttemptedBeforeMs))
-    """)
+    """
+    )
     suspend fun requeueAllForEnrichment(notFoundAttemptedBeforeMs: Long): Int
 
     /**
@@ -632,11 +695,13 @@ interface EnrichedMetadataDao {
      * Surfaced on the Enrichment Report screen so the user understands why
      * those songs are not part of the current sweep.
      */
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) FROM enriched_metadata
         WHERE enrichment_status = 'NOT_FOUND'
         AND last_enrichment_attempt > :notFoundAttemptedBeforeMs
-    """)
+    """
+    )
     suspend fun countNotFoundBlockedFromRequeue(notFoundAttemptedBeforeMs: Long): Int
 
     /**
@@ -647,7 +712,8 @@ interface EnrichedMetadataDao {
      * ponytail: play_count threshold is a practical proxy for "top per filter"; exact
      * per-filter cap would need a persisted priority set / new status.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE enriched_metadata
         SET enrichment_status = 'SKIPPED'
         WHERE enrichment_status = 'PENDING'
@@ -656,7 +722,8 @@ interface EnrichedMetadataDao {
             GROUP BY track_id
             HAVING COUNT(*) >= :minPlayCount
         )
-    """)
+    """
+    )
     suspend fun markLowPlayPendingAsSkipped(minPlayCount: Int = 2): Int
 
     /** Total number of tracks in the library (source of truth: tracks table). */
@@ -678,7 +745,8 @@ interface EnrichedMetadataDao {
      * the sweep. Returns the rowid of the last inserted row (Room limitation:
      * INSERT queries cannot return the affected-row count).
      */
-    @Query("""
+    @Query(
+        """
         INSERT INTO enriched_metadata (
             track_id, tags, genres, genre_source, audio_features_source,
             spotify_enrichment_status, enrichment_status, retry_count,
@@ -687,16 +755,14 @@ interface EnrichedMetadataDao {
         SELECT id, '', '', 'NONE', 'NONE', 'NOT_ATTEMPTED', 'PENDING', 0, 'NONE', :now, 1
         FROM tracks
         WHERE id NOT IN (SELECT track_id FROM enriched_metadata)
-    """)
+    """
+    )
     suspend fun insertPendingForUnqueuedTracks(now: Long): Long
 }
 
 data class TrackArtworkMirror(val trackId: Long, val artworkUrl: String?)
 
-data class TrackIsrcRef(
-    @ColumnInfo(name = "track_id") val trackId: Long,
-    val isrc: String,
-)
+data class TrackIsrcRef(@ColumnInfo(name = "track_id") val trackId: Long, val isrc: String)
 
 data class EnrichmentStatusCount(
     @ColumnInfo(name = "enrichment_status") val status: EnrichmentStatus,
@@ -708,7 +774,6 @@ data class SpotifyEnrichmentStatusCount(
     val count: Int
 )
 
-
 /**
  * Artwork conflict resolver for automatic enrichment writes.
  *
@@ -719,15 +784,14 @@ data class SpotifyEnrichmentStatusCount(
 internal fun mergeAutomaticEnrichmentArtwork(
     current: EnrichedMetadata?,
     incoming: EnrichedMetadata,
-    preferred: AlbumArtSource? = null,
+    preferred: AlbumArtSource? = null
 ): EnrichedMetadata {
-    fun preserveCurrentArtwork(): EnrichedMetadata =
-        incoming.copy(
-            albumArtUrl = current?.albumArtUrl,
-            albumArtUrlSmall = current?.albumArtUrlSmall,
-            albumArtUrlLarge = current?.albumArtUrlLarge,
-            albumArtSource = current?.albumArtSource ?: AlbumArtSource.NONE,
-        )
+    fun preserveCurrentArtwork(): EnrichedMetadata = incoming.copy(
+        albumArtUrl = current?.albumArtUrl,
+        albumArtUrlSmall = current?.albumArtUrlSmall,
+        albumArtUrlLarge = current?.albumArtUrlLarge,
+        albumArtSource = current?.albumArtSource ?: AlbumArtSource.NONE
+    )
 
     val currentManual = current?.takeIf {
         it.albumArtSource == AlbumArtSource.USER_SELECTED &&
@@ -740,7 +804,7 @@ internal fun mergeAutomaticEnrichmentArtwork(
             albumArtUrl = selectedUrl,
             albumArtUrlSmall = currentManual.albumArtUrlSmall ?: selectedUrl,
             albumArtUrlLarge = currentManual.albumArtUrlLarge ?: selectedUrl,
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
     }
 
@@ -760,7 +824,7 @@ internal fun mergeAutomaticEnrichmentArtwork(
             albumArtUrl = null,
             albumArtUrlSmall = null,
             albumArtUrlLarge = null,
-            albumArtSource = AlbumArtSource.USER_RESET,
+            albumArtSource = AlbumArtSource.USER_RESET
         )
     }
 
