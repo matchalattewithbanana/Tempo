@@ -9,7 +9,12 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,11 +29,11 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.transformations
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size
-import coil3.request.allowHardware
-import coil3.request.transformations
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
 import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 
@@ -65,11 +70,11 @@ fun CachedAsyncImage(
     val context = LocalContext.current
     val imageLoader = context.imageLoader
     val density = androidx.compose.ui.platform.LocalDensity.current
-    
+
     // Check if we're inside a CaptureWrapper - if so, disable hardware bitmaps
     val inCaptureContext = LocalInCaptureContext.current
     val effectiveAllowHardware = allowHardware && !inCaptureContext
-    
+
     if (imageUrl.isNullOrBlank()) {
         if (error != null) {
             error()
@@ -80,15 +85,15 @@ fun CachedAsyncImage(
         }
         return
     }
-    
+
     // Fix HTTP to HTTPS for security and caching consistency
     val fixedUrl = remember(imageUrl) { MusicBrainzEnrichmentService.fixHttpUrl(imageUrl) }
-    
+
     // Query params are stripped for more cache hits: they often carry timestamps.
     val cacheKey = remember(fixedUrl) {
         createCacheKey(fixedUrl)
     }
-    
+
     val targetSizePx = remember(targetSizeDp, density) {
         targetSizeDp?.let { dp -> with(density) { dp.toFloat() * this.density }.toInt() }
     }
@@ -100,50 +105,55 @@ fun CachedAsyncImage(
 
     // Keyed on the effective hardware flag and blur px so the request rebuilds
     // when capture context or blur settings change.
-    val imageRequest = remember(context, fixedUrl, cacheKey, targetSizePx, effectiveAllowHardware, blurRadiusPx) {
-        ImageRequest.Builder(context)
-            .data(fixedUrl)
-            // Raw downloads are shared, while decoded variants retain their own memory entries.
-            .memoryCacheKey(buildString {
-                append(cacheKey)
-                if (!effectiveAllowHardware) append("_sw")
-                if (blurRadiusPx != null && blurRadiusPx > 0f) append("_blur_$blurRadiusPx")
-            })
-            .diskCacheKey(cacheKey)
-            .scale(Scale.FILL)
-            .apply {
-                if (targetSizePx != null) {
-                    // Bound the decode to the app-wide painter ceiling. Every call site asks for a
-                    // small thumbnail (the largest is 320.dp), so this clamp is inert in practice
-                    // and only exists so a large `targetSizeDp` can never decode an oversized
-                    // bitmap into this Image's painter.
-                    val capped = minOf(targetSizePx, MAX_SAFE_BITMAP_EDGE_PX).coerceAtLeast(1)
-                    size(Size(capped, capped))
-                } else {
-                    size(Size(1024, 1024))
+    val imageRequest =
+        remember(context, fixedUrl, cacheKey, targetSizePx, effectiveAllowHardware, blurRadiusPx) {
+            ImageRequest.Builder(context)
+                .data(fixedUrl)
+                // Raw downloads are shared, while decoded variants retain their own memory entries.
+                .memoryCacheKey(
+                    buildString {
+                        append(cacheKey)
+                        if (!effectiveAllowHardware) append("_sw")
+                        if (blurRadiusPx != null && blurRadiusPx > 0f) append("_blur_$blurRadiusPx")
+                    }
+                )
+                .diskCacheKey(cacheKey)
+                .scale(Scale.FILL)
+                .apply {
+                    if (targetSizePx != null) {
+                        // Bound the decode to the app-wide painter ceiling. Every call site asks for a
+                        // small thumbnail (the largest is 320.dp), so this clamp is inert in practice
+                        // and only exists so a large `targetSizeDp` can never decode an oversized
+                        // bitmap into this Image's painter.
+                        val capped = minOf(targetSizePx, MAX_SAFE_BITMAP_EDGE_PX).coerceAtLeast(1)
+                        size(Size(capped, capped))
+                    } else {
+                        size(Size(1024, 1024))
+                    }
+                    precision(Precision.INEXACT)
+                    if (blurRadiusPx != null && blurRadiusPx > 0f) {
+                        transformations(BlurTransformation(blurRadiusPx))
+                    }
                 }
-                precision(Precision.INEXACT)
-                if (blurRadiusPx != null && blurRadiusPx > 0f) {
-                    transformations(BlurTransformation(blurRadiusPx))
-                }
-            }
-            // Disable hardware bitmaps when inside CaptureWrapper (software rendering)
-            .allowHardware(effectiveAllowHardware)
-            .memoryCachePolicy(CachePolicy.ENABLED)
-            .diskCachePolicy(CachePolicy.ENABLED)
-            .networkCachePolicy(CachePolicy.ENABLED)
-            .build()
-    }
-    
+                // Disable hardware bitmaps when inside CaptureWrapper (software rendering)
+                .allowHardware(effectiveAllowHardware)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
+                .build()
+        }
+
     val painter = rememberAsyncImagePainter(
         model = imageRequest,
         imageLoader = imageLoader,
         contentScale = contentScale
     )
-    
+
     val painterState = if (placeholder != null || error != null || showLoadingIndicator) {
         painter.state.collectAsState().value
-    } else null
+    } else {
+        null
+    }
 
     if (onSuccess != null || onError != null) {
         val latestSuccess by rememberUpdatedState(onSuccess)
@@ -181,7 +191,7 @@ fun CachedAsyncImage(
             }
             is AsyncImagePainter.State.Success, is AsyncImagePainter.State.Empty, null -> Unit
         }
-        
+
         Image(
             painter = painter,
             contentDescription = contentDescription,
@@ -215,19 +225,19 @@ fun SimpleCachedImage(
  */
 fun createCacheKey(url: String?): String {
     if (url.isNullOrBlank()) return ""
-    
+
     return try {
         val uri = android.net.Uri.parse(url)
         val host = uri.host ?: ""
         val path = uri.path ?: ""
-        
+
         // For common CDNs only host + path matter; query params are size/format hints.
         when {
             // Cover Art Archive - just use path
             host.contains("coverartarchive") || host.contains("archive.org") -> {
                 "coverart:$path"
             }
-            // MusicBrainz - just use path  
+            // MusicBrainz - just use path
             host.contains("musicbrainz") -> {
                 "musicbrainz:$path"
             }
@@ -276,7 +286,7 @@ fun buildCachedImageRequest(
 ): ImageRequest {
     val fixedUrl = MusicBrainzEnrichmentService.fixHttpUrl(url)
     val cacheKey = createCacheKey(fixedUrl)
-    
+
     return ImageRequest.Builder(context)
         .data(fixedUrl)
         .memoryCacheKey(cacheKey)
