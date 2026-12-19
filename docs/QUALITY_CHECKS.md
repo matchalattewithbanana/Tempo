@@ -18,3 +18,17 @@ found 35 skippable restartable composables out of 36, setting the maximum at one
 non-skippable restartable composable. To generate both locally, run
 `./gradlew :app:compileDebugKotlin :core:designsystem:compileDebugKotlin -Ptempo.composeReports=true`.
 Each module writes its reports under `build/reports/compose/`.
+
+## Architecture baseline compaction
+
+The **Prune architecture baseline** workflow runs the architecture test and
+prepares a patch when existing allowances can be reduced. It has read-only
+repository permissions and does not create branches or PRs. A successful run
+without an `architecture-baseline-review` artifact found nothing to prune.
+
+Download the artifact and check `base-commit.txt` against the current `main`.
+If `main` has advanced, generate a fresh patch rather than applying stale
+counts. From a clean branch based on that commit, run
+`git apply --check /path/to/architecture-baseline.patch` and then
+`git apply /path/to/architecture-baseline.patch`. Review that the patch only
+reduces or removes allowances, and submit it through the normal CI gate.
