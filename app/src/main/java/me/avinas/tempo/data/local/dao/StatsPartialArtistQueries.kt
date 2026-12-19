@@ -2,7 +2,9 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.FirstListen
+import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopTrack
 
 /** Query family inherited by [StatsDao]; split without changing SQL or repository call sites. */
 interface StatsPartialArtistQueries {
@@ -15,7 +17,7 @@ interface StatsPartialArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%'
-    """,
+    """
     )
     suspend fun getArtistPlayCountByPartialMatch(artistName: String): Int
 
@@ -25,7 +27,7 @@ interface StatsPartialArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%'
-    """,
+    """
     )
     suspend fun getArtistTotalTimeByPartialMatch(artistName: String): Long
 
@@ -51,12 +53,9 @@ interface StatsPartialArtistQueries {
         GROUP BY t.id
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopTracksForArtistPartialMatch(
-        artistName: String,
-        limit: Int,
-    ): List<TopTrack>
+    suspend fun getTopTracksForArtistPartialMatch(artistName: String, limit: Int): List<TopTrack>
 
     @Query(
         """
@@ -67,7 +66,7 @@ interface StatsPartialArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%'
-    """,
+    """
     )
     suspend fun getArtistFirstListenPartialMatch(artistName: String): FirstListen?
 
@@ -84,7 +83,7 @@ interface StatsPartialArtistQueries {
         WHERE (LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%')
               AND t.album IS NOT NULL AND t.album != ''
               AND (em.release_type IS NULL OR LOWER(em.release_type) != 'single')
-    """,
+    """
     )
     suspend fun getArtistUniqueAlbumsPlayedPartialMatch(artistName: String): Int
 
@@ -94,7 +93,7 @@ interface StatsPartialArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%'
-    """,
+    """
     )
     suspend fun getArtistUniqueTracksPlayedPartialMatch(artistName: String): Int
 
@@ -104,7 +103,7 @@ interface StatsPartialArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE LOWER(t.artist) = LOWER(:artistName) OR LOWER(t.artist) LIKE '%' || LOWER(:artistName) || '%'
-    """,
+    """
     )
     suspend fun getArtistListeningDatesPartialMatch(artistName: String): ArtistListeningDates?
 
@@ -117,7 +116,7 @@ interface StatsPartialArtistQueries {
         GROUP BY hour
         ORDER BY COUNT(*) DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistPeakListeningHourPartialMatch(artistName: String): Int?
 
@@ -144,10 +143,7 @@ interface StatsPartialArtistQueries {
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopAlbumsForArtistPartialMatch(
-        artistName: String,
-        limit: Int,
-    ): List<TopAlbum>
+    suspend fun getTopAlbumsForArtistPartialMatch(artistName: String, limit: Int): List<TopAlbum>
 }

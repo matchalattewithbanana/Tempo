@@ -2,7 +2,6 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
 
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsHistoryQueries {
@@ -38,7 +37,7 @@ interface StatsHistoryQueries {
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getHistory(
         searchQuery: String? = null,
@@ -48,7 +47,7 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<HistoryItem>
 
     /**
@@ -85,7 +84,7 @@ interface StatsHistoryQueries {
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getHistoryExcludingLastFm(
         searchQuery: String? = null,
@@ -95,7 +94,7 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<HistoryItem>
 
     /** Only Last.fm imported events: the "active set" (top/loved tracks) for "Last.fm History". */
@@ -129,7 +128,7 @@ interface StatsHistoryQueries {
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getHistoryLastFmOnly(
         searchQuery: String? = null,
@@ -139,7 +138,7 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<HistoryItem>
 
     @Query(
@@ -154,12 +153,12 @@ interface StatsHistoryQueries {
                 t.title LIKE '%' || :searchQuery || '%' OR 
                 t.artist LIKE '%' || :searchQuery || '%' OR 
                 t.album LIKE '%' || :searchQuery || '%')
-    """,
+    """
     )
     suspend fun countLastFmHistory(
         searchQuery: String? = null,
         startTime: Long? = null,
-        endTime: Long? = null,
+        endTime: Long? = null
     ): Int
 
     @Query(
@@ -174,11 +173,11 @@ interface StatsHistoryQueries {
                 t.title LIKE '%' || :searchQuery || '%' OR 
                 t.artist LIKE '%' || :searchQuery || '%' OR 
                 t.album LIKE '%' || :searchQuery || '%')
-    """,
+    """
     )
     suspend fun countLiveHistory(
         searchQuery: String? = null,
         startTime: Long? = null,
-        endTime: Long? = null,
+        endTime: Long? = null
     ): Int
 }

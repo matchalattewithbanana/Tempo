@@ -2,7 +2,9 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.FirstListen
+import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopTrack
 
 /** Query family inherited by [StatsDao]; split without changing SQL or repository call sites. */
 interface StatsArtistIdQueries {
@@ -16,7 +18,7 @@ interface StatsArtistIdQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistPlayCountById(artistId: Long): Int
 
@@ -28,7 +30,7 @@ interface StatsArtistIdQueries {
         INNER JOIN track_artists ta ON ta.track_id = t.id
         WHERE ta.artist_id IN (:artistIds)
         GROUP BY ta.artist_id
-    """,
+    """
     )
     suspend fun getArtistPlayCountsByIds(artistIds: List<Long>): List<ArtistPlayCountResult>
 
@@ -39,7 +41,7 @@ interface StatsArtistIdQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistTotalTimeById(artistId: Long): Long
 
@@ -66,12 +68,9 @@ interface StatsArtistIdQueries {
         GROUP BY t.id
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopTracksForArtistById(
-        artistId: Long,
-        limit: Int,
-    ): List<TopTrack>
+    suspend fun getTopTracksForArtistById(artistId: Long, limit: Int): List<TopTrack>
 
     @Query(
         """
@@ -84,7 +83,7 @@ interface StatsArtistIdQueries {
         INNER JOIN track_artists ta ON ta.track_id = t.id
         INNER JOIN artists a ON ta.artist_id = a.id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistFirstListenById(artistId: Long): FirstListen?
 
@@ -97,7 +96,7 @@ interface StatsArtistIdQueries {
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         WHERE ta.artist_id = :artistId AND t.album IS NOT NULL AND t.album != ''
         AND (em.release_type IS NULL OR LOWER(em.release_type) != 'single')
-    """,
+    """
     )
     suspend fun getArtistUniqueAlbumsPlayedById(artistId: Long): Int
 
@@ -108,7 +107,7 @@ interface StatsArtistIdQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistUniqueTracksPlayedById(artistId: Long): Int
 
@@ -119,7 +118,7 @@ interface StatsArtistIdQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         INNER JOIN track_artists ta ON ta.track_id = t.id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistListeningDatesById(artistId: Long): ArtistListeningDates?
 
@@ -133,7 +132,7 @@ interface StatsArtistIdQueries {
         GROUP BY hour
         ORDER BY COUNT(*) DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistPeakListeningHourById(artistId: Long): Int?
 
@@ -156,10 +155,7 @@ interface StatsArtistIdQueries {
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopAlbumsForArtistById(
-        artistId: Long,
-        limit: Int,
-    ): List<TopAlbum>
+    suspend fun getTopAlbumsForArtistById(artistId: Long, limit: Int): List<TopAlbum>
 }

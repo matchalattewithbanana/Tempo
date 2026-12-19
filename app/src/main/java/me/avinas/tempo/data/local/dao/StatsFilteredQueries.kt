@@ -2,7 +2,10 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.CombinedBasicStats
+import me.avinas.tempo.data.stats.RawArtistStats
+import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopTrack
 
 /** Query family inherited by [StatsDao]; split without changing SQL or repository call sites. */
 interface StatsFilteredQueries {
@@ -41,7 +44,7 @@ interface StatsFilteredQueries {
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
         ORDER BY play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByPlayCountFiltered(
         startTime: Long,
@@ -49,7 +52,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -84,7 +87,7 @@ interface StatsFilteredQueries {
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
         ORDER BY total_time_ms DESC, play_count DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByTimeFiltered(
         startTime: Long,
@@ -92,7 +95,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -144,7 +147,7 @@ interface StatsFilteredQueries {
         CROSS JOIN max_values
         ORDER BY combined_score DESC, play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByCombinedScoreFiltered(
         startTime: Long,
@@ -152,7 +155,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     @Query(
@@ -163,13 +166,13 @@ interface StatsFilteredQueries {
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
             AND (:filterPodcasts = 0 OR t.content_type IS NULL OR t.content_type != 'PODCAST')
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
-    """,
+    """
     )
     suspend fun getUniqueTracksPlayedCountFiltered(
         startTime: Long,
         endTime: Long,
         filterPodcasts: Boolean,
-        filterAudiobooks: Boolean,
+        filterAudiobooks: Boolean
     ): Int
 
     /**
@@ -193,14 +196,14 @@ interface StatsFilteredQueries {
         GROUP BY t.artist
         ORDER BY play_count DESC, t.artist ASC
         LIMIT :maxArtists
-    """,
+    """
     )
     suspend fun getAllArtistStatsRawFiltered(
         startTime: Long,
         endTime: Long,
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
-        maxArtists: Int = 500,
+        maxArtists: Int = 500
     ): List<RawArtistStats>
 
     @Query(
@@ -216,7 +219,7 @@ interface StatsFilteredQueries {
         $RANKED_ALBUM_GROUPS
         ORDER BY play_count DESC, total_time_ms DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopAlbumsByPlayCountFiltered(
         startTime: Long,
@@ -224,7 +227,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopAlbum>
 
     @Query(
@@ -240,7 +243,7 @@ interface StatsFilteredQueries {
         $RANKED_ALBUM_GROUPS
         ORDER BY play_count DESC, total_time_ms DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopAlbumsFiltered(
         startTime: Long,
@@ -248,7 +251,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopAlbum>
 
     @Query(
@@ -264,7 +267,7 @@ interface StatsFilteredQueries {
         $RANKED_ALBUM_GROUPS
         ORDER BY total_time_ms DESC, play_count DESC, t.album ASC, t.artist ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopAlbumsByTimeFiltered(
         startTime: Long,
@@ -272,7 +275,7 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopAlbum>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -309,7 +312,7 @@ interface StatsFilteredQueries {
             stats.play_count DESC,
             stats.total_time_ms DESC, stats.album ASC, stats.artist ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopAlbumsByCombinedScoreFiltered(
         startTime: Long,
@@ -317,19 +320,19 @@ interface StatsFilteredQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopAlbum>
 
     @Query(
         """
         $RANKED_ALBUM_COUNT
-    """,
+    """
     )
     suspend fun getUniqueAlbumsCountFiltered(
         startTime: Long,
         endTime: Long,
         filterPodcasts: Boolean,
-        filterAudiobooks: Boolean,
+        filterAudiobooks: Boolean
     ): Int
 
     @Query(
@@ -359,12 +362,12 @@ interface StatsFilteredQueries {
                 HAVING COUNT(DISTINCT t.track_id) > 1
             )) AS unique_albums
         FROM eligible
-    """,
+    """
     )
     suspend fun getCombinedBasicStatsFiltered(
         startTime: Long,
         endTime: Long,
         filterPodcasts: Boolean,
-        filterAudiobooks: Boolean,
+        filterAudiobooks: Boolean
     ): CombinedBasicStats
 }

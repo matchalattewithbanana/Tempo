@@ -2,7 +2,18 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.ArtistLoyalty
+import me.avinas.tempo.data.stats.BingeSession
+import me.avinas.tempo.data.stats.DailyListening
+import me.avinas.tempo.data.stats.DayOfWeekDistribution
+import me.avinas.tempo.data.stats.DiscoveryTrend
+import me.avinas.tempo.data.stats.FirstListen
+import me.avinas.tempo.data.stats.HourlyDistribution
+import me.avinas.tempo.data.stats.MonthlyListening
+import me.avinas.tempo.data.stats.MoodRawData
+import me.avinas.tempo.data.stats.MoodTrend
+import me.avinas.tempo.data.stats.ReplayedTrackStats
+import me.avinas.tempo.data.stats.TrackCompletion
 
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsTemporalQueries {
@@ -18,12 +29,9 @@ interface StatsTemporalQueries {
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         GROUP BY hour
         ORDER BY hour ASC
-    """,
+    """
     )
-    suspend fun getHourlyDistribution(
-        startTime: Long,
-        endTime: Long,
-    ): List<HourlyDistribution>
+    suspend fun getHourlyDistribution(startTime: Long, endTime: Long): List<HourlyDistribution>
 
     @Query(
         """
@@ -36,12 +44,9 @@ interface StatsTemporalQueries {
         GROUP BY hour
         ORDER BY play_count DESC
         LIMIT 1
-    """,
+    """
     )
-    suspend fun getMostActiveHour(
-        startTime: Long,
-        endTime: Long,
-    ): HourlyDistribution?
+    suspend fun getMostActiveHour(startTime: Long, endTime: Long): HourlyDistribution?
 
     /**
      * Average of each day's earliest listen: when the user typically *starts* listening,
@@ -60,12 +65,9 @@ interface StatsTemporalQueries {
             WHERE timestamp >= :startTime AND timestamp <= :endTime
             GROUP BY strftime('%Y-%m-%d', ${LocalTimeSql.LOCAL_DATETIME})
         )
-    """,
+    """
     )
-    suspend fun getTypicalStartHour(
-        startTime: Long,
-        endTime: Long,
-    ): HourlyDistribution?
+    suspend fun getTypicalStartHour(startTime: Long, endTime: Long): HourlyDistribution?
 
     // Temporal Analysis - Day of Week
 
@@ -85,11 +87,11 @@ interface StatsTemporalQueries {
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         GROUP BY day_of_week
         ORDER BY day_of_week ASC
-    """,
+    """
     )
     suspend fun getDayOfWeekDistribution(
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): List<DayOfWeekDistribution>
 
     @Query(
@@ -106,12 +108,9 @@ interface StatsTemporalQueries {
         GROUP BY day_of_week
         ORDER BY play_count DESC
         LIMIT 1
-    """,
+    """
     )
-    suspend fun getMostActiveDay(
-        startTime: Long,
-        endTime: Long,
-    ): DayOfWeekDistribution?
+    suspend fun getMostActiveDay(startTime: Long, endTime: Long): DayOfWeekDistribution?
 
     // Temporal Analysis - Daily Aggregations
 
@@ -131,14 +130,14 @@ interface StatsTemporalQueries {
         GROUP BY date
         ORDER BY date DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getDailyListening(
         startTime: Long,
         endTime: Long,
         limit: Int,
         filterPodcasts: Boolean = false,
-        filterAudiobooks: Boolean = false,
+        filterAudiobooks: Boolean = false
     ): List<DailyListening>
 
     // Temporal Analysis - Monthly Aggregations
@@ -157,12 +156,9 @@ interface StatsTemporalQueries {
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
         GROUP BY year, month
         ORDER BY year DESC, month DESC
-    """,
+    """
     )
-    suspend fun getMonthlyListening(
-        startTime: Long,
-        endTime: Long,
-    ): List<MonthlyListening>
+    suspend fun getMonthlyListening(startTime: Long, endTime: Long): List<MonthlyListening>
 
     // Listening Streaks
 
@@ -171,7 +167,7 @@ interface StatsTemporalQueries {
         SELECT DISTINCT strftime('%Y-%m-%d', ${LocalTimeSql.LOCAL_DATETIME}) as date
         FROM listening_events
         ORDER BY date ASC
-    """,
+    """
     )
     suspend fun getAllListeningDates(): List<String>
 
@@ -190,12 +186,9 @@ interface StatsTemporalQueries {
         SELECT COUNT(DISTINCT strftime('%Y-%m-%d', ${LocalTimeSql.LOCAL_DATETIME}))
         FROM listening_events
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getActiveDaysCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getActiveDaysCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -205,12 +198,9 @@ interface StatsTemporalQueries {
         GROUP BY strftime('%Y-%m-%d', ${LocalTimeSql.LOCAL_DATETIME})
         ORDER BY SUM(playDuration) DESC
         LIMIT 1
-    """,
+    """
     )
-    suspend fun getPeakDayListeningMs(
-        startTime: Long,
-        endTime: Long,
-    ): Long?
+    suspend fun getPeakDayListeningMs(startTime: Long, endTime: Long): Long?
 
     // Discovery Metrics
 
@@ -224,7 +214,7 @@ interface StatsTemporalQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         GROUP BY t.artist
         ORDER BY first_listen_timestamp DESC
-    """,
+    """
     )
     suspend fun getArtistFirstListens(): List<FirstListen>
 
@@ -240,12 +230,9 @@ interface StatsTemporalQueries {
             INNER JOIN tracks t2 ON le2.track_id = t2.id
             WHERE le2.timestamp < :startTime
         )
-    """,
+    """
     )
-    suspend fun getNewArtistsCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getNewArtistsCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -257,12 +244,9 @@ interface StatsTemporalQueries {
             FROM listening_events
             WHERE timestamp < :startTime
         )
-    """,
+    """
     )
-    suspend fun getNewTracksCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getNewTracksCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -274,12 +258,9 @@ interface StatsTemporalQueries {
             GROUP BY track_id
             HAVING cnt > 1
         )
-    """,
+    """
     )
-    suspend fun getRepeatTracksCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getRepeatTracksCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -302,13 +283,13 @@ interface StatsTemporalQueries {
         HAVING total_plays >= :minPlays
         ORDER BY total_plays DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getArtistLoyalty(
         startTime: Long,
         endTime: Long,
         minPlays: Int,
-        limit: Int,
+        limit: Int
     ): List<ArtistLoyalty>
 
     @Query(
@@ -322,12 +303,12 @@ interface StatsTemporalQueries {
             GROUP BY t.artist
             HAVING play_count > :playCount
         )
-    """,
+    """
     )
     suspend fun countArtistsWithPlayCountMoreThan(
         playCount: Int,
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): Int
 
     @Query(
@@ -339,7 +320,7 @@ interface StatsTemporalQueries {
             GROUP BY le.track_id
             HAVING play_count > :playCount
         )
-    """,
+    """
     )
     suspend fun getTrackRankAllTime(playCount: Int): Int
 
@@ -349,7 +330,7 @@ interface StatsTemporalQueries {
         FROM listening_events le
         INNER JOIN track_artists ta ON le.track_id = ta.track_id
         WHERE ta.artist_id = :artistId
-    """,
+    """
     )
     suspend fun getArtistDiscoveryDate(artistId: Long): Long?
 
@@ -360,12 +341,9 @@ interface StatsTemporalQueries {
         SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getAverageCompletionRate(
-        startTime: Long,
-        endTime: Long,
-    ): Double?
+    suspend fun getAverageCompletionRate(startTime: Long, endTime: Long): Double?
 
     @Query(
         """
@@ -373,12 +351,9 @@ interface StatsTemporalQueries {
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         AND completionPercentage >= 80
-    """,
+    """
     )
-    suspend fun getFullListensCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getFullListensCount(startTime: Long, endTime: Long): Int
 
     /**
      * Falls back to completion < 30% for events that predate `was_skipped`.
@@ -389,12 +364,9 @@ interface StatsTemporalQueries {
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         AND (was_skipped = 1 OR (completionPercentage < 30 AND NOT (completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%'))))
-    """,
+    """
     )
-    suspend fun getSkipsCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getSkipsCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -402,12 +374,9 @@ interface StatsTemporalQueries {
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         AND is_replay = 1
-    """,
+    """
     )
-    suspend fun getReplayCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getReplayCount(startTime: Long, endTime: Long): Int
 
     // Insights Queries
 
@@ -435,12 +404,9 @@ interface StatsTemporalQueries {
         HAVING session_play_count >= 5 -- Minimum plays to count as binge
         ORDER BY session_play_count DESC
         LIMIT 5
-    """,
+    """
     )
-    suspend fun getBingeListeningSessions(
-        startTime: Long,
-        endTime: Long,
-    ): List<BingeSession>
+    suspend fun getBingeListeningSessions(startTime: Long, endTime: Long): List<BingeSession>
 
     /**
      * Audio features JSONs for aggregation, processed in the repository because SQLite JSON
@@ -461,12 +427,9 @@ interface StatsTemporalQueries {
             OR (em.tags IS NOT NULL AND em.tags != '' AND em.tags != '[]')
             OR (em.genres IS NOT NULL AND em.genres != '' AND em.genres != '[]')
         )
-    """,
+    """
     )
-    suspend fun getMoodRawData(
-        startTime: Long,
-        endTime: Long,
-    ): List<MoodRawData>
+    suspend fun getMoodRawData(startTime: Long, endTime: Long): List<MoodRawData>
 
     /** Bounded, deterministic scan; preserves one mood sample per eligible listening event. */
     @Query(
@@ -485,13 +448,13 @@ interface StatsTemporalQueries {
         )
         ORDER BY le.timestamp, le.id
         LIMIT :pageSize
-    """,
+    """
     )
     suspend fun getMoodRawPage(
         afterTimestamp: Long,
         afterId: Long,
         endTime: Long,
-        pageSize: Int,
+        pageSize: Int
     ): List<MoodPageRow>
 
     /**
@@ -512,12 +475,9 @@ interface StatsTemporalQueries {
         AND min_timestamps.first_listen <= :endTime
         GROUP BY month
         ORDER BY month DESC
-    """,
+    """
     )
-    suspend fun getNewArtistDiscoveryTrend(
-        startTime: Long,
-        endTime: Long,
-    ): List<DiscoveryTrend>
+    suspend fun getNewArtistDiscoveryTrend(startTime: Long, endTime: Long): List<DiscoveryTrend>
 
     @Query(
         """
@@ -525,24 +485,18 @@ interface StatsTemporalQueries {
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         AND completionPercentage >= 30 AND completionPercentage < 80
-    """,
+    """
     )
-    suspend fun getPartialPlaysCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getPartialPlaysCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
         SELECT AVG(CAST(pause_count AS FLOAT)) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getAveragePauseCount(
-        startTime: Long,
-        endTime: Long,
-    ): Float?
+    suspend fun getAveragePauseCount(startTime: Long, endTime: Long): Float?
 
     @Query(
         """
@@ -550,12 +504,9 @@ interface StatsTemporalQueries {
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         AND session_id IS NOT NULL
-    """,
+    """
     )
-    suspend fun getUniqueSessionsCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueSessionsCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -574,13 +525,13 @@ interface StatsTemporalQueries {
         HAVING total_plays >= :minPlays
         ORDER BY average_completion DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getTrackCompletionStats(
         startTime: Long,
         endTime: Long,
         minPlays: Int,
-        limit: Int,
+        limit: Int
     ): List<TrackCompletion>
 
     @Query(
@@ -600,12 +551,12 @@ interface StatsTemporalQueries {
         HAVING skips > 0
         ORDER BY skips DESC, average_completion ASC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getMostSkippedTracks(
         startTime: Long,
         endTime: Long,
-        limit: Int,
+        limit: Int
     ): List<TrackCompletion>
 
     @Query(
@@ -624,12 +575,12 @@ interface StatsTemporalQueries {
         HAVING replay_count > 0
         ORDER BY replay_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getMostReplayedTracks(
         startTime: Long,
         endTime: Long,
-        limit: Int,
+        limit: Int
     ): List<ReplayedTrackStats>
 
     @Query(
@@ -639,11 +590,11 @@ interface StatsTemporalQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
         ORDER BY le.timestamp ASC
-    """,
+    """
     )
     suspend fun getEventsForBingeDetection(
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): List<BingeDetectionEvent>
 
     @Query(
@@ -656,11 +607,11 @@ interface StatsTemporalQueries {
         WHERE timestamp >= :startTime AND timestamp <= :endTime
         GROUP BY hour
         ORDER BY hour
-    """,
+    """
     )
     suspend fun getHourlyCompletionStats(
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): List<HourlyCompletionStats>
 
     // Year-over-Year Comparison
@@ -674,7 +625,7 @@ interface StatsTemporalQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE strftime('%Y', ${LocalTimeSql.LOCAL_DATETIME_LE}) = :year
-    """,
+    """
     )
     suspend fun getYearStats(year: String): YearStatsRaw
 
@@ -696,12 +647,9 @@ interface StatsTemporalQueries {
         INNER JOIN enriched_metadata em ON le.track_id = em.track_id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
         AND em.audio_features_json IS NOT NULL
-    """,
+    """
     )
-    suspend fun getAverageAudioFeatures(
-        startTime: Long,
-        endTime: Long,
-    ): AudioFeaturesRaw?
+    suspend fun getAverageAudioFeatures(startTime: Long, endTime: Long): AudioFeaturesRaw?
 
     @Query(
         """
@@ -717,12 +665,9 @@ interface StatsTemporalQueries {
         AND em.audio_features_json IS NOT NULL
         GROUP BY date
         ORDER BY date ASC
-    """,
+    """
     )
-    suspend fun getMoodTrends(
-        startTime: Long,
-        endTime: Long,
-    ): List<MoodTrend>
+    suspend fun getMoodTrends(startTime: Long, endTime: Long): List<MoodTrend>
 
     @Query(
         """
@@ -742,12 +687,9 @@ interface StatsTemporalQueries {
         AND em.audio_features_json IS NOT NULL
         GROUP BY bucket_label
         ORDER BY track_count DESC
-    """,
+    """
     )
-    suspend fun getTempoDistributionRaw(
-        startTime: Long,
-        endTime: Long,
-    ): List<TempoDistributionRaw>
+    suspend fun getTempoDistributionRaw(startTime: Long, endTime: Long): List<TempoDistributionRaw>
 }
 
 /** Cursor and payload for one listening-event mood sample. */
@@ -756,5 +698,5 @@ data class MoodPageRow(
     val eventTimestamp: Long,
     val json: String?,
     val tags: String?,
-    val genres: String?,
+    val genres: String?
 )

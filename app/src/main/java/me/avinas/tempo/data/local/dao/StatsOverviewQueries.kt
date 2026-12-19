@@ -2,7 +2,8 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.CombinedBasicStats
+import me.avinas.tempo.data.stats.PeriodTotals
 
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsOverviewQueries {
@@ -22,12 +23,9 @@ interface StatsOverviewQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getCombinedBasicStats(
-        startTime: Long,
-        endTime: Long,
-    ): CombinedBasicStats
+    suspend fun getCombinedBasicStats(startTime: Long, endTime: Long): CombinedBasicStats
 
     // Basic Stats Queries
 
@@ -44,10 +42,13 @@ interface StatsOverviewQueries {
         SELECT c.plays AS currentPlayCount, p.plays AS previousPlayCount,
                c.millis AS currentTimeMs, p.millis AS previousTimeMs
         FROM current_period c CROSS JOIN previous_period p
-        """,
+        """
     )
     suspend fun getPeriodTotals(
-        currentStart: Long, currentEnd: Long, previousStart: Long, previousEnd: Long,
+        currentStart: Long,
+        currentEnd: Long,
+        previousStart: Long,
+        previousEnd: Long
     ): PeriodTotals
 
     @Query(
@@ -55,36 +56,27 @@ interface StatsOverviewQueries {
         SELECT COALESCE(SUM(playDuration), 0) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getTotalListeningTime(
-        startTime: Long,
-        endTime: Long,
-    ): Long
+    suspend fun getTotalListeningTime(startTime: Long, endTime: Long): Long
 
     @Query(
         """
         SELECT COUNT(*) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getTotalPlayCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getTotalPlayCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
         SELECT COUNT(DISTINCT track_id) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getUniqueTracksCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueTracksCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -92,12 +84,9 @@ interface StatsOverviewQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getUniqueArtistsCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueArtistsCount(startTime: Long, endTime: Long): Int
 
     /**
      * Excludes singles - only counts actual albums and EPs.
@@ -117,10 +106,7 @@ interface StatsOverviewQueries {
             GROUP BY t.album
             HAVING COUNT(DISTINCT t.id) > 1
         )
-    """,
+    """
     )
-    suspend fun getUniqueAlbumsCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueAlbumsCount(startTime: Long, endTime: Long): Int
 }
