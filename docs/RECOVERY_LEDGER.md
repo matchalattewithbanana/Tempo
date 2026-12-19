@@ -12,6 +12,117 @@ Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY 
 | Architecture baseline maintenance [#226](https://github.com/matchalattewithbanana/Tempo/pull/226), [#227](https://github.com/matchalattewithbanana/Tempo/pull/227) | **MERGED** at `b23bd634` and `156e2e22` after green PR CI. The review-patch workflow was [verified live](https://github.com/matchalattewithbanana/Tempo/actions/runs/50450658417). Compaction removed 161 allowances (718 → 557), with no additions or increases. |
 | Remote branch cleanup | Automatic deletion of merged PR heads is enabled. The 14 refs listed under **Consolidated branch ancestry** below were removed only after verifying their live tips matched the fetched tips, were reachable from `main` at `73221644`, and were not used by any open PR. [Cleanup record](https://github.com/matchalattewithbanana/Tempo/pull/224#issuecomment-7862514678). Local branches and commit history were preserved; broader cleanup is still pending. |
 
+### Verified branch cleanup and formatting checkpoint
+
+- Automatic deletion of merged PR heads was verified enabled. The live PR inventory had no open PRs after #230 merged. The live branch count went from 142 to 46 after deleting the 96 exact tips listed below, excluding this ledger PR’s temporary branch.
+- “Ancestor” means the recorded tip was reachable from main at `6e5b72b67a55913001e1507bf9e891604d50c3be`. A merged PR also qualified when its exact head matched the live branch tip and its merge commit was reachable from that main commit. The ledger records #223 as superseded by #224. The 41 divergent tips were preserved locally as `archive/2026-12-19/<branch>` before remote deletion. The remaining names still need review where disposition is unproven.
+- The debt allowlists and adoption metrics landed in [#228](https://github.com/matchalattewithbanana/Tempo/pull/228). The first mechanical format batch [#230](https://github.com/matchalattewithbanana/Tempo/pull/230) is **MERGED** at `6e5b72b6`, with the ignored formatting commit `5ba9eaf3` preserved in history. The exact PR head `b38d4802` is **COMPILED** and **TESTED** by [CI 50463325913](https://github.com/matchalattewithbanana/Tempo/actions/runs/50463325913), including API 35 emulator tests. [CodeQL](https://github.com/matchalattewithbanana/Tempo/actions/runs/50463325858) passed on that head. Physical-device validation and full-tree formatting remain outstanding.
+
+<details>
+<summary>Deleted remote heads and their last verified tips</summary>
+
+| Branch | Tip | Evidence |
+| --- | --- | --- |
+| `adopt/designsystem-appearance-v2` | `dcd41cf0e480fc487c79a1cc37d04d78bfedb5b6` | [Merged #183](https://github.com/matchalattewithbanana/Tempo/pull/183) |
+| `adopt/designsystem-home` | `66a46770b476b19e23031fad63474d0d1085a554` | [Merged #174](https://github.com/matchalattewithbanana/Tempo/pull/174) |
+| `adopt/shapes-artist-dialogs` | `e08b63af29a30c50a97bc8bc3cad5cbb364c3611` | [Merged #196](https://github.com/matchalattewithbanana/Tempo/pull/196) |
+| `adopt/shapes-audio-features` | `abddecceb70da7e45444ea0e5f8ea98074371820` | [Merged #193](https://github.com/matchalattewithbanana/Tempo/pull/193) |
+| `adopt/shapes-components` | `fe8044790b7bcf74af76ef3b1e9c689d44351a1c` | Ancestor |
+| `adopt/shapes-desktop-controls` | `a097ab194b781561f6e62d3657bf1b4b36739843` | [Merged #199](https://github.com/matchalattewithbanana/Tempo/pull/199) |
+| `adopt/shapes-details-profile` | `a0d50739b3c33eecc5d145a4ab8c6f7f6326ef9e` | Ancestor |
+| `adopt/shapes-details-profile-followup` | `10478f072063b78992a761713b50657d5106c4bd` | Ancestor |
+| `adopt/shapes-exact-artwork` | `2345c8fa1ec7708c1cca2a3ab8df66266ecba7ca` | [Merged #189](https://github.com/matchalattewithbanana/Tempo/pull/189) |
+| `adopt/shapes-feature-packages` | `c00046b41ee0874f1dcce85ca4caea8b8ebed25a` | Ancestor |
+| `adopt/shapes-home-stats-settings` | `29f332d5122fcf952c7264b77053299f61a943a9` | Ancestor |
+| `adopt/shapes-lastfm` | `a6d971d2829729573855359d824c3cd8c84fb96d` | [Merged #192](https://github.com/matchalattewithbanana/Tempo/pull/192) |
+| `adopt/shapes-lastfm-completion` | `e1bcc6804d38abe949319ca185ad44bd513de5fe` | [Merged #197](https://github.com/matchalattewithbanana/Tempo/pull/197) |
+| `adopt/shapes-share-pills` | `63511462b79e81ca1acf2d2a88b039c584300a6c` | [Merged #194](https://github.com/matchalattewithbanana/Tempo/pull/194) |
+| `adopt/shapes-spotify-rating` | `1149fa27978db086d06ca00491dcb81a8b478ce7` | [Merged #200](https://github.com/matchalattewithbanana/Tempo/pull/200) |
+| `adopt/shapes-spotlight` | `79db464582f7184035ba74dde6f3a5781edad5be` | Ancestor |
+| `adopt/shapes-supported-apps` | `de3fb24d35bc6a8a59ded80a55f384b36847fd3b` | [Merged #195](https://github.com/matchalattewithbanana/Tempo/pull/195) |
+| `adopt/stats-share-tokens` | `301d33be76b802bc57ed69ba3740b10f1469da1e` | [Merged #185](https://github.com/matchalattewithbanana/Tempo/pull/185) |
+| `ci/artifact-only-instrumentation` | `45d7395afdc7a5bb8e307217883e1ddbbd7c5ca4` | [Merged #160](https://github.com/matchalattewithbanana/Tempo/pull/160) |
+| `ci/clean-avd-snapshot-main` | `016c8099437e43f551fe1d8739a143e9a8906d1a` | [Merged #165](https://github.com/matchalattewithbanana/Tempo/pull/165) |
+| `ci/gitleaks-historical-uuid-fixture` | `a751ab4704fc3da0588d13a25b9cbbd838a9339d` | [Merged #168](https://github.com/matchalattewithbanana/Tempo/pull/168) |
+| `ci/main-cache-warming` | `5816e73f93f7316b13c0e32122d4e9ddedd69820` | [Merged #161](https://github.com/matchalattewithbanana/Tempo/pull/161) |
+| `ci/merge-queue-gate` | `8227037772dd819b5e5f844dd6d31ca6d17195f1` | [Merged #170](https://github.com/matchalattewithbanana/Tempo/pull/170) |
+| `ci/on-demand-baseline-capture` | `0813475373fd33d8991c353a9901b5502712cb04` | Ancestor |
+| `ci/repository-routing-main` | `794a3def0b165b0f75241216a12e6d1f41555791` | [Merged #163](https://github.com/matchalattewithbanana/Tempo/pull/163) |
+| `ci/safe-repository-telemetry` | `0a1cedd82c21f179326c9b68645270985ab6b147` | [Merged #167](https://github.com/matchalattewithbanana/Tempo/pull/167) |
+| `ci/sbom-path-selection-main` | `9a074a8893504db3e1ab9f10892c7400849b83ce` | [Merged #164](https://github.com/matchalattewithbanana/Tempo/pull/164) |
+| `ci/stable-required-gate` | `f9e6672c114c28c0db335e5e53c56ea6b637dbe7` | [Merged #166](https://github.com/matchalattewithbanana/Tempo/pull/166) |
+| `design/tempo-inputs-and-modals` | `4e9430b8c7cad1aa2c2e32810af2d54c19b782df` | Ancestor |
+| `design/tempo-interactive-controls` | `51595658e917f68e2767a255182e05204531e376` | Ancestor |
+| `design/tempo-system-foundation` | `178318a3772198ff8867d63f1d359478d17964cd` | Ancestor |
+| `docs/architecture-release-runbook` | `cb074e31e2065ca67c7792a871db51cbc1c18d55` | Ancestor |
+| `docs/p0-guardrail-audit` | `a3519222f6e17b40276f3350a10a4023f3a11138` | Ancestor |
+| `docs/roborazzi-reference-inventory` | `a55f1c4586ba911080488da6609113fee8dd57ea` | [Merged #148](https://github.com/matchalattewithbanana/Tempo/pull/148) |
+| `feat/now-playing-artwork-performance-2026-11-17` | `ae90bec31ad184b7b7bbb958f78b6a3fd16d2d1c` | Ancestor |
+| `feature/manual-track-artist-metadata` | `478449a683ee4b100963e4bc52e2b1950190cad4` | Ancestor |
+| `feature/persistent-album-aliases` | `8ecb89d95cf73cb18c5a944aba22f786492c72b7` | Ancestor |
+| `fix/accessibility-controls` | `7eb105b4de6f773bfb63416e34c2db894635e55d` | Ancestor |
+| `fix/album-poster-responsiveness` | `b66c36c96df8fac98a58b3d1cb7efa6a052a7408` | Ancestor |
+| `fix/background-tracking-reliability-2026-11-16` | `152b887d40a630adc89e04efb798bc7ea5d82846` | Ancestor |
+| `fix/lint-empty-icon-modifier` | `870a051b87fa6bb1da531c73dfd034717517f150` | Ancestor |
+| `fix/localization-resource-labels` | `cf8e7c616ac71af6fe226acfab14b39294c46a1d` | Ancestor |
+| `fix/localized-time-labels` | `2bd795e3bd43e510a6d4e2c5a4de32b7d870248a` | Ancestor |
+| `fix/persistent-observation-reconciliation` | `76fc1681205c400554c3f5185d4f8a334d7a8b61` | Ancestor |
+| `fix/power-aware-tracking` | `0623e8392513ee002335808c392821a2088a1ad7` | Ancestor |
+| `fix/restore-theme-consistency` | `ea7b763e3fab2e549bbaa66ec6d7eb3c263e02bc` | Ancestor |
+| `fix/shape-codemod-geometry` | `fb5401f6769826845932d9860c9eff7eba40bc24` | Ancestor |
+| `fix/spotlight-reminder-contrast` | `1986823b1ae1746cd0e33d194cca2ad1185531d0` | Ancestor |
+| `fix/stable-debt-metrics` | `0fc26cd7a8b22b49edd3cfb62989f785cf50a16f` | Ancestor |
+| `infra/one-way-architecture-ratchet` | `d061d0065720a77b7ef9511804dadc5a651d3424` | Ancestor |
+| `integration/performance-stabilization` | `c7df1ba693d1dae3fde9f86ec4d3fd4cb2290e58` | Ancestor |
+| `matchalattewithbanana-patch-1` | `bf553ee06bd0a98c6753c43965f93129b4788930` | [Merged #186](https://github.com/matchalattewithbanana/Tempo/pull/186) |
+| `matchalattewithbanana-patch-2` | `a91951870f97fb1144cd804ff56568addccb686b` | [Merged #191](https://github.com/matchalattewithbanana/Tempo/pull/191) |
+| `perf/baseline-profile-capture` | `59e838d4968aeccd0f1a260b41118cacef0df3d8` | Ancestor |
+| `perf/benchmark-fixture` | `6a45552f25d59c9bf33da3d63eaabe83281fb0a7` | Ancestor |
+| `perf/history-archive-refresh` | `50b099c3ac7903be2273b1428d95f2e522ac0ea6` | [#223](https://github.com/matchalattewithbanana/Tempo/pull/223) superseded by #224 |
+| `perf/widget-render-state` | `e232d1f1871796fe21af17cab1dca5aa9f77550b` | Ancestor |
+| `prepare/design-metrics` | `12ac785522f17b02b748b03027f0cbdf2c0b3530` | [Merged #187](https://github.com/matchalattewithbanana/Tempo/pull/187) |
+| `prepare/design-shapes` | `345ecd51999857f966bef0b946a2808d2a1face6` | [Merged #188](https://github.com/matchalattewithbanana/Tempo/pull/188) |
+| `prepare/history-format-recovery` | `dc7be38f3ae433f1203abff8cf3352d030333ab5` | [Merged #182](https://github.com/matchalattewithbanana/Tempo/pull/182) |
+| `quality/android-resolution-retry` | `42356ae3133f4f411a50a91cbbb2c36030db8e0d` | [Merged #154](https://github.com/matchalattewithbanana/Tempo/pull/154) |
+| `quality/architecture-tests` | `777ed08b3cf501f8f56a1e75ed4d9bea035be5e8` | Ancestor |
+| `quality/ci-gate-fail-closed` | `26e64e95f2b43125bbdc2f48e57e343ef28353b9` | Ancestor |
+| `quality/control-layout-bounds` | `733e27d882855c42c5149fd46f6b646a76c14199` | [Merged #145](https://github.com/matchalattewithbanana/Tempo/pull/145) |
+| `quality/custom-ui-lint` | `d53b9cd9e7d0ac4f41842affe09bfcc1635d041a` | Ancestor |
+| `quality/debug-diagnostics` | `ed34c9576e4f0a11657c3718afd09ba5e583e4d5` | Ancestor |
+| `quality/dependabot` | `2361dbaa8cea061e68fafed08ae0b99d36892c30` | Ancestor |
+| `quality/dependency-candidate-audit` | `b530a3d110332fe3b662df77c3b3ab77acb59020` | Ancestor |
+| `quality/dependency-task-checksum-review` | `ca88952cdf749e6a211e827475fd1512711b9853` | [Merged #151](https://github.com/matchalattewithbanana/Tempo/pull/151) |
+| `quality/dependency-verification-bootstrap` | `56179d9618c1da6719bfa94f5633e983ee9f0411` | Ancestor |
+| `quality/design-system-architecture-checks` | `49567f6f1332b6c9ca97347547653a12a343798a` | [Merged #149](https://github.com/matchalattewithbanana/Tempo/pull/149) |
+| `quality/design-system-compose-stability` | `72523c60674e1e40964548a030a3a38d90c108a4` | [Merged #147](https://github.com/matchalattewithbanana/Tempo/pull/147) |
+| `quality/empty-lint-baseline` | `05744cd47fdfda7cdc54697355e35344cd42afa4` | Ancestor |
+| `quality/installed-jdk-ci` | `a5b3eeca71f5247f890743824d98f1937a08acfc` | Ancestor |
+| `quality/kotlin-checks` | `7347f8042883b8c8caef905f658a8424311e6468` | Ancestor |
+| `quality/lint-baseline-ratchet` | `61283a466372c03de24a91d127bf9f8437e9dfeb` | Ancestor |
+| `quality/repository-hygiene` | `acf67a928cc3b32b92b71eb833c31472f5c09103` | Ancestor |
+| `quality/roborazzi-screenshots` | `5a11d07bff5afcd32bde18ab515d88f24ed1a1d2` | Ancestor |
+| `quality/shared-click-roles` | `376eda66014e3990b021e4e38ac19471da6aa203` | Ancestor |
+| `quality/shared-icon-accessible-label` | `3b9ba6af3b731721b47e47b2b5ee6615296186f9` | [Merged #150](https://github.com/matchalattewithbanana/Tempo/pull/150) |
+| `quality/shared-icon-size` | `a9bc31e3b8e34b2831359523258246cfcfbd9859` | [Merged #144](https://github.com/matchalattewithbanana/Tempo/pull/144) |
+| `quality/supply-chain` | `a0cf84773a93aa625aa9db949d3dc8514ef4475d` | Ancestor |
+| `repair/artist-name-route` | `5ef01cbf4f0d819a39363545c442f3b193558926` | Ancestor |
+| `repair/ui-audit` | `55cefbf9cd068cc98383774dcd77d8bd14980f54` | Ancestor |
+| `security/codeql-pilot` | `b7fd33f52e4f19d3f93e1309175aef6af839a095` | [Merged #190](https://github.com/matchalattewithbanana/Tempo/pull/190) |
+| `security/gradle-wrapper-checksum` | `03523d6c691828ba09244e24f33393bef19a6c51` | Ancestor |
+| `security/gradle-wrapper-jar` | `b0c9bba6e9cdcff9b57515b14ecc2b24037ff977` | Ancestor |
+| `test/backup-import-safety` | `465877d88b7abb55d090ef48003303ce6f8f7bf3` | Ancestor |
+| `test/profile-modal-window-focus` | `f81158dfad1a7b8aac0a1da3c6645e35a3687d32` | Ancestor |
+| `tools/dependency-inventory-diff` | `bfb6ef36f1b061643fceb78f5b3966a1b7124d54` | Ancestor |
+| `validation/schema-59-60` | `ad6ddfcad9f62b1b950ce6292d3f11de3d40df3b` | Ancestor |
+| `verify/settings-shape-evidence` | `2331673715bf29f8c3d37d6144bea0f419ca0bd3` | [Merged #198](https://github.com/matchalattewithbanana/Tempo/pull/198) |
+
+| `adopt/shapes-share-spotlight` | `c679fbc3d17ef87a1471b5239c0a69648ad4afe5` | [#201](https://github.com/matchalattewithbanana/Tempo/pull/201) superseded by the revised P1 rollout |
+| `adopt/shapes-merge-dialogs` | `dfce0f63b926ebe6b03fd9b72188bed571860d09` | [#202](https://github.com/matchalattewithbanana/Tempo/pull/202) superseded by the revised P1 rollout |
+| `bot/prune-architecture-baseline` | `599f48c15845786199dfa82f9484ad0ffe9f9c77` | Same stable patch ID as `156e2e22` ([#227](https://github.com/matchalattewithbanana/Tempo/pull/227)) |
+| `ci/clean-avd-snapshot` | `73a0147459a2e179642745ef1f4ab436b23f4f34` | Same stable patch ID as `9009a2a1` ([#165](https://github.com/matchalattewithbanana/Tempo/pull/165)) |
+
+</details>
+
 The checkpoints below are historical snapshots, not current PR status.
 
 ## Initial checkpoint — 2026-12-18
