@@ -1,9 +1,16 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.AlbumAlias
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AlbumDao {
@@ -12,7 +19,8 @@ interface AlbumDao {
 
     // Resolve only artwork. The fallback matches Album Details membership and
     // prefers remote artwork, then the same title order as the track list.
-    @Query("""
+    @Query(
+        """
         SELECT (
             SELECT COALESCE(
                 CASE WHEN TRIM(a.artwork_url) <> '' THEN a.artwork_url END,
@@ -32,28 +40,33 @@ interface AlbumDao {
             JOIN artists ar ON ar.id = a.artist_id
             WHERE a.id = :albumId
         ) AS artworkUrl
-    """)
+    """
+    )
     fun observeCoverArtwork(albumId: Long): Flow<AlbumCoverArtwork>
 
-    @Query("""
+    @Query(
+        """
         SELECT title, artist_id AS artistId, release_year AS releaseYear, release_type AS releaseType,
                release_year_manually_set AS releaseYearManuallySet, release_type_manually_set AS releaseTypeManuallySet
         FROM albums
         WHERE id = :albumId
-    """)
+    """
+    )
     fun observeReleaseMetadata(albumId: Long): Flow<AlbumReleaseMetadata?>
 
     @Query("SELECT * FROM albums WHERE id = :id")
     suspend fun getAlbumById(id: Long): Album?
 
-    @Query("""
+    @Query(
+        """
         SELECT a.* FROM albums a 
         INNER JOIN artists ar ON a.artist_id = ar.id 
         WHERE a.title = :title AND ar.name = :artistName 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getAlbumByTitleAndArtist(title: String, artistName: String): Album?
-    
+
     @Query("SELECT * FROM albums WHERE artist_id = :artistId AND title = :title ORDER BY id")
     suspend fun getCanonicalAlbumCandidates(artistId: Long, title: String): List<Album>
 
@@ -94,16 +107,29 @@ interface AlbumDao {
     @Transaction
     suspend fun redirectAlbumAliases(source: Album, targetId: Long) {
         check(getAlbumById(targetId) != null) { "Album alias target no longer exists" }
-        check(getCanonicalAlbumCandidates(source.artistId, source.title).all {
-            it.id == source.id || it.id == targetId
-        }) { "Ambiguous original album title" }
+        check(
+            getCanonicalAlbumCandidates(source.artistId, source.title).all {
+                it.id == source.id || it.id == targetId
+            }
+        ) { "Ambiguous original album title" }
         val existing = findAlbumAlias(source.artistId, source.title)
-        check(existing == null || existing.targetAlbumId == source.id || existing.targetAlbumId == targetId) {
+        check(
+            existing == null || existing.targetAlbumId == source.id ||
+                existing.targetAlbumId == targetId
+        ) {
             "Original album title already belongs to a different correction"
         }
         if (source.id != targetId) repointAlbumAliases(source.id, targetId)
-        if (existing == null) insertAlbumAlias(AlbumAlias(source.artistId, source.title,
-            targetId, source.musicbrainzId))
+        if (existing == null) {
+            insertAlbumAlias(
+                AlbumAlias(
+                    source.artistId,
+                    source.title,
+                    targetId,
+                    source.musicbrainzId
+                )
+            )
+        }
     }
 
     @Query("SELECT * FROM albums WHERE musicbrainz_id = :mbid LIMIT 1")
@@ -111,7 +137,7 @@ interface AlbumDao {
 
     @Query("SELECT * FROM albums WHERE artist_id = :artistId")
     fun albumsForArtist(artistId: Long): Flow<List<Album>>
-    
+
     @Query("SELECT * FROM albums WHERE artist_id = :artistId ORDER BY release_year DESC")
     suspend fun getAlbumsForArtistSync(artistId: Long): List<Album>
 
@@ -125,18 +151,31 @@ interface AlbumDao {
     @Transaction
     suspend fun update(album: Album) {
         val current = getAlbumById(album.id) ?: return
-        updateWithExplicitMetadata(album.copy(
-            releaseYear = if (current.releaseYearManuallySet) current.releaseYear else album.releaseYear,
-            releaseType = if (current.releaseTypeManuallySet) current.releaseType else album.releaseType,
-            releaseYearManuallySet = current.releaseYearManuallySet,
-            releaseTypeManuallySet = current.releaseTypeManuallySet,
-        ))
+        updateWithExplicitMetadata(
+            album.copy(
+                releaseYear = if (current.releaseYearManuallySet) {
+                    current.releaseYear
+                } else {
+                    album.releaseYear
+                },
+                releaseType = if (current.releaseTypeManuallySet) {
+                    current.releaseType
+                } else {
+                    album.releaseType
+                },
+                releaseYearManuallySet = current.releaseYearManuallySet,
+                releaseTypeManuallySet = current.releaseTypeManuallySet
+            )
+        )
     }
 
-    @Query("SELECT EXISTS(SELECT 1 FROM albums WHERE artist_id = :artistId AND id != :albumId AND title = :title COLLATE NOCASE)")
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM albums WHERE artist_id = :artistId AND id != :albumId AND title = :title COLLATE NOCASE)"
+    )
     suspend fun hasConflictingTitle(albumId: Long, artistId: Long, title: String): Boolean
 
-    @Query("""
+    @Query(
+        """
         UPDATE albums
         SET release_year = CASE WHEN release_year_manually_set = 1 THEN release_year ELSE COALESCE(release_year, :year) END,
             release_type = CASE WHEN release_type_manually_set = 1 THEN release_type ELSE COALESCE(release_type, :type) END,
@@ -153,7 +192,8 @@ interface AlbumDao {
           AND NOT EXISTS (
               SELECT 1 FROM albums other WHERE other.musicbrainz_id = :releaseId AND other.id != :albumId
           )
-    """)
+    """
+    )
     suspend fun fillMissingReleaseMetadata(
         albumId: Long,
         expectedTitle: String,
@@ -161,7 +201,7 @@ interface AlbumDao {
         year: Int?,
         type: String?,
         artwork: String?,
-        releaseId: String,
+        releaseId: String
     ): Int
 
     @Delete
@@ -170,7 +210,8 @@ interface AlbumDao {
     @Query("DELETE FROM albums WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
-    @Query("""
+    @Query(
+        """
         SELECT a.id, a.title, a.artist_id as artistId, ar.name as artistName,
                a.release_year as releaseYear,
                COALESCE(
@@ -189,14 +230,16 @@ interface AlbumDao {
         AND (:excludeAlbumId IS NULL OR a.id != :excludeAlbumId)
         ORDER BY a.title ASC
         LIMIT :limit
-    """)
+    """
+    )
     suspend fun searchAlbumsWithArtist(
         query: String,
         excludeAlbumId: Long? = null,
         limit: Int = 30
     ): List<AlbumSearchResult>
 
-    @Query("""
+    @Query(
+        """
         SELECT a.id, a.title, a.artist_id as artistId, ar.name as artistName,
                a.release_year as releaseYear,
                COALESCE(
@@ -214,28 +257,33 @@ interface AlbumDao {
         WHERE a.artist_id = :artistId
         AND (:excludeAlbumId IS NULL OR a.id != :excludeAlbumId)
         ORDER BY a.release_year DESC, a.title ASC
-    """)
+    """
+    )
     suspend fun getAlbumsByArtistWithArtist(
         artistId: Long,
         excludeAlbumId: Long? = null
     ): List<AlbumSearchResult>
-    
+
     @Query("SELECT COUNT(*) FROM albums")
     suspend fun getAlbumCount(): Int
-    
+
     /**
      * Get count of actual albums (excluding singles).
      * Includes: Album, EP, Compilation, and items with unknown release_type.
      */
-    @Query("SELECT COUNT(*) FROM albums WHERE release_type IS NULL OR LOWER(release_type) != 'single'")
+    @Query(
+        "SELECT COUNT(*) FROM albums WHERE release_type IS NULL OR LOWER(release_type) != 'single'"
+    )
     suspend fun getAlbumCountExcludingSingles(): Int
-    
+
     /**
      * Get albums for an artist excluding singles.
      */
-    @Query("SELECT * FROM albums WHERE artist_id = :artistId AND (release_type IS NULL OR LOWER(release_type) != 'single') ORDER BY release_year DESC")
+    @Query(
+        "SELECT * FROM albums WHERE artist_id = :artistId AND (release_type IS NULL OR LOWER(release_type) != 'single') ORDER BY release_year DESC"
+    )
     fun albumsForArtistExcludingSingles(artistId: Long): Flow<List<Album>>
-    
+
     /**
      * Get all albums for export.
      */
@@ -262,17 +310,26 @@ interface AlbumDao {
         val aliases = getScopedAlbumAliases(sourceArtistId)
         val changed = reassignAlbumArtistRows(sourceArtistId, targetArtistId)
         for (alias in aliases) {
-            check(getCanonicalAlbumCandidates(targetArtistId, alias.originalTitle).all {
-                it.id == alias.targetAlbumId
-            }) { "Artist merge conflicts with an album correction" }
+            check(
+                getCanonicalAlbumCandidates(targetArtistId, alias.originalTitle).all {
+                    it.id == alias.targetAlbumId
+                }
+            ) { "Artist merge conflicts with an album correction" }
             val existing = findAlbumAlias(targetArtistId, alias.originalTitle)
-            check(existing == null || (existing.targetAlbumId == alias.targetAlbumId &&
-                (existing.originalReleaseId == null || alias.originalReleaseId == null ||
-                    existing.originalReleaseId == alias.originalReleaseId))) {
+            check(
+                existing == null || (
+                    existing.targetAlbumId == alias.targetAlbumId &&
+                        (
+                            existing.originalReleaseId == null || alias.originalReleaseId == null ||
+                                existing.originalReleaseId == alias.originalReleaseId
+                            )
+                    )
+            ) {
                 "Artist merge conflicts with an existing album alias"
             }
-            if (existing == null) insertAlbumAlias(alias.copy(artistId = targetArtistId))
-            else if (existing.originalReleaseId == null && alias.originalReleaseId != null) {
+            if (existing == null) {
+                insertAlbumAlias(alias.copy(artistId = targetArtistId))
+            } else if (existing.originalReleaseId == null && alias.originalReleaseId != null) {
                 deleteScopedAlbumAlias(targetArtistId, alias.originalTitle)
                 insertAlbumAlias(alias.copy(artistId = targetArtistId))
             }
@@ -294,7 +351,7 @@ data class AlbumReleaseMetadata(
     val releaseYear: Int?,
     val releaseType: String?,
     val releaseYearManuallySet: Boolean = false,
-    val releaseTypeManuallySet: Boolean = false,
+    val releaseTypeManuallySet: Boolean = false
 )
 
 data class AlbumSearchResult(

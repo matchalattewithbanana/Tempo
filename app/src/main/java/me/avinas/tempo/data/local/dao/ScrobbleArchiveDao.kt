@@ -1,6 +1,14 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.local.mergeArchiveTimestamps
@@ -50,13 +58,17 @@ interface ScrobbleArchiveDao {
     @Query("SELECT * FROM scrobbles_archive WHERE track_hash = :trackHash LIMIT 1")
     suspend fun getByTrackHash(trackHash: String): ScrobbleArchive?
 
-    @Query("SELECT DISTINCT album_art_url FROM scrobbles_archive WHERE album_art_url LIKE 'file://%'")
+    @Query(
+        "SELECT DISTINCT album_art_url FROM scrobbles_archive WHERE album_art_url LIKE 'file://%'"
+    )
     suspend fun getLocalArtworkUrls(): List<String>
 
-    @Query("""
+    @Query(
+        """
         UPDATE scrobbles_archive SET album_art_url = :url, updated_at = :now
         WHERE track_hash = :trackHash AND NULLIF(album_art_url, '') IS NULL
-    """)
+    """
+    )
     suspend fun fillMissingArtwork(trackHash: String, url: String, now: Long): Int
 
     @Query("SELECT * FROM scrobbles_archive ORDER BY play_count DESC")
@@ -75,31 +87,40 @@ interface ScrobbleArchiveDao {
      * began, so rows inserted by a concurrent import/tracking during the backup
      * are excluded from the archive.
      */
-    @Query("SELECT * FROM scrobbles_archive WHERE id > :afterId AND id <= :maxId ORDER BY id ASC LIMIT :limit")
-    suspend fun getArchivePage(
-        afterId: Long,
-        maxId: Long,
-        limit: Int,
-    ): List<ScrobbleArchive>
+    @Query(
+        "SELECT * FROM scrobbles_archive WHERE id > :afterId AND id <= :maxId ORDER BY id ASC LIMIT :limit"
+    )
+    suspend fun getArchivePage(afterId: Long, maxId: Long, limit: Int): List<ScrobbleArchive>
 
     /** Repair scans must not depend on the possibly incorrect date bounds. */
-    @Query("""
+    @Query(
+        """
         SELECT id, timestamps_blob, play_count, first_scrobble, last_scrobble
         FROM scrobbles_archive WHERE id > :afterId AND id <= :maxId
         ORDER BY id ASC LIMIT :limit
-    """)
+    """
+    )
     suspend fun getArchiveRepairPage(afterId: Long, maxId: Long, limit: Int): List<ArchiveRepairRow>
 
     /** Compare-and-set only the summary; never overwrite metadata or a concurrent import. */
-    @Query("""
+    @Query(
+        """
         UPDATE scrobbles_archive SET play_count = :count, first_scrobble = :first,
             last_scrobble = :last, updated_at = :now
         WHERE id = :id AND timestamps_blob = :blob AND play_count = :oldCount
             AND first_scrobble = :oldFirst AND last_scrobble = :oldLast
-    """)
+    """
+    )
     suspend fun repairArchiveSummary(
-        id: Long, blob: ByteArray, oldCount: Int, oldFirst: Long, oldLast: Long,
-        count: Int, first: Long, last: Long, now: Long,
+        id: Long,
+        blob: ByteArray,
+        oldCount: Int,
+        oldFirst: Long,
+        oldLast: Long,
+        count: Int,
+        first: Long,
+        last: Long,
+        now: Long
     ): Int
 
     /** Highest archive row id at the moment of the call — export snapshot boundary. */
@@ -110,7 +131,9 @@ interface ScrobbleArchiveDao {
     @Query("SELECT EXISTS(SELECT 1 FROM scrobbles_archive)")
     fun observeArchiveWrites(): Flow<Boolean>
 
-    @Query("SELECT COUNT(*) AS tracks, COALESCE(SUM(play_count), 0) AS plays FROM scrobbles_archive")
+    @Query(
+        "SELECT COUNT(*) AS tracks, COALESCE(SUM(play_count), 0) AS plays FROM scrobbles_archive"
+    )
     suspend fun getArchiveSummary(): ArchiveSummary
 
     @Query("SELECT COUNT(*) FROM scrobbles_archive")
@@ -126,12 +149,9 @@ interface ScrobbleArchiveDao {
         WHERE track_title LIKE '%' || :query || '%' COLLATE NOCASE
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun searchByTitle(
-        query: String,
-        limit: Int = 50,
-    ): List<ScrobbleArchive>
+    suspend fun searchByTitle(query: String, limit: Int = 50): List<ScrobbleArchive>
 
     @Query(
         """
@@ -139,12 +159,9 @@ interface ScrobbleArchiveDao {
         WHERE artist_name LIKE '%' || :query || '%' COLLATE NOCASE
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun searchByArtist(
-        query: String,
-        limit: Int = 50,
-    ): List<ScrobbleArchive>
+    suspend fun searchByArtist(query: String, limit: Int = 50): List<ScrobbleArchive>
 
     @Query(
         """
@@ -153,12 +170,9 @@ interface ScrobbleArchiveDao {
                OR artist_name LIKE '%' || :query || '%' COLLATE NOCASE)
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun search(
-        query: String,
-        limit: Int = 50,
-    ): List<ScrobbleArchive>
+    suspend fun search(query: String, limit: Int = 50): List<ScrobbleArchive>
 
     @Query(
         """
@@ -166,12 +180,9 @@ interface ScrobbleArchiveDao {
         WHERE LOWER(artist_name) = LOWER(:artist) 
         AND LOWER(track_title) = LOWER(:title)
         LIMIT 1
-    """,
+    """
     )
-    suspend fun findByArtistAndTitle(
-        artist: String,
-        title: String,
-    ): ScrobbleArchive?
+    suspend fun findByArtistAndTitle(artist: String, title: String): ScrobbleArchive?
 
     /**
      * Rows for a normalized artist name, for artist merge rewriting archived scrobbles to the
@@ -181,8 +192,10 @@ interface ScrobbleArchiveDao {
     suspend fun getByArtistNormalized(artistNormalized: String): List<ScrobbleArchive>
 
     // Date Range Queries
+
     /** Bounded candidate scan for the per-play history timeline. */
-    @Query("""
+    @Query(
+        """
         SELECT * FROM scrobbles_archive
         WHERE id > :afterId AND id <= :maxId
           AND first_scrobble <= :endTime AND last_scrobble >= :startTime
@@ -191,7 +204,8 @@ interface ScrobbleArchiveDao {
               OR album_name LIKE '%' || :searchQuery || '%')
           AND (:artistName IS NULL OR artist_name = :artistName COLLATE NOCASE)
         ORDER BY id ASC LIMIT :limit
-    """)
+    """
+    )
     suspend fun getHistoryCandidatePage(
         startTime: Long,
         endTime: Long,
@@ -199,22 +213,24 @@ interface ScrobbleArchiveDao {
         maxId: Long,
         searchQuery: String?,
         artistName: String?,
-        limit: Int,
+        limit: Int
     ): List<ScrobbleArchive>
 
     /** Only the fields needed to count decoded plays, in bounded primary-key pages. */
-    @Query("""
+    @Query(
+        """
         SELECT id, timestamps_blob FROM scrobbles_archive
         WHERE id > :afterId AND id <= :maxId
           AND first_scrobble <= :endTime AND last_scrobble >= :startTime
         ORDER BY id ASC LIMIT :limit
-    """)
+    """
+    )
     suspend fun getTimestampPageInDateRange(
         startTime: Long,
         endTime: Long,
         afterId: Long,
         maxId: Long,
-        limit: Int,
+        limit: Int
     ): List<ArchiveTimestampPageRow>
 
     @Query(
@@ -223,12 +239,12 @@ interface ScrobbleArchiveDao {
         WHERE first_scrobble <= :endTime AND last_scrobble >= :startTime
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getInDateRange(
         startTime: Long,
         endTime: Long,
-        limit: Int = 100,
+        limit: Int = 100
     ): List<ScrobbleArchive>
 
     @Query(
@@ -237,16 +253,17 @@ interface ScrobbleArchiveDao {
         WHERE artist_name_normalized = :artistNormalized
         AND first_scrobble <= :endTime AND last_scrobble >= :startTime
         ORDER BY play_count DESC
-    """,
+    """
     )
     suspend fun getByArtistInDateRange(
         artistNormalized: String,
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): List<ScrobbleArchive>
 
     // Paginated Queries (for History Screen)
-    @Query("""
+    @Query(
+        """
         SELECT * FROM scrobbles_archive
         WHERE id <= :maxId AND first_scrobble <= :endTime AND last_scrobble >= :startTime
           AND (:beforeTimestamp IS NULL OR last_scrobble < :beforeTimestamp
@@ -257,7 +274,8 @@ interface ScrobbleArchiveDao {
           AND (:afterTimestamp IS NULL OR first_scrobble < :afterTimestamp
               OR (first_scrobble = :afterTimestamp AND id < :afterId))
         ORDER BY last_scrobble DESC, id DESC LIMIT :limit
-    """)
+    """
+    )
     suspend fun getGroupedHistoryCandidates(
         startTime: Long,
         endTime: Long,
@@ -267,7 +285,7 @@ interface ScrobbleArchiveDao {
         query: String?,
         limit: Int,
         afterTimestamp: Long? = null,
-        afterId: Long = Long.MAX_VALUE,
+        afterId: Long = Long.MAX_VALUE
     ): List<ScrobbleArchive>
 
     @Query(
@@ -282,14 +300,14 @@ interface ScrobbleArchiveDao {
                 album_name LIKE '%' || :searchQuery || '%')
         ORDER BY last_scrobble DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getArchivePaginated(
         searchQuery: String? = null,
         startTime: Long? = null,
         endTime: Long? = null,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<ScrobbleArchive>
 
     // `countArchive` was removed here: it had no callers anywhere in the project, and it was an
@@ -303,7 +321,7 @@ interface ScrobbleArchiveDao {
         SELECT * FROM scrobbles_archive 
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getTopByPlayCount(limit: Int = 100): List<ScrobbleArchive>
 
@@ -313,35 +331,26 @@ interface ScrobbleArchiveDao {
         WHERE artist_name_normalized = :artistNormalized
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopByArtist(
-        artistNormalized: String,
-        limit: Int = 50,
-    ): List<ScrobbleArchive>
+    suspend fun getTopByArtist(artistNormalized: String, limit: Int = 50): List<ScrobbleArchive>
 
     // Statistics Queries
     @Query(
         """
         SELECT COALESCE(SUM(play_count), 0) FROM scrobbles_archive 
         WHERE first_scrobble <= :endTime AND last_scrobble >= :startTime
-    """,
+    """
     )
-    suspend fun getTotalScrobblesInRange(
-        startTime: Long,
-        endTime: Long,
-    ): Long
+    suspend fun getTotalScrobblesInRange(startTime: Long, endTime: Long): Long
 
     @Query(
         """
         SELECT COUNT(*) FROM scrobbles_archive 
         WHERE first_scrobble <= :endTime AND last_scrobble >= :startTime
-    """,
+    """
     )
-    suspend fun getUniqueTracksInRange(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueTracksInRange(startTime: Long, endTime: Long): Int
 
     @Query("SELECT COUNT(DISTINCT artist_name_normalized) FROM scrobbles_archive")
     suspend fun getUniqueArtistCount(): Int
@@ -358,12 +367,12 @@ interface ScrobbleArchiveDao {
         SET album_name = :targetAlbumTitle
         WHERE album_name = :sourceAlbumTitle
         AND artist_name_normalized = :artistNameNormalized
-    """,
+    """
     )
     suspend fun updateAlbumName(
         sourceAlbumTitle: String,
         targetAlbumTitle: String,
-        artistNameNormalized: String,
+        artistNameNormalized: String
     ): Int
 
     // Promotion Operations
@@ -376,11 +385,11 @@ interface ScrobbleArchiveDao {
         WHERE play_count >= :minPlayCount
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getCandidatesForPromotion(
         minPlayCount: Int = 10,
-        limit: Int = 50,
+        limit: Int = 50
     ): List<ScrobbleArchive>
 
     // Batch Operations
@@ -418,7 +427,7 @@ interface ScrobbleArchiveDao {
     suspend fun upsertWithMerge(
         archive: ScrobbleArchive,
         decompressTimestamps: (ByteArray) -> List<Long>,
-        compressTimestamps: (List<Long>) -> ByteArray,
+        compressTimestamps: (List<Long>) -> ByteArray
     ): Pair<Long, Int> {
         val newTimestamps = decompressTimestamps(archive.timestampsBlob)
         check(newTimestamps.isNotEmpty()) { "Incoming archive timestamps are unreadable" }
@@ -436,7 +445,9 @@ interface ScrobbleArchiveDao {
 
             // Keep unchanged blobs byte-for-byte. Check any new encoding before
             // writing; the versioned codec supports lossless millisecond unions.
-            val mergedBlob = if (newCount == 0) existing.timestampsBlob else {
+            val mergedBlob = if (newCount == 0) {
+                existing.timestampsBlob
+            } else {
                 compressTimestamps(sortedTimestamps).also { blob ->
                     check(decompressTimestamps(blob) == sortedTimestamps) {
                         "Merged archive timestamps cannot be represented without loss"
@@ -451,17 +462,19 @@ interface ScrobbleArchiveDao {
                     playCount = sortedTimestamps.size,
                     firstScrobble = sortedTimestamps.first(),
                     lastScrobble = sortedTimestamps.last(),
-                    updatedAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
                 )
             update(merged)
 
             Pair(existing.id, newCount)
         } else {
-            val id = insert(archive.copy(
-                playCount = newTimestamps.size,
-                firstScrobble = newTimestamps.first(),
-                lastScrobble = newTimestamps.last(),
-            ))
+            val id = insert(
+                archive.copy(
+                    playCount = newTimestamps.size,
+                    firstScrobble = newTimestamps.first(),
+                    lastScrobble = newTimestamps.last()
+                )
+            )
             Pair(id, newTimestamps.size)
         }
     }
@@ -479,7 +492,7 @@ interface ScrobbleArchiveDao {
     suspend fun upsertAllWithMerge(
         archives: List<ScrobbleArchive>,
         decompressTimestamps: (ByteArray) -> List<Long>,
-        compressTimestamps: (List<Long>) -> ByteArray,
+        compressTimestamps: (List<Long>) -> ByteArray
     ): Int {
         archives.forEach { archive ->
             upsertWithMerge(archive, decompressTimestamps, compressTimestamps)
@@ -491,7 +504,7 @@ interface ScrobbleArchiveDao {
 /** A lightweight archive projection; no track metadata is materialized during counting. */
 data class ArchiveTimestampPageRow(
     val id: Long,
-    @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray,
+    @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray
 )
 
 /** Lifetime archive totals, independent of import-session metadata. */
@@ -503,5 +516,5 @@ data class ArchiveRepairRow(
     @ColumnInfo(name = "timestamps_blob") val timestampsBlob: ByteArray,
     @ColumnInfo(name = "play_count") val playCount: Int,
     @ColumnInfo(name = "first_scrobble") val firstScrobble: Long,
-    @ColumnInfo(name = "last_scrobble") val lastScrobble: Long,
+    @ColumnInfo(name = "last_scrobble") val lastScrobble: Long
 )

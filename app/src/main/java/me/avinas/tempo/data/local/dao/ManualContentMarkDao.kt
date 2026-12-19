@@ -1,9 +1,14 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.local.entities.ManualContentRuleResolver
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ManualContentMarkDao {
@@ -38,10 +43,12 @@ interface ManualContentMarkDao {
             it.patternType.equals(mark.patternType, ignoreCase = true) &&
                 ManualContentRuleResolver.matches(it, mark.originalTitle, mark.originalArtist)
         }.forEach { deleteMark(it) }
-        return insertMarkRow(mark.copy(
-            originalTitle = mark.originalTitle.trim(),
-            originalArtist = mark.originalArtist.trim()
-        ))
+        return insertMarkRow(
+            mark.copy(
+                originalTitle = mark.originalTitle.trim(),
+                originalArtist = mark.originalArtist.trim()
+            )
+        )
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

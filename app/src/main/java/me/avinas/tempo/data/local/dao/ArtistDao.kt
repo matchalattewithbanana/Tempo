@@ -1,22 +1,27 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
-import me.avinas.tempo.data.local.entities.Artist
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.local.entities.Artist
 
 @Dao
 interface ArtistDao {
-    
+
     // Basic CRUD Operations
     @Query("SELECT * FROM artists WHERE id = :id")
     fun getById(id: Long): Flow<Artist?>
 
     @Query("SELECT * FROM artists WHERE id = :id")
     suspend fun getArtistById(id: Long): Artist?
-    
+
     @Query("SELECT * FROM artists")
     fun getAllArtists(): Flow<List<Artist>>
-    
+
     @Query("SELECT * FROM artists")
     suspend fun getAllArtistsSync(): List<Artist>
 
@@ -28,7 +33,7 @@ interface ArtistDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(artist: Artist): Long
-    
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(artists: List<Artist>): List<Long>
 
@@ -39,36 +44,43 @@ interface ArtistDao {
     @Transaction
     suspend fun update(artist: Artist) {
         val current = getArtistById(artist.id) ?: return
-        updateWithExplicitMetadata(artist.copy(
-            genres = if (current.genresManuallySet) current.genres else artist.genres,
-            country = if (current.countryManuallySet) current.country else artist.country,
-            artistType = if (current.artistTypeManuallySet) current.artistType else artist.artistType,
-            genresManuallySet = current.genresManuallySet,
-            countryManuallySet = current.countryManuallySet,
-            artistTypeManuallySet = current.artistTypeManuallySet,
-        ))
+        updateWithExplicitMetadata(
+            artist.copy(
+                genres = if (current.genresManuallySet) current.genres else artist.genres,
+                country = if (current.countryManuallySet) current.country else artist.country,
+                artistType = if (current.artistTypeManuallySet) {
+                    current.artistType
+                } else {
+                    artist.artistType
+                },
+                genresManuallySet = current.genresManuallySet,
+                countryManuallySet = current.countryManuallySet,
+                artistTypeManuallySet = current.artistTypeManuallySet
+            )
+        )
     }
-    
+
     @Query("DELETE FROM artists WHERE id = :id")
     suspend fun deleteById(id: Long)
-    
+
     // Lookup by Name
     @Query("SELECT * FROM artists WHERE LOWER(name) = LOWER(:name) LIMIT 1")
     suspend fun getArtistByName(name: String): Artist?
-    
+
     @Query("SELECT * FROM artists WHERE normalized_name = :normalizedName LIMIT 1")
     suspend fun getArtistByNormalizedName(normalizedName: String): Artist?
-    
+
     @Query("SELECT * FROM artists WHERE normalized_name IN (:normalizedNames)")
     suspend fun getArtistsByNormalizedNames(normalizedNames: List<String>): List<Artist>
-    
+
     @Query("SELECT * FROM artists WHERE LOWER(name) LIKE '%' || LOWER(:name) || '%' LIMIT 1")
     suspend fun getArtistByNamePartial(name: String): Artist?
-    
+
     @Query("SELECT * FROM artists WHERE name LIKE :query ORDER BY name ASC")
     fun search(query: String): Flow<List<Artist>>
-    
-    @Query("""
+
+    @Query(
+        """
         WITH matches AS (
             SELECT id FROM artists
             WHERE LOWER(name) LIKE '%' || LOWER(:query) || '%'
@@ -102,24 +114,25 @@ interface ArtistDao {
         FROM matches m
         INNER JOIN artists a ON a.id = m.id
         ORDER BY a.name ASC, a.id ASC
-    """)
+    """
+    )
     suspend fun searchSync(query: String): List<Artist>
-    
+
     // Lookup by External IDs
     @Query("SELECT * FROM artists WHERE spotify_id = :spotifyId LIMIT 1")
     suspend fun getArtistBySpotifyId(spotifyId: String): Artist?
-    
+
     @Query("SELECT * FROM artists WHERE musicbrainz_id = :musicbrainzId LIMIT 1")
     suspend fun getArtistByMusicBrainzId(musicbrainzId: String): Artist?
-    
+
     // Get or Create Operations
     @Transaction
     suspend fun getOrCreate(name: String, imageUrl: String? = null): Artist {
         val normalizedName = Artist.normalizeName(name)
-        
+
         // First try to find by normalized name
         getArtistByNormalizedName(normalizedName)?.let { return it }
-        
+
         // If not found, insert new artist
         val newArtist = Artist(
             name = name,
@@ -129,7 +142,7 @@ interface ArtistDao {
             musicbrainzId = null,
             spotifyId = null
         )
-        
+
         val id = insert(newArtist)
         return if (id > 0) {
             newArtist.copy(id = id)
@@ -138,43 +151,47 @@ interface ArtistDao {
             getArtistByNormalizedName(normalizedName) ?: newArtist.copy(id = id)
         }
     }
-    
+
     // Batch Operations
     @Query("SELECT * FROM artists WHERE id IN (:ids)")
     suspend fun getArtistsByIds(ids: List<Long>): List<Artist>
-    
-    @Query("SELECT * FROM artists WHERE image_url IS NOT NULL AND image_url != '' ORDER BY name ASC")
+
+    @Query(
+        "SELECT * FROM artists WHERE image_url IS NOT NULL AND image_url != '' ORDER BY name ASC"
+    )
     suspend fun getArtistsWithImages(): List<Artist>
-    
+
     @Query("SELECT * FROM artists WHERE image_url IS NULL OR image_url = '' LIMIT :limit")
     suspend fun getArtistsWithoutImages(limit: Int = 50): List<Artist>
-    
+
     // Update Operations
-    
+
     /**
      * Update artist image URL.
      */
     @Query("UPDATE artists SET image_url = :imageUrl WHERE id = :artistId")
     suspend fun updateImageUrl(artistId: Long, imageUrl: String?)
-    
+
     /**
      * Update artist Spotify ID.
      */
     @Query("UPDATE artists SET spotify_id = :spotifyId WHERE id = :artistId")
     suspend fun updateSpotifyId(artistId: Long, spotifyId: String?)
-    
+
     /**
      * Update artist MusicBrainz ID.
      */
     @Query("UPDATE artists SET musicbrainz_id = :musicbrainzId WHERE id = :artistId")
     suspend fun updateMusicBrainzId(artistId: Long, musicbrainzId: String?)
-    
+
     /**
      * Update artist country.
      */
-    @Query("UPDATE artists SET country = :country WHERE id = :artistId AND country_manually_set = 0")
+    @Query(
+        "UPDATE artists SET country = :country WHERE id = :artistId AND country_manually_set = 0"
+    )
     suspend fun updateCountry(artistId: Long, country: String?)
-    
+
     /**
      * Update artist genres.
      */
@@ -198,9 +215,11 @@ interface ArtistDao {
     /**
      * Update artist Spotify ID by name (case-insensitive).
      */
-    @Query("UPDATE artists SET spotify_id = :spotifyId WHERE LOWER(name) = LOWER(:name) AND (spotify_id IS NULL OR spotify_id = '')")
+    @Query(
+        "UPDATE artists SET spotify_id = :spotifyId WHERE LOWER(name) = LOWER(:name) AND (spotify_id IS NULL OR spotify_id = '')"
+    )
     suspend fun updateSpotifyIdByName(name: String, spotifyId: String)
-    
+
     /**
      * Clear image URLs for artists that might have mismatched images.
      * This can be used as a cleanup when migrating to fixed image fetching logic.
@@ -208,11 +227,13 @@ interface ArtistDao {
      */
     @Query("UPDATE artists SET image_url = NULL WHERE spotify_id IS NULL OR spotify_id = ''")
     suspend fun clearImagesForArtistsWithoutSpotifyId()
-    
+
     /**
      * Get artists that need image re-fetch (have image but no spotify_id).
      * These artists may have incorrect images from the old buggy logic.
      */
-    @Query("SELECT * FROM artists WHERE image_url IS NOT NULL AND image_url != '' AND (spotify_id IS NULL OR spotify_id = '') LIMIT :limit")
+    @Query(
+        "SELECT * FROM artists WHERE image_url IS NOT NULL AND image_url != '' AND (spotify_id IS NULL OR spotify_id = '') LIMIT :limit"
+    )
     suspend fun getArtistsWithImagesButNoSpotifyId(limit: Int = 100): List<Artist>
 }

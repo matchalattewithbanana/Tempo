@@ -1,10 +1,16 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.EventFingerprint
-import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.ListeningEventReconciliation
+import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.SourceAuthority
 import me.avinas.tempo.data.local.entities.ListeningEvent
@@ -23,7 +29,9 @@ interface ListeningEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertObservations(observations: List<ListeningObservation>)
 
-    @Query("SELECT * FROM listening_observations WHERE track_id = :trackId ORDER BY event_id, observation_key LIMIT :limit")
+    @Query(
+        "SELECT * FROM listening_observations WHERE track_id = :trackId ORDER BY event_id, observation_key LIMIT :limit"
+    )
     suspend fun getObservationTrackPage(trackId: Long, limit: Int): List<ListeningObservation>
 
     @Delete
@@ -35,7 +43,9 @@ interface ListeningEventDao {
     @Query("SELECT DISTINCT event_id FROM listening_observations WHERE observation_key IN (:keys)")
     suspend fun getObservationOwnerIds(keys: List<String>): List<Long>
 
-    @Query("SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id FROM listening_events WHERE id IN (:ids)")
+    @Query(
+        "SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id FROM listening_events WHERE id IN (:ids)"
+    )
     suspend fun getReconciliationEventsByIds(ids: List<Long>): List<ExistingEventRef>
 
     @Query("SELECT * FROM listening_events WHERE id = :id")
@@ -56,17 +66,15 @@ interface ListeningEventDao {
     @Query("SELECT * FROM listening_events ORDER BY timestamp DESC LIMIT :limit")
     fun recentEvents(limit: Int): Flow<List<ListeningEvent>>
 
-    @Query("SELECT * FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC")
-    fun eventsInRange(
-        startTime: Long,
-        endTime: Long,
-    ): Flow<List<ListeningEvent>>
+    @Query(
+        "SELECT * FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC"
+    )
+    fun eventsInRange(startTime: Long, endTime: Long): Flow<List<ListeningEvent>>
 
-    @Query("SELECT * FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC")
-    suspend fun getEventsInRange(
-        startTime: Long,
-        endTime: Long,
-    ): List<ListeningEvent>
+    @Query(
+        "SELECT * FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC"
+    )
+    suspend fun getEventsInRange(startTime: Long, endTime: Long): List<ListeningEvent>
 
     /**
      * Load a bounded session page in timestamp and primary-key order.
@@ -82,7 +90,7 @@ interface ListeningEventDao {
             AND (:filterAudiobooks = 0 OR t.content_type IS NULL OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp ASC, le.id ASC
         LIMIT :limit
-        """,
+        """
     )
     suspend fun getSessionPointPage(
         afterTimestamp: Long,
@@ -90,12 +98,14 @@ interface ListeningEventDao {
         endTime: Long,
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
-        limit: Int,
+        limit: Int
     ): List<me.avinas.tempo.data.stats.SessionPoint>
 
     /** Return the actual ID of an accepted, fingerprinted event after the
      * authority-aware reconciliation transaction, or null when absent. */
-    @Query("SELECT id FROM listening_events WHERE content_fingerprint = :fingerprint ORDER BY id DESC LIMIT 1")
+    @Query(
+        "SELECT id FROM listening_events WHERE content_fingerprint = :fingerprint ORDER BY id DESC LIMIT 1"
+    )
     suspend fun findIdByFingerprint(fingerprint: String): Long?
 
     // SQLite REPLACE deletes the original row and cascades away its observations.
@@ -126,7 +136,7 @@ interface ListeningEventDao {
                 SELECT 1 FROM listening_observations o WHERE o.event_id = listening_events.id
             ) THEN 1 ELSE 0 END) = 0
         )
-        """,
+        """
     )
     suspend fun countExactFingerprintDuplicates(): Int
 
@@ -148,7 +158,7 @@ interface ListeningEventDao {
               INNER JOIN listening_observations o ON o.event_id = e.id
               WHERE e.content_fingerprint IS NOT NULL
           )
-        """,
+        """
     )
     suspend fun deleteExactFingerprintDuplicates(): Int
 
@@ -161,13 +171,9 @@ interface ListeningEventDao {
         SELECT COUNT(*) FROM listening_events 
         WHERE track_id = :trackId 
         AND timestamp BETWEEN :timestampMin AND :timestampMax
-    """,
+    """
     )
-    suspend fun countEventsNearTimestamp(
-        trackId: Long,
-        timestampMin: Long,
-        timestampMax: Long,
-    ): Int
+    suspend fun countEventsNearTimestamp(trackId: Long, timestampMin: Long, timestampMax: Long): Int
 
     /**
      * Get all existing timestamps for a set of tracks (for batch deduplication).
@@ -178,18 +184,20 @@ interface ListeningEventDao {
         SELECT track_id, timestamp FROM listening_events 
         WHERE track_id IN (:trackIds)
         ORDER BY track_id, timestamp
-    """,
+    """
     )
     suspend fun getTimestampsForTracks(trackIds: List<Long>): List<TrackTimestamp>
 
     /** Exact same-source evidence only; proximity or an unrelated play count cannot prove redundancy. */
-    @Query("""
+    @Query(
+        """
         SELECT timestamp, COUNT(*) AS occurrences FROM listening_events
         WHERE track_id = :trackId AND timestamp IN (:timestamps)
           AND source IN ('fm.last.import', 'fm.last.import.promoted')
           AND was_skipped = 0
         GROUP BY timestamp
-    """)
+    """
+    )
     suspend fun getArchiveCoverage(trackId: Long, timestamps: List<Long>): List<ArchiveCoverageRow>
 
     /**
@@ -200,12 +208,19 @@ interface ListeningEventDao {
         """
         SELECT DISTINCT content_fingerprint FROM listening_events
         WHERE content_fingerprint IN (:fingerprints)
-    """,
+    """
     )
     suspend fun getExistingFingerprints(fingerprints: List<String>): List<String>
 
-    @Query("SELECT * FROM listening_events WHERE track_id = :trackId AND timestamp = :timestamp AND source = :source AND id <= :maxId ORDER BY id")
-    suspend fun getExactRestoreCandidates(trackId: Long, timestamp: Long, source: String, maxId: Long): List<ListeningEvent>
+    @Query(
+        "SELECT * FROM listening_events WHERE track_id = :trackId AND timestamp = :timestamp AND source = :source AND id <= :maxId ORDER BY id"
+    )
+    suspend fun getExactRestoreCandidates(
+        trackId: Long,
+        timestamp: Long,
+        source: String,
+        maxId: Long
+    ): List<ListeningEvent>
 
     @Query("SELECT * FROM listening_events WHERE content_fingerprint IN (:fingerprints)")
     suspend fun getEventsByFingerprints(fingerprints: List<String>): List<ListeningEvent>
@@ -229,7 +244,7 @@ interface ListeningEventDao {
                OR candidate.youtube_id = anchor.youtube_id)
           AND (candidate.musicbrainz_id IS NULL OR anchor.musicbrainz_id IS NULL
                OR candidate.musicbrainz_id = anchor.musicbrainz_id)
-        """,
+        """
     )
     suspend fun getEquivalentTrackIdsForBatch(trackIds: List<Long>): List<EquivalentTrackIdRef>
 
@@ -244,12 +259,12 @@ interface ListeningEventDao {
         FROM listening_events
         WHERE track_id IN (:trackIds)
         AND timestamp BETWEEN :tsMin AND :tsMax
-    """,
+    """
     )
     suspend fun getEventsForReconciliation(
         trackIds: List<Long>,
         tsMin: Long,
-        tsMax: Long,
+        tsMax: Long
     ): List<ExistingEventRef>
 
     /**
@@ -279,7 +294,7 @@ interface ListeningEventDao {
     suspend fun insertAllBatchedWithDedup(
         events: List<ListeningEvent>,
         replaceExistingOnMatch: Boolean = false,
-        trackScope: ReconciliationTrackScope = ReconciliationTrackScope.SOURCE_DEFAULT,
+        trackScope: ReconciliationTrackScope = ReconciliationTrackScope.SOURCE_DEFAULT
     ): InsertResult {
         if (events.isEmpty()) return InsertResult(0, 0)
 
@@ -309,7 +324,9 @@ interface ListeningEventDao {
                 .mapNotNull { (fingerprint, matches) ->
                     matches.singleOrNull()?.let { fingerprint to it }
                 }.toMap()
-        } else emptyMap()
+        } else {
+            emptyMap()
+        }
         val toUpdate = ArrayList<ListeningEvent>()
         val seenFp = HashSet<String>(incomingFps.size)
         val layer1Survivors = ArrayList<ListeningEvent>(withFp.size)
@@ -341,8 +358,10 @@ interface ListeningEventDao {
         // Live-only single-event saves skip the alias queries for low latency.
         val importedBatch =
             trackScope == ReconciliationTrackScope.COMPATIBLE_ALIASES ||
-                (trackScope != ReconciliationTrackScope.EXACT_TRACK &&
-                    layer1Survivors.any { SourceAuthority.rank(it.source) < 90 })
+                (
+                    trackScope != ReconciliationTrackScope.EXACT_TRACK &&
+                        layer1Survivors.any { SourceAuthority.rank(it.source) < 90 }
+                    )
         val equivalentByTrackId = HashMap<Long, List<Long>>()
         if (importedBatch) {
             // One indexed metadata lookup per 800 tracks, NOT one DB query
@@ -351,7 +370,8 @@ interface ListeningEventDao {
                 val byAnchor = getEquivalentTrackIdsForBatch(ids)
                     .groupBy({ it.anchorId }, { it.candidateId })
                 for (trackId in ids) {
-                    equivalentByTrackId[trackId] = byAnchor[trackId].orEmpty().ifEmpty { listOf(trackId) }
+                    equivalentByTrackId[trackId] =
+                        byAnchor[trackId].orEmpty().ifEmpty { listOf(trackId) }
                 }
             }
         }
@@ -373,8 +393,12 @@ interface ListeningEventDao {
             // A previously observed source anchor can be outside the canonical
             // event's current temporal window after an authority replacement.
             val exactKeys = trackEvents.map { event ->
-                ListeningObservation.key(ListeningEventReconciliation.observationKey(
-                    event.track_id, ListeningImportPolicy.Play(event)))
+                ListeningObservation.key(
+                    ListeningEventReconciliation.observationKey(
+                        event.track_id,
+                        ListeningImportPolicy.Play(event)
+                    )
+                )
             }.distinct()
             val exactOwners = exactKeys.chunked(800)
                 .flatMap { getObservationOwnerIds(it) }.distinct()
@@ -387,9 +411,15 @@ interface ListeningEventDao {
                 .mapValues { (_, observations) -> observations.toSet() }
             val slots = existing.values.map { row ->
                 ListeningEventReconciliation.Slot(
-                    play = ListeningImportPolicy.Play(row.timestamp, row.end_timestamp,
-                        row.playDuration, row.source, row.session_id),
-                    existingId = row.id, trackId = row.track_id,
+                    play = ListeningImportPolicy.Play(
+                        row.timestamp,
+                        row.end_timestamp,
+                        row.playDuration,
+                        row.source,
+                        row.session_id
+                    ),
+                    existingId = row.id,
+                    trackId = row.track_id
                 )
             }
 
@@ -398,14 +428,16 @@ interface ListeningEventDao {
                 existingSlots = slots,
                 equivalentByTrackId = equivalentByTrackId,
                 replaceExistingOnMatch = replaceExistingOnMatch,
-                persistedObservations = persisted,
+                persistedObservations = persisted
             )
             skipped += plan.skipped
             // Commit each candidate group before the next loads its snapshot.
             // The enclosing Room transaction still makes the entire import atomic.
             // The planner has captured the old evidence before cascading deletion.
             plan.toDelete.toList().chunked(900).forEach { ids ->
-                check(deleteByIds(ids) == ids.size) { "Reconciliation owner changed during transaction" }
+                check(deleteByIds(ids) == ids.size) {
+                    "Reconciliation owner changed during transaction"
+                }
             }
             replacedCount += plan.toDelete.size
             val ids = plan.toInsert.chunked(BATCH_SIZE).flatMap { insertAll(it) }
@@ -428,9 +460,13 @@ interface ListeningEventDao {
             evidence.chunked(BATCH_SIZE).forEach { insertObservations(it) }
         }
 
-        return InsertResult(inserted = insertedIds.size, skipped = skipped,
-            replaced = replacedCount + toUpdate.size, updated = toUpdate.size,
-            insertedIds = insertedIds)
+        return InsertResult(
+            inserted = insertedIds.size,
+            skipped = skipped,
+            replaced = replacedCount + toUpdate.size,
+            updated = toUpdate.size,
+            insertedIds = insertedIds
+        )
     }
 
     /**
@@ -440,12 +476,11 @@ interface ListeningEventDao {
      * Zero means duplicate; an exception rolls back the whole window.
      */
     @Transaction
-    suspend fun insertReconciledInOrder(events: List<ListeningEvent>): List<Long> {
-        return events.map { event ->
+    suspend fun insertReconciledInOrder(events: List<ListeningEvent>): List<Long> =
+        events.map { event ->
             val result = insertAllBatchedWithDedup(listOf(event))
             if (result.inserted == 0) 0L else result.insertedIds.single()
         }
-    }
 
     /**
      * Batch insert with chunking for large imports.
@@ -477,7 +512,7 @@ interface ListeningEventDao {
         // Exact-fingerprint metadata updates are counted in replaced, not inserted.
         val updated: Int = 0,
         // Actual Room-generated IDs of physical inserts, in insertion order.
-        val insertedIds: List<Long> = emptyList(),
+        val insertedIds: List<Long> = emptyList()
     ) {
         val total: Int get() = inserted + skipped
         val newlyAdded: Int get() = (inserted - replaced + updated).coerceAtLeast(0)
@@ -486,10 +521,7 @@ interface ListeningEventDao {
     /**
      * Simple data class for timestamp lookup.
      */
-    data class TrackTimestamp(
-        val track_id: Long,
-        val timestamp: Long,
-    )
+    data class TrackTimestamp(val track_id: Long, val timestamp: Long)
 
     /**
      * Lightweight view of an existing event used for cross-source reconciliation.
@@ -505,27 +537,17 @@ interface ListeningEventDao {
         val source: String,
         val content_fingerprint: String?,
         val end_timestamp: Long?,
-        val session_id: String?,
+        val session_id: String?
     )
 
     /** Desktop source → count breakdown. */
-    data class SourceCount(
-        val source: String,
-        val cnt: Int,
-    )
+    data class SourceCount(val source: String, val cnt: Int)
 
     /** Artist name → count. */
-    data class ArtistCount(
-        val artist: String,
-        val cnt: Int,
-    )
+    data class ArtistCount(val artist: String, val cnt: Int)
 
     /** Track title + artist → count. */
-    data class TrackCount(
-        val title: String,
-        val artist: String,
-        val cnt: Int,
-    )
+    data class TrackCount(val title: String, val artist: String, val cnt: Int)
 
     @Delete
     suspend fun delete(event: ListeningEvent)
@@ -549,7 +571,10 @@ interface ListeningEventDao {
      * All changes participate in the enclosing track-merge transaction.
      */
     @Transaction
-    suspend fun mergeTrackHistory(sourceTrackId: Long, targetTrackId: Long): TrackHistoryMoveResult {
+    suspend fun mergeTrackHistory(
+        sourceTrackId: Long,
+        targetTrackId: Long
+    ): TrackHistoryMoveResult {
         require(sourceTrackId != targetTrackId)
         // Source aliases can have observations owned by surviving events elsewhere.
         // Recompute keys before either track or any of its events can be deleted.
@@ -557,7 +582,10 @@ interface ListeningEventDao {
             val page = getObservationTrackPage(sourceTrackId, BATCH_SIZE)
             if (page.isEmpty()) break
             val remapped = page.map { row ->
-                ListeningObservation.from(row.eventId, row.toObservation().copy(trackId = targetTrackId))
+                ListeningObservation.from(
+                    row.eventId,
+                    row.toObservation().copy(trackId = targetTrackId)
+                )
             }
             deleteObservations(page)
             insertObservations(remapped)
@@ -576,24 +604,34 @@ interface ListeningEventDao {
                     // Remove the original first, avoiding alias self-matches. Rollback
                     // restores it if any subsequent write fails.
                     check(deleteById(old.id) == 1)
-                    val result = insertAllBatchedWithDedup(listOf(normalized),
-                        trackScope = ReconciliationTrackScope.EXACT_TRACK)
+                    val result = insertAllBatchedWithDedup(
+                        listOf(normalized),
+                        trackScope = ReconciliationTrackScope.EXACT_TRACK
+                    )
                     moved += result.newlyAdded
                     deduplicated += 1 - result.newlyAdded
                     continue
                 }
-                val exact = getEventsByFingerprints(listOf(requireNotNull(normalized.contentFingerprint)))
-                    .filter { it.track_id == targetTrackId &&
-                        ListeningImportPolicy.Play(it) == ListeningImportPolicy.Play(normalized) }
+                val exact = getEventsByFingerprints(
+                    listOf(requireNotNull(normalized.contentFingerprint))
+                )
+                    .filter {
+                        it.track_id == targetTrackId &&
+                            ListeningImportPolicy.Play(it) == ListeningImportPolicy.Play(normalized)
+                    }
                     .singleOrNull()
-                val targetEvidence = exact?.let { getObservationsForEvents(listOf(it.id)) }.orEmpty()
+                val targetEvidence = exact?.let {
+                    getObservationsForEvents(listOf(it.id))
+                }.orEmpty()
                 // Distinct claims from the same provider cannot safely be attributed
                 // to one play. Even exact canonical equality is insufficient then.
                 val left = evidence.map { it.toObservation() }.toSet()
                 val right = targetEvidence.map { it.toObservation() }.toSet()
-                val conflict = left.any { x -> right.any { y ->
-                    x.play.source == y.play.source && x != y
-                } }
+                val conflict = left.any { x ->
+                    right.any { y ->
+                        x.play.source == y.play.source && x != y
+                    }
+                }
                 if (exact != null && !conflict) {
                     insertObservations(left.map { ListeningObservation.from(exact.id, it) })
                     check(deleteById(old.id) == 1)
@@ -624,12 +662,10 @@ interface ListeningEventDao {
      * is missing from the same snapshot (those would be silently dropped on
      * restore).
      */
-    @Query("SELECT * FROM listening_events WHERE id > :afterId AND id <= :maxId ORDER BY id ASC LIMIT :limit")
-    suspend fun getEventsPage(
-        afterId: Long,
-        maxId: Long,
-        limit: Int,
-    ): List<ListeningEvent>
+    @Query(
+        "SELECT * FROM listening_events WHERE id > :afterId AND id <= :maxId ORDER BY id ASC LIMIT :limit"
+    )
+    suspend fun getEventsPage(afterId: Long, maxId: Long, limit: Int): List<ListeningEvent>
 
     /** Highest event id at the moment of the call — export snapshot boundary. */
     @Query("SELECT COALESCE(MAX(id), 0) FROM listening_events")
@@ -652,13 +688,17 @@ interface ListeningEventDao {
     /**
      * Get average completion percentage for a track.
      */
-    @Query("SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE track_id = :trackId")
+    @Query(
+        "SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE track_id = :trackId"
+    )
     suspend fun getAverageCompletionForTrack(trackId: Long): Float?
 
     /**
      * Get full play count for a track (completion >= 80%).
      */
-    @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND completionPercentage >= 80")
+    @Query(
+        "SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND completionPercentage >= 80"
+    )
     suspend fun getFullPlayCountForTrack(trackId: Long): Int
 
     /**
@@ -690,12 +730,9 @@ interface ListeningEventDao {
             WHERE track_id = :trackId 
             AND timestamp >= :sinceTimestamp
         )
-    """,
+    """
     )
-    suspend fun wasRecentlyPlayed(
-        trackId: Long,
-        sinceTimestamp: Long,
-    ): Boolean
+    suspend fun wasRecentlyPlayed(trackId: Long, sinceTimestamp: Long): Boolean
 
     /**
      * Get events by session ID.
@@ -706,11 +743,10 @@ interface ListeningEventDao {
     /**
      * Get total listening time in a time range.
      */
-    @Query("SELECT COALESCE(SUM(playDuration), 0) FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime")
-    suspend fun getTotalListeningTime(
-        startTime: Long,
-        endTime: Long,
-    ): Long
+    @Query(
+        "SELECT COALESCE(SUM(playDuration), 0) FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime"
+    )
+    suspend fun getTotalListeningTime(startTime: Long, endTime: Long): Long
 
     /**
      * Get skip rate for a time range.
@@ -720,38 +756,38 @@ interface ListeningEventDao {
         SELECT CAST(SUM(CASE WHEN was_skipped = 1 THEN 1 ELSE 0 END) AS FLOAT) / COUNT(*) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getSkipRate(
-        startTime: Long,
-        endTime: Long,
-    ): Float?
+    suspend fun getSkipRate(startTime: Long, endTime: Long): Float?
 
     /**
      * Get average completion for a time range.
      */
-    @Query("SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime")
-    suspend fun getAverageCompletion(
-        startTime: Long,
-        endTime: Long,
-    ): Float?
+    @Query(
+        "SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE timestamp >= :startTime AND timestamp <= :endTime"
+    )
+    suspend fun getAverageCompletion(startTime: Long, endTime: Long): Float?
 
     /**
      * Historical Spotify /recently-played never reported listening duration.
      * Older builds incorrectly invented play minutes and completion for this
      * exact source. Preview the count before any user-authorized correction.
      */
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) FROM listening_events
         WHERE source = 'com.spotify.music.import'
           AND (playDuration > 0 OR completionPercentage != 0 OR was_skipped = 1)
-    """)
+    """
+    )
     suspend fun countUnverifiableSpotifyApiPlays(): Int
 
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) FROM listening_events
         WHERE source LIKE '%reconstructed%'
-    """)
+    """
+    )
     suspend fun countReconstructedHistoryPlays(): Int
 
     /**
@@ -760,7 +796,8 @@ interface ListeningEventDao {
      * Clear fingerprint so future reconciliation can rebuild it; legacy null
      * fingerprints remain supported by the temporal-dedup layer.
      */
-    @Query("""
+    @Query(
+        """
         UPDATE listening_events
         SET playDuration = 0,
             completionPercentage = 0,
@@ -768,7 +805,8 @@ interface ListeningEventDao {
             content_fingerprint = NULL
         WHERE source = 'com.spotify.music.import'
           AND (playDuration > 0 OR completionPercentage != 0 OR was_skipped = 1)
-    """)
+    """
+    )
     suspend fun clearUnverifiableSpotifyApiEstimates(): Int
 
     @Query("SELECT COUNT(*) FROM listening_events")
@@ -782,7 +820,7 @@ interface ListeningEventDao {
         """
         DELETE FROM listening_events 
         WHERE track_id IN (SELECT id FROM tracks WHERE LOWER(artist) = LOWER(:artistName))
-    """,
+    """
     )
     suspend fun deleteByArtist(artistName: String): Int
 
@@ -800,7 +838,7 @@ interface ListeningEventDao {
         """
         SELECT COALESCE(SUM(playDuration), 0) FROM listening_events 
         WHERE source NOT LIKE '%import%'
-    """,
+    """
     )
     suspend fun getRealListeningTimeMs(): Long
 
@@ -812,7 +850,7 @@ interface ListeningEventDao {
         """
         SELECT COUNT(*) FROM listening_events 
         WHERE source NOT LIKE '%import%'
-    """,
+    """
     )
     suspend fun getRealPlayCount(): Int
 
@@ -832,7 +870,7 @@ interface ListeningEventDao {
         """
         SELECT COUNT(*) FROM listening_events
         WHERE timestamp >= :fromMillis AND timestamp < :toMillis AND source NOT LIKE '%import%'
-    """,
+    """
     )
     suspend fun getTrackedPlayCountBetween(fromMillis: Long, toMillis: Long): Int
 
@@ -840,7 +878,7 @@ interface ListeningEventDao {
         """
         SELECT COUNT(DISTINCT source) FROM listening_events
         WHERE timestamp >= :fromMillis AND timestamp < :toMillis AND source NOT LIKE '%import%'
-    """,
+    """
     )
     suspend fun getDistinctTrackedSourcesBetween(fromMillis: Long, toMillis: Long): Int
 
@@ -855,7 +893,9 @@ interface ListeningEventDao {
     /**
      * Total listening time (ms) from desktop sources.
      */
-    @Query("SELECT COALESCE(SUM(playDuration), 0) FROM listening_events WHERE source LIKE 'desktop:%'")
+    @Query(
+        "SELECT COALESCE(SUM(playDuration), 0) FROM listening_events WHERE source LIKE 'desktop:%'"
+    )
     suspend fun getDesktopListeningTimeMs(): Long
 
     /**
@@ -869,7 +909,7 @@ interface ListeningEventDao {
         WHERE source LIKE 'desktop:%'
         GROUP BY source 
         ORDER BY cnt DESC
-    """,
+    """
     )
     suspend fun getDesktopSourceBreakdown(): List<SourceCount>
 
@@ -885,7 +925,7 @@ interface ListeningEventDao {
         GROUP BY t.artist
         ORDER BY cnt DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun getDesktopTopArtist(): ArtistCount?
 
@@ -901,7 +941,7 @@ interface ListeningEventDao {
         GROUP BY t.title, t.artist
         ORDER BY cnt DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun getDesktopTopTrack(): TrackCount?
 
@@ -913,12 +953,9 @@ interface ListeningEventDao {
         SELECT COUNT(*) FROM listening_events 
         WHERE source LIKE 'desktop:%' 
         AND timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getDesktopPlayCountInRange(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getDesktopPlayCountInRange(startTime: Long, endTime: Long): Int
 
     /**
      * Total desktop listening time (ms) in a given time range.
@@ -928,12 +965,9 @@ interface ListeningEventDao {
         SELECT COALESCE(SUM(playDuration), 0) FROM listening_events 
         WHERE source LIKE 'desktop:%' 
         AND timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getDesktopListeningTimeMsInRange(
-        startTime: Long,
-        endTime: Long,
-    ): Long
+    suspend fun getDesktopListeningTimeMsInRange(startTime: Long, endTime: Long): Long
 }
 
 /** Multiplicity matters when more than one archived play shares a timestamp. */
