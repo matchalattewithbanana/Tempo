@@ -9,9 +9,20 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
-import androidx.work.*
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkRequest
+import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import me.avinas.tempo.MainActivity
 import me.avinas.tempo.R
@@ -19,8 +30,6 @@ import me.avinas.tempo.data.repository.PreferencesRepository
 import me.avinas.tempo.data.repository.RoomStatsRepository
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.utils.ForegroundNotificationGuard
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 /**
  * Checks daily for Spotlight story availability milestones and posts notifications.
@@ -53,8 +62,10 @@ class SpotlightUnlockWorker @AssistedInject constructor(
                 .build()
 
             val request = PeriodicWorkRequestBuilder<SpotlightUnlockWorker>(
-                7, TimeUnit.DAYS,  // Weekly instead of daily
-                1, TimeUnit.DAYS    // 1-day flex window (Android can choose optimal time)
+                7,
+                TimeUnit.DAYS, // Weekly instead of daily
+                1,
+                TimeUnit.DAYS // 1-day flex window (Android can choose optimal time)
             )
                 .setConstraints(constraints)
                 .setBackoffCriteria(
@@ -70,7 +81,7 @@ class SpotlightUnlockWorker @AssistedInject constructor(
                 ExistingPeriodicWorkPolicy.KEEP, // Keep existing schedule to avoid rescheduling
                 request
             )
-            
+
             Log.i(TAG, "Scheduled weekly spotlight unlock checks (runs ~4x per month)")
         }
 
@@ -78,7 +89,7 @@ class SpotlightUnlockWorker @AssistedInject constructor(
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
             Log.i(TAG, "Cancelled spotlight unlock checks")
         }
-        
+
         /**
          * Trigger an immediate check (useful after app opens or user enables notifications).
          */
@@ -92,67 +103,85 @@ class SpotlightUnlockWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         Log.d(TAG, "Running spotlight unlock check")
-        
+
         val today = java.time.LocalDate.now()
         val todayString = today.toString() // YYYY-MM-DD format
-        
+
         createNotificationChannel()
-        
+
         val preferences = preferencesRepository.preferences().first() ?: return Result.success()
-        
+
         // Check Weekly Story
         // Send if: (1) today is Sunday OR (2) we're early in the week (Mon-Wed) and missed last Sunday
         val isSunday = today.dayOfWeek == java.time.DayOfWeek.SUNDAY
-        val currentWeekStart = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val currentWeekStart = today.with(
+            java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)
+        )
         val lastWeekStart = currentWeekStart.minusWeeks(1)
         val lastNotifiedWeekStart = preferences.lastWeeklyReminderShown?.let {
-            try { java.time.LocalDate.parse(it).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) }
-            catch (e: Exception) { null }
+            try {
+                java.time.LocalDate.parse(
+                    it
+                ).with(
+                    java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)
+                )
+            } catch (
+                e: Exception
+            ) {
+                null
+            }
         }
-        
+
         val shouldNotifyWeekly = isSunday && lastNotifiedWeekStart != currentWeekStart
         val missedLastWeek = !isSunday && today.dayOfWeek.value <= 3 &&
             lastNotifiedWeekStart != lastWeekStart && lastNotifiedWeekStart != currentWeekStart
-        
+
         if (shouldNotifyWeekly || missedLastWeek) {
-            Log.i(TAG, "✅ Sending notification for WEEKLY story unlock (isSunday=$isSunday, missed=$missedLastWeek)")
+            Log.i(
+                TAG,
+                "✅ Sending notification for WEEKLY story unlock (isSunday=$isSunday, missed=$missedLastWeek)"
+            )
             sendWeeklyStoryNotification()
             preferencesRepository.updateLastWeeklyReminderShown(todayString)
         }
-        
+
         // Check Monthly Story
         // Send if: (1) today is last day OR (2) we're in a new month and haven't notified for last month
         val isLastDayOfMonth = today.dayOfMonth == today.lengthOfMonth()
         val lastNotifiedMonth = preferences.lastMonthlyReminderShown?.take(7) // YYYY-MM
         val lastMonth = today.minusMonths(1).toString().take(7) // Previous month YYYY-MM
         val currentMonth = today.toString().take(7) // Current month YYYY-MM
-        
+
         val shouldNotifyMonthly = isLastDayOfMonth && lastNotifiedMonth != currentMonth
-        val missedLastMonth = !isLastDayOfMonth && lastNotifiedMonth != lastMonth && lastNotifiedMonth != currentMonth
-        
+        val missedLastMonth =
+            !isLastDayOfMonth && lastNotifiedMonth != lastMonth && lastNotifiedMonth != currentMonth
+
         if (shouldNotifyMonthly || missedLastMonth) {
-            Log.i(TAG, "✅ Sending notification for MONTHLY story unlock (isLastDay=$isLastDayOfMonth, missed=$missedLastMonth)")
+            Log.i(
+                TAG,
+                "✅ Sending notification for MONTHLY story unlock (isLastDay=$isLastDayOfMonth, missed=$missedLastMonth)"
+            )
             sendMonthlyStoryNotification()
             preferencesRepository.updateLastMonthlyReminderShown(todayString)
         }
-        
+
         // Check Yearly Story
         // Send if: (1) today is Dec 1+ OR (2) we're in December and haven't notified this year
         val isDecember = today.monthValue == 12
         val lastNotifiedYear = preferences.lastYearlyReminderShown?.take(4) // YYYY
         val currentYear = today.year.toString()
-        
+
         if (isDecember && lastNotifiedYear != currentYear) {
             Log.i(TAG, "✅ Sending notification for YEARLY story unlock")
             sendYearlyStoryNotification()
             preferencesRepository.updateLastYearlyReminderShown(todayString)
         }
-        
+
         // Check All-Time Story - only if not notified yet
         if (preferences.lastAllTimeReminderShown == null) {
             checkAllTimeStoryUnlock(preferences, todayString)
         }
-        
+
         return Result.success()
     }
 
@@ -169,26 +198,32 @@ class SpotlightUnlockWorker @AssistedInject constructor(
             Log.d(TAG, "No listening data yet for all-time check")
             return
         }
-        
+
         val now = java.time.LocalDate.now()
         val earliestDate = java.time.Instant.ofEpochMilli(earliestTimestamp)
             .atZone(java.time.ZoneId.systemDefault())
             .toLocalDate()
-        
+
         val sixMonthsAgo = now.minusMonths(6)
-        
+
         // Check if we've crossed the 6-month threshold
         if (!earliestDate.isAfter(sixMonthsAgo)) {
             // 6 months reached! Send notification
             // SpotlightViewModel will handle showing "not enough data" if needed
-            Log.i(TAG, "✅ Sending notification for ALL-TIME story unlock (6 months milestone reached!)")
+            Log.i(
+                TAG,
+                "✅ Sending notification for ALL-TIME story unlock (6 months milestone reached!)"
+            )
             sendAllTimeStoryNotification()
             preferencesRepository.updateLastAllTimeReminderShown(todayString)
         } else {
             // Still locked
             val unlockDate = earliestDate.plusMonths(6)
             val daysUntilUnlock = java.time.temporal.ChronoUnit.DAYS.between(now, unlockDate)
-            Log.d(TAG, "All-time story still locked. Unlocks in $daysUntilUnlock days on $unlockDate")
+            Log.d(
+                TAG,
+                "All-time story still locked. Unlocks in $daysUntilUnlock days on $unlockDate"
+            )
         }
     }
 
@@ -196,47 +231,64 @@ class SpotlightUnlockWorker @AssistedInject constructor(
         val today = java.time.LocalDate.now()
         val isSunday = today.dayOfWeek == java.time.DayOfWeek.SUNDAY
         val targetWeekStart = if (isSunday) {
-            today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            today.with(
+                java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)
+            )
         } else {
-            today.minusWeeks(1).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            today.minusWeeks(
+                1
+            ).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
         }
         val targetWeekEnd = targetWeekStart.plusDays(6)
-        
-        val shortMonth = java.time.format.DateTimeFormatter.ofPattern("MMM", java.util.Locale.ENGLISH)
+
+        val shortMonth = java.time.format.DateTimeFormatter.ofPattern(
+            "MMM",
+            java.util.Locale.ENGLISH
+        )
         val weekLabel = if (targetWeekStart.month == targetWeekEnd.month) {
-            "${targetWeekStart.format(shortMonth)} ${targetWeekStart.dayOfMonth}-${targetWeekEnd.dayOfMonth}"
+            "${targetWeekStart.format(
+                shortMonth
+            )} ${targetWeekStart.dayOfMonth}-${targetWeekEnd.dayOfMonth}"
         } else {
-            "${targetWeekStart.format(shortMonth)} ${targetWeekStart.dayOfMonth} - ${targetWeekEnd.format(shortMonth)} ${targetWeekEnd.dayOfMonth}"
+            "${targetWeekStart.format(
+                shortMonth
+            )} ${targetWeekStart.dayOfMonth} - ${targetWeekEnd.format(
+                shortMonth
+            )} ${targetWeekEnd.dayOfMonth}"
         }
-        
+
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("navigate_to", "spotlight")
             putExtra("time_range", "THIS_WEEK")
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID_WEEKLY,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF2FDBB8.toInt())
             .setContentTitle("Your Weekly Wrapped is Ready")
             .setContentText("Your weekly listening story for $weekLabel is now available")
-            .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Your $weekLabel listening story is ready. Tap to view your stats, top songs, and listening personality."))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(
+                        "Your $weekLabel listening story is ready. Tap to view your stats, top songs, and listening personality."
+                    )
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
-        
+
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_WEEKLY, notification)
-        
+
         Log.i(TAG, "Sent weekly story notification for $weekLabel")
     }
 
@@ -250,72 +302,80 @@ class SpotlightUnlockWorker @AssistedInject constructor(
             // Last day of month or near end
             today
         }
-        
+
         val monthName = targetMonth.month.name
             .lowercase()
             .replaceFirstChar { it.uppercase() }
-        
+
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("navigate_to", "spotlight")
             putExtra("time_range", "THIS_MONTH")
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID_MONTHLY,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF2FDBB8.toInt())
             .setContentTitle("Your $monthName Wrapped is Ready")
             .setContentText("Your monthly listening story is now available")
-            .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Your $monthName listening story is ready. Tap to view your stats, top songs, and listening personality."))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(
+                        "Your $monthName listening story is ready. Tap to view your stats, top songs, and listening personality."
+                    )
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
-        
+
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_MONTHLY, notification)
-        
+
         Log.i(TAG, "Sent monthly story notification for $monthName")
     }
 
     private fun sendYearlyStoryNotification() {
         val year = java.time.LocalDate.now().year
-        
+
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("navigate_to", "spotlight")
             putExtra("time_range", "THIS_YEAR")
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID_YEARLY,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF2FDBB8.toInt())
             .setContentTitle("Your $year Wrapped is Here")
             .setContentText("Your yearly listening story is now available")
-            .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Your $year listening story is ready. Discover your top artists, songs, genres, and listening personality."))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(
+                        "Your $year listening story is ready. Discover your top artists, songs, genres, and listening personality."
+                    )
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_YEARLY, notification)
-        
+
         Log.i(TAG, "Sent yearly story notification for $year")
     }
 
@@ -325,28 +385,32 @@ class SpotlightUnlockWorker @AssistedInject constructor(
             putExtra("navigate_to", "spotlight")
             putExtra("time_range", "ALL_TIME")
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID_ALL_TIME,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF2FDBB8.toInt())
             .setContentTitle("All-Time Wrapped Unlocked")
             .setContentText("6 months of listening data — your ultimate story awaits")
-            .setStyle(NotificationCompat.BigTextStyle()
-                .bigText("Congratulations! You've reached 6 months of listening. Your All-Time Wrapped story is now available with your complete listening journey."))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(
+                        "Congratulations! You've reached 6 months of listening. Your All-Time Wrapped story is now available with your complete listening journey."
+                    )
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_ALL_TIME, notification)
-        
+
         Log.i(TAG, "Sent all-time story notification (6 months milestone)")
     }
 
@@ -368,7 +432,7 @@ class SpotlightUnlockWorker @AssistedInject constructor(
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         createNotificationChannel()
-        
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Checking for Story Unlocks")
@@ -376,13 +440,13 @@ class SpotlightUnlockWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()
-        
+
         return ForegroundNotificationGuard.postableForegroundInfo(
             context = context,
             notificationId = NOTIFICATION_ID_MONTHLY,
             requestedChannelId = CHANNEL_ID,
             notification = notification,
-            logTag = TAG,
+            logTag = TAG
         )
     }
 }

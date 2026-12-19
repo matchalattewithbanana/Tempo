@@ -7,13 +7,20 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
-import androidx.work.*
-import me.avinas.tempo.R
-import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
-import me.avinas.tempo.utils.ForegroundNotificationGuard
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
+import me.avinas.tempo.R
+import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.utils.ForegroundNotificationGuard
 
 @HiltWorker
 class TokenRefreshWorker @AssistedInject constructor(
@@ -26,6 +33,7 @@ class TokenRefreshWorker @AssistedInject constructor(
         private const val TAG = "TokenRefreshWorker"
         private const val WORK_NAME = "spotify_token_refresh"
         private const val NOTIFICATION_CHANNEL_ID = "token_refresh_worker"
+
         // 3005, not 3003: PostRestoreCacheWorker already owns 3003, and two ongoing foreground
         // notifications sharing an id overwrite each other in the shade.
         private const val NOTIFICATION_ID = 3005
@@ -74,8 +82,10 @@ class TokenRefreshWorker @AssistedInject constructor(
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
@@ -84,7 +94,7 @@ class TokenRefreshWorker @AssistedInject constructor(
             )
             notificationManager.createNotificationChannel(channel)
         }
-        
+
         val notification = NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Refreshing Spotify Token")
@@ -98,7 +108,7 @@ class TokenRefreshWorker @AssistedInject constructor(
             notificationId = NOTIFICATION_ID,
             requestedChannelId = NOTIFICATION_CHANNEL_ID,
             notification = notification,
-            logTag = TAG,
+            logTag = TAG
         )
     }
 }

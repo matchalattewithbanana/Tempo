@@ -10,7 +10,17 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
-import androidx.work.*
+import androidx.work.BackoffPolicy
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkRequest
+import androidx.work.WorkerParameters
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import java.util.concurrent.TimeUnit
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.AnalyticsHealthReporter
 import me.avinas.tempo.data.analytics.RecoveryAction
@@ -18,14 +28,11 @@ import me.avinas.tempo.data.analytics.RevivedBy
 import me.avinas.tempo.service.MusicTrackingService
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.utils.ForegroundNotificationGuard
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
-import java.util.concurrent.TimeUnit
 
 /**
  * ServiceHealthWorker periodically checks if MusicTrackingService is running
  * and attempts to restart it if needed.
- * 
+ *
  * This is a safety net for cases where the system might kill the service
  * and fail to restart it automatically.
  *
@@ -44,7 +51,9 @@ class ServiceHealthWorker @AssistedInject constructor(
         private const val TAG = "ServiceHealthWorker"
         private const val WORK_NAME = "service_health_check"
         private const val NOTIFICATION_CHANNEL_ID = "service_health_worker"
-        private const val NOTIFICATION_ID = 3007 // Distinct from ChallengeWorker (3005) and NotificationWorker challenge (3006)
+
+        // Distinct from ChallengeWorker (3005) and NotificationWorker challenge (3006)
+        private const val NOTIFICATION_ID = 3007
 
         /**
          * Schedule periodic health checks for the tracking service.
@@ -59,8 +68,10 @@ class ServiceHealthWorker @AssistedInject constructor(
          */
         fun schedule(context: Context) {
             val workRequest = PeriodicWorkRequestBuilder<ServiceHealthWorker>(
-                15, TimeUnit.MINUTES,
-                5, TimeUnit.MINUTES // Flex interval
+                15,
+                TimeUnit.MINUTES,
+                5,
+                TimeUnit.MINUTES // Flex interval
             )
                 .setBackoffCriteria(
                     BackoffPolicy.EXPONENTIAL,
@@ -112,7 +123,7 @@ class ServiceHealthWorker @AssistedInject constructor(
                 healthReporter.reportIfDue(
                     gapMillis = null,
                     by = RevivedBy.HEALTH_WORKER,
-                    recovery = RecoveryAction.COMPONENT_REENABLE,
+                    recovery = RecoveryAction.COMPONENT_REENABLE
                 )
                 return Result.success()
             }
@@ -169,7 +180,7 @@ class ServiceHealthWorker @AssistedInject constructor(
         healthReporter.reportIfDue(
             gapMillis = gapMillis,
             by = RevivedBy.HEALTH_WORKER,
-            recovery = recovery,
+            recovery = recovery
         )
     }
 
@@ -178,14 +189,16 @@ class ServiceHealthWorker @AssistedInject constructor(
             applicationContext.contentResolver,
             "enabled_notification_listeners"
         )
-        
+
         val expectedComponent = componentName.flattenToString()
         val expectedShortComponent = componentName.flattenToShortString()
 
-        return (flat
-            ?.split(':')
-            ?.any { it == expectedComponent || it == expectedShortComponent }
-            == true)
+        return (
+            flat
+                ?.split(':')
+                ?.any { it == expectedComponent || it == expectedShortComponent }
+                == true
+            )
     }
 
     private fun requestListenerRebind(componentName: ComponentName) {
@@ -252,8 +265,10 @@ class ServiceHealthWorker @AssistedInject constructor(
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
@@ -262,7 +277,7 @@ class ServiceHealthWorker @AssistedInject constructor(
             )
             notificationManager.createNotificationChannel(channel)
         }
-        
+
         val notification = NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Service Health Check")
@@ -270,13 +285,13 @@ class ServiceHealthWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()
-        
+
         return ForegroundNotificationGuard.postableForegroundInfo(
             context = applicationContext,
             notificationId = NOTIFICATION_ID,
             requestedChannelId = NOTIFICATION_CHANNEL_ID,
             notification = notification,
-            logTag = TAG,
+            logTag = TAG
         )
     }
 }

@@ -9,15 +9,22 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
-import androidx.work.*
+import androidx.work.BackoffPolicy
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
-import java.util.concurrent.TimeUnit
 
 @HiltWorker
 class SpotifyJsonImportWorker @AssistedInject constructor(
@@ -55,7 +62,9 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
                 ).apply {
                     description = "Progress notifications for Spotify data export import"
                 }
-                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val notificationManager = context.getSystemService(
+                    Context.NOTIFICATION_SERVICE
+                ) as NotificationManager
                 notificationManager.createNotificationChannel(channel)
             }
         }
@@ -68,10 +77,7 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
             ) == PackageManager.PERMISSION_GRANTED
         }
 
-        suspend fun enqueueImport(
-            context: Context,
-            fileUris: List<String>
-        ): java.util.UUID? {
+        suspend fun enqueueImport(context: Context, fileUris: List<String>): java.util.UUID? {
             if (isRunning(context)) {
                 Log.w(TAG, "Import already in progress, ignoring enqueue request")
                 return null
@@ -91,7 +97,8 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
                 .setInputData(inputData)
                 .setBackoffCriteria(
                     BackoffPolicy.EXPONENTIAL,
-                    30, TimeUnit.SECONDS
+                    30,
+                    TimeUnit.SECONDS
                 )
                 .addTag("spotify_json_import")
                 .build()
@@ -139,7 +146,9 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
         }
 
         if (uris.isEmpty()) {
-            return@withContext Result.failure(workDataOf(KEY_ERROR_MESSAGE to "No valid files found"))
+            return@withContext Result.failure(
+                workDataOf(KEY_ERROR_MESSAGE to "No valid files found")
+            )
         }
 
         try {
@@ -148,35 +157,41 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
 
             if (result.isSuccess) {
                 showCompletionNotification(result)
-                Result.success(workDataOf(
-                    KEY_SUCCESS to true,
-                    KEY_TRACKS_IMPORTED to result.tracksImported,
-                    KEY_EVENTS_CREATED to result.eventsCreated,
-                    KEY_DUPLICATES_SKIPPED to result.duplicatesSkipped,
-                    KEY_PODCASTS_SKIPPED to result.podcastsSkipped,
-                    KEY_LOW_QUALITY_SKIPPED to result.lowQualitySkipped,
-                    KEY_FILES_PROCESSED to result.filesProcessed,
-                    KEY_TOTAL_ENTRIES to result.totalEntries
-                ))
+                Result.success(
+                    workDataOf(
+                        KEY_SUCCESS to true,
+                        KEY_TRACKS_IMPORTED to result.tracksImported,
+                        KEY_EVENTS_CREATED to result.eventsCreated,
+                        KEY_DUPLICATES_SKIPPED to result.duplicatesSkipped,
+                        KEY_PODCASTS_SKIPPED to result.podcastsSkipped,
+                        KEY_LOW_QUALITY_SKIPPED to result.lowQualitySkipped,
+                        KEY_FILES_PROCESSED to result.filesProcessed,
+                        KEY_TOTAL_ENTRIES to result.totalEntries
+                    )
+                )
             } else {
                 // ponytail: errors list is user-file-derived — truncate for the notification
                 // and the WorkManager output Data (Binder limit).
                 val errorMsg = result.errors.take(5).joinToString("; ").take(500)
                 showFailureNotification(errorMsg)
-                Result.failure(workDataOf(
-                    KEY_SUCCESS to false,
-                    KEY_ERROR_MESSAGE to errorMsg
-                ))
+                Result.failure(
+                    workDataOf(
+                        KEY_SUCCESS to false,
+                        KEY_ERROR_MESSAGE to errorMsg
+                    )
+                )
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Import failed with exception", e)
             showFailureNotification(e.message ?: "Unknown error")
-            Result.failure(workDataOf(
-                KEY_SUCCESS to false,
-                KEY_ERROR_MESSAGE to (e.message ?: "Import failed")
-            ))
+            Result.failure(
+                workDataOf(
+                    KEY_SUCCESS to false,
+                    KEY_ERROR_MESSAGE to (e.message ?: "Import failed")
+                )
+            )
         } finally {
             cancelProgressNotification()
         }
@@ -193,7 +208,9 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
@@ -215,7 +232,9 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
         notificationManager.cancel(NOTIFICATION_ID)
         notificationManager.notify(NOTIFICATION_COMPLETION_ID, notification)
     }
@@ -230,13 +249,17 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
         notificationManager.cancel(NOTIFICATION_ID)
         notificationManager.notify(NOTIFICATION_COMPLETION_ID, notification)
     }
 
     private fun cancelProgressNotification() {
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = applicationContext.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
         notificationManager.cancel(NOTIFICATION_ID)
     }
 }
