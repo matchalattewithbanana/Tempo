@@ -1,8 +1,5 @@
 package me.avinas.tempo.ui.spotify
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,21 +47,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
 import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassFrostSoft
+import me.avinas.tempo.ui.theme.SpotifyGreen
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.TempoWarningBright
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +141,9 @@ fun SpotifyJsonImportScreen(
                         IdleContent(
                             selectedUris = selectedUris,
                             onSelectFiles = {
-                                filePickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                filePickerLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "*/*")
+                                )
                             },
                             onImport = {
                                 if (selectedUris.isNotEmpty()) {
@@ -220,7 +225,12 @@ private fun IdleContent(
                     withLink(
                         LinkAnnotation.Url(
                             url = "https://spotify.com/account/privacy",
-                            styles = TextLinkStyles(style = SpanStyle(color = SpotifyGreen, textDecoration = TextDecoration.Underline))
+                            styles = TextLinkStyles(
+                                style = SpanStyle(
+                                    color = SpotifyGreen,
+                                    textDecoration = TextDecoration.Underline
+                                )
+                            )
                         )
                     ) {
                         append("spotify.com/account/privacy")
@@ -241,7 +251,11 @@ private fun IdleContent(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.FileOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Select JSON Files")
             }
@@ -318,7 +332,12 @@ private fun IdleContent(
                     withLink(
                         LinkAnnotation.Url(
                             url = "https://spotify.com/account/privacy",
-                            styles = TextLinkStyles(style = SpanStyle(color = SpotifyGreen, textDecoration = TextDecoration.Underline))
+                            styles = TextLinkStyles(
+                                style = SpanStyle(
+                                    color = SpotifyGreen,
+                                    textDecoration = TextDecoration.Underline
+                                )
+                            )
                         )
                     ) {
                         append("spotify.com/account/privacy")
@@ -327,7 +346,9 @@ private fun IdleContent(
                 buildAnnotatedString { append("2. Tap \"Download your data\"") },
                 buildAnnotatedString { append("3. Wait for the email (usually 24-48 hours)") },
                 buildAnnotatedString { append("4. Download and extract the ZIP file") },
-                buildAnnotatedString { append("5. Select StreamingHistory*.json or endsong_*.json files") }
+                buildAnnotatedString {
+                    append("5. Select StreamingHistory*.json or endsong_*.json files")
+                }
             )
 
             steps.forEach { step ->
@@ -370,11 +391,17 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             val (message, progress) = when (importState) {
                 is SpotifyJsonImportService.ImportState.Parsing -> {
                     "Parsing ${importState.fileName}..." to
-                        (importState.filesProcessed.toFloat() / importState.totalFiles.coerceAtLeast(1))
+                        (
+                            importState.filesProcessed.toFloat() /
+                                importState.totalFiles.coerceAtLeast(1)
+                            )
                 }
                 is SpotifyJsonImportService.ImportState.Importing -> {
                     "Importing ${importState.current}/${importState.total} entries\n" +
-                        "${importState.tracksImported} tracks, ${importState.eventsCreated} events" to
+                        (
+                            "${importState.tracksImported} tracks, " +
+                                "${importState.eventsCreated} events"
+                            ) to
                         (importState.current.toFloat() / importState.total.coerceAtLeast(1))
                 }
                 else -> "Preparing..." to 0f
@@ -491,11 +518,7 @@ private fun StatRow(label: String, value: Int) {
 }
 
 @Composable
-private fun ErrorContent(
-    message: String,
-    onRetry: () -> Unit,
-    onNavigateBack: () -> Unit
-) {
+private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: () -> Unit) {
     GlassCard(
         contentPadding = PaddingValues(24.dp)
     ) {
