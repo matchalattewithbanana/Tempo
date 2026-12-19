@@ -358,9 +358,9 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   class FakeWebSocket {
     static OPEN = 1;
     static CONNECTING = 0;
-    constructor() { this.readyState = 1; globalThis.testSocket = this; }
+    constructor() { this.readyState = 1; this.closes = []; globalThis.testSocket = this; }
     send() {}
-    close() { this.readyState = 3; }
+    close(code, reason) { this.closes.push({ code, reason }); this.readyState = 3; }
   }
   globalThis.WebSocket = FakeWebSocket;
   const received = [];
@@ -370,7 +370,28 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
     const { sig, ts } = await mod.signWsMessage(token, payload);
     await globalThis.testSocket.onmessage({ data: JSON.stringify({ payload, sig, ts }) });
   };
+  const ws = globalThis.testSocket;
+  const sendFrame = value => ws.onmessage({ data: JSON.stringify(value) });
+  const earlyPayload = { type: 'sync_now' };
+  const earlyFrame = { payload: earlyPayload, ...await mod.signWsMessage(pairing.authToken, earlyPayload) };
+  await sendFrame({ type: 'auth_error' });
+  await sendFrame({ type: 'auth_ok' });
+  const forgedPayload = { type: 'auth_ok' };
+  await sendFrame({ payload: forgedPayload, ...await mod.signWsMessage('wrong-token', forgedPayload) });
+  await sendFrame(earlyFrame);
+  check('unsigned auth_error cannot close socket before authentication', ws.closes.length === 0 && ws.readyState === FakeWebSocket.OPEN);
+  check('unsigned or forged acknowledgement and early signed message cannot authenticate or dispatch', socket.state === 'connecting' && received.length === 0);
   await frame(pairing.authToken, { type: 'auth_ok' });
+  check('signed acknowledgement authenticates', socket.state === 'connected');
+  await sendFrame({ type: 'auth_error' });
+  await sendFrame(earlyFrame);
+  check('unsigned auth_error cannot close authenticated socket', ws.closes.length === 0 && socket.state === 'connected');
+  check('exact pre-handshake signed frame cannot be replayed after authentication', received.length === 0);
+  const concurrentPayload = { type: 'ip_changed', newIp: 'concurrent.local' };
+  const concurrentFrame = { payload: concurrentPayload, ...await mod.signWsMessage(pairing.authToken, concurrentPayload) };
+  await Promise.all([sendFrame(concurrentFrame), sendFrame(concurrentFrame)]);
+  check('concurrent copies of a valid signed frame dispatch once', received.length === 1 && received[0].msg.newIp === 'concurrent.local');
+  received.length = 0;
   const socketPairing = pairing;
   await globalThis.tempoSmokeStorage.updatePairingIfCurrent(pairing, { authToken: 'rotated-socket-token' });
   await frame(pairing.authToken, { type: 'ip_changed', newIp: 'new-socket.local' });

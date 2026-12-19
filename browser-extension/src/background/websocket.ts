@@ -182,12 +182,6 @@ export class PhoneSocket {
         try {
           const parsed = JSON.parse(event.data);
 
-          if (parsed.type === 'auth_error') {
-            console.error('[Tempo WS] Auth rejected by phone');
-            try { socket.close(4003, 'Auth rejected'); } catch {}
-            return;
-          }
-
           // Every state-changing frame, including the auth acknowledgement, must
           // be signed by the paired phone. Never trust an unsigned legacy frame.
           if (!isSignedWsMessage(parsed)) {
