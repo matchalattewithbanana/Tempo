@@ -1,14 +1,14 @@
 package me.avinas.tempo.data.analytics
 
-import kotlinx.coroutines.CancellationException
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeoutException
 import java.util.zip.ZipException
 import javax.net.ssl.SSLException
+import kotlinx.coroutines.CancellationException
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class FailureClassifierTest {
 
@@ -34,6 +34,9 @@ class FailureClassifierTest {
 
     @Test
     fun `anything unrecognised falls back to UNKNOWN rather than leaking a message`() {
-        assertEquals(FailureClass.UNKNOWN, FailureClassifier.of(RuntimeException("Some Song Title")))
+        assertEquals(
+            FailureClass.UNKNOWN,
+            FailureClassifier.of(RuntimeException("Some Song Title"))
+        )
     }
 }

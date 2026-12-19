@@ -1,8 +1,10 @@
 package me.avinas.tempo.data.repository
 
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.AlbumDao
 import me.avinas.tempo.data.local.dao.AlbumSearchResult
@@ -11,8 +13,6 @@ import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.Track
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Repository for managing album merging operations.
@@ -41,13 +41,13 @@ open class AlbumMergeRepository @Inject constructor(
     companion object {
         private const val TAG = "AlbumMergeRepository"
     }
+
     /**
      * Transaction runner. Defaults to Room's [withTransaction], but can be overridden in tests.
      */
     internal var transactionRunner: suspend (suspend () -> Unit) -> Unit = { block ->
         database.withTransaction { block() }
     }
-
 
     /**
      * Search for albums matching the query by title or artist name.
@@ -70,9 +70,7 @@ open class AlbumMergeRepository @Inject constructor(
     open suspend fun getAlbumsForArtist(
         artistId: Long,
         excludeAlbumId: Long? = null
-    ): List<AlbumSearchResult> {
-        return albumDao.getAlbumsByArtistWithArtist(artistId, excludeAlbumId)
-    }
+    ): List<AlbumSearchResult> = albumDao.getAlbumsByArtistWithArtist(artistId, excludeAlbumId)
 
     /**
      * Merge `sourceAlbumId` into `targetAlbumId`. The source album is deleted; tracks
@@ -119,8 +117,14 @@ open class AlbumMergeRepository @Inject constructor(
                 // Re-read under the write transaction, rejecting a concurrent identity edit.
                 val freshSource = checkNotNull(albumDao.getAlbumById(sourceAlbumId))
                 val freshTarget = checkNotNull(albumDao.getAlbumById(targetAlbumId))
-                check(freshSource.title == sourceAlbum.title && freshSource.artistId == sourceAlbum.artistId)
-                check(freshTarget.title == targetAlbum.title && freshTarget.artistId == targetAlbum.artistId)
+                check(
+                    freshSource.title == sourceAlbum.title &&
+                        freshSource.artistId == sourceAlbum.artistId
+                )
+                check(
+                    freshTarget.title == targetAlbum.title &&
+                        freshTarget.artistId == targetAlbum.artistId
+                )
                 albumDao.redirectAlbumAliases(freshSource, freshTarget.id)
                 // 1. Fetch tracks for both albums
                 val sourceTracks = trackDao.getTracksForAlbumByArtist(
@@ -145,7 +149,10 @@ open class AlbumMergeRepository @Inject constructor(
 
                     if (matchingTarget != null) {
                         // Consolidate identical track into target
-                        val trackMerged = trackAliasRepository.mergeTracks(sTrack.id, matchingTarget.id)
+                        val trackMerged = trackAliasRepository.mergeTracks(
+                            sTrack.id,
+                            matchingTarget.id
+                        )
                         if (trackMerged) {
                             mergedTracksCount++
                         } else {
@@ -188,13 +195,18 @@ open class AlbumMergeRepository @Inject constructor(
                     normalizedSourceArtist
                 )
                 if (archiveUpdated > 0) {
-                    Log.d(TAG, "Updated $archiveUpdated scrobble archive rows to '${targetAlbum.title}'")
+                    Log.d(
+                        TAG,
+                        "Updated $archiveUpdated scrobble archive rows to '${targetAlbum.title}'"
+                    )
                 }
 
                 // 5. Merge album metadata
                 val updatedTarget = mergeAlbumMetadata(freshSource, freshTarget)
                 if (updatedTarget != freshTarget) {
-                    if (freshTarget.musicbrainzId.isNullOrBlank() && !freshSource.musicbrainzId.isNullOrBlank()) {
+                    if (freshTarget.musicbrainzId.isNullOrBlank() &&
+                        !freshSource.musicbrainzId.isNullOrBlank()
+                    ) {
                         // Clear musicbrainzId on source first to avoid UNIQUE constraint violation
                         albumDao.update(freshSource.copy(musicbrainzId = null))
                     }
@@ -232,14 +244,28 @@ open class AlbumMergeRepository @Inject constructor(
             result = result.copy(artworkUrl = source.artworkUrl)
         }
 
-        if (!target.releaseYearManuallySet && (source.releaseYearManuallySet ||
-                (target.releaseYear == null && source.releaseYear != null))) {
-            result = result.copy(releaseYear = source.releaseYear, releaseYearManuallySet = source.releaseYearManuallySet)
+        if (!target.releaseYearManuallySet && (
+                source.releaseYearManuallySet ||
+                    (target.releaseYear == null && source.releaseYear != null)
+                )
+        ) {
+            result =
+                result.copy(
+                    releaseYear = source.releaseYear,
+                    releaseYearManuallySet = source.releaseYearManuallySet
+                )
         }
 
-        if (!target.releaseTypeManuallySet && (source.releaseTypeManuallySet ||
-                (target.releaseType.isNullOrBlank() && !source.releaseType.isNullOrBlank()))) {
-            result = result.copy(releaseType = source.releaseType, releaseTypeManuallySet = source.releaseTypeManuallySet)
+        if (!target.releaseTypeManuallySet && (
+                source.releaseTypeManuallySet ||
+                    (target.releaseType.isNullOrBlank() && !source.releaseType.isNullOrBlank())
+                )
+        ) {
+            result =
+                result.copy(
+                    releaseType = source.releaseType,
+                    releaseTypeManuallySet = source.releaseTypeManuallySet
+                )
         }
 
         if (target.musicbrainzId.isNullOrBlank() && !source.musicbrainzId.isNullOrBlank()) {

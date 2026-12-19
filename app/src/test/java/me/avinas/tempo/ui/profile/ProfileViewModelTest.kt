@@ -1,5 +1,8 @@
 package me.avinas.tempo.ui.profile
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.UserLevel
 import me.avinas.tempo.data.stats.GamificationEngine
@@ -7,9 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class ProfileViewModelTest {
     @Test
@@ -17,29 +17,60 @@ class ProfileViewModelTest {
         val zone = ZoneOffset.ofHours(5)
         val level = UserLevel(currentStreak = 5, lastStreakDate = "2026-11-17")
 
-        assertEquals(ProfileStreakStatus(5), ProfileStreakStatus.at(level, Instant.parse("2026-11-17T18:59:00Z"), zone))
-        assertEquals(ProfileStreakStatus(5, 1440), ProfileStreakStatus.at(level, Instant.parse("2026-11-17T19:00:00Z"), zone))
-        assertEquals(ProfileStreakStatus(5, 1380), ProfileStreakStatus.at(level, Instant.parse("2026-11-17T20:00:00Z"), zone))
-        assertEquals(ProfileStreakStatus(5, 1), ProfileStreakStatus.at(level, Instant.parse("2026-11-18T18:59:59Z"), zone))
-        assertEquals(ProfileStreakStatus(), ProfileStreakStatus.at(level, Instant.parse("2026-11-18T19:00:00Z"), zone))
+        assertEquals(
+            ProfileStreakStatus(5),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-17T18:59:00Z"), zone)
+        )
+        assertEquals(
+            ProfileStreakStatus(5, 1440),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-17T19:00:00Z"), zone)
+        )
+        assertEquals(
+            ProfileStreakStatus(5, 1380),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-17T20:00:00Z"), zone)
+        )
+        assertEquals(
+            ProfileStreakStatus(5, 1),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-18T18:59:59Z"), zone)
+        )
+        assertEquals(
+            ProfileStreakStatus(),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-18T19:00:00Z"), zone)
+        )
     }
 
     @Test
     fun streakCountdownUsesElapsedTimeAcrossDaylightSaving() {
         val level = UserLevel(currentStreak = 5, lastStreakDate = "2026-03-07")
-        val result = ProfileStreakStatus.at(level, Instant.parse("2026-03-08T05:00:00Z"), ZoneId.of("America/New_York"))
+        val result = ProfileStreakStatus.at(
+            level,
+            Instant.parse("2026-03-08T05:00:00Z"),
+            ZoneId.of("America/New_York")
+        )
         assertEquals(23L * 60, result.minutesUntilExpiry)
     }
 
     @Test
     fun zeroStreakHasNoCountdown() {
         val level = UserLevel(currentStreak = 0, lastStreakDate = "2026-11-17")
-        assertEquals(ProfileStreakStatus(), ProfileStreakStatus.at(level, Instant.parse("2026-11-18T09:00:00Z"), ZoneOffset.UTC))
+        assertEquals(
+            ProfileStreakStatus(),
+            ProfileStreakStatus.at(level, Instant.parse("2026-11-18T09:00:00Z"), ZoneOffset.UTC)
+        )
     }
 
     @Test
     fun featuredBadgeUsesTheVisibleCategoryAndAllowsEarnedRecommendations() {
-        val time = Badge(badgeId = "time-test", name = "Time", description = "", iconName = "star", category = "TIME", progress = 6, maxProgress = 10)
+        val time =
+            Badge(
+                badgeId = "time-test",
+                name = "Time",
+                description = "",
+                iconName = "star",
+                category = "TIME",
+                progress = 6,
+                maxProgress = 10
+            )
         val streak = time.copy(badgeId = "streak-test", category = "STREAK", progress = 9)
         val badges = listOf(time, streak)
 
@@ -64,7 +95,7 @@ class ProfileViewModelTest {
                 progress = 8,
                 maxProgress = 10,
                 isEarned = false,
-                stars = 0,
+                stars = 0
             ) // 80% -> Keep (not earned, close to unlock)
 
         val badge2 =
@@ -77,7 +108,7 @@ class ProfileViewModelTest {
                 progress = 3,
                 maxProgress = 10,
                 isEarned = false,
-                stars = 0,
+                stars = 0
             ) // 30% -> Filter out (too far)
 
         val badge3 =
@@ -90,7 +121,7 @@ class ProfileViewModelTest {
                 progress = 10,
                 maxProgress = 10,
                 isEarned = true,
-                stars = 5,
+                stars = 5
             ) // Maxed at 5 stars -> Filter out
 
         val badge4 =
@@ -103,7 +134,7 @@ class ProfileViewModelTest {
                 progress = 18,
                 maxProgress = 20,
                 isEarned = true,
-                stars = 3,
+                stars = 3
             ) // Earned, 90% toward next star -> Keep
 
         val state = ProfileUiState(allBadges = listOf(badge1, badge2, badge3, badge4))
@@ -121,7 +152,15 @@ class ProfileViewModelTest {
     fun `test totalStars and maxPossibleStars exclude beginner badges`() {
         val badges =
             listOf(
-                Badge(badgeId = "1", name = "B1", description = "D1", iconName = "star", category = "TIME", stars = 3, isEarned = true),
+                Badge(
+                    badgeId = "1",
+                    name = "B1",
+                    description = "D1",
+                    iconName = "star",
+                    category = "TIME",
+                    stars = 3,
+                    isEarned = true
+                ),
                 Badge(
                     badgeId = "first_play",
                     name = "First Note",
@@ -129,7 +168,7 @@ class ProfileViewModelTest {
                     iconName = "star",
                     category = "MILESTONE",
                     stars = 1,
-                    isEarned = true,
+                    isEarned = true
                 ),
                 Badge(
                     badgeId = "time_1h",
@@ -138,9 +177,17 @@ class ProfileViewModelTest {
                     iconName = "star",
                     category = "TIME",
                     stars = 1,
-                    isEarned = true,
+                    isEarned = true
                 ),
-                Badge(badgeId = "3", name = "B3", description = "D4", iconName = "star", category = "TIME", stars = 5, isEarned = true),
+                Badge(
+                    badgeId = "3",
+                    name = "B3",
+                    description = "D4",
+                    iconName = "star",
+                    category = "TIME",
+                    stars = 5,
+                    isEarned = true
+                )
             )
         val state = ProfileUiState(allBadges = badges)
 
@@ -162,7 +209,7 @@ class ProfileViewModelTest {
             for (i in 1 until thresholds.size) {
                 assertTrue(
                     "${def.badgeId} tiers must strictly increase: ${thresholds.toList()}",
-                    thresholds[i] > thresholds[i - 1],
+                    thresholds[i] > thresholds[i - 1]
                 )
             }
         }
@@ -179,7 +226,7 @@ class ProfileViewModelTest {
                 val oldThreshold = def.threshold * oldMultipliers[i]
                 assertTrue(
                     "${def.badgeId} ★${i + 1} got harder: ${newTiers[i]} > $oldThreshold",
-                    newTiers[i] <= oldThreshold,
+                    newTiers[i] <= oldThreshold
                 )
             }
         }
@@ -189,7 +236,10 @@ class ProfileViewModelTest {
     fun `test no badge demands an impossible five star grind`() {
         // Regression guard for the old uniform 50x multiplier, which pushed badges like
         // plays_10000 to 500,000 plays and level_100 to level 5,000.
-        val fiveStar = GamificationEngine.ALL_BADGE_DEFINITIONS.associate { it.badgeId to GamificationEngine.starThresholds(it).last() }
+        val fiveStar = GamificationEngine.ALL_BADGE_DEFINITIONS.associate {
+            it.badgeId to
+                GamificationEngine.starThresholds(it).last()
+        }
         assertTrue("plays_10000 ★5 must stay realistic", fiveStar.getValue("plays_10000") <= 50_000)
         assertTrue("level_100 ★5 must stay realistic", fiveStar.getValue("level_100") <= 300)
         assertTrue("streak_365 ★5 must be at most ~2 years", fiveStar.getValue("streak_365") <= 730)
@@ -209,7 +259,9 @@ class ProfileViewModelTest {
         assertEquals(5, GamificationEngine.computeStars(tiers[4] * 10, explorer))
 
         // Beginner badges cap at a single star regardless of raw progress.
-        val firstNote = GamificationEngine.ALL_BADGE_DEFINITIONS.first { it.badgeId == "first_play" }
+        val firstNote = GamificationEngine.ALL_BADGE_DEFINITIONS.first {
+            it.badgeId == "first_play"
+        }
         assertEquals(0, GamificationEngine.computeStars(0, firstNote))
         assertEquals(1, GamificationEngine.computeStars(1, firstNote))
         assertEquals(1, GamificationEngine.computeStars(10_000, firstNote))

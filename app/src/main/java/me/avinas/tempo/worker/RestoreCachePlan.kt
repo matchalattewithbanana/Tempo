@@ -8,6 +8,7 @@ import me.avinas.tempo.utils.ImageUrlHostAllowlist
 internal object RestoreCachePlan {
     const val MAX_URLS = 200
     private const val MAX_URL_LENGTH = 2000
+
     // WorkManager Data permits 10 KiB. Three bytes per UTF-16 code unit plus
     // per-string overhead is conservative for both UTF-8 and modified UTF-8.
     const val BATCH_BYTE_BUDGET = 7000
@@ -39,11 +40,23 @@ internal object RestoreCachePlan {
     }
 
     private fun allowed(url: String): Boolean {
-        if (url.isEmpty() || url.length > MAX_URL_LENGTH || url.any { it.isWhitespace() || it.isISOControl() }) return false
-        val uri = try { URI(url) } catch (_: Exception) { return false }
+        if (url.isEmpty() || url.length > MAX_URL_LENGTH ||
+            url.any { it.isWhitespace() || it.isISOControl() }
+        ) {
+            return false
+        }
+        val uri = try {
+            URI(url)
+        } catch (_: Exception) {
+            return false
+        }
         val scheme = uri.scheme?.lowercase()
         if (scheme != "https" && scheme != "http") return false
-        if (uri.host == null || uri.rawUserInfo != null || uri.rawAuthority.endsWith(":")) return false
+        if (uri.host == null || uri.rawUserInfo != null ||
+            uri.rawAuthority.endsWith(":")
+        ) {
+            return false
+        }
         if (uri.port != -1 && uri.port != (if (scheme == "https") 443 else 80)) return false
         return ImageUrlHostAllowlist.isAllowed(url)
     }

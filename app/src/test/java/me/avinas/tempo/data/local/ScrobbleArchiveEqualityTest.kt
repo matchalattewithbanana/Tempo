@@ -11,7 +11,7 @@ class ScrobbleArchiveEqualityTest {
         artistNameNormalized = "artist", albumName = "Album", musicbrainzId = "mbid",
         timestampsBlob = byteArrayOf(1, 2, 3), playCount = 2,
         firstScrobble = 1000L, lastScrobble = 2000L, albumArtUrl = "cover",
-        wasLoved = false, importId = 1L, createdAt = 10L, updatedAt = 20L,
+        wasLoved = false, importId = 1L, createdAt = 10L, updatedAt = 20L
     )
 
     @Test fun copiedTimestampBytesHaveValueEquality() {
@@ -37,7 +37,7 @@ class ScrobbleArchiveEqualityTest {
             original.copy(wasLoved = true),
             original.copy(importId = 2L),
             original.copy(createdAt = 11L),
-            original.copy(updatedAt = 21L),
+            original.copy(updatedAt = 21L)
         )
         changed.forEach { assertNotEquals(original, it) }
         assertEquals(17, (changed + original).toSet().size)

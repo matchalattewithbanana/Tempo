@@ -15,14 +15,14 @@ class MusicBrainzManualArtworkTest {
             albumArtUrl = "https://manual.example/cover.jpg",
             albumArtUrlSmall = "https://manual.example/cover-small.jpg",
             albumArtUrlLarge = "https://manual.example/cover-large.jpg",
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
         val replacement = EnrichedMetadata(
             id = 10L,
             trackId = 1L,
             albumArtUrl = "https://musicbrainz.example/cover.jpg",
             albumArtSource = AlbumArtSource.MUSICBRAINZ,
-            genres = listOf("Rock"),
+            genres = listOf("Rock")
         )
 
         val merged = preserveUserSelectedArtwork(current, replacement)
@@ -42,12 +42,12 @@ class MusicBrainzManualArtworkTest {
             albumArtUrlSmall = "https://manual.example/donor-small.jpg",
             albumArtUrlLarge = "https://manual.example/donor-large.jpg",
             albumArtSource = AlbumArtSource.USER_SELECTED,
-            genres = listOf("Rock"),
+            genres = listOf("Rock")
         )
 
         val resolved = preserveUserSelectedArtwork(
             current = null,
-            replacement = donorSnapshot.copy(trackId = 2L),
+            replacement = donorSnapshot.copy(trackId = 2L)
         )
 
         assertEquals(AlbumArtSource.NONE, resolved.albumArtSource)
@@ -62,13 +62,13 @@ class MusicBrainzManualArtworkTest {
         val current = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = "https://itunes.example/target.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
         val donorSnapshot = EnrichedMetadata(
             trackId = 2L,
             albumArtUrl = "https://manual.example/donor.jpg",
             albumArtSource = AlbumArtSource.USER_SELECTED,
-            genres = listOf("Rock"),
+            genres = listOf("Rock")
         )
 
         val resolved = preserveUserSelectedArtwork(current, donorSnapshot)
@@ -84,12 +84,12 @@ class MusicBrainzManualArtworkTest {
             trackId = 2L,
             albumArtUrl = null,
             albumArtSource = AlbumArtSource.USER_RESET,
-            genres = listOf("Rock"),
+            genres = listOf("Rock")
         )
 
         val resolved = preserveUserSelectedArtwork(
             current = null,
-            replacement = donorSnapshot,
+            replacement = donorSnapshot
         )
 
         assertEquals(AlbumArtSource.NONE, resolved.albumArtSource)
@@ -102,12 +102,12 @@ class MusicBrainzManualArtworkTest {
         val current = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://itunes.example/cover.jpg",
-            albumArtSource = AlbumArtSource.ITUNES,
+            albumArtSource = AlbumArtSource.ITUNES
         )
         val replacement = EnrichedMetadata(
             trackId = 1L,
             albumArtUrl = "https://musicbrainz.example/cover.jpg",
-            albumArtSource = AlbumArtSource.MUSICBRAINZ,
+            albumArtSource = AlbumArtSource.MUSICBRAINZ
         )
 
         assertEquals(replacement, preserveUserSelectedArtwork(current, replacement))

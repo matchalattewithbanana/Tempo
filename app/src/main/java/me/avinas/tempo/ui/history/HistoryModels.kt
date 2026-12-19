@@ -12,7 +12,7 @@ enum class HistoryViewMode {
      * This is the default when no Last.fm import exists.
      */
     UNIFIED,
-    
+
     /**
      * Separated mode: Shows two sections:
      * 1. "Recent Activity" - Live tracking (Spotify/notifications, source != fm.last.import)
@@ -36,7 +36,6 @@ data class ArchiveHistoryItem(
     val isFromArchive: Boolean = true
 )
 
-
 internal fun HistoryUiState.rangeStart(now: Long = System.currentTimeMillis()): Long? =
     rangeDays?.let { now - it * 86_400_000L }
 
@@ -50,20 +49,20 @@ data class HistoryUiState(
     val pageFailed: Boolean = false,
     val lastFmFailedPage: Int? = null,
     val mutationError: Int? = null,
-    
+
     // Recent Activity Section (non-Last.fm events)
     val rawItems: List<HistoryItem> = emptyList(),
     val groupedItems: Map<String, List<HistoryItem>> = emptyMap(),
     val page: Int = 0,
     val hasMore: Boolean = true,
-    
+
     // Last.fm History Section (imported events)
     val lastFmItems: List<HistoryItem> = emptyList(),
     val lastFmGroupedItems: Map<String, List<HistoryItem>> = emptyMap(),
     val lastFmPage: Int = 0,
     val hasMoreLastFm: Boolean = true,
     val isLoadingMoreLastFm: Boolean = false,
-    
+
     // Filters
     val searchQuery: String = "",
     val searchPending: Boolean = false,
@@ -72,36 +71,36 @@ data class HistoryUiState(
     val showCoachMark: Boolean = false,
     // User feedback
     val feedbackMessage: String? = null,
-    
+
     // View Mode & Archive Integration
-    
+
     /**
      * Current view mode:
      * - UNIFIED: All events combined (no Last.fm import)
      * - SEPARATED: Two sections - Recent Activity + Last.fm History
      */
     val viewMode: HistoryViewMode = HistoryViewMode.UNIFIED,
-    
+
     /**
      * Whether user has archived Last.fm scrobbles.
      */
     val hasArchiveData: Boolean = false,
-    
+
     /**
      * Number of unique tracks in archive.
      */
     val archiveTrackCount: Int = 0,
-    
+
     /**
      * Total play count across all archived tracks.
      */
     val archiveTotalPlays: Long = 0,
-    
+
     /**
      * Timestamp of the Last.fm import (for UI display).
      */
     val recentBoundaryDate: Long? = null,
-    
+
     /**
      * Archived items (long-tail tracks from Last.fm import).
      * Shown at the bottom of Last.fm History section.
@@ -111,4 +110,3 @@ data class HistoryUiState(
     val isLoadingArchive: Boolean = false,
     val archiveLoadFailed: Boolean = false
 )
-

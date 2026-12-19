@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.ui.profile.BadgeSilhouettes
@@ -29,20 +33,13 @@ import me.avinas.tempo.ui.profile.getLevelTierAccent
 import me.avinas.tempo.ui.profile.getRarityColor
 import me.avinas.tempo.ui.profile.getRarityMetal
 import me.avinas.tempo.ui.profile.getUniqueBadgeColor
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * Procedural canvas rendering the artwork backdrop for badge share cards.
  * Provides a source image for share theme effects such as fluted glass and motion blur.
  */
 @Composable
-fun BadgeCustomCanvas(
-    badge: Badge,
-    modifier: Modifier = Modifier
-) {
+fun BadgeCustomCanvas(badge: Badge, modifier: Modifier = Modifier) {
     val intrinsicColor = remember(badge.badgeId) { getUniqueBadgeColor(badge.badgeId) }
     val rarity = remember(badge.badgeId) { GamificationEngine.getRarity(badge.badgeId) }
     val rarityColor = remember(rarity) { getRarityColor(rarity) }
@@ -99,7 +96,11 @@ fun BadgeCustomCanvas(
         // 2. Large Silhouette Watermark Echo (Unique contour per badge)
         runCatching {
             val watermarkSize = Size(w * 0.88f, w * 0.88f)
-            val silhouettePath = BadgeSilhouettes.getPath(badge.badgeId, watermarkSize, insetScale = 1.0f)
+            val silhouettePath = BadgeSilhouettes.getPath(
+                badge.badgeId,
+                watermarkSize,
+                insetScale = 1.0f
+            )
 
             drawPath(
                 path = silhouettePath,
@@ -157,8 +158,14 @@ fun BadgeCustomCanvas(
             val rad = angleDeg * (PI / 180f).toFloat()
             val cosA = cos(rad)
             val sinA = sin(rad)
-            val start = Offset(trophyCenter.x + (tickRadius - tickLen / 2) * cosA, trophyCenter.y + (tickRadius - tickLen / 2) * sinA)
-            val end = Offset(trophyCenter.x + (tickRadius + tickLen / 2) * cosA, trophyCenter.y + (tickRadius + tickLen / 2) * sinA)
+            val start = Offset(
+                trophyCenter.x + (tickRadius - tickLen / 2) * cosA,
+                trophyCenter.y + (tickRadius - tickLen / 2) * sinA
+            )
+            val end = Offset(
+                trophyCenter.x + (tickRadius + tickLen / 2) * cosA,
+                trophyCenter.y + (tickRadius + tickLen / 2) * sinA
+            )
             drawLine(
                 color = rarityColor.copy(alpha = 0.35f),
                 start = start,
@@ -172,8 +179,14 @@ fun BadgeCustomCanvas(
         for (i in 0 until rayCount) {
             val angleDeg = (i * (360f / rayCount))
             val rad = angleDeg * (PI / 180f).toFloat()
-            val rayStart = Offset(trophyCenter.x + (w * 0.28f) * cos(rad), trophyCenter.y + (w * 0.28f) * sin(rad))
-            val rayEnd = Offset(trophyCenter.x + (w * 0.72f) * cos(rad), trophyCenter.y + (w * 0.72f) * sin(rad))
+            val rayStart = Offset(
+                trophyCenter.x + (w * 0.28f) * cos(rad),
+                trophyCenter.y + (w * 0.28f) * sin(rad)
+            )
+            val rayEnd = Offset(
+                trophyCenter.x + (w * 0.72f) * cos(rad),
+                trophyCenter.y + (w * 0.72f) * sin(rad)
+            )
             drawLine(
                 brush = Brush.linearGradient(
                     colors = listOf(
@@ -225,10 +238,7 @@ fun BadgeCustomCanvas(
  * Single procedural canvas acting as the artwork / image source for Level Milestone share cards.
  */
 @Composable
-fun MilestoneCustomCanvas(
-    level: Int,
-    modifier: Modifier = Modifier
-) {
+fun MilestoneCustomCanvas(level: Int, modifier: Modifier = Modifier) {
     val tierAccent = remember(level) { getLevelTierAccent(level) }
 
     Canvas(modifier = modifier.fillMaxSize()) {
@@ -300,8 +310,14 @@ fun MilestoneCustomCanvas(
             val rad = angleDeg * (PI / 180f).toFloat()
             val cosA = cos(rad)
             val sinA = sin(rad)
-            val start = Offset(crestCenter.x + (notchRadius - notchLen / 2) * cosA, crestCenter.y + (notchRadius - notchLen / 2) * sinA)
-            val end = Offset(crestCenter.x + (notchRadius + notchLen / 2) * cosA, crestCenter.y + (notchRadius + notchLen / 2) * sinA)
+            val start = Offset(
+                crestCenter.x + (notchRadius - notchLen / 2) * cosA,
+                crestCenter.y + (notchRadius - notchLen / 2) * sinA
+            )
+            val end = Offset(
+                crestCenter.x + (notchRadius + notchLen / 2) * cosA,
+                crestCenter.y + (notchRadius + notchLen / 2) * sinA
+            )
             drawLine(
                 color = tierAccent.copy(alpha = 0.35f),
                 start = start,
@@ -346,7 +362,10 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
     // 1. Dark Gradient Canvas Base
     val bgPaint = Paint().apply {
         shader = LinearGradient(
-            0f, 0f, 0f, h,
+            0f,
+            0f,
+            0f,
+            h,
             intArrayOf(0xFF0F172A.toInt(), 0xFF020617.toInt()),
             null,
             Shader.TileMode.CLAMP
@@ -358,7 +377,9 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
     val outerGlowPaint = Paint().apply {
         isAntiAlias = true
         shader = RadialGradient(
-            trophyCenter.x, trophyCenter.y, w * 0.88f,
+            trophyCenter.x,
+            trophyCenter.y,
+            w * 0.88f,
             intArrayOf(
                 intrinsic.copy(alpha = 0.55f).toArgb(),
                 getRarityColor(rarity).copy(alpha = 0.28f).toArgb(),
@@ -373,7 +394,9 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
     val innerGlowPaint = Paint().apply {
         isAntiAlias = true
         shader = RadialGradient(
-            trophyCenter.x, trophyCenter.y, w * 0.45f,
+            trophyCenter.x,
+            trophyCenter.y,
+            w * 0.45f,
             intArrayOf(
                 Color.White.copy(alpha = 0.40f).toArgb(),
                 intrinsic.copy(alpha = 0.65f).toArgb(),
@@ -389,7 +412,9 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
     val bottomGlowPaint = Paint().apply {
         isAntiAlias = true
         shader = RadialGradient(
-            w * 0.5f, h * 1.02f, w * 0.70f,
+            w * 0.5f,
+            h * 1.02f,
+            w * 0.70f,
             intArrayOf(intrinsic.copy(alpha = 0.25f).toArgb(), 0x00000000),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
@@ -400,10 +425,17 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
     // 3. Silhouette Watermark
     runCatching {
         val watermarkSize = Size(w * 0.88f, w * 0.88f)
-        val silhouettePath = BadgeSilhouettes.getPath(badge.badgeId, watermarkSize, insetScale = 1.0f)
+        val silhouettePath = BadgeSilhouettes.getPath(
+            badge.badgeId,
+            watermarkSize,
+            insetScale = 1.0f
+        )
         val androidPath = silhouettePath.asAndroidPath()
         val matrix = Matrix()
-        matrix.postTranslate(trophyCenter.x - watermarkSize.width * 0.5f, trophyCenter.y - watermarkSize.height * 0.5f)
+        matrix.postTranslate(
+            trophyCenter.x - watermarkSize.width * 0.5f,
+            trophyCenter.y - watermarkSize.height * 0.5f
+        )
         val translatedPath = AndroidPath()
         androidPath.transform(matrix, translatedPath)
 
@@ -411,7 +443,9 @@ fun createBadgeBackdropBitmap(badge: Badge, width: Int = 576, height: Int = 1024
             isAntiAlias = true
             style = Paint.Style.FILL
             shader = RadialGradient(
-                trophyCenter.x, trophyCenter.y, watermarkSize.width * 0.65f,
+                trophyCenter.x,
+                trophyCenter.y,
+                watermarkSize.width * 0.65f,
                 intArrayOf(
                     intrinsic.copy(alpha = 0.14f).toArgb(),
                     getRarityColor(rarity).copy(alpha = 0.06f).toArgb(),
@@ -518,7 +552,10 @@ fun createMilestoneBackdropBitmap(level: Int, width: Int = 576, height: Int = 10
     // 1. Dark Gradient Base
     val bgPaint = Paint().apply {
         shader = LinearGradient(
-            0f, 0f, 0f, h,
+            0f,
+            0f,
+            0f,
+            h,
             intArrayOf(0xFF0F172A.toInt(), 0xFF020617.toInt()),
             null,
             Shader.TileMode.CLAMP
@@ -530,7 +567,9 @@ fun createMilestoneBackdropBitmap(level: Int, width: Int = 576, height: Int = 10
     val outerHalo = Paint().apply {
         isAntiAlias = true
         shader = RadialGradient(
-            crestCenter.x, crestCenter.y, w * 0.85f,
+            crestCenter.x,
+            crestCenter.y,
+            w * 0.85f,
             intArrayOf(
                 tier.copy(alpha = 0.55f).toArgb(),
                 tier.copy(alpha = 0.25f).toArgb(),
@@ -545,7 +584,9 @@ fun createMilestoneBackdropBitmap(level: Int, width: Int = 576, height: Int = 10
     val innerHalo = Paint().apply {
         isAntiAlias = true
         shader = RadialGradient(
-            crestCenter.x, crestCenter.y, w * 0.42f,
+            crestCenter.x,
+            crestCenter.y,
+            w * 0.42f,
             intArrayOf(
                 Color.White.copy(alpha = 0.35f).toArgb(),
                 tier.copy(alpha = 0.60f).toArgb(),

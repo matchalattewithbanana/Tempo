@@ -19,7 +19,7 @@ private val COVER_VERSION_MARKERS = setOf(
     "clean",
     "explicit",
     "vip",
-    "dub",
+    "dub"
 )
 
 private val COVER_VERSION_ALLOWED_TOKENS = COVER_VERSION_MARKERS + setOf(
@@ -33,7 +33,7 @@ private val COVER_VERSION_ALLOWED_TOKENS = COVER_VERSION_MARKERS + setOf(
     "bonus",
     "digital",
     "intro",
-    "outro",
+    "outro"
 )
 
 private fun explicitCoverVersionKinds(title: String): Set<String> {
@@ -90,8 +90,18 @@ private fun explicitCoverVersionKinds(title: String): Set<String> {
     if (compoundKinds.isNotEmpty()) {
         kinds.addAll(compoundKinds)
         if (compoundKinds.any { it.endsWith("-edit") || it == "clean" }) kinds.remove("edit")
-        if (compoundKinds.any { it.endsWith("-version") || it == "clean" || it == "explicit" }) kinds.remove("version")
-        if (compoundKinds.any { it.endsWith("-mix") || it == "vip" || it == "dub" }) kinds.remove("mix")
+        if (compoundKinds.any {
+                it.endsWith("-version") || it == "clean" || it == "explicit"
+            }
+        ) {
+            kinds.remove("version")
+        }
+        if (compoundKinds.any {
+                it.endsWith("-mix") || it == "vip" || it == "dub"
+            }
+        ) {
+            kinds.remove("mix")
+        }
         if (compoundKinds.any { it.endsWith("-edition") || it == "deluxe" }) kinds.remove("edition")
     }
 
@@ -110,10 +120,7 @@ private fun explicitCoverVersionKinds(title: String): Set<String> {
  * "2011 remaster", "live", or "radio edit"). Ordinary longer titles such as
  * "Stay High" or "Homecoming" are deliberately rejected.
  */
-internal fun isSafeCoverTrackTitleMatch(
-    expectedTitle: String,
-    candidateTitle: String,
-): Boolean {
+internal fun isSafeCoverTrackTitleMatch(expectedTitle: String, candidateTitle: String): Boolean {
     val expectedVersions = explicitCoverVersionKinds(expectedTitle)
     val candidateVersions = explicitCoverVersionKinds(candidateTitle)
 
@@ -164,10 +171,7 @@ internal fun isSafeCoverTrackTitleMatch(
  * This intentionally avoids the broader fuzzy/Jaccard matcher used elsewhere in
  * Tempo, so "Drake" cannot validate "Drake Bell".
  */
-internal fun isSafeCoverArtistMatch(
-    expectedArtist: String,
-    candidateArtist: String,
-): Boolean {
+internal fun isSafeCoverArtistMatch(expectedArtist: String, candidateArtist: String): Boolean {
     if (ArtistParser.isUnknownArtist(expectedArtist) ||
         ArtistParser.isUnknownArtist(candidateArtist)
     ) {
@@ -207,7 +211,7 @@ internal fun isSafeCoverIdentityMatch(
     expectedTitle: String,
     expectedArtist: String,
     candidateTitle: String,
-    candidateArtists: List<String>,
+    candidateArtists: List<String>
 ): Boolean {
     if (!isSafeCoverTrackTitleMatch(expectedTitle, candidateTitle) ||
         candidateArtists.isEmpty()

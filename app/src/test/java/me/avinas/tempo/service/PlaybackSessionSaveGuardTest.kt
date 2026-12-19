@@ -10,13 +10,12 @@ import org.junit.Test
  */
 class PlaybackSessionSaveGuardTest {
 
-    private fun session(title: String) =
-        PlaybackSession(
-            packageName = "player",
-            title = title,
-            artist = "Artist",
-            album = null,
-        )
+    private fun session(title: String) = PlaybackSession(
+        packageName = "player",
+        title = title,
+        artist = "Artist",
+        album = null
+    )
 
     @Test
     fun `event save claim starts unclaimed`() {
@@ -29,7 +28,7 @@ class PlaybackSessionSaveGuardTest {
         assertTrue("first save must be allowed", s.eventSaveClaimed.compareAndSet(false, true))
         assertFalse(
             "second save of the same session must be blocked",
-            s.eventSaveClaimed.compareAndSet(false, true),
+            s.eventSaveClaimed.compareAndSet(false, true)
         )
     }
 

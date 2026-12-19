@@ -5,6 +5,8 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +18,6 @@ import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.components.ShareTheme
-import java.io.IOException
-import javax.inject.Inject
 
 internal const val POSTER_ALBUM_LIMIT = 9
 
@@ -25,7 +25,12 @@ internal data class PosterAlbum(val title: String, val artist: String, val artwo
     val identity: Pair<String, String> get() = title.trim().lowercase() to artist.trim().lowercase()
 
     fun bounded(): PosterAlbum = copy(
-        title = title.take(180), artist = artist.take(180), artwork = artwork?.takeIf { it.length <= 4096 },
+        title = title.take(180),
+        artist = artist.take(180),
+        artwork = artwork?.takeIf {
+            it.length <=
+                4096
+        }
     )
 }
 
@@ -34,7 +39,7 @@ internal data class AlbumPosterDraft(
     val subtitle: String = "",
     val showLabels: Boolean = true,
     val theme: ShareTheme? = null,
-    val albums: List<PosterAlbum> = emptyList(),
+    val albums: List<PosterAlbum> = emptyList()
 )
 
 @HiltViewModel
@@ -42,7 +47,7 @@ internal class AlbumPosterViewModel @Inject constructor(
     private val state: SavedStateHandle,
     private val albumDao: AlbumDao,
     private val stats: StatsRepository,
-    private val catalog: iTunesApi,
+    private val catalog: iTunesApi
 ) : ViewModel() {
     private val _draft = MutableStateFlow(readDraft())
     val draft = _draft.asStateFlow()
@@ -55,16 +60,29 @@ internal class AlbumPosterViewModel @Inject constructor(
     fun select(index: Int, album: PosterAlbum) {
         val current = _draft.value
         val bounded = album.bounded()
-        if (current.albums.withIndex().any { (i, other) -> i != index && other.identity == bounded.identity }) return
+        if (current.albums.withIndex().any { (i, other) ->
+                i != index &&
+                    other.identity == bounded.identity
+            }
+        ) {
+            return
+        }
         val albums = current.albums.toMutableList()
-        if (index in albums.indices) albums[index] = bounded
-        else if (albums.size < POSTER_ALBUM_LIMIT) albums.add(bounded)
+        if (index in albums.indices) {
+            albums[index] = bounded
+        } else if (albums.size < POSTER_ALBUM_LIMIT) {
+            albums.add(bounded)
+        }
         save(current.copy(albums = albums))
     }
 
     fun move(index: Int, target: Int) {
         val current = _draft.value
-        if (index !in current.albums.indices || target !in current.albums.indices || index == target) return
+        if (index !in current.albums.indices || target !in current.albums.indices ||
+            index == target
+        ) {
+            return
+        }
         val moved = current.albums.toMutableList()
         moved.add(target, moved.removeAt(index))
         save(current.copy(albums = moved))
@@ -72,7 +90,13 @@ internal class AlbumPosterViewModel @Inject constructor(
 
     fun remove(index: Int) {
         val current = _draft.value
-        save(current.copy(albums = current.albums.filterIndexed { position, _ -> position != index }))
+        save(
+            current.copy(
+                albums = current.albums.filterIndexed { position, _ ->
+                    position != index
+                }
+            )
+        )
     }
 
     suspend fun fillFromStats(period: TimeRange, sort: SortBy): Int {
@@ -89,18 +113,19 @@ internal class AlbumPosterViewModel @Inject constructor(
             PosterAlbum(it.title, it.artistName, it.artworkUrl).bounded()
         }.distinctBy { it.identity }
 
-    suspend fun searchCatalog(query: String, country: String): List<PosterAlbum> = catalogLock.withLock {
-        val wait = nextCatalogRequest - SystemClock.elapsedRealtime()
-        if (wait > 0) delay(wait)
-        nextCatalogRequest = SystemClock.elapsedRealtime() + iTunesApi.RATE_LIMIT_MS
-        val response = catalog.search(term = query, limit = 15, country = country)
-        if (!response.isSuccessful) throw IOException("Catalog search failed")
-        response.body()?.results.orEmpty().mapNotNull {
-            val title = it.collectionName?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val artist = it.artistName?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            PosterAlbum(title, artist, it.getBestArtworkUrl()).bounded()
-        }.distinctBy { it.identity }
-    }
+    suspend fun searchCatalog(query: String, country: String): List<PosterAlbum> =
+        catalogLock.withLock {
+            val wait = nextCatalogRequest - SystemClock.elapsedRealtime()
+            if (wait > 0) delay(wait)
+            nextCatalogRequest = SystemClock.elapsedRealtime() + iTunesApi.RATE_LIMIT_MS
+            val response = catalog.search(term = query, limit = 15, country = country)
+            if (!response.isSuccessful) throw IOException("Catalog search failed")
+            response.body()?.results.orEmpty().mapNotNull {
+                val title = it.collectionName?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                val artist = it.artistName?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                PosterAlbum(title, artist, it.getBestArtworkUrl()).bounded()
+            }.distinctBy { it.identity }
+        }
 
     private fun save(value: AlbumPosterDraft) {
         state[STATE_KEY] = Bundle().apply {
@@ -126,8 +151,14 @@ internal class AlbumPosterViewModel @Inject constructor(
             showLabels = data.getBoolean("labels", true),
             theme = ShareTheme.entries.firstOrNull { it.name == data.getString("theme") },
             albums = titles.take(POSTER_ALBUM_LIMIT).mapIndexed { index, title ->
-                PosterAlbum(title, artists.getOrElse(index) { "" }, art.getOrNull(index)?.ifBlank { null })
-            },
+                PosterAlbum(
+                    title,
+                    artists.getOrElse(index) {
+                        ""
+                    },
+                    art.getOrNull(index)?.ifBlank { null }
+                )
+            }
         )
     }
 

@@ -1,21 +1,19 @@
 package me.avinas.tempo.ui.spotlight
 
 import android.content.Context
-import me.avinas.tempo.R
-import me.avinas.tempo.data.stats.TimeRange
 import java.time.LocalDate
 import java.util.Locale
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.TimeRange
 
 object SpotlightPoetry {
 
-    fun getHeading(context: Context, timeRange: TimeRange): String {
-        return when (timeRange) {
-            TimeRange.THIS_WEEK -> SpotlightPeriodFormatter.periodLabel(timeRange)
-            TimeRange.THIS_MONTH -> getMonthlyPoetry(context, timeRange)
-            TimeRange.THIS_YEAR -> getYearlyPoetry(context)
-            TimeRange.ALL_TIME -> getAllTimePoetry(context)
-            TimeRange.TODAY -> SpotlightPeriodFormatter.periodLabel(timeRange)
-        }
+    fun getHeading(context: Context, timeRange: TimeRange): String = when (timeRange) {
+        TimeRange.THIS_WEEK -> SpotlightPeriodFormatter.periodLabel(timeRange)
+        TimeRange.THIS_MONTH -> getMonthlyPoetry(context, timeRange)
+        TimeRange.THIS_YEAR -> getYearlyPoetry(context)
+        TimeRange.ALL_TIME -> getAllTimePoetry(context)
+        TimeRange.TODAY -> SpotlightPeriodFormatter.periodLabel(timeRange)
     }
 
     private fun getYearlyPoetry(context: Context): String {
@@ -23,15 +21,14 @@ object SpotlightPoetry {
         return context.getString(R.string.poetry_year_unfolds, year)
     }
 
-    private fun getAllTimePoetry(context: Context): String {
-        return context.getString(R.string.poetry_all_time)
-    }
+    private fun getAllTimePoetry(context: Context): String =
+        context.getString(R.string.poetry_all_time)
 
     private fun getMonthlyPoetry(context: Context, timeRange: TimeRange): String {
         val monthValues = SpotlightPeriodFormatter
             .effectivePeriodStart(timeRange)
             .monthValue
-        
+
         return if (isTropical()) {
             getTropicalPoetry(context, monthValues)
         } else if (isSouthernHemisphere()) {
@@ -105,7 +102,7 @@ object SpotlightPoetry {
     private fun isTropical(): Boolean {
         val country = Locale.getDefault().country.uppercase()
         val tropicalCodes = setOf(
-            "ID", "SG", "MY", "TH", "VN", "PH", "BR", "CO", "VE", "EC", "PE", 
+            "ID", "SG", "MY", "TH", "VN", "PH", "BR", "CO", "VE", "EC", "PE",
             "NG", "GH", "KE", "TZ", "LK", "BD", "MX", "JM", "DO", "PR"
         )
         return tropicalCodes.contains(country)
@@ -114,7 +111,12 @@ object SpotlightPoetry {
     private fun isSouthernHemisphere(): Boolean {
         val country = Locale.getDefault().country.uppercase()
         val southernCodes = setOf(
-            "AR", "AU", "CL", "NZ", "ZA", "UY" 
+            "AR",
+            "AU",
+            "CL",
+            "NZ",
+            "ZA",
+            "UY"
         )
         return southernCodes.contains(country)
     }

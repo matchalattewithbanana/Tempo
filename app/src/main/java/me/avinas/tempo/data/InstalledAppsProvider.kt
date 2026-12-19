@@ -2,16 +2,13 @@ package me.avinas.tempo.data
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** An app on the device, resolved from PackageManager. */
-data class InstalledApp(
-    val packageName: String,
-    val displayName: String
-)
+data class InstalledApp(val packageName: String, val displayName: String)
 
 /**
  * Resolves the launchable apps on the device, with labels, and remembers the result.
@@ -31,7 +28,7 @@ data class InstalledApp(
 class InstalledAppsProvider
 @Inject
 constructor(
-    @param:ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context
 ) {
     private val mutex = Mutex()
 
@@ -72,30 +69,29 @@ constructor(
         cachedAt = 0L
     }
 
-    private fun scan(): List<InstalledApp> =
-        try {
-            val packageManager = context.packageManager
-            val launcherIntent =
-                android.content.Intent(android.content.Intent.ACTION_MAIN, null).apply {
-                    addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+    private fun scan(): List<InstalledApp> = try {
+        val packageManager = context.packageManager
+        val launcherIntent =
+            android.content.Intent(android.content.Intent.ACTION_MAIN, null).apply {
+                addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            }
+        packageManager
+            .queryIntentActivities(launcherIntent, 0)
+            .mapNotNull { resolveInfo ->
+                try {
+                    InstalledApp(
+                        packageName = resolveInfo.activityInfo.packageName,
+                        displayName = resolveInfo.loadLabel(packageManager).toString()
+                    )
+                } catch (_: Exception) {
+                    null // one bad app must not kill the whole list
                 }
-            packageManager
-                .queryIntentActivities(launcherIntent, 0)
-                .mapNotNull { resolveInfo ->
-                    try {
-                        InstalledApp(
-                            packageName = resolveInfo.activityInfo.packageName,
-                            displayName = resolveInfo.loadLabel(packageManager).toString()
-                        )
-                    } catch (_: Exception) {
-                        null // one bad app must not kill the whole list
-                    }
-                }
-                .distinctBy { it.packageName }
-                .sortedBy { it.displayName.lowercase() }
-        } catch (_: Exception) {
-            emptyList()
-        }
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.displayName.lowercase() }
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     companion object {
         /**

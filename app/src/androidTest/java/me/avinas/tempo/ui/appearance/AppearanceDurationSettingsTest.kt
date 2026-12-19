@@ -10,7 +10,7 @@ class AppearanceDurationSettingsTest {
     fun precisionAndClockStyleSurviveExportImport() {
         val configured = AppearanceSettings(
             statsDuration = AppearanceStatsDuration.CLOCK_SECONDS,
-            statsDurationPrecision = AppearanceDurationPrecision.THREE,
+            statsDurationPrecision = AppearanceDurationPrecision.THREE
         )
         val restored = AppearanceCodec.decode(AppearanceCodec.encode(configured))
         assertEquals(AppearanceStatsDuration.CLOCK_SECONDS, restored.statsDuration)
@@ -24,7 +24,7 @@ class AppearanceDurationSettingsTest {
             AppearancePreset.MATCHA, AppearancePreset.COBALT,
             AppearancePreset.PORCELAIN, AppearancePreset.TERRACOTTA,
             AppearancePreset.CITRINE, AppearancePreset.MOCHA,
-            AppearancePreset.LAGOON, AppearancePreset.LILAC,
+            AppearancePreset.LAGOON, AppearancePreset.LILAC
         )
         presets.forEach { preset ->
             val stored = AppearanceCodec.encode(AppearanceSettings(preset = preset))
@@ -35,9 +35,13 @@ class AppearanceDurationSettingsTest {
 
     @Test
     fun oldAppearanceWithoutPrecisionUsesDefault() {
-        val old = JSONObject(AppearanceCodec.encode(AppearanceSettings(
-            statsDuration = AppearanceStatsDuration.HOURS,
-        ))).apply {
+        val old = JSONObject(
+            AppearanceCodec.encode(
+                AppearanceSettings(
+                    statsDuration = AppearanceStatsDuration.HOURS
+                )
+            )
+        ).apply {
             put("version", 2)
             remove("statsDurationPrecision")
         }

@@ -37,7 +37,7 @@ object AppTrackingPolicy {
         userEnabledPackages: Set<String>,
         userBlockedPackages: Set<String>,
         userDisabledPackages: Set<String>,
-        trackUnrecognizedApps: Boolean = false,
+        trackUnrecognizedApps: Boolean = false
     ): TrackingDecision {
         if (packageName.isBlank()) return TrackingDecision.UNKNOWN
 
@@ -97,10 +97,10 @@ object AppTrackingPolicy {
 enum class TrackingDecision(
     val shouldTrack: Boolean,
     val recordAsDetected: Boolean,
-    val label: String,
+    val label: String
 ) {
     ALLOW(shouldTrack = true, recordAsDetected = false, label = "allowed"),
     BLOCKED(shouldTrack = false, recordAsDetected = false, label = "blocked"),
     NEVER_TRACKED(shouldTrack = false, recordAsDetected = false, label = "never tracked"),
-    UNKNOWN(shouldTrack = false, recordAsDetected = true, label = "not recognized"),
+    UNKNOWN(shouldTrack = false, recordAsDetected = true, label = "not recognized")
 }

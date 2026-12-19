@@ -1,11 +1,11 @@
 package me.avinas.tempo.data.local
 
+import java.sql.Connection
+import java.sql.DriverManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import java.sql.Connection
-import java.sql.DriverManager
 
 /**
  * Verifies the query fragments in [LocalTimeSql] bucket a play by the zone it was recorded in.
@@ -27,7 +27,9 @@ class LocalTimeSqlTest {
     fun setUp() {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:")
         connection.createStatement().use { stmt ->
-            stmt.execute("CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, timestamp INTEGER, tz_offset_minutes INTEGER DEFAULT NULL)")
+            stmt.execute(
+                "CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, timestamp INTEGER, tz_offset_minutes INTEGER DEFAULT NULL)"
+            )
             stmt.execute("CREATE TABLE tracks (id INTEGER PRIMARY KEY, artist TEXT)")
         }
     }
@@ -44,8 +46,18 @@ class LocalTimeSqlTest {
         insertEvent(timestamp = eveningInTheUk, offsetMinutes = 0)
         insertEvent(timestamp = eveningInTheUk, offsetMinutes = 420)
 
-        assertEquals(listOf("2024-01-15", "2024-01-16"), strings("SELECT ${LocalTimeSql.LOCAL_DAY} FROM listening_events ORDER BY tz_offset_minutes"))
-        assertEquals(listOf("22", "05"), strings("SELECT strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch') FROM listening_events ORDER BY tz_offset_minutes"))
+        assertEquals(
+            listOf("2024-01-15", "2024-01-16"),
+            strings(
+                "SELECT ${LocalTimeSql.LOCAL_DAY} FROM listening_events ORDER BY tz_offset_minutes"
+            )
+        )
+        assertEquals(
+            listOf("22", "05"),
+            strings(
+                "SELECT strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch') FROM listening_events ORDER BY tz_offset_minutes"
+            )
+        )
     }
 
     @Test
@@ -56,7 +68,10 @@ class LocalTimeSqlTest {
         insertEvent(timestamp = now, offsetMinutes = null)
 
         val deviceDay = strings("SELECT date(${now / 1000}, 'unixepoch', 'localtime')").single()
-        assertEquals(listOf(deviceDay), strings("SELECT ${LocalTimeSql.LOCAL_DAY} FROM listening_events"))
+        assertEquals(
+            listOf(deviceDay),
+            strings("SELECT ${LocalTimeSql.LOCAL_DAY} FROM listening_events")
+        )
     }
 
     @Test
@@ -74,7 +89,9 @@ class LocalTimeSqlTest {
         // First listen is 20:00 on 31 January in the UK (offset 0); the next play by the same
         // artist is in Bangkok (offset +420). The discovery bucket belongs to January because the
         // *first* play is the one that counts, even though the group holds two different offsets.
-        connection.createStatement().use { it.execute("INSERT INTO tracks (id, artist) VALUES (1, 'Four Tet')") }
+        connection.createStatement().use {
+            it.execute("INSERT INTO tracks (id, artist) VALUES (1, 'Four Tet')")
+        }
         insertEvent(timestamp = endOfJanuaryInTheUk, offsetMinutes = 0, trackId = 1)
         insertEvent(timestamp = endOfJanuaryInTheUk + 86_400_000L, offsetMinutes = 420, trackId = 1)
 
@@ -90,7 +107,7 @@ class LocalTimeSqlTest {
                 ) min_timestamps
                 GROUP BY month
                 ORDER BY month DESC
-                """.trimIndent(),
+                """.trimIndent()
             )
 
         assertEquals(listOf("2024-01"), months)
@@ -98,18 +115,20 @@ class LocalTimeSqlTest {
 
     // ---- Helpers -----------------------------------------------------------
 
-    private fun insertEvent(
-        timestamp: Long,
-        offsetMinutes: Int?,
-        trackId: Long = 1,
-    ) {
+    private fun insertEvent(timestamp: Long, offsetMinutes: Int?, trackId: Long = 1) {
         connection
             .prepareStatement(
-                "INSERT INTO listening_events (track_id, timestamp, tz_offset_minutes) VALUES (?, ?, ?)",
+                "INSERT INTO listening_events (track_id, timestamp, tz_offset_minutes) VALUES (?, ?, ?)"
             ).use { ps ->
                 ps.setLong(1, trackId)
                 ps.setLong(2, timestamp)
-                if (offsetMinutes == null) ps.setNull(3, java.sql.Types.INTEGER) else ps.setInt(3, offsetMinutes)
+                if (offsetMinutes ==
+                    null
+                ) {
+                    ps.setNull(3, java.sql.Types.INTEGER)
+                } else {
+                    ps.setInt(3, offsetMinutes)
+                }
                 ps.executeUpdate()
             }
     }

@@ -23,24 +23,22 @@ class StrandedSessionRulesTest {
         isPlaying: Boolean = false,
         playDurationMs: Long = 0L,
         idleForMs: Long = 0L,
-        hasLiveController: Boolean = false,
+        hasLiveController: Boolean = false
     ) = Snapshot(
         packageName = packageName,
         isPlaying = isPlaying,
         playDurationMs = playDurationMs,
         lastUpdateAt = now - idleForMs,
-        hasLiveController = hasLiveController,
+        hasLiveController = hasLiveController
     )
 
-    private fun reasonFor(
-        snapshot: Snapshot,
-        posted: Set<String>? = emptySet(),
-    ) = StrandedSessionRules.reapReason(
-        snapshot = snapshot,
-        minimumPlayDurationMs = minimumPlayDurationMs,
-        now = now,
-        postedNotificationPackages = { posted },
-    )
+    private fun reasonFor(snapshot: Snapshot, posted: Set<String>? = emptySet()) =
+        StrandedSessionRules.reapReason(
+            snapshot = snapshot,
+            minimumPlayDurationMs = minimumPlayDurationMs,
+            now = now,
+            postedNotificationPackages = { posted }
+        )
 
     // ---- The reported bug --------------------------------------------------
 
@@ -62,7 +60,7 @@ class StrandedSessionRulesTest {
     fun `a session is reaped even while it still claims to be playing`() {
         // The app was killed mid-playback: the session never got paused, so isPlaying stays true.
         val reason = reasonFor(
-            snapshot(isPlaying = true, playDurationMs = 200_000L, idleForMs = 5 * 60 * 1000L),
+            snapshot(isPlaying = true, playDurationMs = 200_000L, idleForMs = 5 * 60 * 1000L)
         )
         assertEquals(Reason.SOURCE_GONE, reason)
     }
@@ -71,7 +69,7 @@ class StrandedSessionRulesTest {
     fun `a stranded session is not reaped before the grace period elapses`() {
         assertNull(
             "a momentary gap while an app rebuilds its notification must not evict the session",
-            reasonFor(snapshot(playDurationMs = 200_000L, idleForMs = 30_000L)),
+            reasonFor(snapshot(playDurationMs = 200_000L, idleForMs = 30_000L))
         )
     }
 
@@ -81,7 +79,12 @@ class StrandedSessionRulesTest {
     fun `an unknown notification list keeps the session instead of evicting on a guess`() {
         // null means the listener is disconnected. Evicting here would drop legitimate plays
         // every time the listener rebinds.
-        assertNull(reasonFor(snapshot(playDurationMs = 200_000L, idleForMs = 10 * 60 * 1000L), posted = null))
+        assertNull(
+            reasonFor(
+                snapshot(playDurationMs = 200_000L, idleForMs = 10 * 60 * 1000L),
+                posted = null
+            )
+        )
     }
 
     @Test
@@ -96,11 +99,15 @@ class StrandedSessionRulesTest {
             postedNotificationPackages = {
                 lookups++
                 emptySet()
-            },
+            }
         )
 
         assertEquals(Reason.PAUSED_BELOW_MINIMUM, reason)
-        assertEquals("the IPC-backed lookup must be skipped for sub-minimum paused sessions", 0, lookups)
+        assertEquals(
+            "the IPC-backed lookup must be skipped for sub-minimum paused sessions",
+            0,
+            lookups
+        )
     }
 
     @Test
@@ -113,7 +120,7 @@ class StrandedSessionRulesTest {
             postedNotificationPackages = {
                 lookups++
                 emptySet()
-            },
+            }
         )
         assertEquals(1, lookups)
     }
@@ -127,10 +134,10 @@ class StrandedSessionRulesTest {
                 snapshot(
                     playDurationMs = 90_000L,
                     idleForMs = 30 * 60 * 1000L,
-                    hasLiveController = true,
+                    hasLiveController = true
                 ),
-                posted = setOf("com.example.player"),
-            ),
+                posted = setOf("com.example.player")
+            )
         )
     }
 
@@ -139,9 +146,14 @@ class StrandedSessionRulesTest {
         // Plenty of players drop their MediaController while paused but keep the notification.
         assertNull(
             reasonFor(
-                snapshot(packageName = "com.example.player", playDurationMs = 90_000L, idleForMs = 30 * 60 * 1000L),
-                posted = setOf("com.example.player"),
-            ),
+                snapshot(
+                    packageName = "com.example.player",
+                    playDurationMs = 90_000L,
+                    idleForMs =
+                    30 * 60 * 1000L
+                ),
+                posted = setOf("com.example.player")
+            )
         )
     }
 
@@ -150,8 +162,13 @@ class StrandedSessionRulesTest {
         // The posted set is keyed by package: a Gmail notification must not keep a dead
         // player's session alive.
         val reason = reasonFor(
-            snapshot(packageName = "com.example.player", playDurationMs = 200_000L, idleForMs = 5 * 60 * 1000L),
-            posted = setOf("com.google.android.gm"),
+            snapshot(
+                packageName = "com.example.player",
+                playDurationMs = 200_000L,
+                idleForMs =
+                5 * 60 * 1000L
+            ),
+            posted = setOf("com.google.android.gm")
         )
         assertEquals(Reason.SOURCE_GONE, reason)
     }
@@ -169,10 +186,10 @@ class StrandedSessionRulesTest {
                     isPlaying = true,
                     playDurationMs = 2_000L,
                     idleForMs = 10 * 60 * 1000L,
-                    hasLiveController = true,
+                    hasLiveController = true
                 ),
-                posted = setOf("com.example.player"),
-            ),
+                posted = setOf("com.example.player")
+            )
         )
     }
 
@@ -183,10 +200,10 @@ class StrandedSessionRulesTest {
             reasonFor(
                 snapshot(
                     playDurationMs = minimumPlayDurationMs,
-                    idleForMs = 10 * 60 * 1000L,
+                    idleForMs = 10 * 60 * 1000L
                 ),
-                posted = setOf("com.example.player"),
-            ),
+                posted = setOf("com.example.player")
+            )
         )
     }
 
@@ -197,12 +214,12 @@ class StrandedSessionRulesTest {
             StrandedSessionRules.reapReason(
                 snapshot = snapshot(
                     playDurationMs = 0L,
-                    idleForMs = 10 * 60 * 1000L,
+                    idleForMs = 10 * 60 * 1000L
                 ),
                 minimumPlayDurationMs = 0L,
                 now = now,
-                postedNotificationPackages = { setOf("com.example.player") },
-            ),
+                postedNotificationPackages = { setOf("com.example.player") }
+            )
         )
     }
 }

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.awaitCancellation
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.stats.PosterAlbum
@@ -19,8 +21,6 @@ import me.avinas.tempo.ui.stats.rememberPosterArtwork
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicBoolean
 
 class AlbumPosterEditorTest {
     @get:Rule val compose = createComposeRule()
@@ -46,7 +46,7 @@ class AlbumPosterEditorTest {
                 },
                 unavailable = emptySet(),
                 onPick = {},
-                onDismiss = {},
+                onDismiss = {}
             )
         }
 
@@ -99,7 +99,9 @@ class AlbumPosterEditorTest {
     }
 
     private fun awaitText(text: String) {
-        compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000L) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(text).assertIsDisplayed()
     }
 }

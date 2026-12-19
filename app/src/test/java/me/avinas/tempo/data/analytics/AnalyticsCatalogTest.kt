@@ -15,7 +15,7 @@ class AnalyticsCatalogTest {
     fun `the published catalog covers exactly the events that exist`() {
         assertEquals(
             AnalyticsEventSamples.all.map { it.name }.toSet(),
-            AnalyticsCatalog.entries.map { it.event }.toSet(),
+            AnalyticsCatalog.entries.map { it.event }.toSet()
         )
     }
 
@@ -32,7 +32,7 @@ class AnalyticsCatalogTest {
             assertEquals(
                 "properties for '${entry.event}' drifted from the code",
                 keysByEvent.getValue(entry.event),
-                entry.properties.toSet(),
+                entry.properties.toSet()
             )
         }
     }
@@ -43,7 +43,7 @@ class AnalyticsCatalogTest {
             assertEquals(
                 "'${entry.event}' has a blank description",
                 false,
-                entry.what.isBlank(),
+                entry.what.isBlank()
             )
         }
     }

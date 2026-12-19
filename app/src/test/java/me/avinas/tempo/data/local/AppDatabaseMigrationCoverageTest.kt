@@ -21,7 +21,7 @@ class AppDatabaseMigrationCoverageTest {
         assertEquals(
             "last step must land on the current schema",
             AppDatabase.VERSION,
-            steps.last().second,
+            steps.last().second
         )
 
         steps.forEach { (from, to) ->
@@ -51,12 +51,12 @@ class AppDatabaseMigrationCoverageTest {
         assertEquals(
             "schema 55 must have exactly one way forward",
             1,
-            AppDatabase.ALL_MIGRATIONS.count { it.startVersion == 55 },
+            AppDatabase.ALL_MIGRATIONS.count { it.startVersion == 55 }
         )
         assertEquals(
             "the migration out of 55 must carry the unreleased 56-58 work",
             58,
-            AppDatabase.ALL_MIGRATIONS.first { it.startVersion == 55 }.endVersion,
+            AppDatabase.ALL_MIGRATIONS.first { it.startVersion == 55 }.endVersion
         )
     }
 }

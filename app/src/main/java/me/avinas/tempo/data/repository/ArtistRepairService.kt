@@ -3,6 +3,8 @@ package me.avinas.tempo.data.repository
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
@@ -12,8 +14,6 @@ import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * One-time background repair for artist data damaged by the old ASCII-only
@@ -136,7 +136,10 @@ class ArtistRepairService @Inject constructor(
                 )
             } else {
                 artistDao.update(artist.copy(normalizedName = newKey))
-                Log.d(TAG, "Recomputed key for '${artist.name}': '${artist.normalizedName}' -> '$newKey'")
+                Log.d(
+                    TAG,
+                    "Recomputed key for '${artist.name}': '${artist.normalizedName}' -> '$newKey'"
+                )
             }
             changed++
         }
@@ -162,7 +165,10 @@ class ArtistRepairService @Inject constructor(
             if (keyOwner != null && keyOwner.id != alias.id) {
                 // Another alias already owns the recomputed key — this row is
                 // a duplicate, delete it (keeps UNIQUE constraint satisfied).
-                Log.d(TAG, "Dropping duplicate alias '${alias.originalName}' (key '$newKey' already owned)")
+                Log.d(
+                    TAG,
+                    "Dropping duplicate alias '${alias.originalName}' (key '$newKey' already owned)"
+                )
                 artistAliasDao.deleteById(alias.id)
             } else {
                 artistAliasDao.updateNormalizedName(alias.id, newKey)
@@ -188,8 +194,10 @@ class ArtistRepairService @Inject constructor(
         var relinked = 0
 
         for (artist in artists) {
-            val tracks = (trackArtistDao.getTracksForArtist(artist.id) +
-                trackDao.getTracksByPrimaryArtist(artist.id))
+            val tracks = (
+                trackArtistDao.getTracksForArtist(artist.id) +
+                    trackDao.getTracksByPrimaryArtist(artist.id)
+                )
                 .distinctBy { it.id }
 
             for (track in tracks) {

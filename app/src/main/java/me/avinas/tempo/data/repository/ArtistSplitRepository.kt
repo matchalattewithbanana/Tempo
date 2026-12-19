@@ -2,6 +2,11 @@ package me.avinas.tempo.data.repository
 
 import android.util.Log
 import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.ArtistDao
@@ -13,11 +18,6 @@ import me.avinas.tempo.data.local.entities.ArtistRole
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackArtist
 import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import javax.inject.Singleton
 
 /**
  * Repository for splitting an artist — the inverse of [ArtistMergeRepository].
@@ -94,8 +94,10 @@ class ArtistSplitRepository @Inject constructor(
      */
     suspend fun getSplitGroups(sourceArtistId: Long): List<ArtistSplitGroup> {
         val source = artistDao.getArtistById(sourceArtistId) ?: return emptyList()
-        val tracks = (trackArtistDao.getTracksForArtist(sourceArtistId) +
-            trackDao.getTracksByPrimaryArtist(sourceArtistId))
+        val tracks = (
+            trackArtistDao.getTracksForArtist(sourceArtistId) +
+                trackDao.getTracksByPrimaryArtist(sourceArtistId)
+            )
             .distinctBy { it.id }
 
         return tracks
@@ -126,7 +128,10 @@ class ArtistSplitRepository @Inject constructor(
         return result
     }
 
-    private suspend fun splitArtistInternal(sourceArtistId: Long, moves: List<SplitMove>): SplitResult? {
+    private suspend fun splitArtistInternal(
+        sourceArtistId: Long,
+        moves: List<SplitMove>
+    ): SplitResult? {
         val source = artistDao.getArtistById(sourceArtistId)
         if (source == null) {
             Log.w(TAG, "Source artist $sourceArtistId not found")
@@ -172,7 +177,10 @@ class ArtistSplitRepository @Inject constructor(
                 // what happens when one raw-name group owns all tracks).
                 // Returning a success result here made the dialog close with
                 // nothing changed — the "split does nothing" reports. Fail loudly.
-                Log.w(TAG, "Split executed no moves — every target resolved to source artist '${source.name}'")
+                Log.w(
+                    TAG,
+                    "Split executed no moves — every target resolved to source artist '${source.name}'"
+                )
                 return null
             }
 
@@ -188,7 +196,10 @@ class ArtistSplitRepository @Inject constructor(
             }
 
             statsRepository.invalidateCache()
-            Log.i(TAG, "Split complete: $moved tracks moved to $targetNames, sourceDeleted=$sourceDeleted")
+            Log.i(
+                TAG,
+                "Split complete: $moved tracks moved to $targetNames, sourceDeleted=$sourceDeleted"
+            )
             SplitResult(moved, targetNames, sourceDeleted)
         } catch (e: Exception) {
             Log.e(TAG, "Split failed: ${e.message}", e)

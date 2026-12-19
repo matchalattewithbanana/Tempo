@@ -1,6 +1,11 @@
 package me.avinas.tempo.data.repository
 
 import android.util.Log
+import javax.inject.Inject
+import javax.inject.Singleton
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.ArtistDao
 import me.avinas.tempo.data.local.dao.TrackDao
@@ -9,11 +14,6 @@ import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.UserKnownArtist
 import me.avinas.tempo.utils.ArtistNameReplacer
 import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import javax.inject.Singleton
 
 /**
  * Artist rename with auto-merge detection: renaming to a name that already exists
@@ -48,7 +48,10 @@ class ArtistRenameRepository @Inject constructor(
         val parsed = ArtistParser.parse(newName)
         val allParts = parsed.allArtists.map { it.trim().lowercase() }
 
-        Log.d(TAG, "detectSplitArtists: newName='$newName', currentArtist='${currentArtist.name}', parts=$allParts")
+        Log.d(
+            TAG,
+            "detectSplitArtists: newName='$newName', currentArtist='${currentArtist.name}', parts=$allParts"
+        )
 
         // If the new name doesn't split into multiple parts, nothing to detect
         if (allParts.size <= 1) {
@@ -73,7 +76,10 @@ class ArtistRenameRepository @Inject constructor(
                     ArtistParser.isSameArtist(candidate.name, fragment)
                 ) {
                     matchedArtists.add(candidate)
-                    Log.d(TAG, "detectSplitArtists: found match '${candidate.name}' (ID=${candidate.id}) for fragment '$fragment'")
+                    Log.d(
+                        TAG,
+                        "detectSplitArtists: found match '${candidate.name}' (ID=${candidate.id}) for fragment '$fragment'"
+                    )
                 }
             }
         }
@@ -116,7 +122,10 @@ class ArtistRenameRepository @Inject constructor(
         val trimmedName = newName.trim()
         val normalizedName = Artist.normalizeName(trimmedName)
 
-        Log.i(TAG, "renameAndMerge: '${artist.name}' → '$trimmedName', merging ${mergeArtistIds.size} artists")
+        Log.i(
+            TAG,
+            "renameAndMerge: '${artist.name}' → '$trimmedName', merging ${mergeArtistIds.size} artists"
+        )
 
         return try {
             val existingArtist = artistDao.getArtistByNormalizedName(normalizedName)
@@ -124,7 +133,10 @@ class ArtistRenameRepository @Inject constructor(
 
             if (existingArtist != null && existingArtist.id != artistId) {
                 // Target name already exists — merge current artist into existing one
-                Log.i(TAG, "Target name '$trimmedName' already exists as artist ID=${existingArtist.id}, merging instead of renaming")
+                Log.i(
+                    TAG,
+                    "Target name '$trimmedName' already exists as artist ID=${existingArtist.id}, merging instead of renaming"
+                )
                 targetArtistId = existingArtist.id
 
                 // Update the existing artist's display name to the user's typed name
@@ -172,13 +184,18 @@ class ArtistRenameRepository @Inject constructor(
                     for (track in candidates) {
                         if (track.artist.equals(artist.name, ignoreCase = true)) continue
                         val updated = ArtistNameReplacer.replaceSegment(
-                            track.artist, artist.name, trimmedName
+                            track.artist,
+                            artist.name,
+                            trimmedName
                         ) ?: continue
                         trackDao.updateArtistString(track.id, updated)
                         multiReplaced++
                     }
                 }
-                Log.d(TAG, "Updated track artist strings: $exactReplaced exact, $multiReplaced multi-artist")
+                Log.d(
+                    TAG,
+                    "Updated track artist strings: $exactReplaced exact, $multiReplaced multi-artist"
+                )
 
                 // Invalidate stats cache so all views pick up the new name
                 // (a pure rename without merges does not invalidate otherwise)
@@ -216,9 +233,8 @@ class ArtistRenameRepository @Inject constructor(
     /**
      * Simple rename without merge (just rename + save as known artist).
      */
-    suspend fun renameArtist(artistId: Long, newName: String): Long? {
-        return renameAndMerge(artistId, newName, emptyList())
-    }
+    suspend fun renameArtist(artistId: Long, newName: String): Long? =
+        renameAndMerge(artistId, newName, emptyList())
 
     /**
      * Load all user known artists from database into ArtistParser.

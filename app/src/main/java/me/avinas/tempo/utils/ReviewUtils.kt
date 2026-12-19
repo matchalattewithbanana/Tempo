@@ -7,21 +7,19 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import me.avinas.tempo.R
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.tasks.await
+import me.avinas.tempo.R
 
 object ReviewUtils {
 
-    suspend fun launchInAppReview(activity: Activity): Boolean {
-        return try {
-            val manager = ReviewManagerFactory.create(activity)
-            val reviewInfo = manager.requestReviewFlow().await()
-            manager.launchReviewFlow(activity, reviewInfo).await()
-            true
-        } catch (_: Exception) {
-            false
-        }
+    suspend fun launchInAppReview(activity: Activity): Boolean = try {
+        val manager = ReviewManagerFactory.create(activity)
+        val reviewInfo = manager.requestReviewFlow().await()
+        manager.launchReviewFlow(activity, reviewInfo).await()
+        true
+    } catch (_: Exception) {
+        false
     }
 
     fun openPlayStoreListing(context: Context) {
@@ -44,11 +42,9 @@ object ReviewUtils {
         }
     }
 
-    tailrec fun Context.findActivity(): Activity? {
-        return when (this) {
-            is Activity -> this
-            is ContextWrapper -> baseContext.findActivity()
-            else -> null
-        }
+    tailrec fun Context.findActivity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
     }
 }

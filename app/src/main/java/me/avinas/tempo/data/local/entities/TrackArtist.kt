@@ -36,23 +36,23 @@ import androidx.room.Index
 data class TrackArtist(
     @ColumnInfo(name = "track_id")
     val trackId: Long,
-    
+
     @ColumnInfo(name = "artist_id")
     val artistId: Long,
-    
+
     /** See [ArtistRole]. */
     val role: ArtistRole = ArtistRole.PRIMARY,
-    
+
     /** 0 = first credited artist. */
     @ColumnInfo(name = "credit_order")
     val creditOrder: Int = 0
 )
 
 enum class ArtistRole {
-    PRIMARY,    // Main artist(s)
-    FEATURED,   // Featured artist (feat., ft., with)
-    PRODUCER,   // Producer credit
-    REMIXER,    // Remix credit
-    COMPOSER,   // Songwriter/composer
-    PERFORMER   // Additional performer
+    PRIMARY, // Main artist(s)
+    FEATURED, // Featured artist (feat., ft., with)
+    PRODUCER, // Producer credit
+    REMIXER, // Remix credit
+    COMPOSER, // Songwriter/composer
+    PERFORMER // Additional performer
 }

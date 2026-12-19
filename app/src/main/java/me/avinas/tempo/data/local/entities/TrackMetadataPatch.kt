@@ -9,7 +9,7 @@ data class TrackMetadataPatch(
     val musicbrainzId: String? = null,
     val youtubeId: String? = null,
     val album: String? = null,
-    val duration: Long? = null,
+    val duration: Long? = null
 ) {
     internal fun applyTo(current: Track): Track {
         fun providerId(stored: String?, incoming: String?): String? {
@@ -24,7 +24,12 @@ data class TrackMetadataPatch(
             musicbrainzId = providerId(current.musicbrainzId, musicbrainzId),
             youtubeId = providerId(current.youtubeId, youtubeId),
             album = if (current.albumManuallySet) current.album else current.album ?: album,
-            duration = if (current.durationManuallySet) current.duration else current.duration ?: duration,
+            duration = if (current.durationManuallySet) {
+                current.duration
+            } else {
+                current.duration
+                    ?: duration
+            }
         )
     }
 }

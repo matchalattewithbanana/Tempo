@@ -8,7 +8,14 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "albums",
-    foreignKeys = [ForeignKey(entity = Artist::class, parentColumns = ["id"], childColumns = ["artist_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [
+        ForeignKey(
+            entity = Artist::class,
+            parentColumns = ["id"],
+            childColumns = ["artist_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
     indices = [
         Index(value = ["artist_id"]),
         Index(value = ["musicbrainz_id"], unique = true)
@@ -22,6 +29,8 @@ data class Album(
     @ColumnInfo(name = "artwork_url") val artworkUrl: String?,
     @ColumnInfo(name = "musicbrainz_id") val musicbrainzId: String? = null,
     @ColumnInfo(name = "release_type") val releaseType: String? = null, // Album, Single, EP, etc.
-    @ColumnInfo(name = "release_year_manually_set", defaultValue = "0") val releaseYearManuallySet: Boolean = false,
-    @ColumnInfo(name = "release_type_manually_set", defaultValue = "0") val releaseTypeManuallySet: Boolean = false,
+    @ColumnInfo(name = "release_year_manually_set", defaultValue = "0") val releaseYearManuallySet:
+    Boolean = false,
+    @ColumnInfo(name = "release_type_manually_set", defaultValue = "0") val releaseTypeManuallySet:
+    Boolean = false
 )

@@ -16,7 +16,7 @@ internal object PlaybackPositionEstimator {
         observedElapsedMs: Long,
         speed: Float,
         playing: Boolean,
-        durationMs: Long? = null,
+        durationMs: Long? = null
     ): Long {
         if (positionMs < 0L) return -1L
         val elapsedMs = (observedElapsedMs - lastPositionUpdateElapsedMs)
@@ -28,8 +28,11 @@ internal object PlaybackPositionEstimator {
         val projected = if (canExtrapolate) {
             val advance = (elapsedMs.toDouble() * speed.toDouble())
                 .coerceIn(0.0, Long.MAX_VALUE.toDouble()).toLong()
-            if (positionMs > Long.MAX_VALUE - advance) Long.MAX_VALUE
-            else positionMs + advance
+            if (positionMs > Long.MAX_VALUE - advance) {
+                Long.MAX_VALUE
+            } else {
+                positionMs + advance
+            }
         } else {
             positionMs
         }

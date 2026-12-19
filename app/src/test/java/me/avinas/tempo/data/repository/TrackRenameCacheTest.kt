@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.repository
 
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.analytics.NoOpAnalyticsTracker
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
@@ -12,7 +13,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.lang.reflect.Proxy
 
 /**
  * Regression coverage for renaming a track title.
@@ -27,27 +27,25 @@ class TrackRenameCacheTest {
 
     private inline fun <reified T : Any> createProxy(
         crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?
-    ): T {
-        return Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java)
-        ) { _, method, args ->
-            val result = handler(method.name, args)
-            if (result != null) {
-                result
-            } else if (method.returnType == List::class.java) {
-                emptyList<Any>()
-            } else if (method.returnType == java.lang.Boolean.TYPE) {
-                false
-            } else if (method.returnType == java.lang.Integer.TYPE) {
-                0
-            } else if (method.returnType == java.lang.Long.TYPE) {
-                0L
-            } else {
-                null
-            }
-        } as T
-    }
+    ): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { _, method, args ->
+        val result = handler(method.name, args)
+        if (result != null) {
+            result
+        } else if (method.returnType == List::class.java) {
+            emptyList<Any>()
+        } else if (method.returnType == java.lang.Boolean.TYPE) {
+            false
+        } else if (method.returnType == java.lang.Integer.TYPE) {
+            0
+        } else if (method.returnType == java.lang.Long.TYPE) {
+            0L
+        } else {
+            null
+        }
+    } as T
 
     private fun <T> allocateInstance(clazz: Class<T>): T {
         val unsafeField = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
@@ -68,7 +66,7 @@ class TrackRenameCacheTest {
         val invalidations: () -> Int,
         val insertedAliases: () -> List<TrackAlias>,
         val archiveUpserts: () -> List<ScrobbleArchive>,
-        val archiveDeletes: () -> List<ScrobbleArchive>,
+        val archiveDeletes: () -> List<ScrobbleArchive>
     )
 
     private fun archiveRow(title: String, artist: String) = ScrobbleArchive(
@@ -80,7 +78,7 @@ class TrackRenameCacheTest {
         playCount = 4,
         firstScrobble = 1_000L,
         lastScrobble = 2_000L,
-        importId = 1L,
+        importId = 1L
     )
 
     private fun harness(updatedRows: Int, archiveRow: ScrobbleArchive? = null): Harness {
@@ -90,7 +88,13 @@ class TrackRenameCacheTest {
         val archiveDeletes = mutableListOf<ScrobbleArchive>()
 
         val trackDao = createProxy<TrackDao> { method, _ ->
-            if (method == "renameUnambiguousTrack") updatedRows else error("Unexpected track DAO call: $method")
+            if (method ==
+                "renameUnambiguousTrack"
+            ) {
+                updatedRows
+            } else {
+                error("Unexpected track DAO call: $method")
+            }
         }
         val trackAliasDao = createProxy<TrackAliasDao> { method, args ->
             if (method == "insertAlias" && args != null) {
@@ -102,7 +106,10 @@ class TrackRenameCacheTest {
         }
         val statsRepository = createProxy<StatsRepository> { method, _ ->
             when (method) {
-                "invalidateCache" -> { invalidations++; Unit }
+                "invalidateCache" -> {
+                    invalidations++
+                    Unit
+                }
                 "notifyMetadataUpdate" -> Unit
                 else -> error("Unexpected stats call: $method")
             }
@@ -136,7 +143,7 @@ class TrackRenameCacheTest {
             invalidations = { invalidations },
             insertedAliases = { aliases },
             archiveUpserts = { archiveUpserts },
-            archiveDeletes = { archiveDeletes },
+            archiveDeletes = { archiveDeletes }
         )
     }
 
@@ -148,7 +155,7 @@ class TrackRenameCacheTest {
             trackId = 7L,
             previousTitle = "Mayiliragae song from Anbe aaruyire...",
             newTitle = "Mayiliragae",
-            artist = "A.R. Rahman",
+            artist = "A.R. Rahman"
         )
 
         assertTrue("A matched row must report success", renamed)
@@ -168,7 +175,7 @@ class TrackRenameCacheTest {
             trackId = 7L,
             previousTitle = "Old Title",
             newTitle = "New Title",
-            artist = "Someone",
+            artist = "Someone"
         )
 
         assertFalse("A rename with no affected row must not report success", renamed)
@@ -188,7 +195,7 @@ class TrackRenameCacheTest {
             trackId = 7L,
             previousTitle = "Mayiliragae song from Anbe aaruyire...",
             newTitle = "Mayiliragae",
-            artist = "A.R. Rahman",
+            artist = "A.R. Rahman"
         )
 
         assertTrue(renamed)
@@ -197,9 +204,13 @@ class TrackRenameCacheTest {
         assertEquals("A.R. Rahman", rekeyed.artistName)
         assertEquals(
             ScrobbleArchive.generateTrackHash("A.R. Rahman", "Mayiliragae"),
-            rekeyed.trackHash,
+            rekeyed.trackHash
         )
-        assertEquals("The re-key must insert under the new hash, not update the old row", 0L, rekeyed.id)
+        assertEquals(
+            "The re-key must insert under the new hash, not update the old row",
+            0L,
+            rekeyed.id
+        )
         assertEquals(listOf(archived), h.archiveDeletes())
     }
 

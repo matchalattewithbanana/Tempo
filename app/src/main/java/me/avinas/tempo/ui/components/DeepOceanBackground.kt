@@ -19,10 +19,7 @@ import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /** The app's opaque backdrop. Cache the gradient for the current palette and bounds. */
 @Composable
-fun DeepOceanBackground(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
+fun DeepOceanBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val colors = LocalTempoPalette.current
     val backdrop = LocalTempoAppearance.current.backdrop
     Box(
@@ -38,18 +35,26 @@ fun DeepOceanBackground(
 }
 
 /** Used by the app and the studio preview so the chosen finish renders the same way. */
-internal fun appearanceBackdropBrush(colors: AppearancePalette, backdrop: AppearanceBackdrop): Brush =
-    when (backdrop) {
-        AppearanceBackdrop.FLAT -> SolidColor(colors.background)
-        AppearanceBackdrop.WASH -> Brush.verticalGradient(
-            listOf(lerp(colors.topBackground, colors.accent, 0.13f), colors.background, colors.surfaceSunken),
+internal fun appearanceBackdropBrush(
+    colors: AppearancePalette,
+    backdrop: AppearanceBackdrop
+): Brush = when (backdrop) {
+    AppearanceBackdrop.FLAT -> SolidColor(colors.background)
+    AppearanceBackdrop.WASH -> Brush.verticalGradient(
+        listOf(
+            lerp(colors.topBackground, colors.accent, 0.13f),
+            colors.background,
+            colors.surfaceSunken
         )
-        AppearanceBackdrop.GRADIENT -> {
-            val middle = if (colors.background == Color.Black) {
-                Color.Black
-            } else if (colors == AppearancePaletteResolver.forPreset(AppearancePreset.ABYSS)) {
-                Color(0xFF0C1010)
-            } else colors.surface
-            Brush.verticalGradient(listOf(colors.topBackground, middle, colors.surfaceSunken))
+    )
+    AppearanceBackdrop.GRADIENT -> {
+        val middle = if (colors.background == Color.Black) {
+            Color.Black
+        } else if (colors == AppearancePaletteResolver.forPreset(AppearancePreset.ABYSS)) {
+            Color(0xFF0C1010)
+        } else {
+            colors.surface
         }
+        Brush.verticalGradient(listOf(colors.topBackground, middle, colors.surfaceSunken))
     }
+}

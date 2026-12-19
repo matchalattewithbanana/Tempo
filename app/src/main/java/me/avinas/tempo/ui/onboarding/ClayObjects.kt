@@ -43,19 +43,27 @@ import me.avinas.tempo.ui.clay.mix
  * thinner than 6.5 units (~2.3dp at a 36dp badge).
  */
 enum class ClayKind {
-    Music, Bell, Chart, Apps, Lock, Bolt, Shield, Phone, CloudOff, NotifCard, Code
+    Music,
+    Bell,
+    Chart,
+    Apps,
+    Lock,
+    Bolt,
+    Shield,
+    Phone,
+    CloudOff,
+    NotifCard,
+    Code
 }
 
-private fun line(a: Offset, b: Offset): Path =
-    Path().apply {
-        moveTo(a.x, a.y)
-        lineTo(b.x, b.y)
-    }
+private fun line(a: Offset, b: Offset): Path = Path().apply {
+    moveTo(a.x, a.y)
+    lineTo(b.x, b.y)
+}
 
-private fun ellipse(center: Offset, rx: Float, ry: Float): Path =
-    Path().apply {
-        addOval(Rect(Offset(center.x - rx, center.y - ry), Size(rx * 2f, ry * 2f)))
-    }
+private fun ellipse(center: Offset, rx: Float, ry: Float): Path = Path().apply {
+    addOval(Rect(Offset(center.x - rx, center.y - ry), Size(rx * 2f, ry * 2f)))
+}
 
 /** Painted stroke: flat fill, no halo — for details sitting on a clay face. */
 private fun DrawScope.paintStroke(path: Path, color: Color, w: Float) {
@@ -323,12 +331,7 @@ private fun DrawScope.drawObject(kind: ClayKind, base: Color) {
  * to [size] — crisp at any density.
  */
 @Composable
-fun ClayObject(
-    kind: ClayKind,
-    base: Color,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
+fun ClayObject(kind: ClayKind, base: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val u = this.size.minDimension / 100f
         scale(u, u, Offset.Zero) { drawObject(kind, base) }

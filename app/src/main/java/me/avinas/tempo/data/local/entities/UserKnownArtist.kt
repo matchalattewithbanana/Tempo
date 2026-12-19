@@ -8,10 +8,10 @@ import androidx.room.PrimaryKey
 /**
  * Represents a user-defined known artist/band name that should never be split
  * by the ArtistParser.
- * 
+ *
  * When a user renames a split artist (e.g., "Tyler" → "Tyler, The Creator"),
  * the full name is stored here so future parsing preserves it as a single artist.
- * 
+ *
  * This supplements the hardcoded KNOWN_COMPLEX_BANDS list in ArtistParser
  * with user-specific artist names.
  */
@@ -47,11 +47,9 @@ data class UserKnownArtist(
         /**
          * Create a UserKnownArtist from a display name.
          */
-        fun create(name: String): UserKnownArtist {
-            return UserKnownArtist(
-                name = name.trim(),
-                normalizedName = name.trim().lowercase()
-            )
-        }
+        fun create(name: String): UserKnownArtist = UserKnownArtist(
+            name = name.trim(),
+            normalizedName = name.trim().lowercase()
+        )
     }
 }

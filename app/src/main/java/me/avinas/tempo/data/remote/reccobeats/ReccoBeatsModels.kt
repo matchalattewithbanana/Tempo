@@ -5,7 +5,7 @@ import com.squareup.moshi.JsonClass
 
 /**
  * ReccoBeats API response models.
- * 
+ *
  * Documentation: https://reccobeats.com/docs/documentation/introduction
  */
 
@@ -59,10 +59,10 @@ data class ReccoBeatsAlbum(
 ) {
     val smallImageUrl: String?
         get() = images?.minByOrNull { it.width ?: Int.MAX_VALUE }?.url
-    
+
     val mediumImageUrl: String?
         get() = images?.sortedBy { it.width ?: 0 }?.getOrNull(images.size / 2)?.url
-    
+
     val largeImageUrl: String?
         get() = images?.maxByOrNull { it.width ?: 0 }?.url
 }
@@ -71,17 +71,13 @@ data class ReccoBeatsAlbum(
  * Image object
  */
 @JsonClass(generateAdapter = true)
-data class ReccoBeatsImage(
-    val url: String,
-    val width: Int? = null,
-    val height: Int? = null
-)
+data class ReccoBeatsImage(val url: String, val width: Int? = null, val height: Int? = null)
 
 // Audio Features
 
 /**
  * Audio features from /v1/track/:id/audio-features.
- * 
+ *
  * Values match Spotify's format: most run 0.0-1.0, `loudness` is dB (roughly -60 to 0), `tempo`
  * is BPM, `key` is 0=C through 11=B with -1 for unknown, `mode` is 0=minor or 1=major, and
  * `instrumentalness` above 0.5 means instrumental.
@@ -102,75 +98,72 @@ data class ReccoBeatsAudioFeatures(
     @field:Json(name = "time_signature") val timeSignature: Int = 4,
     @field:Json(name = "duration_ms") val durationMs: Long? = null
 ) {
-    fun deriveMood(): String {
-        return when {
-            valence >= 0.7 && energy >= 0.7 -> "Energetic"
-            valence >= 0.7 && energy >= 0.5 -> "Happy"
-            valence >= 0.7 && energy < 0.5 -> "Peaceful"
-            valence >= 0.5 && energy >= 0.7 -> "Upbeat"
-            valence >= 0.5 && energy >= 0.5 -> "Neutral"
-            valence >= 0.5 && energy < 0.5 -> "Calm"
-            valence >= 0.3 && energy >= 0.7 -> "Intense"
-            valence >= 0.3 && energy >= 0.5 -> "Moody"
-            valence >= 0.3 && energy < 0.5 -> "Contemplative"
-            energy >= 0.7 -> "Aggressive"
-            energy >= 0.5 -> "Dark"
-            else -> "Melancholic"
-        }
+    fun deriveMood(): String = when {
+        valence >= 0.7 && energy >= 0.7 -> "Energetic"
+        valence >= 0.7 && energy >= 0.5 -> "Happy"
+        valence >= 0.7 && energy < 0.5 -> "Peaceful"
+        valence >= 0.5 && energy >= 0.7 -> "Upbeat"
+        valence >= 0.5 && energy >= 0.5 -> "Neutral"
+        valence >= 0.5 && energy < 0.5 -> "Calm"
+        valence >= 0.3 && energy >= 0.7 -> "Intense"
+        valence >= 0.3 && energy >= 0.5 -> "Moody"
+        valence >= 0.3 && energy < 0.5 -> "Contemplative"
+        energy >= 0.7 -> "Aggressive"
+        energy >= 0.5 -> "Dark"
+        else -> "Melancholic"
     }
-    
-    fun deriveEnergyLevel(): String {
-        return when {
-            energy >= 0.8 -> "Very High"
-            energy >= 0.6 -> "High"
-            energy >= 0.4 -> "Medium"
-            energy >= 0.2 -> "Low"
-            else -> "Very Low"
-        }
+
+    fun deriveEnergyLevel(): String = when {
+        energy >= 0.8 -> "Very High"
+        energy >= 0.6 -> "High"
+        energy >= 0.4 -> "Medium"
+        energy >= 0.2 -> "Low"
+        else -> "Very Low"
     }
-    
+
     /**
      * Rough hints only; real genres come from the metadata APIs.
      */
     fun deriveGenreHints(): List<String> {
         val hints = mutableListOf<String>()
-        
+
         if (speechiness > 0.33) {
             hints.add("Hip-Hop")
             if (speechiness > 0.66) hints.add("Spoken Word")
         }
-        
+
         if (acousticness > 0.7) {
             hints.add("Acoustic")
             if (energy < 0.4) hints.add("Folk")
         }
-        
+
         if (instrumentalness > 0.5) {
             hints.add("Instrumental")
             if (energy > 0.7) hints.add("Electronic")
         }
-        
+
         if (danceability > 0.7 && energy > 0.7) {
             hints.add("Dance")
             if (tempo > 120) hints.add("EDM")
         }
-        
+
         if (energy > 0.8 && acousticness < 0.3 && speechiness < 0.3) {
             hints.add("Rock")
             if (loudness > -5) hints.add("Metal")
         }
-        
+
         if (energy < 0.3 && acousticness > 0.5) {
             hints.add("Ballad")
             if (instrumentalness > 0.5) hints.add("Ambient")
         }
-        
+
         return hints.distinct()
     }
-    
+
     fun getKeyName(): String? {
         if (key < 0 || key > 11) return null
-        val keyNames = listOf("C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭", "A", "A♯/B♭", "B")
+        val keyNames =
+            listOf("C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭", "A", "A♯/B♭", "B")
         val modeName = if (mode == 1) "Major" else "Minor"
         return "${keyNames[key]} $modeName"
     }
@@ -201,7 +194,7 @@ data class ReccoBeatsFullArtist(
 ) {
     val smallImageUrl: String?
         get() = images?.minByOrNull { it.width ?: Int.MAX_VALUE }?.url
-    
+
     val largeImageUrl: String?
         get() = images?.maxByOrNull { it.width ?: 0 }?.url
 }
@@ -237,9 +230,7 @@ data class ReccoBeatsFullAlbum(
  * Response from /v1/track?ids=... endpoint (multiple tracks)
  */
 @JsonClass(generateAdapter = true)
-data class ReccoBeatsMultipleTracksResponse(
-    val tracks: List<ReccoBeatsTrack> = emptyList()
-)
+data class ReccoBeatsMultipleTracksResponse(val tracks: List<ReccoBeatsTrack> = emptyList())
 
 // Recommendations
 
@@ -247,9 +238,7 @@ data class ReccoBeatsMultipleTracksResponse(
  * Response from /v1/track/recommendation endpoint
  */
 @JsonClass(generateAdapter = true)
-data class ReccoBeatsRecommendationResponse(
-    val tracks: List<ReccoBeatsTrack> = emptyList()
-)
+data class ReccoBeatsRecommendationResponse(val tracks: List<ReccoBeatsTrack> = emptyList())
 
 // Audio Analysis (File Upload)
 

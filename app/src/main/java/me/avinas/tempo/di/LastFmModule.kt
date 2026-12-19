@@ -1,20 +1,20 @@
 package me.avinas.tempo.di
 
 import com.squareup.moshi.Moshi
-import me.avinas.tempo.data.remote.interceptors.RetryInterceptor
-import me.avinas.tempo.data.remote.lastfm.LastFmApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
+import javax.inject.Named
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
+import me.avinas.tempo.data.remote.interceptors.RetryInterceptor
+import me.avinas.tempo.data.remote.lastfm.LastFmApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
-import java.util.concurrent.TimeUnit
-import javax.inject.Named
-import javax.inject.Singleton
 
 /**
  * Provides Last.fm API client for track and artist tags/genres fallback.
@@ -26,9 +26,7 @@ object LastFmModule {
     @Provides
     @Singleton
     @Named("lastfm")
-    fun provideLastFmOkHttpClient(
-        retryInterceptor: RetryInterceptor
-    ): OkHttpClient {
+    fun provideLastFmOkHttpClient(retryInterceptor: RetryInterceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -52,25 +50,18 @@ object LastFmModule {
     @Provides
     @Singleton
     @Named("lastfm")
-    fun provideLastFmRetrofit(
-        @Named("lastfm") okHttpClient: OkHttpClient,
-        moshi: Moshi
-    ): Retrofit {
-        return Retrofit.Builder()
+    fun provideLastFmRetrofit(@Named("lastfm") okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
+        Retrofit.Builder()
             .baseUrl(LastFmApi.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
-    }
 
     /**
      * Last.fm API interface.
      */
     @Provides
     @Singleton
-    fun provideLastFmApi(
-        @Named("lastfm") retrofit: Retrofit
-    ): LastFmApi {
-        return retrofit.create(LastFmApi::class.java)
-    }
+    fun provideLastFmApi(@Named("lastfm") retrofit: Retrofit): LastFmApi =
+        retrofit.create(LastFmApi::class.java)
 }

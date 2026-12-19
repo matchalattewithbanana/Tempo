@@ -10,11 +10,20 @@ class StatsResultWeightTest {
     fun artistDetailIncludesNestedGenreLists() {
         val artist = Artist(name = "Artist", imageUrl = null, genres = List(20) { "genre $it" })
         val details = ArtistDetails(
-            artist = artist, listenersCount = null, personalPlayCount = 0,
-            personalTotalTimeMs = 0, firstDiscovery = null, topSongs = emptyList(),
-            topGenres = artist.genres.take(5),
+            artist = artist,
+            listenersCount = null,
+            personalPlayCount = 0,
+            personalTotalTimeMs = 0,
+            firstDiscovery = null,
+            topSongs = emptyList(),
+            topGenres = artist.genres.take(5)
         )
         assertEquals(26, estimateStatsResultWeight(details))
-        assertEquals(1, estimateStatsResultWeight(details.copy(artist = artist.copy(genres = emptyList()), topGenres = emptyList())))
+        assertEquals(
+            1,
+            estimateStatsResultWeight(
+                details.copy(artist = artist.copy(genres = emptyList()), topGenres = emptyList())
+            )
+        )
     }
 }

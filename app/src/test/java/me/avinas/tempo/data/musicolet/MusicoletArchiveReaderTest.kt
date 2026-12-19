@@ -45,12 +45,22 @@ class MusicoletPeriodNameTest {
 
     @Test
     fun `lowercase codes are accepted`() {
-        assertEquals(MusicoletPeriodKind.MONTH, MusicoletArchiveReader.parsePeriodName("pcs_m_2026.1")!!.kind)
+        assertEquals(
+            MusicoletPeriodKind.MONTH,
+            MusicoletArchiveReader.parsePeriodName("pcs_m_2026.1")!!.kind
+        )
     }
 
     @Test
     fun `unrelated names are rejected`() {
-        for (name in listOf("DB_SONGS_LOG", "0.musicolet.backup", "PCs_", "PCs_X_2026", "PCs_M_20", "notes.txt")) {
+        for (name in listOf(
+            "DB_SONGS_LOG",
+            "0.musicolet.backup",
+            "PCs_",
+            "PCs_X_2026",
+            "PCs_M_20",
+            "notes.txt"
+        )) {
             assertNull(name, MusicoletArchiveReader.parsePeriodName(name))
         }
     }
@@ -72,7 +82,7 @@ class MusicoletArchiveReaderTest {
         val songDb = temp.newFile("songs.db")
         MusicoletFixtures.writeSongDatabase(
             songDb,
-            listOf(MusicoletFixtures.SongRow(title = "A", artist = "B", totalPlays = 3)),
+            listOf(MusicoletFixtures.SongRow(title = "A", artist = "B", totalPlays = 3))
         )
         val monthDb = temp.newFile("pcs.db")
         MusicoletFixtures.writePeriodDatabase(monthDb, listOf("/storage/emulated/0/a.mp3" to 2L))
@@ -84,12 +94,14 @@ class MusicoletArchiveReaderTest {
                 "DB_SONGS_LOG" to MusicoletFixtures.encrypt(songDb.readBytes()),
                 "PCs_M_2026.6" to MusicoletFixtures.encrypt(monthDb.readBytes()),
                 // Not a listening database: must be skipped without being read as one.
-                "0.musicolet.backup" to MusicoletFixtures.encrypt("{}".toByteArray()),
-            ),
+                "0.musicolet.backup" to MusicoletFixtures.encrypt("{}".toByteArray())
+            )
         )
 
         val workDir = temp.newFolder("work")
-        val archive = backup.inputStream().use { MusicoletArchiveReader.read(it, "musicolet_backup.zip", workDir) }
+        val archive = backup.inputStream().use {
+            MusicoletArchiveReader.read(it, "musicolet_backup.zip", workDir)
+        }
 
         assertNotNull(archive.songLog)
         assertEquals(1, archive.periodFiles.size)
@@ -107,13 +119,18 @@ class MusicoletArchiveReaderTest {
     @Test
     fun `a bare encrypted database is accepted without a zip`() {
         val songDb = temp.newFile("songs.db")
-        MusicoletFixtures.writeSongDatabase(songDb, listOf(MusicoletFixtures.SongRow(title = "Solo", artist = "A")))
+        MusicoletFixtures.writeSongDatabase(
+            songDb,
+            listOf(MusicoletFixtures.SongRow(title = "Solo", artist = "A"))
+        )
 
         val bare = temp.newFile("DB_SONGS_LOG")
         bare.writeBytes(MusicoletFixtures.encrypt(songDb.readBytes()))
 
         val workDir = temp.newFolder("work-bare")
-        val archive = bare.inputStream().use { MusicoletArchiveReader.read(it, "DB_SONGS_LOG", workDir) }
+        val archive = bare.inputStream().use {
+            MusicoletArchiveReader.read(it, "DB_SONGS_LOG", workDir)
+        }
 
         assertNotNull(archive.songLog)
         assertTrue(archive.periodFiles.isEmpty())
@@ -127,7 +144,9 @@ class MusicoletArchiveReaderTest {
         MusicoletFixtures.zip(backup, mapOf("photos/cat.jpg" to ByteArray(32) { 3 }))
 
         val workDir = temp.newFolder("work-foreign")
-        val archive = backup.inputStream().use { MusicoletArchiveReader.read(it, "holiday.zip", workDir) }
+        val archive = backup.inputStream().use {
+            MusicoletArchiveReader.read(it, "holiday.zip", workDir)
+        }
 
         assertNull(archive.songLog)
         assertTrue(archive.periodFiles.isEmpty())
@@ -140,7 +159,10 @@ class MusicoletArchiveReaderTest {
     @Test
     fun `path traversal entries never escape the working directory`() {
         val songDb = temp.newFile("songs.db")
-        MusicoletFixtures.writeSongDatabase(songDb, listOf(MusicoletFixtures.SongRow(title = "A", artist = "B")))
+        MusicoletFixtures.writeSongDatabase(
+            songDb,
+            listOf(MusicoletFixtures.SongRow(title = "A", artist = "B"))
+        )
 
         val backup = temp.newFile("hostile.zip")
         MusicoletFixtures.zip(
@@ -148,18 +170,20 @@ class MusicoletArchiveReaderTest {
             mapOf(
                 "../../../../etc/DB_SONGS_LOG" to MusicoletFixtures.encrypt(songDb.readBytes()),
                 "nested/PCs_Y_2020" to MusicoletFixtures.encrypt(songDb.readBytes()),
-                "..\\..\\PCs_M_2021.3" to MusicoletFixtures.encrypt(songDb.readBytes()),
-            ),
+                "..\\..\\PCs_M_2021.3" to MusicoletFixtures.encrypt(songDb.readBytes())
+            )
         )
 
         val root = temp.newFolder("work-traversal")
         val workDir = root.resolve("inner")
-        val archive = backup.inputStream().use { MusicoletArchiveReader.read(it, "hostile.zip", workDir) }
+        val archive = backup.inputStream().use {
+            MusicoletArchiveReader.read(it, "hostile.zip", workDir)
+        }
 
         assertNotNull(archive.songLog)
         assertTrue(
             "song database must land inside the working directory",
-            archive.songLog!!.canonicalPath.startsWith(workDir.canonicalPath),
+            archive.songLog!!.canonicalPath.startsWith(workDir.canonicalPath)
         )
         // Period files are found by basename and written under a composed name.
         assertEquals(2, archive.periodFiles.size)

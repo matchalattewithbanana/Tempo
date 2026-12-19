@@ -16,11 +16,20 @@ class TempoBenchmarks {
     @get:Rule val rule = MacrobenchmarkRule()
 
     @Test fun coldStartupWithoutProfile() = startup(CompilationMode.None())
-    @Test fun coldStartupWithProfile() = startup(CompilationMode.Partial(BaselineProfileMode.Require))
+
+    @Test fun coldStartupWithProfile() = startup(
+        CompilationMode.Partial(BaselineProfileMode.Require)
+    )
+
     @Test fun historyScrollWithoutProfile() = scroll(HISTORY, CompilationMode.None())
-    @Test fun historyScrollWithProfile() = scroll(HISTORY, CompilationMode.Partial(BaselineProfileMode.Require))
+
+    @Test fun historyScrollWithProfile() =
+        scroll(HISTORY, CompilationMode.Partial(BaselineProfileMode.Require))
+
     @Test fun statsScrollWithoutProfile() = scroll(STATS, CompilationMode.None())
-    @Test fun statsScrollWithProfile() = scroll(STATS, CompilationMode.Partial(BaselineProfileMode.Require))
+
+    @Test fun statsScrollWithProfile() =
+        scroll(STATS, CompilationMode.Partial(BaselineProfileMode.Require))
 
     private fun startup(mode: CompilationMode) = rule.measureRepeated(
         packageName = TEMPO_PACKAGE,
@@ -28,7 +37,7 @@ class TempoBenchmarks {
         compilationMode = mode,
         iterations = 10,
         startupMode = StartupMode.COLD,
-        setupBlock = { pressHome() },
+        setupBlock = { pressHome() }
     ) {
         startActivityAndWait()
         awaitDestination(HOME)
@@ -45,7 +54,7 @@ class TempoBenchmarks {
             awaitDestination(HOME)
             openDestination(destination)
             device.waitForIdle()
-        },
+        }
     ) {
         scrollViewport()
     }

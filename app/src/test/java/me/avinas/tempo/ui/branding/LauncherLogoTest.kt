@@ -8,9 +8,11 @@ class LauncherLogoTest {
     @Test fun allAliasesAreDistinctAndOwnedByTempo() {
         assertEquals(5, LauncherLogo.entries.size)
         assertEquals(5, LauncherLogo.entries.map { it.aliasClassName }.toSet().size)
-        assertTrue(LauncherLogo.entries.all {
-            it.aliasClassName.startsWith("me.avinas.tempo.launcher.")
-        })
+        assertTrue(
+            LauncherLogo.entries.all {
+                it.aliasClassName.startsWith("me.avinas.tempo.launcher.")
+            }
+        )
     }
 
     @Test fun originalIsThePersistentFallback() {

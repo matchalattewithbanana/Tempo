@@ -58,9 +58,35 @@ class StatsUiStateTest {
         }
 
         val track = TopTrack(1L, "Song", "Artist", null, null, 1, 1000L, 0L, 0L)
-        val artistWithId = TopArtist(artistId = 10L, artist = "Artist", playCount = 1, totalTimeMs = 1000L, uniqueTracks = 1, firstPlayed = 0L, lastPlayed = 0L)
-        val artistWithoutId = TopArtist(artistId = null, artist = "Unknown Artist", playCount = 1, totalTimeMs = 1000L, uniqueTracks = 1, firstPlayed = 0L, lastPlayed = 0L)
-        val album = TopAlbum(album = "Album", artist = "Artist", albumArtUrl = null, playCount = 1, totalTimeMs = 1000L, uniqueTracks = 1)
+        val artistWithId =
+            TopArtist(
+                artistId = 10L,
+                artist = "Artist",
+                playCount = 1,
+                totalTimeMs = 1000L,
+                uniqueTracks = 1,
+                firstPlayed = 0L,
+                lastPlayed = 0L
+            )
+        val artistWithoutId =
+            TopArtist(
+                artistId = null,
+                artist = "Unknown Artist",
+                playCount = 1,
+                totalTimeMs = 1000L,
+                uniqueTracks = 1,
+                firstPlayed = 0L,
+                lastPlayed = 0L
+            )
+        val album =
+            TopAlbum(
+                album = "Album",
+                artist = "Artist",
+                albumArtUrl = null,
+                playCount = 1,
+                totalTimeMs = 1000L,
+                uniqueTracks = 1
+            )
 
         assertEquals("track_1", computeKey(track))
         assertEquals("artist_10", computeKey(artistWithId))

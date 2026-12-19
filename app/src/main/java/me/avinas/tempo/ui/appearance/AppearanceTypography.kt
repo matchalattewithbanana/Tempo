@@ -14,20 +14,48 @@ import me.avinas.tempo.ui.theme.AppFontFamily
 object AppearanceTypography {
     fun resolve(style: AppearanceFontStyle, bold: Boolean = false): Typography {
         val original = me.avinas.tempo.ui.theme.Typography
-        val base = if (!bold) original else original.copy(
-            bodyLarge = original.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-            bodyMedium = original.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-            bodySmall = original.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-            labelLarge = original.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelMedium = original.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelSmall = original.labelSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            bodyLargeEmphasized = original.bodyLargeEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            bodyMediumEmphasized = original.bodyMediumEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            bodySmallEmphasized = original.bodySmallEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelLargeEmphasized = original.labelLargeEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelMediumEmphasized = original.labelMediumEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelSmallEmphasized = original.labelSmallEmphasized.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-        )
+        val base = if (!bold) {
+            original
+        } else {
+            original.copy(
+                bodyLarge = original.bodyLarge.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                ),
+                bodyMedium = original.bodyMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                ),
+                bodySmall = original.bodySmall.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                ),
+                labelLarge = original.labelLarge.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                labelMedium = original.labelMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                labelSmall = original.labelSmall.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                bodyLargeEmphasized = original.bodyLargeEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                bodyMediumEmphasized = original.bodyMediumEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                bodySmallEmphasized = original.bodySmallEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                labelLargeEmphasized = original.labelLargeEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                labelMediumEmphasized = original.labelMediumEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                ),
+                labelSmallEmphasized = original.labelSmallEmphasized.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+            )
+        }
         val headingFont = when (style) {
             AppearanceFontStyle.TEMPO -> return base
             AppearanceFontStyle.NEO_SANS -> AppFontFamily
@@ -51,7 +79,7 @@ object AppearanceTypography {
             // M3 brand fonts belong to display, headline and title-large.
             // Title-medium/small (including emphasized) retain the plain
             // readable typeface so selection never swaps fonts mid-layout.
-            titleLargeEmphasized = base.titleLargeEmphasized.copy(fontFamily = headingFont),
+            titleLargeEmphasized = base.titleLargeEmphasized.copy(fontFamily = headingFont)
         )
     }
 }

@@ -26,36 +26,36 @@ import androidx.room.PrimaryKey
     ]
 )
 data class ManualContentMark(
-    @PrimaryKey(autoGenerate = true) 
+    @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    
+
     /** 0 when the rule was created directly from settings rather than from a track. */
     @ColumnInfo(name = "target_track_id")
     val targetTrackId: Long,
-    
+
     /** TITLE_ARTIST, TITLE or ARTIST: which of the fields below are matched. */
     @ColumnInfo(name = "pattern_type")
     val patternType: String,
-    
+
     @ColumnInfo(name = "original_title")
     val originalTitle: String,
-    
+
     @ColumnInfo(name = "original_artist")
     val originalArtist: String,
-    
+
     /**
      * Legacy value retained for database and archive compatibility.
      * Current matching uses [originalTitle], [originalArtist], and [patternType].
      */
     @ColumnInfo(name = "pattern_value")
     val patternValue: String,
-    
+
     /**
      * Content type: PODCAST, AUDIOBOOK, ALWAYS_MUSIC, NON_MUSIC, or legacy VIDEO.
      */
     @ColumnInfo(name = "content_type")
     val contentType: String,
-    
+
     /**
      * Timestamp when this mark was created.
      */

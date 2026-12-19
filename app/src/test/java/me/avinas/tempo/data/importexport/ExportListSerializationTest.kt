@@ -82,4 +82,3 @@ class ExportListSerializationTest {
         assertEquals(emptyList<String>(), adapter.fromJson("null"))
     }
 }
-

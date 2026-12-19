@@ -11,44 +11,34 @@ import java.util.Locale
  * there is no need for a general SQL surface. Column lookup is case-insensitive
  * because column names are not guaranteed to keep their documented casing.
  */
-class MusicoletTable(
-    val name: String,
-    columns: List<String>,
-    val rows: List<List<Any?>>,
-) {
+class MusicoletTable(val name: String, columns: List<String>, val rows: List<List<Any?>>) {
     private val index: Map<String, Int> =
-        columns.withIndex().associate { (position, column) -> column.lowercase(Locale.ROOT) to position }
+        columns.withIndex().associate { (position, column) ->
+            column.lowercase(Locale.ROOT) to
+                position
+        }
 
     fun has(column: String): Boolean = index.containsKey(column.lowercase(Locale.ROOT))
 
-    private fun value(
-        row: List<Any?>,
-        column: String,
-    ): Any? = index[column.lowercase(Locale.ROOT)]?.let { row.getOrNull(it) }
+    private fun value(row: List<Any?>, column: String): Any? =
+        index[column.lowercase(Locale.ROOT)]?.let { row.getOrNull(it) }
 
     /** Text value of [column], or null when absent or SQL NULL. */
-    fun string(
-        row: List<Any?>,
-        column: String,
-    ): String? = value(row, column)?.let { stringify(it) }?.takeIf { it.isNotEmpty() }
+    fun string(row: List<Any?>, column: String): String? =
+        value(row, column)?.let { stringify(it) }?.takeIf { it.isNotEmpty() }
 
     /** Integer value of [column], or null when absent, NULL, or not a number. */
-    fun long(
-        row: List<Any?>,
-        column: String,
-    ): Long? =
-        when (val raw = value(row, column)) {
-            null -> null
-            is Number -> raw.toLong()
-            else -> stringify(raw).trim().toLongOrNull()
-        }
+    fun long(row: List<Any?>, column: String): Long? = when (val raw = value(row, column)) {
+        null -> null
+        is Number -> raw.toLong()
+        else -> stringify(raw).trim().toLongOrNull()
+    }
 
-    private fun stringify(raw: Any?): String =
-        when (raw) {
-            is ByteArray -> raw.toString(Charsets.UTF_8)
-            is String -> raw
-            else -> raw.toString()
-        }
+    private fun stringify(raw: Any?): String = when (raw) {
+        is ByteArray -> raw.toString(Charsets.UTF_8)
+        is String -> raw
+        else -> raw.toString()
+    }
 }
 
 /**

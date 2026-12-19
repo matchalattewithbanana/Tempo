@@ -39,7 +39,7 @@ internal fun rememberArtworkAccent(primaryUrl: String?, backupUrl: String? = nul
                         .data(url)
                         .size(64, 64)
                         .allowHardware(false)
-                        .build(),
+                        .build()
                 )
                 val bitmap = (result.image as? BitmapImage)?.bitmap ?: continue
                 val color = withContext(Dispatchers.Default) {

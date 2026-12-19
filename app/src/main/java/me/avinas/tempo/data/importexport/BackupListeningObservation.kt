@@ -10,5 +10,5 @@ data class BackupListeningObservation(
     val timestamp: Long,
     val duration: Long,
     val endTimestamp: Long?,
-    val sessionId: String?,
+    val sessionId: String?
 )

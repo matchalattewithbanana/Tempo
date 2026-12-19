@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.analytics
 
 import com.squareup.moshi.JsonWriter
-import okio.Buffer
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import okio.Buffer
 
 /**
  * Coarse, non-identifying context attached to every event.
@@ -17,7 +17,7 @@ data class AnalyticsSystemContext(
     val locale: String,
     val osVersion: String,
     val deviceModel: String,
-    val appVersion: String,
+    val appVersion: String
 )
 
 /**
@@ -100,7 +100,7 @@ object PostHogPayload {
         events: List<QueuedAnalyticsEvent>,
         installId: String,
         system: AnalyticsSystemContext,
-        apiKey: String,
+        apiKey: String
     ): String {
         val buffer = Buffer()
         JsonWriter.of(buffer).use { writer ->

@@ -7,10 +7,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 
 @Composable
-fun FitToHeight(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
+fun FitToHeight(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(modifier = modifier, content = content) { measurables, constraints ->
         val placeable = measurables.firstOrNull()?.measure(
             Constraints(
@@ -25,10 +22,20 @@ fun FitToHeight(
         } else {
             val naturalHeight = placeable.height
             val maxH = constraints.maxHeight
-            val scale = if (maxH != Constraints.Infinity && naturalHeight > maxH && naturalHeight > 0) {
+            val scale = if (maxH != Constraints.Infinity && naturalHeight > maxH &&
+                naturalHeight > 0
+            ) {
                 maxH.toFloat() / naturalHeight.toFloat()
-            } else 1f
-            val width = if (constraints.maxWidth != Constraints.Infinity) constraints.maxWidth else placeable.width
+            } else {
+                1f
+            }
+            val width = if (constraints.maxWidth !=
+                Constraints.Infinity
+            ) {
+                constraints.maxWidth
+            } else {
+                placeable.width
+            }
             val height = (naturalHeight * scale).toInt().let {
                 if (maxH != Constraints.Infinity) it.coerceAtMost(maxH) else it
             }

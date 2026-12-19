@@ -5,13 +5,13 @@ import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * File-backed queue of events waiting to be sent.
@@ -70,7 +70,9 @@ class AnalyticsQueueStore @Inject constructor(
 
     private fun read(): List<QueuedAnalyticsEvent> {
         if (!queueFile.exists() && !File(queueFile.path + ".bak").exists()) return emptyList()
-        return runCatching { atomicQueue.openRead().bufferedReader().use { adapter.fromJson(it.readText()) } }
+        return runCatching {
+            atomicQueue.openRead().bufferedReader().use { adapter.fromJson(it.readText()) }
+        }
             .getOrNull()
             // A corrupt or partially written file is discarded rather than retried forever,
             // and never allowed to take the process down.

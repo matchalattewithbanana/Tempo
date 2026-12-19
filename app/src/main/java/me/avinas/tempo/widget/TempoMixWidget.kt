@@ -39,13 +39,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import me.avinas.tempo.R
-import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.theme.TempoWidgetColors
+import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetNavigation
 import me.avinas.tempo.widget.utils.appWidgetBackground
-import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.cancelPeriodicWidgetUpdateIfUnused
+import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.schedulePeriodicWidgetUpdate
 
 class TempoMixWidget : GlanceAppWidget() {
@@ -56,18 +56,20 @@ class TempoMixWidget : GlanceAppWidget() {
             TempoWidgetTheme {
                 val prefs = currentState<Preferences>()
                 val mixImage = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_IMAGE)]
-                
+
                 val mixTitle = context.getString(R.string.stats_share_period_this_week)
                 val subtitle = context.getString(R.string.widget_weekly_daily_time)
                 val chartDataStr = prefs[stringPreferencesKey(WidgetHub.PREF_MIX_CHART_DATA)] ?: ""
                 val chartData = if (chartDataStr.isNotEmpty()) {
                     chartDataStr.split(",").mapNotNull { it.toFloatOrNull() }
-                } else emptyList()
-                
+                } else {
+                    emptyList()
+                }
+
                 // Get widget size
                 val size = LocalSize.current
                 val pixels = me.avinas.tempo.widget.utils.getPixelSize(context, size)
-                
+
                 val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateMixPortal(
                     context,
                     pixels.width,
@@ -84,9 +86,11 @@ class TempoMixWidget : GlanceAppWidget() {
                         .clickable(WidgetNavigation.openStats(context)),
                     contentAlignment = Alignment.Center
                 ) {
-                     Image(
+                    Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = "$mixTitle, $subtitle, ${chartData.joinToString { widgetListeningTime(context, it.toLong()) }}",
+                        contentDescription = "$mixTitle, $subtitle, ${chartData.joinToString {
+                            widgetListeningTime(context, it.toLong())
+                        }}",
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )
@@ -94,7 +98,6 @@ class TempoMixWidget : GlanceAppWidget() {
             }
         }
     }
-
 }
 
 class TempoMixWidgetReceiver : GlanceAppWidgetReceiver() {

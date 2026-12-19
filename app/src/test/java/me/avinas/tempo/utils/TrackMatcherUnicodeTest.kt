@@ -133,7 +133,12 @@ class TrackMatcherUnicodeTest {
 
     @Test
     fun `hindi tracks match themselves`() {
-        val result = TrackMatcher.matchTracks("कैसा है तू", "अरिजीत सिंह", "कैसा है तू", "अरिजीत सिंह")
+        val result = TrackMatcher.matchTracks(
+            "कैसा है तू",
+            "अरिजीत सिंह",
+            "कैसा है तू",
+            "अरिजीत सिंह"
+        )
         assertTrue(result.isMatch)
     }
 

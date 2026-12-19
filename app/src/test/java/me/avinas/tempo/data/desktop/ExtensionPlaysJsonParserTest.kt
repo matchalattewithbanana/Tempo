@@ -19,7 +19,7 @@ class ExtensionPlaysJsonParserTest {
 
     private data class Parsed(
         val summary: ExtensionPlaysJsonParser.Summary,
-        val records: List<ExtensionPlaysJsonParser.Record>,
+        val records: List<ExtensionPlaysJsonParser.Record>
     )
 
     private fun parse(json: String, parser: ExtensionPlaysJsonParser = this.parser): Parsed =
@@ -28,7 +28,6 @@ class ExtensionPlaysJsonParserTest {
             val summary = parser.parse(json.byteInputStream()) { records.add(it) }
             Parsed(summary, records)
         }
-
 
     @Test
     fun `reads the array the extension writes today`() {

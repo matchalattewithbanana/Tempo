@@ -9,7 +9,7 @@ import me.avinas.tempo.data.local.entities.UserKnownArtist
 
 /**
  * DAO for managing user-defined known artist names.
- * 
+ *
  * These are artist/band names that the user has confirmed should not be split
  * by the ArtistParser. They supplement the hardcoded KNOWN_COMPLEX_BANDS list.
  */

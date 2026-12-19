@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.repository
 
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -10,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.lang.reflect.Proxy
 
 class TrackResolverArtworkTest {
 
@@ -25,26 +25,25 @@ class TrackResolverArtworkTest {
 
     private inline fun <reified T : Any> createProxy(
         crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?
-    ): T =
-        Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java)
-        ) { _, method, args ->
-            val result = handler(method.name, args)
-            if (result != null) {
-                result
-            } else if (method.returnType == List::class.java) {
-                emptyList<Any>()
-            } else if (method.returnType == java.lang.Boolean.TYPE) {
-                false
-            } else if (method.returnType == java.lang.Integer.TYPE) {
-                0
-            } else if (method.returnType == java.lang.Long.TYPE) {
-                0L
-            } else {
-                null
-            }
-        } as T
+    ): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { _, method, args ->
+        val result = handler(method.name, args)
+        if (result != null) {
+            result
+        } else if (method.returnType == List::class.java) {
+            emptyList<Any>()
+        } else if (method.returnType == java.lang.Boolean.TYPE) {
+            false
+        } else if (method.returnType == java.lang.Integer.TYPE) {
+            0
+        } else if (method.returnType == java.lang.Long.TYPE) {
+            0L
+        } else {
+            null
+        }
+    } as T
 
     @Test
     fun existingTrackPersistsAutomaticArtworkThroughGuardedWriter() = runTest {
@@ -56,7 +55,7 @@ class TrackResolverArtworkTest {
             TrackResolver.Query(
                 title = existing.title,
                 artist = existing.artist,
-                albumArtUrl = "https://automatic.example/cover.jpg",
+                albumArtUrl = "https://automatic.example/cover.jpg"
             )
         )
 
@@ -71,7 +70,7 @@ class TrackResolverArtworkTest {
         val existing = track(albumArtUrl = null)
         val repository = FakeTrackRepository(
             initialTrack = existing,
-            resolveAutomaticArtwork = { "https://manual.example/cover.jpg" },
+            resolveAutomaticArtwork = { "https://manual.example/cover.jpg" }
         )
         val resolver = TrackResolver(repository, noAliasDao())
 
@@ -79,7 +78,7 @@ class TrackResolverArtworkTest {
             TrackResolver.Query(
                 title = existing.title,
                 artist = existing.artist,
-                albumArtUrl = "https://automatic.example/cover.jpg",
+                albumArtUrl = "https://automatic.example/cover.jpg"
             )
         )
 
@@ -92,7 +91,7 @@ class TrackResolverArtworkTest {
         val existing = track(albumArtUrl = null)
         val repository = FakeTrackRepository(
             initialTrack = existing,
-            resolveAutomaticArtwork = { null },
+            resolveAutomaticArtwork = { null }
         )
         val resolver = TrackResolver(repository, noAliasDao())
 
@@ -100,7 +99,7 @@ class TrackResolverArtworkTest {
             TrackResolver.Query(
                 title = existing.title,
                 artist = existing.artist,
-                albumArtUrl = "https://automatic.example/cover.jpg",
+                albumArtUrl = "https://automatic.example/cover.jpg"
             )
         )
 
@@ -122,7 +121,7 @@ class TrackResolverArtworkTest {
                 album = "Resolved Album",
                 duration = 215_000L,
                 spotifyId = "spotify-id",
-                albumArtUrl = "https://automatic.example/cover.jpg",
+                albumArtUrl = "https://automatic.example/cover.jpg"
             )
         )
 
@@ -143,7 +142,7 @@ class TrackResolverArtworkTest {
             TrackResolver.Query(
                 title = existing.title,
                 artist = existing.artist,
-                albumArtUrl = "   ",
+                albumArtUrl = "   "
             )
         )
 
@@ -157,10 +156,15 @@ class TrackResolverArtworkTest {
         val existing = track(albumArtUrl = null)
         val repository = FakeTrackRepository(existing)
         val resolver = TrackResolver(repository, noAliasDao())
-        val result = resolver.resolve(TrackResolver.Query(
-            title = existing.title, artist = existing.artist,
-            spotifyId = " ", musicbrainzId = "", youtubeId = "\t",
-        ))
+        val result = resolver.resolve(
+            TrackResolver.Query(
+                title = existing.title,
+                artist = existing.artist,
+                spotifyId = " ",
+                musicbrainzId = "",
+                youtubeId = "\t"
+            )
+        )
         assertEquals(existing, repository.storedTrack)
         assertEquals(existing, result.track)
     }
@@ -169,13 +173,23 @@ class TrackResolverArtworkTest {
     fun backfillDoesNotUndoManualEditsAfterIdentityLookup() = runTest {
         val existing = track(albumArtUrl = null).copy(album = "Old album")
         val repository = FakeTrackRepository(existing, beforeBackfill = {
-            it.copy(title = "Renamed", artist = "Edited artist", album = null,
-                contentType = "PODCAST", albumArtUrl = "https://manual.example/cover.jpg")
+            it.copy(
+                title = "Renamed",
+                artist = "Edited artist",
+                album = null,
+                contentType = "PODCAST",
+                albumArtUrl = "https://manual.example/cover.jpg"
+            )
         })
-        val result = TrackResolver(repository, noAliasDao()).resolve(TrackResolver.Query(
-            title = existing.title, artist = existing.artist, album = "Old album",
-            spotifyId = "spotify-id", albumArtUrl = "https://automatic.example/cover.jpg",
-        ))
+        val result = TrackResolver(repository, noAliasDao()).resolve(
+            TrackResolver.Query(
+                title = existing.title,
+                artist = existing.artist,
+                album = "Old album",
+                spotifyId = "spotify-id",
+                albumArtUrl = "https://automatic.example/cover.jpg"
+            )
+        )
         assertEquals("Renamed", result.track.title)
         assertEquals("Edited artist", result.track.artist)
         assertNull(result.track.album)
@@ -188,35 +202,41 @@ class TrackResolverArtworkTest {
 
     @Test
     fun validProviderIdsRepairLegacyBlankValues() = runTest {
-        val existing = track(albumArtUrl = null).copy(spotifyId = "", musicbrainzId = " ", youtubeId = "\t")
+        val existing = track(
+            albumArtUrl = null
+        ).copy(spotifyId = "", musicbrainzId = " ", youtubeId = "\t")
         val repository = FakeTrackRepository(existing)
-        val result = TrackResolver(repository, noAliasDao()).resolve(TrackResolver.Query(
-            title = existing.title, artist = existing.artist,
-            spotifyId = "sp", musicbrainzId = "mb", youtubeId = "yt",
-        ))
+        val result = TrackResolver(repository, noAliasDao()).resolve(
+            TrackResolver.Query(
+                title = existing.title,
+                artist = existing.artist,
+                spotifyId = "sp",
+                musicbrainzId = "mb",
+                youtubeId = "yt"
+            )
+        )
         assertEquals("sp", result.track.spotifyId)
         assertEquals("mb", result.track.musicbrainzId)
         assertEquals("yt", result.track.youtubeId)
         assertEquals(repository.storedTrack, result.track)
     }
 
-    private fun track(albumArtUrl: String?): Track =
-        Track(
-            id = 42L,
-            title = "Song",
-            artist = "Artist",
-            album = null,
-            duration = null,
-            albumArtUrl = albumArtUrl,
-            spotifyId = null,
-            youtubeId = null,
-            musicbrainzId = null,
-        )
+    private fun track(albumArtUrl: String?): Track = Track(
+        id = 42L,
+        title = "Song",
+        artist = "Artist",
+        album = null,
+        duration = null,
+        albumArtUrl = albumArtUrl,
+        spotifyId = null,
+        youtubeId = null,
+        musicbrainzId = null
+    )
 
     private class FakeTrackRepository(
         initialTrack: Track,
         private val resolveAutomaticArtwork: (String?) -> String? = { it },
-        private val beforeBackfill: (Track) -> Track = { it },
+        private val beforeBackfill: (Track) -> Track = { it }
     ) : TrackRepository {
         var storedTrack: Track = initialTrack
             private set
@@ -224,8 +244,7 @@ class TrackResolverArtworkTest {
         var automaticArtworkUpdates: Int = 0
             private set
 
-        override fun getById(id: Long): Flow<Track?> =
-            flowOf(storedTrack.takeIf { it.id == id })
+        override fun getById(id: Long): Flow<Track?> = flowOf(storedTrack.takeIf { it.id == id })
 
         override suspend fun findBySpotifyId(spotifyId: String): Track? = null
         override suspend fun findByYoutubeId(youtubeId: String): Track? = null
@@ -237,7 +256,8 @@ class TrackResolverArtworkTest {
         override suspend fun findByTitleAndArtistFuzzy(title: String, artist: String): Track? = null
         override suspend fun findCandidatesByTitle(title: String): List<Track> = emptyList()
         override suspend fun findCandidatesByArtist(artist: String): List<Track> = emptyList()
-        override suspend fun findFuzzyCandidates(title: String, artist: String): List<Track> = emptyList()
+        override suspend fun findFuzzyCandidates(title: String, artist: String): List<Track> =
+            emptyList()
 
         override suspend fun insert(track: Track): Long {
             storedTrack = track.copy(id = storedTrack.id)
@@ -251,7 +271,10 @@ class TrackResolverArtworkTest {
             storedTrack = track.copy(albumArtUrl = storedTrack.albumArtUrl)
         }
 
-        override suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track {
+        override suspend fun backfillMissingMetadata(
+            trackId: Long,
+            patch: TrackMetadataPatch
+        ): Track {
             check(storedTrack.id == trackId)
             storedTrack = patch.applyTo(beforeBackfill(storedTrack))
             return storedTrack
@@ -271,7 +294,7 @@ class TrackResolverArtworkTest {
 
         override suspend fun updateAutomaticAlbumArtUrl(
             trackId: Long,
-            albumArtUrl: String?,
+            albumArtUrl: String?
         ): String? {
             automaticArtworkUpdates++
             val resolved = resolveAutomaticArtwork(albumArtUrl)
@@ -288,9 +311,13 @@ class TrackResolverArtworkTest {
         override fun all(): Flow<List<Track>> = flowOf(listOf(storedTrack))
         override suspend fun searchTracks(query: String): List<Track> = emptyList()
         override suspend fun deleteById(id: Long): Int = 0
-        override suspend fun updateContentTypeByArtist(artistName: String, contentType: String): Int = 0
+        override suspend fun updateContentTypeByArtist(
+            artistName: String,
+            contentType: String
+        ): Int = 0
         override suspend fun getTrackIdsByArtist(artistName: String): List<Long> = emptyList()
         override suspend fun deleteByArtist(artistName: String): Int = 0
-        override suspend fun deleteTrackWithAllData(trackId: Long): DeleteResult = DeleteResult(success = true)
+        override suspend fun deleteTrackWithAllData(trackId: Long): DeleteResult =
+            DeleteResult(success = true)
     }
 }

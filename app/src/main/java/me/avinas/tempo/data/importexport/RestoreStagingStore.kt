@@ -16,9 +16,7 @@ import me.avinas.tempo.data.local.entities.ScrobbleArchive
  * transaction then streams primitive SQLite rows instead of reparsing JSON while holding the
  * application's write lock. The store is disposable: committed app state never depends on it.
  */
-internal class RestoreStagingStore(
-    private val file: File,
-) : Closeable {
+internal class RestoreStagingStore(private val file: File) : Closeable {
     private val database: SQLiteDatabase
 
     init {
@@ -47,14 +45,16 @@ internal class RestoreStagingStore(
                 tz_offset_minutes INTEGER,
                 has_evidence INTEGER NOT NULL DEFAULT 0
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
-        database.execSQL("""
+        database.execSQL(
+            """
             CREATE TABLE observation_stage(
                 owner_seq INTEGER NOT NULL, track_id INTEGER NOT NULL, source TEXT NOT NULL,
                 timestamp INTEGER NOT NULL, duration INTEGER NOT NULL, end_timestamp INTEGER, session_id TEXT
             )
-        """.trimIndent())
+            """.trimIndent()
+        )
         database.execSQL("CREATE INDEX observation_stage_owner ON observation_stage(owner_seq)")
         database.execSQL("CREATE TABLE claimed_restore_owners(event_id INTEGER PRIMARY KEY)")
         database.execSQL(
@@ -77,7 +77,7 @@ internal class RestoreStagingStore(
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
     }
 
@@ -119,15 +119,19 @@ internal class RestoreStagingStore(
         val owner = database.insertOrThrow("listening_events_stage", null, values)
         check(owner > 0) { "Unable to stage listening event" }
         for (row in evidence) {
-            database.insertOrThrow("observation_stage", null, ContentValues(7).apply {
-                put("owner_seq", owner)
-                put("track_id", row.trackId)
-                put("source", row.source)
-                put("timestamp", row.timestamp)
-                put("duration", row.duration)
-                putNullableLong("end_timestamp", row.endTimestamp)
-                put("session_id", row.sessionId)
-            })
+            database.insertOrThrow(
+                "observation_stage",
+                null,
+                ContentValues(7).apply {
+                    put("owner_seq", owner)
+                    put("track_id", row.trackId)
+                    put("source", row.source)
+                    put("timestamp", row.timestamp)
+                    put("duration", row.duration)
+                    putNullableLong("end_timestamp", row.endTimestamp)
+                    put("session_id", row.sessionId)
+                }
+            )
         }
         rotateBulkTransactionIfNeeded()
     }
@@ -156,7 +160,7 @@ internal class RestoreStagingStore(
                 put("updated_at", row.updatedAt)
             }
         check(
-            database.insertOrThrow("scrobble_archive_stage", null, values) != -1L,
+            database.insertOrThrow("scrobble_archive_stage", null, values) != -1L
         ) { "Unable to stage scrobble archive row" }
         rotateBulkTransactionIfNeeded()
     }
@@ -168,26 +172,40 @@ internal class RestoreStagingStore(
         }
 
     fun claimOwner(id: Long): Boolean = database.insertWithOnConflict(
-        "claimed_restore_owners", null, ContentValues(1).apply { put("event_id", id) },
-        SQLiteDatabase.CONFLICT_IGNORE,
+        "claimed_restore_owners",
+        null,
+        ContentValues(1).apply { put("event_id", id) },
+        SQLiteDatabase.CONFLICT_IGNORE
     ) > 0
 
     fun isOwnerClaimed(id: Long): Boolean = database.rawQuery(
-        "SELECT 1 FROM claimed_restore_owners WHERE event_id = ?", arrayOf(id.toString()),
+        "SELECT 1 FROM claimed_restore_owners WHERE event_id = ?",
+        arrayOf(id.toString())
     ).use { it.moveToFirst() }
 
     private fun readEvidence(owner: Long): List<BackupListeningObservation> = database.rawQuery(
         "SELECT track_id, source, timestamp, duration, end_timestamp, session_id FROM observation_stage WHERE owner_seq = ? ORDER BY rowid",
-        arrayOf(owner.toString()),
+        arrayOf(owner.toString())
     ).use { cursor ->
         buildList {
-            while (cursor.moveToNext()) add(BackupListeningObservation(cursor.getLong(0),
-                cursor.getString(1), cursor.getLong(2), cursor.getLong(3),
-                cursor.longOrNull(4), cursor.stringOrNull(5)))
+            while (cursor.moveToNext()) {
+                add(
+                    BackupListeningObservation(
+                        cursor.getLong(0),
+                        cursor.getString(1),
+                        cursor.getLong(2),
+                        cursor.getLong(3),
+                        cursor.longOrNull(4),
+                        cursor.stringOrNull(5)
+                    )
+                )
+            }
         }
     }
 
-    suspend fun forEachEventWithEvidence(block: suspend (ListeningEvent, List<BackupListeningObservation>) -> Unit) {
+    suspend fun forEachEventWithEvidence(
+        block: suspend (ListeningEvent, List<BackupListeningObservation>) -> Unit
+    ) {
         val cursor =
             database.query(
                 "listening_events_stage",
@@ -196,7 +214,7 @@ internal class RestoreStagingStore(
                 null,
                 null,
                 null,
-                "seq ASC",
+                "seq ASC"
             )
         try {
             while (cursor.moveToNext()) {
@@ -219,9 +237,9 @@ internal class RestoreStagingStore(
                         wasInterrupted = cursor.getInt(14) != 0,
                         volumeLevel = cursor.intOrNull(15),
                         contentFingerprint = null,
-                        tzOffsetMinutes = cursor.intOrNull(16),
+                        tzOffsetMinutes = cursor.intOrNull(16)
                     ),
-                    if (cursor.getInt(18) != 0) readEvidence(cursor.getLong(17)) else emptyList(),
+                    if (cursor.getInt(18) != 0) readEvidence(cursor.getLong(17)) else emptyList()
                 )
             }
         } finally {
@@ -238,7 +256,7 @@ internal class RestoreStagingStore(
                 null,
                 null,
                 null,
-                "seq ASC",
+                "seq ASC"
             )
         try {
             while (cursor.moveToNext()) {
@@ -258,8 +276,8 @@ internal class RestoreStagingStore(
                         wasLoved = cursor.getInt(11) != 0,
                         importId = cursor.getLong(12),
                         createdAt = cursor.getLong(13),
-                        updatedAt = cursor.getLong(14),
-                    ),
+                        updatedAt = cursor.getLong(14)
+                    )
                 )
             }
         } finally {
@@ -304,11 +322,9 @@ internal class RestoreStagingStore(
         if (value == null) putNull(key) else put(key, value)
     }
 
-    private fun Cursor.longOrNull(index: Int): Long? =
-        if (isNull(index)) null else getLong(index)
+    private fun Cursor.longOrNull(index: Int): Long? = if (isNull(index)) null else getLong(index)
 
-    private fun Cursor.intOrNull(index: Int): Int? =
-        if (isNull(index)) null else getInt(index)
+    private fun Cursor.intOrNull(index: Int): Int? = if (isNull(index)) null else getInt(index)
 
     private fun Cursor.stringOrNull(index: Int): String? =
         if (isNull(index)) null else getString(index)
@@ -336,7 +352,7 @@ internal class RestoreStagingStore(
                 "volume_level",
                 "tz_offset_minutes",
                 "seq",
-                "has_evidence",
+                "has_evidence"
             )
 
         val ARCHIVE_COLUMNS =
@@ -355,7 +371,7 @@ internal class RestoreStagingStore(
                 "was_loved",
                 "import_id",
                 "created_at",
-                "updated_at",
+                "updated_at"
             )
     }
 }

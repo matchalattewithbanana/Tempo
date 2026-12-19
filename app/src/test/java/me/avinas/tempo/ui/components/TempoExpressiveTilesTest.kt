@@ -18,8 +18,10 @@ class TempoExpressiveTilesTest {
         assertEquals(
             foreground,
             tileForegroundFor(
-                Color(0xFF181E27), Color(0xFF273543), foreground,
-            ),
+                Color(0xFF181E27),
+                Color(0xFF273543),
+                foreground
+            )
         )
     }
 
@@ -27,7 +29,7 @@ class TempoExpressiveTilesTest {
         val cases = listOf(
             Triple(Color(0xFFF9F3D8), Color(0xFFEACF99), Color(0xFFEFEFEF)),
             Triple(Color(0xFF121F24), Color(0xFF274047), Color(0xFF222222)),
-            Triple(Color(0xFFE0F2FA), Color(0xFFB3DCEC), Color(0xFFEFEFEF)),
+            Triple(Color(0xFFE0F2FA), Color(0xFFB3DCEC), Color(0xFFEFEFEF))
         )
         cases.forEach { (surface, icon, preferred) ->
             val chosen = tileForegroundFor(surface, icon, preferred)

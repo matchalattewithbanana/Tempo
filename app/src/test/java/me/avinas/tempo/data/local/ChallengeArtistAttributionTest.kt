@@ -1,13 +1,13 @@
 package me.avinas.tempo.data.local
 
+import java.io.File
+import java.sql.Connection
+import java.sql.DriverManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.sql.Connection
-import java.sql.DriverManager
 
 /**
  * Daily-challenge artist attribution must use the canonical `track_artists` junction, not the
@@ -33,15 +33,21 @@ class ChallengeArtistAttributionTest {
     fun setUp() {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:")
         connection.createStatement().use { stmt ->
-            stmt.execute("CREATE TABLE tracks (id INTEGER PRIMARY KEY, title TEXT, artist TEXT, primary_artist_id INTEGER)")
-            stmt.execute("CREATE TABLE artists (id INTEGER PRIMARY KEY, name TEXT, normalized_name TEXT)")
             stmt.execute(
-                "CREATE TABLE track_artists (track_id INTEGER, artist_id INTEGER, role TEXT, credit_order INTEGER, PRIMARY KEY (track_id, artist_id))",
+                "CREATE TABLE tracks (id INTEGER PRIMARY KEY, title TEXT, artist TEXT, primary_artist_id INTEGER)"
             )
             stmt.execute(
-                "CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, playDuration INTEGER, timestamp INTEGER, volume_level INTEGER)",
+                "CREATE TABLE artists (id INTEGER PRIMARY KEY, name TEXT, normalized_name TEXT)"
             )
-            stmt.execute("CREATE TABLE enriched_metadata (track_id INTEGER PRIMARY KEY, genres TEXT, tags TEXT)")
+            stmt.execute(
+                "CREATE TABLE track_artists (track_id INTEGER, artist_id INTEGER, role TEXT, credit_order INTEGER, PRIMARY KEY (track_id, artist_id))"
+            )
+            stmt.execute(
+                "CREATE TABLE listening_events (id INTEGER PRIMARY KEY, track_id INTEGER, playDuration INTEGER, timestamp INTEGER, volume_level INTEGER)"
+            )
+            stmt.execute(
+                "CREATE TABLE enriched_metadata (track_id INTEGER PRIMARY KEY, genres TEXT, tags TEXT)"
+            )
         }
 
         artist(1, "Arijit Singh")
@@ -86,8 +92,14 @@ class ChallengeArtistAttributionTest {
     fun `deep dive counts a duet for both credited artists`() {
         val sql = daoQuery("getTodayPlayCountForArtist")
         // Arijit: solo + duet + duet-with-feature. Shreya: duet + her solo.
-        assertEquals(3, count(sql, mapOf("startOfDayMs" to "100", "artistName" to "'Arijit Singh'")))
-        assertEquals(2, count(sql, mapOf("startOfDayMs" to "100", "artistName" to "'Shreya Ghoshal'")))
+        assertEquals(
+            3,
+            count(sql, mapOf("startOfDayMs" to "100", "artistName" to "'Arijit Singh'"))
+        )
+        assertEquals(
+            2,
+            count(sql, mapOf("startOfDayMs" to "100", "artistName" to "'Shreya Ghoshal'"))
+        )
     }
 
     @Test
@@ -102,7 +114,16 @@ class ChallengeArtistAttributionTest {
         // Newcomer only ever appears on a collaboration today: the raw form sees the combined
         // string "Arijit Singh, Newcomer" and credits them zero plays.
         assertEquals(0, count(buggy, mapOf("artistName" to "'Newcomer'")))
-        assertEquals(1, count(daoQuery("getTodayPlayCountForArtist"), mapOf("startOfDayMs" to "100", "artistName" to "'Newcomer'")))
+        assertEquals(
+            1,
+            count(
+                daoQuery("getTodayPlayCountForArtist"),
+                mapOf(
+                    "startOfDayMs" to "100",
+                    "artistName" to "'Newcomer'"
+                )
+            )
+        )
         // Arijit's collaborations are invisible too, so only his solo track counts.
         assertEquals(1, count(buggy, mapOf("artistName" to "'Arijit Singh'")))
     }
@@ -119,10 +140,13 @@ class ChallengeArtistAttributionTest {
                 sql
                     .replace(
                         "COUNT(DISTINCT ta.artist_id)",
-                        "COUNT(DISTINCT t.artist)",
-                    ).replace("INNER JOIN track_artists ta ON ta.track_id = le.track_id", "JOIN tracks t ON le.track_id = t.id"),
-                mapOf("startOfDayMs" to "100"),
-            ),
+                        "COUNT(DISTINCT t.artist)"
+                    ).replace(
+                        "INNER JOIN track_artists ta ON ta.track_id = le.track_id",
+                        "JOIN tracks t ON le.track_id = t.id"
+                    ),
+                mapOf("startOfDayMs" to "100")
+            )
         )
     }
 
@@ -201,7 +225,16 @@ class ChallengeArtistAttributionTest {
         // The reported bug: the picker fed the whole combo as the target, so the old counter
         // credited only the one track tagged with that exact combo — 1 of the user's 2 pop plays.
         assertEquals(1, count(buggy, mapOf("genre" to "'Pop|||dance pop'")))
-        assertEquals(2, count(daoQuery("getTodayPlayCountForGenre"), mapOf("startOfDayMs" to "100", "genre" to "'Pop'")))
+        assertEquals(
+            2,
+            count(
+                daoQuery("getTodayPlayCountForGenre"),
+                mapOf(
+                    "startOfDayMs" to "100",
+                    "genre" to "'Pop'"
+                )
+            )
+        )
 
         // Bare substring matching counted both k-pop tracks towards a "Pop" challenge...
         assertEquals(4, count(buggy, mapOf("genre" to "'Pop'")))
@@ -211,12 +244,17 @@ class ChallengeArtistAttributionTest {
 
     @Test
     fun `artist challenge queries attribute through the junction table`() {
-        for (name in listOf("getTodayPlayCountForArtist", "getTodayUniqueArtists", "getTodayNewArtists", "getUniqueArtistCount")) {
+        for (name in listOf(
+            "getTodayPlayCountForArtist",
+            "getTodayUniqueArtists",
+            "getTodayNewArtists",
+            "getUniqueArtistCount"
+        )) {
             val sql = daoQuery(name)
             assertTrue("$name must join track_artists", sql.contains("track_artists"))
             assertTrue(
                 "$name must not identify artists by the raw tracks.artist string: $sql",
-                !sql.contains("t.artist") && !sql.contains("t2.artist"),
+                !sql.contains("t.artist") && !sql.contains("t2.artist")
             )
         }
     }
@@ -259,7 +297,9 @@ class ChallengeArtistAttributionTest {
 
     @Test
     fun `genre counts handle quoted tags and delimiters on SQLite without JSON`() {
-        connection.createStatement().use { it.executeUpdate("DELETE FROM enriched_metadata WHERE track_id IN (2, 3, 4)") }
+        connection.createStatement().use {
+            it.executeUpdate("DELETE FROM enriched_metadata WHERE track_id IN (2, 3, 4)")
+        }
         metadata(2, "k-pop||| \"ALT rock\" ")
         metadata(3, "alt rock||| ||| R\"n\"B|||post|")
         metadata(4, "", " SHOegaze ||| pop")
@@ -282,25 +322,27 @@ class ChallengeArtistAttributionTest {
     /** Parses the real @Query SQL out of GamificationDao.kt, keyed by function name. */
     private fun daoQuery(funName: String): String {
         val source = File("src/main/java/me/avinas/tempo/data/local/dao/GamificationDao.kt")
-        check(source.isFile) { "GamificationDao.kt not found at ${source.absolutePath} (unit tests run from the app module dir)" }
+        check(source.isFile) {
+            "GamificationDao.kt not found at ${source.absolutePath} (unit tests run from the app module dir)"
+        }
         val regex =
             Regex(
                 "@Query\\(\\s*\"\"\"(.*?)\"\"\"\\s*,?\\s*\\)\\s*(?:@\\w+(?:\\([^)]*\\))?\\s*)*(?:suspend\\s+)?fun\\s+(\\w+)",
-                RegexOption.DOT_MATCHES_ALL,
+                RegexOption.DOT_MATCHES_ALL
             )
         val queries =
             regex
                 .findAll(
-                    source.readText(),
-                ).associate { it.groupValues[2] to it.groupValues[1].replace(Regex("\\s+"), " ").trim() }
+                    source.readText()
+                ).associate {
+                    it.groupValues[2] to
+                        it.groupValues[1].replace(Regex("\\s+"), " ").trim()
+                }
         return queries[funName] ?: error("No @Query found for $funName; parsed: ${queries.keys}")
     }
 
     /** Substitutes Room-style named params with literals and runs the query. */
-    private fun count(
-        sql: String,
-        params: Map<String, String>,
-    ): Int {
+    private fun count(sql: String, params: Map<String, String>): Int {
         var bound = sql
         for ((key, value) in params) bound = bound.replace(Regex(":$key\\b"), value)
         // The fixture's current day spans [100, 300); earlier events are yesterday.
@@ -311,10 +353,7 @@ class ChallengeArtistAttributionTest {
         }
     }
 
-    private fun artist(
-        id: Int,
-        name: String,
-    ) {
+    private fun artist(id: Int, name: String) {
         connection.prepareStatement("INSERT INTO artists VALUES (?,?,?)").use { ps ->
             ps.setInt(1, id)
             ps.setString(2, name)
@@ -323,11 +362,7 @@ class ChallengeArtistAttributionTest {
         }
     }
 
-    private fun track(
-        id: Int,
-        title: String,
-        artist: String,
-    ) {
+    private fun track(id: Int, title: String, artist: String) {
         connection.prepareStatement("INSERT INTO tracks VALUES (?,?,?,NULL)").use { ps ->
             ps.setInt(1, id)
             ps.setString(2, title)
@@ -336,11 +371,7 @@ class ChallengeArtistAttributionTest {
         }
     }
 
-    private fun credit(
-        trackId: Int,
-        artistId: Int,
-        role: String,
-    ) {
+    private fun credit(trackId: Int, artistId: Int, role: String) {
         connection.prepareStatement("INSERT INTO track_artists VALUES (?,?,?,0)").use { ps ->
             ps.setInt(1, trackId)
             ps.setInt(2, artistId)
@@ -349,11 +380,7 @@ class ChallengeArtistAttributionTest {
         }
     }
 
-    private fun metadata(
-        trackId: Int,
-        genres: String?,
-        tags: String? = null,
-    ) {
+    private fun metadata(trackId: Int, genres: String?, tags: String? = null) {
         connection.prepareStatement("INSERT INTO enriched_metadata VALUES (?,?,?)").use { ps ->
             ps.setInt(1, trackId)
             ps.setString(2, genres)
@@ -362,12 +389,7 @@ class ChallengeArtistAttributionTest {
         }
     }
 
-    private fun event(
-        id: Int,
-        trackId: Int,
-        timestamp: Long,
-        volumeLevel: Int = 1,
-    ) {
+    private fun event(id: Int, trackId: Int, timestamp: Long, volumeLevel: Int = 1) {
         connection.prepareStatement("INSERT INTO listening_events VALUES (?,?,?,?,?)").use { ps ->
             ps.setInt(1, id)
             ps.setInt(2, trackId)

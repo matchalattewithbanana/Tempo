@@ -13,18 +13,18 @@ import androidx.work.await
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.repository.ArtistLinkingService
-import java.util.concurrent.TimeUnit
 
 @HiltWorker
 class ArtistBackfillWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted parameters: WorkerParameters,
     private val trackDao: TrackDao,
-    private val artistLinkingService: ArtistLinkingService,
+    private val artistLinkingService: ArtistLinkingService
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         if (LastFmImportWorker.isImportRunning(applicationContext)) return Result.retry()

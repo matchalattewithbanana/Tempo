@@ -6,9 +6,8 @@ package me.avinas.tempo.data.update
  * numeric suffix; historical -beta.N and -fork tags remain readable for
  * comparisons without renaming published releases.
  */
-data class TempoVersion(
-    val major: Int, val minor: Int, val patch: Int, val beta: Int? = null,
-) : Comparable<TempoVersion> {
+data class TempoVersion(val major: Int, val minor: Int, val patch: Int, val beta: Int? = null) :
+    Comparable<TempoVersion> {
     override fun compareTo(other: TempoVersion): Int {
         for ((a, b) in listOf(major to other.major, minor to other.minor, patch to other.patch)) {
             if (a != b) return a.compareTo(b)
@@ -20,17 +19,19 @@ data class TempoVersion(
 
     companion object {
         // New tags use -beta only; retain parsing of historical -beta.N.
-        private val PATTERN = Regex("""^v?(\d+)\.(\d+)\.(\d+)(?:-fork\.\d+)?(?:-beta(?:\.(\d+))?|-preview)?$""")
+        private val PATTERN =
+            Regex("""^v?(\d+)\.(\d+)\.(\d+)(?:-fork\.\d+)?(?:-beta(?:\.(\d+))?|-preview)?$""")
         fun parse(value: String): TempoVersion? {
             val match = PATTERN.matchEntire(value.trim()) ?: return null
             return runCatching {
                 val prerelease = match.value.contains("-fork.") ||
                     match.value.endsWith("-preview") || match.value.endsWith("-beta")
                 TempoVersion(
-                    match.groupValues[1].toInt(), match.groupValues[2].toInt(),
+                    match.groupValues[1].toInt(),
+                    match.groupValues[2].toInt(),
                     match.groupValues[3].toInt(),
                     match.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()
-                        ?: if (prerelease) 0 else null,
+                        ?: if (prerelease) 0 else null
                 )
             }.getOrNull()
         }
@@ -50,5 +51,5 @@ data class TempoRelease(
     val apkUrl: String,
     val apkName: String,
     val apkBytes: Long,
-    val sha256: String,
+    val sha256: String
 )

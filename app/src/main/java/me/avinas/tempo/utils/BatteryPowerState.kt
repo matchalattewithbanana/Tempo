@@ -6,11 +6,17 @@ data class BatteryPowerState(val level: Int, val externallyPowered: Boolean) {
 
     companion object {
         internal fun fromReading(
-            level: Int, scale: Int, plugged: Int, chargingStatus: Boolean,
-            fallback: BatteryPowerState,
+            level: Int,
+            scale: Int,
+            plugged: Int,
+            chargingStatus: Boolean,
+            fallback: BatteryPowerState
         ): BatteryPowerState {
-            val percent = if (level >= 0 && scale > 0 && level <= scale)
-                (level.toLong() * 100 / scale).toInt() else fallback.level
+            val percent = if (level >= 0 && scale > 0 && level <= scale) {
+                (level.toLong() * 100 / scale).toInt()
+            } else {
+                fallback.level
+            }
             val powered = if (plugged >= 0) plugged != 0 else chargingStatus
             return BatteryPowerState(percent, powered)
         }

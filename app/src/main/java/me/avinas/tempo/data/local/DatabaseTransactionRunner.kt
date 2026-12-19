@@ -10,9 +10,7 @@ interface DatabaseTransactionRunner {
 }
 
 @Singleton
-class RoomDatabaseTransactionRunner @Inject constructor(
-    private val database: AppDatabase
-) : DatabaseTransactionRunner {
-    override suspend fun <T> run(block: suspend () -> T): T =
-        database.withTransaction { block() }
+class RoomDatabaseTransactionRunner @Inject constructor(private val database: AppDatabase) :
+    DatabaseTransactionRunner {
+    override suspend fun <T> run(block: suspend () -> T): T = database.withTransaction { block() }
 }

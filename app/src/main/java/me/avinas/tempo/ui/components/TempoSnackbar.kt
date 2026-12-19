@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +18,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.TempoSuccess
@@ -60,7 +60,7 @@ fun TempoSnackbar(
     data: SnackbarData,
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER")
-    variant: TempoSnackbarVariant = TempoSnackbarVariant.fromMessage(data.visuals.message),
+    variant: TempoSnackbarVariant = TempoSnackbarVariant.fromMessage(data.visuals.message)
 ) {
     val colors = MaterialTheme.colorScheme
     Snackbar(
@@ -74,7 +74,7 @@ fun TempoSnackbar(
             {
                 TextButton(
                     onClick = data::performAction,
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary)
                 ) {
                     Text(label, style = MaterialTheme.typography.labelLargeEmphasized)
                 }
@@ -86,11 +86,13 @@ fun TempoSnackbar(
                     Icon(
                         Icons.Default.Close,
                         contentDescription = stringResource(R.string.album_close_cd),
-                        tint = colors.inverseOnSurface,
+                        tint = colors.inverseOnSurface
                     )
                 }
             }
-        } else null,
+        } else {
+            null
+        }
     ) {
         Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
     }

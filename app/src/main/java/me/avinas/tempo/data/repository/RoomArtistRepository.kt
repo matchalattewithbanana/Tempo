@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.repository
 
-import me.avinas.tempo.data.local.dao.ArtistDao
-import me.avinas.tempo.data.local.entities.Artist
-import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import me.avinas.tempo.data.local.dao.ArtistDao
+import me.avinas.tempo.data.local.entities.Artist
 
 @Singleton
 class RoomArtistRepository @Inject constructor(private val dao: ArtistDao) : ArtistRepository {

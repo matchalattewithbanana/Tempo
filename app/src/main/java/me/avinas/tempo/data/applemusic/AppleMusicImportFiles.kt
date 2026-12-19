@@ -11,7 +11,7 @@ import java.util.zip.ZipInputStream
 
 internal class AppleMusicImportFiles(
     private val directory: File,
-    private val checkActive: () -> Unit,
+    private val checkActive: () -> Unit
 ) {
     private var bytesRead = 0L
     private var zipEntries = 0
@@ -99,8 +99,7 @@ internal class AppleMusicImportFiles(
                 name.equals("Apple Music - Track Play History.csv", ignoreCase = true) ||
                 name.equals("Apple Music - Recently Played Tracks.csv", ignoreCase = true)
 
-        fun isMediaServicesZip(name: String): Boolean =
-            name.endsWith(".zip", ignoreCase = true) &&
-                name.replace('_', ' ').startsWith("Apple Media Services", ignoreCase = true)
+        fun isMediaServicesZip(name: String): Boolean = name.endsWith(".zip", ignoreCase = true) &&
+            name.replace('_', ' ').startsWith("Apple Media Services", ignoreCase = true)
     }
 }

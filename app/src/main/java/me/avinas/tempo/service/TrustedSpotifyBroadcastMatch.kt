@@ -11,7 +11,7 @@ internal object TrustedSpotifyBroadcastMatch {
         sessionTitle: String?,
         sessionArtist: String?,
         broadcastTitle: String,
-        broadcastArtist: String,
+        broadcastArtist: String
     ): Boolean {
         if (sessionTitle.isNullOrBlank() || sessionArtist.isNullOrBlank()) return false
         if (broadcastTitle.isBlank() || broadcastArtist.isBlank()) return false

@@ -8,9 +8,10 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
@@ -18,13 +19,12 @@ import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.deezer.DeezerDataImportService
 import me.avinas.tempo.worker.DeezerImportWorker
-import javax.inject.Inject
 
 @HiltViewModel
 class DeezerImportViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val importService: DeezerDataImportService,
-    private val tracker: AnalyticsTracker,
+    private val tracker: AnalyticsTracker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DeezerImportUiState>(DeezerImportUiState.Idle)
@@ -106,26 +106,48 @@ class DeezerImportViewModel @Inject constructor(
                         }
 
                         WorkInfo.State.SUCCEEDED -> {
-                            if (_uiState.value is DeezerImportUiState.Importing || activeWorkId == info.id) {
+                            if (_uiState.value is DeezerImportUiState.Importing ||
+                                activeWorkId == info.id
+                            ) {
                                 val result = DeezerDataImportService.ImportResult(
-                                    tracksImported = info.outputData.getInt(DeezerImportWorker.KEY_TRACKS_IMPORTED, 0),
-                                    eventsCreated = info.outputData.getInt(DeezerImportWorker.KEY_EVENTS_CREATED, 0),
-                                    duplicatesSkipped = info.outputData.getInt(DeezerImportWorker.KEY_DUPLICATES_SKIPPED, 0),
-                                    shortPlaysSkipped = info.outputData.getInt(DeezerImportWorker.KEY_SHORT_PLAYS_SKIPPED, 0),
-                                    malformedRows = info.outputData.getInt(DeezerImportWorker.KEY_MALFORMED_ROWS, 0),
-                                    totalEntries = info.outputData.getInt(DeezerImportWorker.KEY_TOTAL_ENTRIES, 0),
+                                    tracksImported = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_TRACKS_IMPORTED,
+                                        0
+                                    ),
+                                    eventsCreated = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_EVENTS_CREATED,
+                                        0
+                                    ),
+                                    duplicatesSkipped = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_DUPLICATES_SKIPPED,
+                                        0
+                                    ),
+                                    shortPlaysSkipped = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_SHORT_PLAYS_SKIPPED,
+                                        0
+                                    ),
+                                    malformedRows = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_MALFORMED_ROWS,
+                                        0
+                                    ),
+                                    totalEntries = info.outputData.getInt(
+                                        DeezerImportWorker.KEY_TOTAL_ENTRIES,
+                                        0
+                                    ),
                                     errors =
-                                        info.outputData
-                                            .getStringArray(DeezerImportWorker.KEY_WARNINGS)
-                                            ?.toList()
-                                            .orEmpty(),
+                                    info.outputData
+                                        .getStringArray(DeezerImportWorker.KEY_WARNINGS)
+                                        ?.toList()
+                                        .orEmpty()
                                 )
                                 _uiState.value = DeezerImportUiState.Completed(result)
                             }
                         }
 
                         WorkInfo.State.FAILED -> {
-                            if (_uiState.value is DeezerImportUiState.Importing || activeWorkId == info.id) {
+                            if (_uiState.value is DeezerImportUiState.Importing ||
+                                activeWorkId == info.id
+                            ) {
                                 val errorMsg =
                                     info.outputData.getString(DeezerImportWorker.KEY_ERROR_MESSAGE)
                                         ?: context.getString(R.string.deezer_import_error_generic)
@@ -134,10 +156,12 @@ class DeezerImportViewModel @Inject constructor(
                         }
 
                         WorkInfo.State.CANCELLED -> {
-                            if (_uiState.value is DeezerImportUiState.Importing || activeWorkId == info.id) {
+                            if (_uiState.value is DeezerImportUiState.Importing ||
+                                activeWorkId == info.id
+                            ) {
                                 _uiState.value =
                                     DeezerImportUiState.Error(
-                                        context.getString(R.string.deezer_import_error_cancelled),
+                                        context.getString(R.string.deezer_import_error_cancelled)
                                     )
                             }
                         }
@@ -169,7 +193,7 @@ class DeezerImportViewModel @Inject constructor(
                 val enqueueResult =
                     DeezerImportWorker.enqueueImport(
                         context,
-                        Uri.fromFile(stagedFile).toString(),
+                        Uri.fromFile(stagedFile).toString()
                     )
 
                 if (!enqueueResult.requestAccepted) {
@@ -187,7 +211,7 @@ class DeezerImportViewModel @Inject constructor(
                 importService.deleteStagedImportFile(context, stagedPath)
                 _uiState.value =
                     DeezerImportUiState.Error(
-                        DeezerDataImportService.userFacingError(e),
+                        DeezerDataImportService.userFacingError(e)
                     )
             }
         }

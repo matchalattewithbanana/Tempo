@@ -17,7 +17,7 @@ class TrackArtworkTest {
         totalTimeMs = 1_000L,
         firstPlayed = 1L,
         lastPlayed = 2L,
-        rank = 3,
+        rank = 3
     )
 
     @Test
@@ -28,7 +28,10 @@ class TrackArtworkTest {
 
     @Test
     fun updatedOrRemovedArtworkPreservesRankingAndListeningData() {
-        assertEquals(track.copy(albumArtUrl = "updated"), track.withCurrentArtwork(mapOf(42L to "updated")))
+        assertEquals(
+            track.copy(albumArtUrl = "updated"),
+            track.withCurrentArtwork(mapOf(42L to "updated"))
+        )
         assertEquals(track.copy(albumArtUrl = null), track.withCurrentArtwork(mapOf(42L to null)))
     }
 
@@ -41,12 +44,21 @@ class TrackArtworkTest {
             playCount = 7,
             totalTimeMs = 1_000L,
             uniqueTracks = 2,
-            rank = 3,
+            rank = 3
         )
 
-        assertSame(album, album.withCurrentArtwork(mapOf(AlbumArtworkKey(album.album, "Other") to "wrong")))
+        assertSame(
+            album,
+            album.withCurrentArtwork(mapOf(AlbumArtworkKey(album.album, "Other") to "wrong"))
+        )
         assertSame(album, album.withCurrentArtwork(mapOf(album.artworkKey to "original")))
-        assertEquals(album.copy(albumArtUrl = "new"), album.withCurrentArtwork(mapOf(album.artworkKey to "new")))
-        assertEquals(album.copy(albumArtUrl = null), album.withCurrentArtwork(mapOf(album.artworkKey to null)))
+        assertEquals(
+            album.copy(albumArtUrl = "new"),
+            album.withCurrentArtwork(mapOf(album.artworkKey to "new"))
+        )
+        assertEquals(
+            album.copy(albumArtUrl = null),
+            album.withCurrentArtwork(mapOf(album.artworkKey to null))
+        )
     }
 }

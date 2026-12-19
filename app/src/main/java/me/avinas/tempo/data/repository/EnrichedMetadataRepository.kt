@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.repository
 
+import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.local.entities.SpotifyEnrichmentStatus
-import kotlinx.coroutines.flow.Flow
 
 /**
  * Repository for enriched metadata, following the "Enrichment → Database → UI"
@@ -12,17 +12,17 @@ import kotlinx.coroutines.flow.Flow
  * rows rather than calling the APIs itself.
  */
 interface EnrichedMetadataRepository {
-    
+
     // Core Read Operations (for UI)
-    
+
     /** Reactive read: re-emits as enrichment writes land. Prefer this for UI. */
     fun forTrack(trackId: Long): Flow<EnrichedMetadata?>
-    
+
     /** One-shot read, for a ViewModel load. */
     suspend fun forTrackSync(trackId: Long): EnrichedMetadata?
-    
+
     // Write Operations (for Enrichment Services)
-    
+
     /** Insert or update; called by enrichment services after an API fetch. */
     suspend fun upsert(metadata: EnrichedMetadata): Long
 
@@ -36,7 +36,7 @@ interface EnrichedMetadataRepository {
      */
     suspend fun upsertFromAutomaticEnrichment(
         metadata: EnrichedMetadata,
-        preferred: AlbumArtSource? = null,
+        preferred: AlbumArtSource? = null
     ): Long
 
     /** Atomically persist a user-selected cover and its Track-table mirror. */
@@ -44,19 +44,19 @@ interface EnrichedMetadataRepository {
         trackId: Long,
         albumArtUrl: String,
         albumArtUrlSmall: String,
-        albumArtUrlLarge: String,
+        albumArtUrlLarge: String
     ): Long
 
     /** Atomically clear manual artwork and mark the track for automatic selection. */
     suspend fun resetArtworkToAutomatic(trackId: Long): Long
-    
+
     suspend fun createPendingIfNotExists(trackId: Long)
-    
+
     /** Mark for re-enrichment (manual refresh). */
     suspend fun markForReEnrichment(trackId: Long)
-    
+
     // Stats Operations (for UI)
-    
+
     suspend fun getEnrichmentStats(): Map<EnrichmentStatus, Int>
 
     suspend fun countByStatus(status: EnrichmentStatus): Int
@@ -89,28 +89,28 @@ interface EnrichedMetadataRepository {
 
     /** Defer low-play PENDING tracks to SKIPPED (large-import cap). Returns rows updated. */
     suspend fun markLowPlayPendingAsSkipped(minPlayCount: Int = 2): Int
-    
+
     suspend fun countTracksWithSpotifyFeatures(): Int
-    
+
     suspend fun countTracksPendingSpotifyEnrichment(): Int
-    
+
     // Spotify Integration (for Enrichment & UI)
-    
+
     /** Run when the user first connects Spotify. */
     suspend fun queueAllForSpotifyEnrichment()
-    
+
     suspend fun clearAllSpotifyData()
-    
+
     suspend fun updateSpotifyEnrichmentStatus(
         trackId: Long,
         status: SpotifyEnrichmentStatus,
         error: String? = null
     )
-    
+
     // Lookup Operations
-    
+
     /** By MusicBrainz recording ID. */
     suspend fun findByMusicBrainzId(mbid: String): EnrichedMetadata?
-    
+
     suspend fun findBySpotifyId(spotifyId: String): EnrichedMetadata?
 }

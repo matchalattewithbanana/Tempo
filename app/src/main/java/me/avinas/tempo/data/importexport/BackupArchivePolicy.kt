@@ -21,7 +21,7 @@ internal object BackupArchivePolicy {
         input: InputStream,
         output: OutputStream,
         remainingTotalBytes: Long,
-        checkCancelled: () -> Unit = {},
+        checkCancelled: () -> Unit = {}
     ): Long {
         val limit = minOf(MAX_BUNDLED_IMAGE_BYTES, remainingTotalBytes)
         if (limit < 0L) throw IOException("Backup artwork size limit exceeded")
@@ -32,7 +32,9 @@ internal object BackupArchivePolicy {
             val read = input.read(buffer)
             if (read < 0) return written
             if (read.toLong() > limit - written) {
-                throw IOException("Backup artwork exceeds the supported image size limit. Turn off Include local images or reduce artwork sizes.")
+                throw IOException(
+                    "Backup artwork exceeds the supported image size limit. Turn off Include local images or reduce artwork sizes."
+                )
             }
             output.write(buffer, 0, read)
             written += read

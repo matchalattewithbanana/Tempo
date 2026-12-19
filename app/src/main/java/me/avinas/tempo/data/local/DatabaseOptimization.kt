@@ -1,48 +1,46 @@
 package me.avinas.tempo.data.local
 
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 /** Maintenance tasks, health diagnostics and query performance tracking for [AppDatabase]. */
 @Singleton
-class DatabaseOptimization @Inject constructor(
-    private val database: AppDatabase
-) {
+class DatabaseOptimization @Inject constructor(private val database: AppDatabase) {
     companion object {
         private const val TAG = "DatabaseOptimization"
         private const val VACUUM_THRESHOLD_BYTES = 10 * 1024 * 1024 // 10MB
         private const val VACUUM_COOLDOWN_MS = 24 * 60 * 60 * 1000L // 24 hours
-        
+
         // Data retention settings
         private const val DEFAULT_RETENTION_DAYS = 365 // 1 year
         private const val MIN_EVENTS_TO_KEEP = 1000 // Always keep at least this many events
-        
+
         // Health check thresholds
         private const val SLOW_QUERY_THRESHOLD_MS = 500L
         private const val HIGH_FREE_SPACE_PERCENT = 20
         private const val LARGE_WAL_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
     }
-    
+
     @Volatile
     private var lastVacuumTime: Long = 0
-    
+
     // Database health state
     private val _healthState = MutableStateFlow(DatabaseHealth())
     val healthState: StateFlow<DatabaseHealth> = _healthState.asStateFlow()
-    
+
     // Query performance tracking
     private val queryTimes = mutableListOf<QueryMetric>()
     private val maxQueryMetrics = 100
-    
+
     /**
      * Updates SQLite statistics for the query planner. Lightweight, so it can run often.
      */
@@ -54,34 +52,36 @@ class DatabaseOptimization @Inject constructor(
             Log.e(TAG, "Failed to analyze database", e)
         }
     }
-    
+
     /**
      * Run VACUUM to reclaim disk space and defragment the database.
      * This is expensive and should be run infrequently (e.g., once per day).
      */
     suspend fun vacuumDatabase(force: Boolean = false) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        
+
         // Skip if recently vacuumed (unless forced)
         if (!force && (now - lastVacuumTime) < VACUUM_COOLDOWN_MS) {
             Log.d(TAG, "Skipping VACUUM - cooldown not elapsed")
             return@withContext
         }
-        
+
         try {
             // Checkpoint WAL first
-            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
-            
+            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use {
+                it.moveToFirst()
+            }
+
             // Run VACUUM
             database.openHelper.writableDatabase.execSQL("VACUUM")
             lastVacuumTime = now
-            
+
             Log.i(TAG, "Database VACUUM completed")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to vacuum database", e)
         }
     }
-    
+
     /**
      * Run incremental VACUUM if supported (SQLite 3.25.0+).
      * This is less disruptive than full VACUUM.
@@ -94,30 +94,32 @@ class DatabaseOptimization @Inject constructor(
             Log.w(TAG, "Incremental vacuum not supported or failed", e)
         }
     }
-    
+
     /**
      * Checkpoint the WAL file to sync changes to the main database.
      */
     suspend fun checkpointWal() = withContext(Dispatchers.IO) {
         try {
-            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(PASSIVE)").use { it.moveToFirst() }
+            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(PASSIVE)").use {
+                it.moveToFirst()
+            }
             Log.d(TAG, "WAL checkpoint completed")
         } catch (e: Exception) {
             Log.w(TAG, "WAL checkpoint failed", e)
         }
     }
-    
+
     /**
      * Get database statistics.
      */
     suspend fun getDatabaseStats(): DatabaseStats = withContext(Dispatchers.IO) {
         val db = database.openHelper.readableDatabase
-        
+
         var pageCount = 0L
         var pageSize = 0L
         var freePageCount = 0L
         var walBytes = 0L
-        
+
         try {
             db.query("PRAGMA page_count").use { cursor ->
                 if (cursor.moveToFirst()) pageCount = cursor.getLong(0)
@@ -138,7 +140,7 @@ class DatabaseOptimization @Inject constructor(
         } catch (e: Exception) {
             Log.w(TAG, "Failed to get database stats", e)
         }
-        
+
         DatabaseStats(
             totalSize = pageCount * pageSize,
             usedSize = (pageCount - freePageCount) * pageSize,
@@ -147,7 +149,7 @@ class DatabaseOptimization @Inject constructor(
             pageSize = pageSize.toInt()
         )
     }
-    
+
     /**
      * Perform integrity check on the database.
      */
@@ -169,79 +171,92 @@ class DatabaseOptimization @Inject constructor(
             false
         }
     }
-    
+
     /**
      * Optimize database during idle time.
      * Call this when the app is in background or during startup.
      */
     suspend fun optimizeIfNeeded() = withContext(Dispatchers.IO) {
         val stats = getDatabaseStats()
-        
+
         // Log database size
-        Log.d(TAG, "Database stats: size=${stats.totalSize / 1024}KB, " +
-                "free=${stats.freeSpace / 1024}KB, wal=${stats.walSize / 1024}KB")
-        
+        Log.d(
+            TAG,
+            "Database stats: size=${stats.totalSize / 1024}KB, " +
+                "free=${stats.freeSpace / 1024}KB, wal=${stats.walSize / 1024}KB"
+        )
+
         // Always run ANALYZE (lightweight)
         analyzeDatabase()
-        
+
         // SQLite's configured auto-checkpoint handles routine writes. A physical WAL
         // allocation can remain large even after a successful checkpoint, so do not
         // repeatedly checkpoint solely because that file has retained its capacity.
         // Explicit full maintenance still performs a passive checkpoint.
-        
+
         // Run VACUUM if there's significant free space (>10% of database)
         val freePercent = if (stats.totalSize > 0) {
             (stats.freeSpace * 100) / stats.totalSize
-        } else 0
-        
+        } else {
+            0
+        }
+
         if (freePercent > 10 && stats.freeSpace > VACUUM_THRESHOLD_BYTES) {
-            Log.i(TAG, "Running VACUUM due to ${freePercent}% free space")
+            Log.i(TAG, "Running VACUUM due to $freePercent% free space")
             vacuumDatabase()
         }
-        
+
         // Update health state
         updateHealthState(stats)
     }
-    
+
     /**
      * Removes old events while preserving important data.
      */
-    suspend fun cleanupOldData(retentionDays: Int = DEFAULT_RETENTION_DAYS): Int = withContext(Dispatchers.IO) {
-        try {
-            val cutoffTimestamp = System.currentTimeMillis() - (retentionDays.toLong() * 24 * 60 * 60 * 1000)
-            
-            // Count total events
-            val totalEvents = countEvents()
-            
-            // Don't delete if we'd go below minimum threshold
-            val eventsOlderThanCutoff = countEventsOlderThan(cutoffTimestamp)
-            val eventsAfterDelete = totalEvents - eventsOlderThanCutoff
-            
-            if (eventsAfterDelete < MIN_EVENTS_TO_KEEP) {
-                Log.i(TAG, "Skipping cleanup: would leave only $eventsAfterDelete events (minimum: $MIN_EVENTS_TO_KEEP)")
-                return@withContext 0
+    suspend fun cleanupOldData(retentionDays: Int = DEFAULT_RETENTION_DAYS): Int =
+        withContext(Dispatchers.IO) {
+            try {
+                val cutoffTimestamp =
+                    System.currentTimeMillis() - (retentionDays.toLong() * 24 * 60 * 60 * 1000)
+
+                // Count total events
+                val totalEvents = countEvents()
+
+                // Don't delete if we'd go below minimum threshold
+                val eventsOlderThanCutoff = countEventsOlderThan(cutoffTimestamp)
+                val eventsAfterDelete = totalEvents - eventsOlderThanCutoff
+
+                if (eventsAfterDelete < MIN_EVENTS_TO_KEEP) {
+                    Log.i(
+                        TAG,
+                        "Skipping cleanup: would leave only $eventsAfterDelete events (minimum: $MIN_EVENTS_TO_KEEP)"
+                    )
+                    return@withContext 0
+                }
+
+                // Delete old events
+                val deleted = deleteEventsOlderThan(cutoffTimestamp)
+                Log.i(
+                    TAG,
+                    "Cleaned up $deleted old events (cutoff: ${formatDate(cutoffTimestamp)})"
+                )
+
+                // Run analyze after cleanup
+                analyzeDatabase()
+
+                deleted
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to cleanup old data", e)
+                0
             }
-            
-            // Delete old events
-            val deleted = deleteEventsOlderThan(cutoffTimestamp)
-            Log.i(TAG, "Cleaned up $deleted old events (cutoff: ${formatDate(cutoffTimestamp)})")
-            
-            // Run analyze after cleanup
-            analyzeDatabase()
-            
-            deleted
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to cleanup old data", e)
-            0
         }
-    }
-    
+
     suspend fun getDiagnostics(): DatabaseDiagnostics = withContext(Dispatchers.IO) {
         val stats = getDatabaseStats()
         val integrityOk = integrityCheck()
         val tableStats = getTableStats()
         val indexStats = getIndexStats()
-        
+
         DatabaseDiagnostics(
             stats = stats,
             integrityOk = integrityOk,
@@ -252,7 +267,7 @@ class DatabaseOptimization @Inject constructor(
             lastOptimizeTime = System.currentTimeMillis()
         )
     }
-    
+
     fun recordQueryTime(queryName: String, durationMs: Long) {
         synchronized(queryTimes) {
             queryTimes.add(QueryMetric(queryName, durationMs, System.currentTimeMillis()))
@@ -260,22 +275,20 @@ class DatabaseOptimization @Inject constructor(
                 queryTimes.removeAt(0)
             }
         }
-        
+
         if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
             Log.w(TAG, "Slow query detected: $queryName took ${durationMs}ms")
         }
     }
-    
-    fun getSlowQueries(): List<QueryMetric> {
-        return synchronized(queryTimes) {
-            queryTimes.filter { it.durationMs > SLOW_QUERY_THRESHOLD_MS }
-        }
+
+    fun getSlowQueries(): List<QueryMetric> = synchronized(queryTimes) {
+        queryTimes.filter { it.durationMs > SLOW_QUERY_THRESHOLD_MS }
     }
-    
+
     suspend fun performFullMaintenance(): MaintenanceResult = withContext(Dispatchers.IO) {
         Log.i(TAG, "Starting full database maintenance...")
         val startTime = System.currentTimeMillis()
-        
+
         val integrityOk = integrityCheck()
         if (!integrityOk) {
             Log.e(TAG, "Database integrity check failed!")
@@ -285,29 +298,31 @@ class DatabaseOptimization @Inject constructor(
                 durationMs = System.currentTimeMillis() - startTime
             )
         }
-        
+
         // Checkpoint WAL
         checkpointWal()
-        
+
         // Analyze for query optimization
         analyzeDatabase()
-        
+
         // Routine maintenance preserves the complete listening archive.
         val deletedEvents = 0
-        
+
         // Vacuum if needed
         val statsBeforeVacuum = getDatabaseStats()
         val freePercent = if (statsBeforeVacuum.totalSize > 0) {
             (statsBeforeVacuum.freeSpace * 100) / statsBeforeVacuum.totalSize
-        } else 0
-        
+        } else {
+            0
+        }
+
         if (freePercent > HIGH_FREE_SPACE_PERCENT) {
             vacuumDatabase(force = true)
         }
-        
+
         val statsAfterMaintenance = getDatabaseStats()
         val spaceSaved = statsBeforeVacuum.totalSize - statsAfterMaintenance.totalSize
-        
+
         val result = MaintenanceResult(
             success = true,
             message = "Maintenance completed",
@@ -315,15 +330,16 @@ class DatabaseOptimization @Inject constructor(
             eventsDeleted = deletedEvents,
             spaceSavedBytes = spaceSaved
         )
-        
+
         Log.i(TAG, "Full maintenance completed: $result")
         result
     }
-    
-    
+
     private suspend fun countEvents(): Int = withContext(Dispatchers.IO) {
         try {
-            database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM listening_events").use { cursor ->
+            database.openHelper.readableDatabase.query(
+                "SELECT COUNT(*) FROM listening_events"
+            ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getInt(0) else 0
             }
         } catch (e: Exception) {
@@ -331,7 +347,7 @@ class DatabaseOptimization @Inject constructor(
             0
         }
     }
-    
+
     private suspend fun countEventsOlderThan(timestamp: Long): Int = withContext(Dispatchers.IO) {
         try {
             database.openHelper.readableDatabase.query(
@@ -345,7 +361,7 @@ class DatabaseOptimization @Inject constructor(
             0
         }
     }
-    
+
     private suspend fun deleteEventsOlderThan(timestamp: Long): Int = withContext(Dispatchers.IO) {
         try {
             database.openHelper.writableDatabase.execSQL(
@@ -361,9 +377,17 @@ class DatabaseOptimization @Inject constructor(
             0
         }
     }
-    
+
     private suspend fun getTableStats(): List<TableStats> = withContext(Dispatchers.IO) {
-        val tables = listOf("tracks", "listening_events", "artists", "albums", "enriched_metadata", "track_artists")
+        val tables =
+            listOf(
+                "tracks",
+                "listening_events",
+                "artists",
+                "albums",
+                "enriched_metadata",
+                "track_artists"
+            )
         tables.mapNotNull { tableName ->
             try {
                 val count = database.openHelper.readableDatabase.query(
@@ -378,7 +402,7 @@ class DatabaseOptimization @Inject constructor(
             }
         }
     }
-    
+
     private suspend fun getIndexStats(): List<IndexStats> = withContext(Dispatchers.IO) {
         try {
             val indices = mutableListOf<IndexStats>()
@@ -386,10 +410,12 @@ class DatabaseOptimization @Inject constructor(
                 "SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'"
             ).use { cursor ->
                 while (cursor.moveToNext()) {
-                    indices.add(IndexStats(
-                        name = cursor.getString(0),
-                        tableName = cursor.getString(1)
-                    ))
+                    indices.add(
+                        IndexStats(
+                            name = cursor.getString(0),
+                            tableName = cursor.getString(1)
+                        )
+                    )
                 }
             }
             indices
@@ -398,22 +424,24 @@ class DatabaseOptimization @Inject constructor(
             emptyList()
         }
     }
-    
+
     private fun updateHealthState(stats: DatabaseStats) {
         val warnings = mutableListOf<String>()
-        
+
         val freePercent = if (stats.totalSize > 0) {
             (stats.freeSpace * 100) / stats.totalSize
-        } else 0
-        
-        if (freePercent > HIGH_FREE_SPACE_PERCENT) {
-            warnings.add("High free space (${freePercent}%) - consider running VACUUM")
+        } else {
+            0
         }
-        
+
+        if (freePercent > HIGH_FREE_SPACE_PERCENT) {
+            warnings.add("High free space ($freePercent%) - consider running VACUUM")
+        }
+
         if (stats.walSize > LARGE_WAL_SIZE_BYTES) {
             warnings.add("Large WAL file (${stats.walSize / 1024}KB) - consider checkpoint")
         }
-        
+
         _healthState.value = DatabaseHealth(
             isHealthy = warnings.isEmpty(),
             warnings = warnings,
@@ -421,7 +449,7 @@ class DatabaseOptimization @Inject constructor(
             lastCheckTime = System.currentTimeMillis()
         )
     }
-    
+
     private fun formatDate(timestamp: Long): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         return sdf.format(Date(timestamp))
@@ -446,21 +474,11 @@ data class DatabaseHealth(
     val lastCheckTime: Long = 0
 )
 
-data class QueryMetric(
-    val queryName: String,
-    val durationMs: Long,
-    val timestamp: Long
-)
+data class QueryMetric(val queryName: String, val durationMs: Long, val timestamp: Long)
 
-data class TableStats(
-    val tableName: String,
-    val rowCount: Int
-)
+data class TableStats(val tableName: String, val rowCount: Int)
 
-data class IndexStats(
-    val name: String,
-    val tableName: String
-)
+data class IndexStats(val name: String, val tableName: String)
 
 /**
  * Database health metrics, table row counts, and index statistics.

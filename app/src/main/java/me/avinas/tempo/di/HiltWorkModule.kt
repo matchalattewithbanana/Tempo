@@ -21,11 +21,8 @@ object HiltWorkModule {
 
     @Provides
     @Singleton
-    fun provideWorkManagerConfiguration(
-        workerFactory: HiltWorkerFactory
-    ): Configuration {
-        return Configuration.Builder()
+    fun provideWorkManagerConfiguration(workerFactory: HiltWorkerFactory): Configuration =
+        Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
-    }
 }

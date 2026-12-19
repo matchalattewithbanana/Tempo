@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.repository
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
 import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Layer 3 + Layer 4 of the import reconciliation pipeline.
@@ -51,11 +51,7 @@ class TrackResolver @Inject constructor(
     )
 
     /** The outcome of resolving a [Query]. */
-    data class Resolution(
-        val trackId: Long,
-        val isNewTrack: Boolean,
-        val track: Track
-    )
+    data class Resolution(val trackId: Long, val isNewTrack: Boolean, val track: Track)
 
     /** Resolve [query] to an existing track, or create one if none matches. */
     suspend fun resolve(query: Query, contentType: String = "MUSIC"): Resolution =
@@ -65,11 +61,14 @@ class TrackResolver @Inject constructor(
     // Empty strings are real values to SQLite's UNIQUE indexes, not missing IDs.
     internal fun Query.withoutBlankProviderIds(): Query {
         if (spotifyId?.isBlank() != true && musicbrainzId?.isBlank() != true &&
-            youtubeId?.isBlank() != true) return this
+            youtubeId?.isBlank() != true
+        ) {
+            return this
+        }
         return copy(
             spotifyId = spotifyId?.takeIf { it.isNotBlank() },
             musicbrainzId = musicbrainzId?.takeIf { it.isNotBlank() },
-            youtubeId = youtubeId?.takeIf { it.isNotBlank() },
+            youtubeId = youtubeId?.takeIf { it.isNotBlank() }
         )
     }
 
@@ -177,13 +176,20 @@ class TrackResolver @Inject constructor(
      * Two recordings with different authoritative IDs must not share a track row,
      * even when a fuzzy title/artist search says they look alike.
      */
-    internal fun identifiersCompatible(existing: Track, query: Query): Boolean =
-        !((!existing.spotifyId.isNullOrBlank() && !query.spotifyId.isNullOrBlank()
-                && existing.spotifyId != query.spotifyId) ||
-          (!existing.musicbrainzId.isNullOrBlank() && !query.musicbrainzId.isNullOrBlank()
-                && existing.musicbrainzId != query.musicbrainzId) ||
-          (!existing.youtubeId.isNullOrBlank() && !query.youtubeId.isNullOrBlank()
-                && existing.youtubeId != query.youtubeId))
+    internal fun identifiersCompatible(existing: Track, query: Query): Boolean = !(
+        (
+            !existing.spotifyId.isNullOrBlank() && !query.spotifyId.isNullOrBlank() &&
+                existing.spotifyId != query.spotifyId
+            ) ||
+            (
+                !existing.musicbrainzId.isNullOrBlank() && !query.musicbrainzId.isNullOrBlank() &&
+                    existing.musicbrainzId != query.musicbrainzId
+                ) ||
+            (
+                !existing.youtubeId.isNullOrBlank() && !query.youtubeId.isNullOrBlank() &&
+                    existing.youtubeId != query.youtubeId
+                )
+        )
 
     private fun sharesCreditedArtist(existing: String, incoming: String): Boolean {
         val credits = ArtistParser.getAllArtists(existing)
@@ -203,11 +209,13 @@ class TrackResolver @Inject constructor(
             // Do not reattach an album or duration that was populated at lookup
             // time but was subsequently cleared by another writer.
             album = query.album.takeIf { existing.album == null },
-            duration = query.duration.takeIf { existing.duration == null },
+            duration = query.duration.takeIf { existing.duration == null }
         )
         var updated = if (patch.applyTo(existing) != existing) {
             trackRepository.backfillMissingMetadata(existing.id, patch)
-        } else existing
+        } else {
+            existing
+        }
         val automaticArtworkCandidate = query.albumArtUrl
             ?.takeIf { it.isNotBlank() && updated.albumArtUrl.isNullOrBlank() }
 
@@ -217,7 +225,7 @@ class TrackResolver @Inject constructor(
         if (automaticArtworkCandidate != null) {
             val persistedArtwork = trackRepository.updateAutomaticAlbumArtUrl(
                 existing.id,
-                automaticArtworkCandidate,
+                automaticArtworkCandidate
             )
             updated = updated.copy(albumArtUrl = persistedArtwork)
         }

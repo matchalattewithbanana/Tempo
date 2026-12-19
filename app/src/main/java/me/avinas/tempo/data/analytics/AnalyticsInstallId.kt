@@ -4,10 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 /**
  * The pseudonymous install id: one random, app-scoped value used to count daily and monthly
@@ -30,68 +30,66 @@ import javax.inject.Singleton
  */
 @Singleton
 class AnalyticsInstallId
-    @Inject
-    constructor(
-        private val dataStore: DataStore<Preferences>,
-    ) {
-        /**
-         * Memo of the id resolved in this process.
-         *
-         * Not state: if it is lost to process death the value is simply re-read from disk, and
-         * it is only written where the stored id itself changes — on mint, and on [reset].
-         */
-        private var cache: String? = null
+@Inject
+constructor(private val dataStore: DataStore<Preferences>) {
+    /**
+     * Memo of the id resolved in this process.
+     *
+     * Not state: if it is lost to process death the value is simply re-read from disk, and
+     * it is only written where the stored id itself changes — on mint, and on [reset].
+     */
+    private var cache: String? = null
 
-        /**
-         * Reads the current id, minting one on first use.
-         *
-         * The mint happens inside `edit`, which DataStore serialises, and re-reads inside the
-         * lock so two concurrent callers cannot mint two different ids for one install.
-         */
-        suspend fun current(): String {
-            // Cached because the id never changes without `reset`, and `edit` below always
-            // rewrites the preferences file whether or not anything changed. Flushing reads
-            // this once per batch — up to eight times — and that file is shared with the
-            // consent flags, so writing it on a read was churn on a reporting path for no
-            // reason. The cache is a memo, not state: it starts empty in every process.
-            cache?.let { return it }
+    /**
+     * Reads the current id, minting one on first use.
+     *
+     * The mint happens inside `edit`, which DataStore serialises, and re-reads inside the
+     * lock so two concurrent callers cannot mint two different ids for one install.
+     */
+    suspend fun current(): String {
+        // Cached because the id never changes without `reset`, and `edit` below always
+        // rewrites the preferences file whether or not anything changed. Flushing reads
+        // this once per batch — up to eight times — and that file is shared with the
+        // consent flags, so writing it on a read was churn on a reporting path for no
+        // reason. The cache is a memo, not state: it starts empty in every process.
+        cache?.let { return it }
 
-            val existing = dataStore.data.first()[installIdKey]
-            if (existing != null) {
-                cache = existing
-                return existing
+        val existing = dataStore.data.first()[installIdKey]
+        if (existing != null) {
+            cache = existing
+            return existing
+        }
+
+        var minted = ""
+        dataStore.edit { prefs ->
+            // Re-read inside the lock: a concurrent caller may have minted first, and two
+            // different ids for one install would split its history in half.
+            val raced = prefs[installIdKey]
+            if (raced != null) {
+                minted = raced
+            } else {
+                minted = randomId()
+                prefs[installIdKey] = minted
             }
-
-            var minted = ""
-            dataStore.edit { prefs ->
-                // Re-read inside the lock: a concurrent caller may have minted first, and two
-                // different ids for one install would split its history in half.
-                val raced = prefs[installIdKey]
-                if (raced != null) {
-                    minted = raced
-                } else {
-                    minted = randomId()
-                    prefs[installIdKey] = minted
-                }
-            }
-            cache = minted
-            return minted
         }
-
-        /** Mints a new id, making everything already recorded unlinkable to what follows. */
-        suspend fun reset(): String {
-            val fresh = randomId()
-            dataStore.edit { it[installIdKey] = fresh }
-            cache = fresh
-            return fresh
-        }
-
-        /** True when an id has been minted, so opting out can skip a pointless write. */
-        suspend fun exists(): Boolean = dataStore.data.first()[installIdKey] != null
-
-        private companion object {
-            val installIdKey = stringPreferencesKey("analytics_install_id")
-
-            fun randomId(): String = UUID.randomUUID().toString()
-        }
+        cache = minted
+        return minted
     }
+
+    /** Mints a new id, making everything already recorded unlinkable to what follows. */
+    suspend fun reset(): String {
+        val fresh = randomId()
+        dataStore.edit { it[installIdKey] = fresh }
+        cache = fresh
+        return fresh
+    }
+
+    /** True when an id has been minted, so opting out can skip a pointless write. */
+    suspend fun exists(): Boolean = dataStore.data.first()[installIdKey] != null
+
+    private companion object {
+        val installIdKey = stringPreferencesKey("analytics_install_id")
+
+        fun randomId(): String = UUID.randomUUID().toString()
+    }
+}

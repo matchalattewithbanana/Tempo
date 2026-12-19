@@ -58,22 +58,38 @@ class ArtworkPersistenceIntegrationTest {
     fun largeAutomaticBatchReadsArtworkInBoundedChunksAndRetainsManualChoice() = runBlocking {
         val tracks = database.trackDao()
         val metadata = database.enrichedMetadataDao()
-        val ids = tracks.insertAll((1..901).map { index ->
-            Track(title = "Song $index", artist = "Artist", album = null, duration = null,
-                albumArtUrl = null, spotifyId = null, musicbrainzId = null)
-        })
+        val ids = tracks.insertAll(
+            (1..901).map { index ->
+                Track(
+                    title = "Song $index",
+                    artist = "Artist",
+                    album = null,
+                    duration = null,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null
+                )
+            }
+        )
         val manual = "https://example.test/manual.jpg"
         val automatic = "https://example.test/automatic.jpg"
         metadata.setUserSelectedArtwork(ids.first(), manual, manual, manual, 1L)
         val rows = ids.map { id ->
-            EnrichedMetadata(trackId = id, albumArtUrl = automatic, albumArtSource = AlbumArtSource.ITUNES)
+            EnrichedMetadata(
+                trackId = id,
+                albumArtUrl = automatic,
+                albumArtSource = AlbumArtSource.ITUNES
+            )
         }
         val result = metadata.upsertAllFromAutomaticEnrichment(rows + rows.last())
         assertEquals(902, result.size)
         assertEquals(manual, tracks.getTrackById(ids.first())?.albumArtUrl)
         assertEquals(automatic, tracks.getTrackById(ids.last())?.albumArtUrl)
         assertEquals(automatic, metadata.forTrackSync(ids.last())?.albumArtUrl)
-        assertEquals(AlbumArtSource.USER_SELECTED, metadata.forTrackSync(ids.first())?.albumArtSource)
+        assertEquals(
+            AlbumArtSource.USER_SELECTED,
+            metadata.forTrackSync(ids.first())?.albumArtSource
+        )
     }
 
     @Test
@@ -81,14 +97,25 @@ class ArtworkPersistenceIntegrationTest {
         val artistId = database.artistDao().insert(Artist(name = "Fixture Artist", imageUrl = null))
         val albums = database.albumDao()
         val album = Album(
-            title = "Fixture Album", artistId = artistId, releaseYear = null, artworkUrl = null,
+            title = "Fixture Album",
+            artistId = artistId,
+            releaseYear = null,
+            artworkUrl = null
         )
         val albumId = albums.insert(album)
         val tracks = database.trackDao()
-        val trackId = tracks.insert(Track(
-            title = "Fixture Song", artist = "Fixture Artist", album = album.title, duration = null,
-            albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = artistId,
-        ))
+        val trackId = tracks.insert(
+            Track(
+                title = "Fixture Song",
+                artist = "Fixture Artist",
+                album = album.title,
+                duration = null,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null,
+                primaryArtistId = artistId
+            )
+        )
         val observed = Channel<AlbumCoverArtwork>(Channel.UNLIMITED)
         val collector = launch {
             albums.observeCoverArtwork(albumId).distinctUntilChanged().collect { observed.send(it) }
@@ -125,7 +152,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -137,19 +164,19 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = manualUrl,
             albumArtUrlSmall = manualUrl,
             albumArtUrlLarge = manualUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
 
         assertEquals(manualUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
         assertEquals(
             AlbumArtSource.USER_SELECTED,
-            metadataDao.forTrackSync(trackId)?.albumArtSource,
+            metadataDao.forTrackSync(trackId)?.albumArtSource
         )
 
         val rejectedAutomatic =
             trackDao.updateAutomaticAlbumArtUrl(
                 trackId = trackId,
-                albumArtUrl = automaticUrl,
+                albumArtUrl = automaticUrl
             )
 
         assertEquals(manualUrl, rejectedAutomatic)
@@ -160,7 +187,7 @@ class ArtworkPersistenceIntegrationTest {
         assertNull(trackDao.getTrackById(trackId)?.albumArtUrl)
         assertEquals(
             AlbumArtSource.USER_RESET,
-            metadataDao.forTrackSync(trackId)?.albumArtSource,
+            metadataDao.forTrackSync(trackId)?.albumArtSource
         )
 
         // Simulate an inconsistent/stale Track mirror from an old snapshot or restore.
@@ -170,7 +197,7 @@ class ArtworkPersistenceIntegrationTest {
         trackDao.updatePreservingManualArtwork(
             staleTrack.copy(
                 album = "Updated Album",
-                albumArtUrl = "https://stale-snapshot.example/cover.jpg",
+                albumArtUrl = "https://stale-snapshot.example/cover.jpg"
             )
         )
 
@@ -184,20 +211,20 @@ class ArtworkPersistenceIntegrationTest {
                 albumArtUrl = automaticUrl,
                 albumArtUrlSmall = automaticUrl,
                 albumArtUrlLarge = automaticUrl,
-                albumArtSource = AlbumArtSource.ITUNES,
+                albumArtSource = AlbumArtSource.ITUNES
             )
         )
         val acceptedAutomatic =
             trackDao.updateAutomaticAlbumArtUrl(
                 trackId = trackId,
-                albumArtUrl = automaticUrl,
+                albumArtUrl = automaticUrl
             )
 
         assertEquals(automaticUrl, acceptedAutomatic)
         assertEquals(automaticUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
         assertEquals(
             AlbumArtSource.ITUNES,
-            metadataDao.forTrackSync(trackId)?.albumArtSource,
+            metadataDao.forTrackSync(trackId)?.albumArtSource
         )
     }
 
@@ -215,7 +242,7 @@ class ArtworkPersistenceIntegrationTest {
                     albumArtUrl = "https://automatic.example/old.jpg",
                     spotifyId = null,
                     musicbrainzId = null,
-                    contentType = "PODCAST",
+                    contentType = "PODCAST"
                 )
             )
 
@@ -227,7 +254,7 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = manualUrl,
             albumArtUrlSmall = manualUrl,
             albumArtUrlLarge = manualUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
 
         // Maintenance code must update only content_type. A targeted write cannot
@@ -239,7 +266,7 @@ class ArtworkPersistenceIntegrationTest {
         assertEquals(manualUrl, updated.albumArtUrl)
         assertEquals(
             AlbumArtSource.USER_SELECTED,
-            metadataDao.forTrackSync(trackId)?.albumArtSource,
+            metadataDao.forTrackSync(trackId)?.albumArtSource
         )
     }
 
@@ -256,7 +283,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         val targetId =
@@ -268,7 +295,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -278,7 +305,7 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = sourceManualUrl,
             albumArtUrlSmall = sourceManualUrl,
             albumArtUrlLarge = sourceManualUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
         metadataDao.resetArtworkToAutomatic(trackId = targetId, timestamp = 2L)
 
@@ -295,14 +322,14 @@ class ArtworkPersistenceIntegrationTest {
                 database = database,
                 statsRepository = unusedStatsRepository(),
                 artistLinkingService =
-                    ArtistLinkingService(
-                        database.trackDao(),
-                        database.artistDao(),
-                        database.trackArtistDao(),
-                        database.artistAliasDao(),
-                        database,
-                    ),
-                tracker = NoOpAnalyticsTracker(),
+                ArtistLinkingService(
+                    database.trackDao(),
+                    database.artistDao(),
+                    database.trackArtistDao(),
+                    database.artistAliasDao(),
+                    database
+                ),
+                tracker = NoOpAnalyticsTracker()
             )
 
         assertTrue(repository.mergeTracks(sourceId, targetId))
@@ -310,10 +337,9 @@ class ArtworkPersistenceIntegrationTest {
         assertNull(trackDao.getTrackById(targetId)?.albumArtUrl)
         assertEquals(
             AlbumArtSource.USER_RESET,
-            metadataDao.forTrackSync(targetId)?.albumArtSource,
+            metadataDao.forTrackSync(targetId)?.albumArtSource
         )
     }
-
 
     @Test
     fun pendingCreationCannotReplaceExistingManualArtwork() = runBlocking {
@@ -329,7 +355,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -339,7 +365,7 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = manualUrl,
             albumArtUrlSmall = manualUrl,
             albumArtUrlLarge = manualUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
 
         repository.createPendingIfNotExists(trackId)
@@ -358,13 +384,13 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         repository.createPendingIfNotExists(newTrackId)
         assertEquals(
             EnrichmentStatus.PENDING,
-            metadataDao.forTrackSync(newTrackId)?.enrichmentStatus,
+            metadataDao.forTrackSync(newTrackId)?.enrichmentStatus
         )
     }
 
@@ -381,7 +407,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -393,7 +419,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = remoteUrl,
-                albumArtSource = AlbumArtSource.ITUNES,
+                albumArtSource = AlbumArtSource.ITUNES
             )
         )
         assertEquals(remoteUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -401,7 +427,7 @@ class ArtworkPersistenceIntegrationTest {
         val storedBackup =
             trackDao.updateAutomaticAlbumArtUrl(
                 trackId = trackId,
-                albumArtUrl = localBackupUrl,
+                albumArtUrl = localBackupUrl
             )
         assertEquals(localBackupUrl, storedBackup)
         assertEquals(localBackupUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -410,7 +436,7 @@ class ArtworkPersistenceIntegrationTest {
         metadataDao.upsertFromAutomaticEnrichment(
             currentMetadata.copy(
                 genres = listOf("Pop"),
-                cacheTimestamp = 2L,
+                cacheTimestamp = 2L
             )
         )
 
@@ -421,7 +447,7 @@ class ArtworkPersistenceIntegrationTest {
             listOf(
                 requireNotNull(metadataDao.forTrackSync(trackId)).copy(
                     tags = listOf("tag"),
-                    cacheTimestamp = 3L,
+                    cacheTimestamp = 3L
                 )
             )
         )
@@ -429,7 +455,7 @@ class ArtworkPersistenceIntegrationTest {
         val staleMirrorAttempt =
             trackDao.updateAutomaticAlbumArtUrl(
                 trackId = trackId,
-                albumArtUrl = staleRemoteUrl,
+                albumArtUrl = staleRemoteUrl
             )
 
         assertEquals(localBackupUrl, staleMirrorAttempt)
@@ -441,7 +467,7 @@ class ArtworkPersistenceIntegrationTest {
         assertNull(
             trackDao.promoteLocalAlbumArtToCanonicalIfMatches(
                 trackId = trackId,
-                expectedLocalUrl = "file:///covers/older.jpg",
+                expectedLocalUrl = "file:///covers/older.jpg"
             )
         )
         assertEquals(localBackupUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -452,8 +478,8 @@ class ArtworkPersistenceIntegrationTest {
             remoteUrl,
             trackDao.promoteLocalAlbumArtToCanonicalIfMatches(
                 trackId = trackId,
-                expectedLocalUrl = localBackupUrl,
-            ),
+                expectedLocalUrl = localBackupUrl
+            )
         )
         assertEquals(remoteUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
         assertEquals(remoteUrl, metadataDao.forTrackSync(trackId)?.albumArtUrl)
@@ -472,7 +498,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -484,7 +510,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = firstLocal,
-                albumArtSource = AlbumArtSource.LOCAL,
+                albumArtSource = AlbumArtSource.LOCAL
             )
         )
         assertEquals(firstLocal, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -494,7 +520,7 @@ class ArtworkPersistenceIntegrationTest {
                 albumArtUrl = secondLocal,
                 albumArtUrlSmall = secondLocal,
                 albumArtUrlLarge = secondLocal,
-                albumArtSource = AlbumArtSource.LOCAL,
+                albumArtSource = AlbumArtSource.LOCAL
             )
         )
         assertEquals(secondLocal, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -505,7 +531,7 @@ class ArtworkPersistenceIntegrationTest {
                     albumArtUrl = thirdLocal,
                     albumArtUrlSmall = thirdLocal,
                     albumArtUrlLarge = thirdLocal,
-                    albumArtSource = AlbumArtSource.LOCAL,
+                    albumArtSource = AlbumArtSource.LOCAL
                 )
             )
         )
@@ -525,7 +551,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
         val trackId =
             trackDao.insert(
@@ -536,7 +562,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         val remoteUrl = "https://spotify.example/canonical.jpg"
@@ -544,7 +570,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = remoteUrl,
-                albumArtSource = AlbumArtSource.SPOTIFY,
+                albumArtSource = AlbumArtSource.SPOTIFY
             )
         )
 
@@ -576,7 +602,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
         val trackId =
             trackDao.insert(
@@ -587,7 +613,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         val manualUrl = "https://manual.example/current.jpg"
@@ -596,7 +622,7 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = manualUrl,
             albumArtUrlSmall = manualUrl,
             albumArtUrlLarge = manualUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
 
         val localFile = File(context.filesDir, "album_art/obsolete-manual-backup.jpg")
@@ -622,7 +648,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
 
         suspend fun createTrack(title: String, remoteUrl: String): Long {
@@ -635,14 +661,14 @@ class ArtworkPersistenceIntegrationTest {
                         duration = null,
                         albumArtUrl = null,
                         spotifyId = null,
-                        musicbrainzId = null,
+                        musicbrainzId = null
                     )
                 )
             metadataDao.upsertFromAutomaticEnrichment(
                 EnrichedMetadata(
                     trackId = id,
                     albumArtUrl = remoteUrl,
-                    albumArtSource = AlbumArtSource.SPOTIFY,
+                    albumArtSource = AlbumArtSource.SPOTIFY
                 )
             )
             return id
@@ -659,14 +685,14 @@ class ArtworkPersistenceIntegrationTest {
 
         assertEquals(
             "https://remote.example/a.jpg",
-            repository.consumeLocalAlbumArtBackup(firstId, localUrl),
+            repository.consumeLocalAlbumArtBackup(firstId, localUrl)
         )
         assertTrue(localFile.exists())
         assertEquals(localUrl, trackDao.getTrackById(secondId)?.albumArtUrl)
 
         assertEquals(
             "https://remote.example/b.jpg",
-            repository.consumeLocalAlbumArtBackup(secondId, localUrl),
+            repository.consumeLocalAlbumArtBackup(secondId, localUrl)
         )
         assertTrue(!localFile.exists())
     }
@@ -684,7 +710,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
 
         val localFile = File(context.filesDir, "album_art/shared-entity-backup.jpg")
@@ -696,7 +722,7 @@ class ArtworkPersistenceIntegrationTest {
             artistDao.insert(
                 Artist(
                     name = "Artwork Owner",
-                    imageUrl = localUrl,
+                    imageUrl = localUrl
                 )
             )
         val albumId =
@@ -705,7 +731,7 @@ class ArtworkPersistenceIntegrationTest {
                     title = "Artwork Album",
                     artistId = artistId,
                     releaseYear = null,
-                    artworkUrl = localUrl,
+                    artworkUrl = localUrl
                 )
             )
         val trackId =
@@ -717,7 +743,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         val remoteUrl = "https://remote.example/entity.jpg"
@@ -725,7 +751,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = remoteUrl,
-                albumArtSource = AlbumArtSource.ITUNES,
+                albumArtSource = AlbumArtSource.ITUNES
             )
         )
         trackDao.updateAlbumArtUrl(trackId, localUrl)
@@ -750,7 +776,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
         val trackId =
             trackDao.insert(
@@ -761,7 +787,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
         val remoteUrl = "https://remote.example/content.jpg"
@@ -770,7 +796,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = remoteUrl,
-                albumArtSource = AlbumArtSource.ITUNES,
+                albumArtSource = AlbumArtSource.ITUNES
             )
         )
 
@@ -793,7 +819,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -805,7 +831,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = itunesUrl,
-                albumArtSource = AlbumArtSource.ITUNES,
+                albumArtSource = AlbumArtSource.ITUNES
             )
         )
         assertEquals(itunesUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -814,7 +840,7 @@ class ArtworkPersistenceIntegrationTest {
             EnrichedMetadata(
                 trackId = trackId,
                 albumArtUrl = spotifyUrl,
-                albumArtSource = AlbumArtSource.SPOTIFY,
+                albumArtSource = AlbumArtSource.SPOTIFY
             )
         )
         assertEquals(spotifyUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
@@ -824,7 +850,7 @@ class ArtworkPersistenceIntegrationTest {
                 trackId = trackId,
                 albumArtUrl = staleDeezerUrl,
                 albumArtSource = AlbumArtSource.DEEZER,
-                genres = listOf("Pop"),
+                genres = listOf("Pop")
             )
         )
 
@@ -833,7 +859,7 @@ class ArtworkPersistenceIntegrationTest {
         val mirrored =
             trackDao.updateAutomaticAlbumArtUrl(
                 trackId = trackId,
-                albumArtUrl = staleDeezerUrl,
+                albumArtUrl = staleDeezerUrl
             )
 
         val finalMetadata = requireNotNull(metadataDao.forTrackSync(trackId))
@@ -859,7 +885,7 @@ class ArtworkPersistenceIntegrationTest {
                 dao = trackDao,
                 trackArtistDao = database.trackArtistDao(),
                 manualContentMarkDao = database.manualContentMarkDao(),
-                enrichedMetadataDao = metadataDao,
+                enrichedMetadataDao = metadataDao
             )
 
         val trackId =
@@ -871,7 +897,7 @@ class ArtworkPersistenceIntegrationTest {
                     duration = null,
                     albumArtUrl = null,
                     spotifyId = null,
-                    musicbrainzId = null,
+                    musicbrainzId = null
                 )
             )
 
@@ -887,13 +913,13 @@ class ArtworkPersistenceIntegrationTest {
             albumArtUrl = galleryUrl,
             albumArtUrlSmall = galleryUrl,
             albumArtUrlLarge = galleryUrl,
-            timestamp = 1L,
+            timestamp = 1L
         )
 
         assertEquals(galleryUrl, trackDao.getTrackById(trackId)?.albumArtUrl)
         assertEquals(
             AlbumArtSource.USER_SELECTED,
-            metadataDao.forTrackSync(trackId)?.albumArtSource,
+            metadataDao.forTrackSync(trackId)?.albumArtSource
         )
 
         // A provider finishing later must not replace a local gallery pick.
@@ -904,7 +930,7 @@ class ArtworkPersistenceIntegrationTest {
                 albumArtUrl = remoteUrl,
                 albumArtUrlSmall = remoteUrl,
                 albumArtUrlLarge = remoteUrl,
-                albumArtSource = AlbumArtSource.MUSICBRAINZ,
+                albumArtSource = AlbumArtSource.MUSICBRAINZ
             )
         )
         trackDao.updateAutomaticAlbumArtUrl(trackId = trackId, albumArtUrl = remoteUrl)
@@ -923,16 +949,14 @@ class ArtworkPersistenceIntegrationTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun unusedStatsRepository(): StatsRepository =
-        Proxy.newProxyInstance(
-            StatsRepository::class.java.classLoader,
-            arrayOf(StatsRepository::class.java),
-        ) { _, method, _ ->
-            if (method.name == "invalidateCache") {
-                null
-            } else {
-                throw AssertionError("Unexpected StatsRepository call: ${method.name}")
-            }
-        } as StatsRepository
-
+    private fun unusedStatsRepository(): StatsRepository = Proxy.newProxyInstance(
+        StatsRepository::class.java.classLoader,
+        arrayOf(StatsRepository::class.java)
+    ) { _, method, _ ->
+        if (method.name == "invalidateCache") {
+            null
+        } else {
+            throw AssertionError("Unexpected StatsRepository call: ${method.name}")
+        }
+    } as StatsRepository
 }

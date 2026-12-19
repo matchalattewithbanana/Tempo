@@ -19,8 +19,16 @@ object AnalyticsEventSamples {
         OnboardingCompleted(skippedCount = 3, totalMillis = 42_000L),
         NotifAccessResult(AccessResult.GRANTED),
         BatteryExemptionResult(ExemptionResult.SKIPPED),
-        TrackingHealth(TrackingGapSeverity.OVER_24H, RevivedBy.HEALTH_WORKER, RecoveryAction.FORCE_RESTART),
-        TrackingHealth(TrackingGapSeverity.UNKNOWN, RevivedBy.BOOT, RecoveryAction.COMPONENT_REENABLE),
+        TrackingHealth(
+            TrackingGapSeverity.OVER_24H,
+            RevivedBy.HEALTH_WORKER,
+            RecoveryAction.FORCE_RESTART
+        ),
+        TrackingHealth(
+            TrackingGapSeverity.UNKNOWN,
+            RevivedBy.BOOT,
+            RecoveryAction.COMPONENT_REENABLE
+        ),
         DailyActivity(listenerDown = true),
         DailyActivity(listenerDown = false),
         ListeningActivity(listens = 37, distinctApps = 3, uiOpened = true),
@@ -46,7 +54,7 @@ object AnalyticsEventSamples {
             backlog = 120,
             cleared = 40,
             durationMillis = 30_000L,
-            failure = null,
+            failure = null
         ),
         EnrichmentRun(
             trigger = EnrichmentTrigger.BATCH,
@@ -54,7 +62,7 @@ object AnalyticsEventSamples {
             backlog = 900,
             cleared = 0,
             durationMillis = 2_000L,
-            failure = FailureClass.NETWORK,
+            failure = FailureClass.NETWORK
         ),
         BackupRun(
             target = BackupTarget.DRIVE,

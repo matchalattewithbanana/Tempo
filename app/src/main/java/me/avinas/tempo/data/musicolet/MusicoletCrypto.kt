@@ -61,7 +61,10 @@ internal object MusicoletCrypto {
         val plain =
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(KEY.toByteArray(Charsets.UTF_8), KEY_ALGORITHM))
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    SecretKeySpec(KEY.toByteArray(Charsets.UTF_8), KEY_ALGORITHM)
+                )
                 cipher.doFinal(raw)
             } catch (e: Exception) {
                 // A platform without a Blowfish provider, or malformed input: both are

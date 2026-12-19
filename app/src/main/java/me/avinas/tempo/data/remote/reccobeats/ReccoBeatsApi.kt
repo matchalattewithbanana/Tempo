@@ -30,9 +30,7 @@ interface ReccoBeatsApi {
     // Track Search
 
     @GET("v1/track/search")
-    suspend fun searchTracks(
-        @Query("q") query: String
-    ): Response<ReccoBeatsSearchResponse>
+    suspend fun searchTracks(@Query("q") query: String): Response<ReccoBeatsSearchResponse>
 
     // Track Details
 
@@ -41,9 +39,7 @@ interface ReccoBeatsApi {
      * with [searchTracks] first.
      */
     @GET("v1/track/{id}")
-    suspend fun getTrack(
-        @Path("id") id: String
-    ): Response<ReccoBeatsTrack>
+    suspend fun getTrack(@Path("id") id: String): Response<ReccoBeatsTrack>
 
     // Audio Features
 
@@ -52,9 +48,7 @@ interface ReccoBeatsApi {
      * you have one, no ReccoBeats search needed.
      */
     @GET("v1/track/{id}/audio-features")
-    suspend fun getAudioFeatures(
-        @Path("id") id: String
-    ): Response<ReccoBeatsAudioFeatures>
+    suspend fun getAudioFeatures(@Path("id") id: String): Response<ReccoBeatsAudioFeatures>
 
     // Multiple Tracks
 
@@ -78,16 +72,12 @@ interface ReccoBeatsApi {
     // Artist Search
 
     @GET("v1/artist/search")
-    suspend fun searchArtists(
-        @Query("q") query: String
-    ): Response<ReccoBeatsArtistSearchResponse>
+    suspend fun searchArtists(@Query("q") query: String): Response<ReccoBeatsArtistSearchResponse>
 
     // Album Search
 
     @GET("v1/album/search")
-    suspend fun searchAlbums(
-        @Query("q") query: String
-    ): Response<ReccoBeatsAlbumSearchResponse>
+    suspend fun searchAlbums(@Query("q") query: String): Response<ReccoBeatsAlbumSearchResponse>
 
     // Audio Analysis (File Upload)
 

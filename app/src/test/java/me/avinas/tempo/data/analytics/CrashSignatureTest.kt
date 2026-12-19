@@ -1,10 +1,10 @@
 package me.avinas.tempo.data.analytics
 
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class CrashSignatureTest {
 
@@ -76,7 +76,10 @@ class CrashSignatureTest {
 
         val (className, _) = CrashSignature.of(error)
 
-        assertTrue("unsafe class name: $className", Regex("^[A-Za-z0-9_.\$]{1,64}$").matches(className))
+        assertTrue(
+            "unsafe class name: $className",
+            Regex("^[A-Za-z0-9_.\$]{1,64}$").matches(className)
+        )
     }
 
     @Test

@@ -51,9 +51,14 @@ fun Modifier.clay(
     outsetElevation: Dp = 8.dp,
     insetDark: Color = Color.Black.copy(alpha = 0.25f),
     insetLight: Color = Color.White.copy(alpha = 0.2f),
-    rimFraction: Float = 0.13f,
+    rimFraction: Float = 0.13f
 ): Modifier = this
-    .shadow(outsetElevation, RoundedCornerShape(cornerRadius), ambientColor = outset, spotColor = outset)
+    .shadow(
+        outsetElevation,
+        RoundedCornerShape(cornerRadius),
+        ambientColor = outset,
+        spotColor = outset
+    )
     .drawBehind {
         val cr = cornerRadius.toPx()
         // Face first, full-bleed — insets overlay it, never shrink it.
@@ -66,22 +71,30 @@ fun Modifier.clay(
             // Inset primary (dark): top + left, fading inward.
             drawRect(
                 brush = Brush.verticalGradient(listOf(insetDark, clear), endY = edge),
-                size = Size(size.width, edge),
+                size = Size(size.width, edge)
             )
             drawRect(
                 brush = Brush.horizontalGradient(listOf(insetDark, clear), endX = edge),
-                size = Size(edge, size.height),
+                size = Size(edge, size.height)
             )
             // Inset secondary (light): bottom + right, fading inward.
             drawRect(
-                brush = Brush.verticalGradient(listOf(clear, insetLight), startY = size.height - edge),
+                brush = Brush.verticalGradient(
+                    listOf(clear, insetLight),
+                    startY =
+                    size.height - edge
+                ),
                 topLeft = Offset(0f, size.height - edge),
-                size = Size(size.width, edge),
+                size = Size(size.width, edge)
             )
             drawRect(
-                brush = Brush.horizontalGradient(listOf(clear, insetLight), startX = size.width - edge),
+                brush = Brush.horizontalGradient(
+                    listOf(clear, insetLight),
+                    startX =
+                    size.width - edge
+                ),
                 topLeft = Offset(size.width - edge, 0f),
-                size = Size(edge, size.height),
+                size = Size(edge, size.height)
             )
         }
     }
@@ -96,7 +109,7 @@ fun ClayCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 28.dp,
     contentAlignment: Alignment = Alignment.Center,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = modifier.clay(background, cornerRadius),

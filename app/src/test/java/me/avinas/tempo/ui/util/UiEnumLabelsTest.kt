@@ -7,8 +7,14 @@ import org.junit.Test
 
 class UiEnumLabelsTest {
     @Test fun everyInsightHasItsOwnResource() {
-        assertEquals(InsightType.entries.size, InsightType.entries.map(::insightTypeLabel).toSet().size)
-        assertEquals(R.string.insight_label_danceability, insightTypeLabel(InsightType.DANCEABILITY))
+        assertEquals(
+            InsightType.entries.size,
+            InsightType.entries.map(::insightTypeLabel).toSet().size
+        )
+        assertEquals(
+            R.string.insight_label_danceability,
+            insightTypeLabel(InsightType.DANCEABILITY)
+        )
         assertEquals(R.string.insight_label_peak_time, insightTypeLabel(InsightType.PEAK_TIME))
     }
 

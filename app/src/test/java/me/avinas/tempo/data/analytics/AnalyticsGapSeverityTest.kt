@@ -47,7 +47,7 @@ class AnalyticsGapSeverityTest {
 
         assertNotEquals(
             AnalyticsBucket.gap(shortestDetectable),
-            AnalyticsBucket.gap(72 * hour),
+            AnalyticsBucket.gap(72 * hour)
         )
     }
 }

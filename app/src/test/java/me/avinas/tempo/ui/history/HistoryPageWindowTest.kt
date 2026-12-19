@@ -11,7 +11,7 @@ class HistoryPageWindowTest {
     private fun item(id: Long) = HistoryItem(
         id = id, track_id = id, timestamp = id, playDuration = 1234L,
         completionPercentage = 100, title = "Track $id", artist = "Artist",
-        album = null, album_art_url = null,
+        album = null, album_art_url = null
     )
 
     @Test
@@ -19,7 +19,10 @@ class HistoryPageWindowTest {
         val result = loadHistoryWindow(2) { page ->
             PaginatedResult(
                 items = listOf(item(page.toLong() + 1), item(page.toLong() + 2)),
-                totalCount = 10, page = page, pageSize = 2, hasMore = true,
+                totalCount = 10,
+                page = page,
+                pageSize = 2,
+                hasMore = true
             )
         }
         assertEquals(listOf(1L, 2L, 3L, 4L), result.items.map { it.id })
@@ -33,8 +36,11 @@ class HistoryPageWindowTest {
         val result = loadHistoryWindow(4) { page ->
             requested += page
             PaginatedResult(
-                items = listOf(item(1)), totalCount = 1,
-                page = page, pageSize = 2, hasMore = false,
+                items = listOf(item(1)),
+                totalCount = 1,
+                page = page,
+                pageSize = 2,
+                hasMore = false
             )
         }
         assertEquals(listOf(0), requested)

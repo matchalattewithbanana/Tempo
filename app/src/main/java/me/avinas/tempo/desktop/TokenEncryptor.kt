@@ -37,7 +37,8 @@ object TokenEncryptor {
 
     private fun createKey(): SecretKey {
         val keyGenerator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE
+            KeyProperties.KEY_ALGORITHM_AES,
+            ANDROID_KEYSTORE
         )
         keyGenerator.init(
             KeyGenParameterSpec.Builder(
@@ -52,20 +53,18 @@ object TokenEncryptor {
         return keyGenerator.generateKey()
     }
 
-    fun encrypt(plaintext: String): String? {
-        return try {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val iv = cipher.iv
-            val encrypted = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-            val combined = ByteArray(iv.size + encrypted.size)
-            System.arraycopy(iv, 0, combined, 0, iv.size)
-            System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
-            Base64.encodeToString(combined, Base64.NO_WRAP or Base64.URL_SAFE)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to encrypt token", e)
-            null
-        }
+    fun encrypt(plaintext: String): String? = try {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val iv = cipher.iv
+        val encrypted = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        val combined = ByteArray(iv.size + encrypted.size)
+        System.arraycopy(iv, 0, combined, 0, iv.size)
+        System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
+        Base64.encodeToString(combined, Base64.NO_WRAP or Base64.URL_SAFE)
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to encrypt token", e)
+        null
     }
 
     fun decrypt(ciphertext: String): String? {

@@ -9,14 +9,14 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Stores cover art the user picked from their own gallery.
@@ -32,7 +32,7 @@ import kotlin.math.max
  */
 @Singleton
 class UserCoverArtStore @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context
 ) {
     companion object {
         private const val TAG = "UserCoverArtStore"
@@ -128,7 +128,7 @@ class UserCoverArtStore @Inject constructor(
             context.contentResolver.openInputStream(source)?.use { stream ->
                 android.media.ExifInterface(stream).getAttributeInt(
                     android.media.ExifInterface.TAG_ORIENTATION,
-                    android.media.ExifInterface.ORIENTATION_NORMAL,
+                    android.media.ExifInterface.ORIENTATION_NORMAL
                 )
             }
         }.getOrNull() ?: return bitmap
@@ -160,7 +160,7 @@ class UserCoverArtStore @Inject constructor(
             bitmap,
             max(1, (bitmap.width * ratio).toInt()),
             max(1, (bitmap.height * ratio).toInt()),
-            true,
+            true
         )
         if (target !== bitmap) bitmap.recycle()
         return target
@@ -179,11 +179,10 @@ internal fun userCoverFileName(trackId: Long, contentHash: String): String =
  * Content addressing means replacing a cover produces a new URL, so Coil's
  * URL-derived disk cache cannot serve the superseded image.
  */
-internal fun contentHash(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256")
-        .digest(bytes)
-        .joinToString(separator = "") { byte -> "%02x".format(byte) }
-        .take(16)
+internal fun contentHash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+    .digest(bytes)
+    .joinToString(separator = "") { byte -> "%02x".format(byte) }
+    .take(16)
 
 /**
  * True when [url] names a gallery cover this store saved for [trackId].

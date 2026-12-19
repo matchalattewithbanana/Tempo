@@ -1,20 +1,20 @@
 package me.avinas.tempo.data.enrichment
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.Track
-import javax.inject.Inject
-import javax.inject.Singleton
 
 enum class CoverArtProvider {
     CURRENT,
     APPLE_MUSIC,
     MUSICBRAINZ,
     LASTFM,
-    DEEZER,
+    DEEZER
 }
 
 enum class CoverArtLookupStatus {
@@ -22,7 +22,7 @@ enum class CoverArtLookupStatus {
     FOUND,
     NOT_FOUND,
     UNAVAILABLE,
-    ERROR,
+    ERROR
 }
 
 data class CoverArtCandidate(
@@ -31,19 +31,19 @@ data class CoverArtCandidate(
     val albumArtUrlSmall: String? = null,
     val albumArtUrlLarge: String? = null,
     val albumTitle: String? = null,
-    val isCurrent: Boolean = false,
+    val isCurrent: Boolean = false
 )
 
 data class CoverArtLookupResult(
     val provider: CoverArtProvider,
     val status: CoverArtLookupStatus,
     val candidate: CoverArtCandidate? = null,
-    val message: String? = null,
+    val message: String? = null
 )
 
 internal fun buildCurrentCoverArtCandidate(
     track: Track,
-    currentMetadata: EnrichedMetadata?,
+    currentMetadata: EnrichedMetadata?
 ): CoverArtCandidate? {
     val current = track.albumArtUrl?.takeIf { it.isNotBlank() } ?: return null
     val normalizedCurrent = MusicBrainzEnrichmentService.fixHttpUrl(current) ?: current
@@ -52,7 +52,7 @@ internal fun buildCurrentCoverArtCandidate(
             listOf(
                 currentMetadata.albumArtUrl,
                 currentMetadata.albumArtUrlSmall,
-                currentMetadata.albumArtUrlLarge,
+                currentMetadata.albumArtUrlLarge
             ).any { metadataUrl ->
                 val normalizedMetadata = MusicBrainzEnrichmentService.fixHttpUrl(metadataUrl)
                 !normalizedMetadata.isNullOrBlank() && normalizedMetadata == normalizedCurrent
@@ -67,7 +67,7 @@ internal fun buildCurrentCoverArtCandidate(
             ?.takeIf { metadataMatchesCurrent && it.isNotBlank() }
             ?: current,
         albumTitle = currentMetadata?.albumTitle ?: track.album,
-        isCurrent = true,
+        isCurrent = true
     )
 }
 
@@ -80,7 +80,7 @@ class CoverArtPickerService @Inject constructor(
     private val iTunesEnrichmentService: ITunesEnrichmentService,
     private val musicBrainzEnrichmentService: MusicBrainzEnrichmentService,
     private val lastFmEnrichmentService: LastFmEnrichmentService,
-    private val deezerEnrichmentService: DeezerEnrichmentService,
+    private val deezerEnrichmentService: DeezerEnrichmentService
 ) {
     companion object {
         const val PROVIDER_LOOKUP_TIMEOUT_MS = 15_000L
@@ -89,23 +89,22 @@ class CoverArtPickerService @Inject constructor(
             CoverArtProvider.APPLE_MUSIC,
             CoverArtProvider.MUSICBRAINZ,
             CoverArtProvider.DEEZER,
-            CoverArtProvider.LASTFM,
+            CoverArtProvider.LASTFM
         )
     }
 
     fun currentCandidate(
         track: Track,
-        currentMetadata: EnrichedMetadata? = null,
-    ): CoverArtCandidate? =
-        buildCurrentCoverArtCandidate(
-            track = track,
-            currentMetadata = currentMetadata,
-        )
+        currentMetadata: EnrichedMetadata? = null
+    ): CoverArtCandidate? = buildCurrentCoverArtCandidate(
+        track = track,
+        currentMetadata = currentMetadata
+    )
 
     suspend fun searchProvider(
         provider: CoverArtProvider,
         track: Track,
-        currentMetadata: EnrichedMetadata?,
+        currentMetadata: EnrichedMetadata?
     ): CoverArtLookupResult {
         val albumHint = track.album ?: currentMetadata?.albumTitle
 
@@ -116,8 +115,14 @@ class CoverArtPickerService @Inject constructor(
                         val candidate = currentCandidate(track, currentMetadata)
                         CoverArtLookupResult(
                             provider = provider,
-                            status = if (candidate != null) CoverArtLookupStatus.FOUND else CoverArtLookupStatus.NOT_FOUND,
-                            candidate = candidate,
+                            status = if (candidate !=
+                                null
+                            ) {
+                                CoverArtLookupStatus.FOUND
+                            } else {
+                                CoverArtLookupStatus.NOT_FOUND
+                            },
+                            candidate = candidate
                         )
                     }
 
@@ -127,7 +132,7 @@ class CoverArtPickerService @Inject constructor(
                                 artist = track.artist,
                                 album = albumHint,
                                 track = track.title,
-                                preserveExplicitTrackVersion = true,
+                                preserveExplicitTrackVersion = true
                             )
                         ) {
                             is ITunesEnrichmentService.iTunesResult.Success ->
@@ -139,8 +144,8 @@ class CoverArtPickerService @Inject constructor(
                                         albumArtUrl = result.albumArtUrlLarge ?: result.albumArtUrl,
                                         albumArtUrlSmall = result.albumArtUrlSmall,
                                         albumArtUrlLarge = result.albumArtUrlLarge,
-                                        albumTitle = result.albumTitle,
-                                    ),
+                                        albumTitle = result.albumTitle
+                                    )
                                 )
                             ITunesEnrichmentService.iTunesResult.NotFound ->
                                 CoverArtLookupResult(provider, CoverArtLookupStatus.NOT_FOUND)
@@ -148,7 +153,7 @@ class CoverArtPickerService @Inject constructor(
                                 CoverArtLookupResult(
                                     provider = provider,
                                     status = CoverArtLookupStatus.ERROR,
-                                    message = result.message,
+                                    message = result.message
                                 )
                         }
 
@@ -161,10 +166,10 @@ class CoverArtPickerService @Inject constructor(
                         mapLastFmCoverSearchResult(
                             result = lastFmEnrichmentService.searchTrackInfo(
                                 title = track.title,
-                                artist = track.artist,
+                                artist = track.artist
                             ),
                             expectedTitle = track.title,
-                            expectedArtist = track.artist,
+                            expectedArtist = track.artist
                         )
 
                     CoverArtProvider.DEEZER -> {
@@ -172,7 +177,7 @@ class CoverArtPickerService @Inject constructor(
                             artist = track.artist,
                             track = track.title,
                             album = albumHint,
-                            preserveExplicitTrackVersion = true,
+                            preserveExplicitTrackVersion = true
                         )
                         if (result == null) {
                             CoverArtLookupResult(provider, CoverArtLookupStatus.NOT_FOUND)
@@ -185,8 +190,8 @@ class CoverArtPickerService @Inject constructor(
                                     albumArtUrl = result.albumArtUrlLarge ?: result.albumArtUrl,
                                     albumArtUrlSmall = result.albumArtUrlSmall,
                                     albumArtUrlLarge = result.albumArtUrlLarge,
-                                    albumTitle = result.albumTitle,
-                                ),
+                                    albumTitle = result.albumTitle
+                                )
                             )
                         }
                     }
@@ -194,7 +199,7 @@ class CoverArtPickerService @Inject constructor(
             } ?: CoverArtLookupResult(
                 provider = provider,
                 status = CoverArtLookupStatus.ERROR,
-                message = "Search timed out",
+                message = "Search timed out"
             )
         } catch (e: CancellationException) {
             throw e
@@ -202,7 +207,7 @@ class CoverArtPickerService @Inject constructor(
             CoverArtLookupResult(
                 provider = provider,
                 status = CoverArtLookupStatus.ERROR,
-                message = e.message,
+                message = e.message
             )
         }
 
@@ -215,75 +220,73 @@ class CoverArtPickerService @Inject constructor(
 }
 
 internal fun mapMusicBrainzCoverSearchResult(
-    result: MusicBrainzEnrichmentService.CoverArtSearchResult,
-): CoverArtLookupResult =
-    when (result) {
-        is MusicBrainzEnrichmentService.CoverArtSearchResult.Success -> {
-            val artwork = result.artwork
-            CoverArtLookupResult(
+    result: MusicBrainzEnrichmentService.CoverArtSearchResult
+): CoverArtLookupResult = when (result) {
+    is MusicBrainzEnrichmentService.CoverArtSearchResult.Success -> {
+        val artwork = result.artwork
+        CoverArtLookupResult(
+            provider = CoverArtProvider.MUSICBRAINZ,
+            status = CoverArtLookupStatus.FOUND,
+            candidate = CoverArtCandidate(
                 provider = CoverArtProvider.MUSICBRAINZ,
-                status = CoverArtLookupStatus.FOUND,
-                candidate = CoverArtCandidate(
-                    provider = CoverArtProvider.MUSICBRAINZ,
-                    albumArtUrl = artwork.albumArtUrlLarge ?: artwork.albumArtUrl,
-                    albumArtUrlSmall = artwork.albumArtUrlSmall,
-                    albumArtUrlLarge = artwork.albumArtUrlLarge,
-                    albumTitle = artwork.albumTitle,
-                ),
+                albumArtUrl = artwork.albumArtUrlLarge ?: artwork.albumArtUrl,
+                albumArtUrlSmall = artwork.albumArtUrlSmall,
+                albumArtUrlLarge = artwork.albumArtUrlLarge,
+                albumTitle = artwork.albumTitle
             )
-        }
-        MusicBrainzEnrichmentService.CoverArtSearchResult.NotFound ->
-            CoverArtLookupResult(
-                provider = CoverArtProvider.MUSICBRAINZ,
-                status = CoverArtLookupStatus.NOT_FOUND,
-            )
-        is MusicBrainzEnrichmentService.CoverArtSearchResult.Error ->
-            CoverArtLookupResult(
-                provider = CoverArtProvider.MUSICBRAINZ,
-                status = CoverArtLookupStatus.ERROR,
-                message = result.message,
-            )
+        )
     }
+    MusicBrainzEnrichmentService.CoverArtSearchResult.NotFound ->
+        CoverArtLookupResult(
+            provider = CoverArtProvider.MUSICBRAINZ,
+            status = CoverArtLookupStatus.NOT_FOUND
+        )
+    is MusicBrainzEnrichmentService.CoverArtSearchResult.Error ->
+        CoverArtLookupResult(
+            provider = CoverArtProvider.MUSICBRAINZ,
+            status = CoverArtLookupStatus.ERROR,
+            message = result.message
+        )
+}
 
 internal fun mapLastFmCoverSearchResult(
     result: LastFmEnrichmentService.LastFmResult,
     expectedTitle: String,
-    expectedArtist: String,
-): CoverArtLookupResult =
-    when (result) {
-        is LastFmEnrichmentService.LastFmResult.Success -> {
-            val identityMatches =
-                result.trackTitle?.let { isSafeCoverTrackTitleMatch(expectedTitle, it) } == true &&
-                    result.artistName?.let { isSafeCoverArtistMatch(expectedArtist, it) } == true
-            val url = result.albumArtUrl?.takeIf { it.isNotBlank() }
+    expectedArtist: String
+): CoverArtLookupResult = when (result) {
+    is LastFmEnrichmentService.LastFmResult.Success -> {
+        val identityMatches =
+            result.trackTitle?.let { isSafeCoverTrackTitleMatch(expectedTitle, it) } == true &&
+                result.artistName?.let { isSafeCoverArtistMatch(expectedArtist, it) } == true
+        val url = result.albumArtUrl?.takeIf { it.isNotBlank() }
 
-            if (!identityMatches || url == null) {
-                CoverArtLookupResult(
-                    provider = CoverArtProvider.LASTFM,
-                    status = CoverArtLookupStatus.NOT_FOUND,
-                )
-            } else {
-                CoverArtLookupResult(
-                    provider = CoverArtProvider.LASTFM,
-                    status = CoverArtLookupStatus.FOUND,
-                    candidate = CoverArtCandidate(
-                        provider = CoverArtProvider.LASTFM,
-                        albumArtUrl = url,
-                        albumArtUrlLarge = url,
-                        albumTitle = result.albumTitle,
-                    ),
-                )
-            }
-        }
-        LastFmEnrichmentService.LastFmResult.NotConfigured ->
-            CoverArtLookupResult(CoverArtProvider.LASTFM, CoverArtLookupStatus.UNAVAILABLE)
-        LastFmEnrichmentService.LastFmResult.TrackNotFound,
-        LastFmEnrichmentService.LastFmResult.AlreadyHasData ->
-            CoverArtLookupResult(CoverArtProvider.LASTFM, CoverArtLookupStatus.NOT_FOUND)
-        is LastFmEnrichmentService.LastFmResult.Error ->
+        if (!identityMatches || url == null) {
             CoverArtLookupResult(
                 provider = CoverArtProvider.LASTFM,
-                status = CoverArtLookupStatus.ERROR,
-                message = result.message,
+                status = CoverArtLookupStatus.NOT_FOUND
             )
+        } else {
+            CoverArtLookupResult(
+                provider = CoverArtProvider.LASTFM,
+                status = CoverArtLookupStatus.FOUND,
+                candidate = CoverArtCandidate(
+                    provider = CoverArtProvider.LASTFM,
+                    albumArtUrl = url,
+                    albumArtUrlLarge = url,
+                    albumTitle = result.albumTitle
+                )
+            )
+        }
     }
+    LastFmEnrichmentService.LastFmResult.NotConfigured ->
+        CoverArtLookupResult(CoverArtProvider.LASTFM, CoverArtLookupStatus.UNAVAILABLE)
+    LastFmEnrichmentService.LastFmResult.TrackNotFound,
+    LastFmEnrichmentService.LastFmResult.AlreadyHasData ->
+        CoverArtLookupResult(CoverArtProvider.LASTFM, CoverArtLookupStatus.NOT_FOUND)
+    is LastFmEnrichmentService.LastFmResult.Error ->
+        CoverArtLookupResult(
+            provider = CoverArtProvider.LASTFM,
+            status = CoverArtLookupStatus.ERROR,
+            message = result.message
+        )
+}

@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,13 +15,12 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.FailureClass
 import me.avinas.tempo.data.analytics.FailureClassifier
-import me.avinas.tempo.data.analytics.RunPhase
 import me.avinas.tempo.data.analytics.ImportProvider
 import me.avinas.tempo.data.analytics.ImportRun
+import me.avinas.tempo.data.analytics.RunPhase
 import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
 import me.avinas.tempo.worker.SpotifyJsonImportWorker
-import javax.inject.Inject
 
 @HiltViewModel
 class SpotifyJsonImportViewModel @Inject constructor(
@@ -48,7 +48,10 @@ class SpotifyJsonImportViewModel @Inject constructor(
             val startedAt = System.currentTimeMillis()
             try {
                 // ponytail: app context — the Activity may be gone long before a big import ends.
-                val result = spotifyJsonImportService.importFromUris(context.applicationContext, uris)
+                val result = spotifyJsonImportService.importFromUris(
+                    context.applicationContext,
+                    uris
+                )
                 tracker.track(
                     ImportRun(
                         provider = ImportProvider.SPOTIFY_JSON,
@@ -93,6 +96,7 @@ class SpotifyJsonImportViewModel @Inject constructor(
 sealed class SpotifyJsonImportUiState {
     object Idle : SpotifyJsonImportUiState()
     object Importing : SpotifyJsonImportUiState()
-    data class Completed(val result: SpotifyJsonImportService.ImportResult) : SpotifyJsonImportUiState()
+    data class Completed(val result: SpotifyJsonImportService.ImportResult) :
+        SpotifyJsonImportUiState()
     data class Error(val message: String) : SpotifyJsonImportUiState()
 }

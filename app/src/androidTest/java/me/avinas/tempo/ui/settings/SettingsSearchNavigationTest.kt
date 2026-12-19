@@ -21,7 +21,11 @@ class SettingsSearchNavigationTest {
     }
 
     @Test fun broadcastSearchTargetsConnectionsEvenWithoutSpotifyApi() {
-        verifyRoute("broadcasts", R.string.settings_spotify_device_broadcasts, SettingsGroup.CONNECTIONS_SERVICES)
+        verifyRoute(
+            "broadcasts",
+            R.string.settings_spotify_device_broadcasts,
+            SettingsGroup.CONNECTIONS_SERVICES
+        )
     }
 
     private fun verifyRoute(query: String, labelRes: Int, expected: SettingsGroup) {
@@ -40,7 +44,7 @@ class SettingsSearchNavigationTest {
                     analyticsConfigured = false,
                     spotifyConnected = false,
                     spotifyAccountLoaded = false,
-                    isXiaomiDevice = false,
+                    isXiaomiDevice = false
                 )
             }
         }

@@ -18,7 +18,12 @@ class HomeSectionFailuresTest {
             launch { failures.capture { published = true } }
         }
         assertTrue(published)
-        assertEquals("summary failed", runCatching { failures.throwIfFailed() }.exceptionOrNull()?.message)
+        assertEquals(
+            "summary failed",
+            runCatching {
+                failures.throwIfFailed()
+            }.exceptionOrNull()?.message
+        )
     }
 
     @Test

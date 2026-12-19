@@ -5,9 +5,9 @@ import com.squareup.moshi.JsonClass
 
 /**
  * MusicBrainz API response models.
- * 
+ *
  * API Documentation: https://musicbrainz.org/doc/MusicBrainz_API
- * 
+ *
  * These models represent the JSON responses from MusicBrainz search and lookup endpoints.
  */
 
@@ -91,7 +91,7 @@ data class MBAlias(
 data class ReleaseGroupSearchResponse(
     val count: Int,
     val offset: Int,
-    @field:Json(name = "release-groups") val releaseGroups: List<MBReleaseGroup> = emptyList(),
+    @field:Json(name = "release-groups") val releaseGroups: List<MBReleaseGroup> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -174,18 +174,12 @@ data class MBTrack(
 )
 
 @JsonClass(generateAdapter = true)
-data class MBReleaseEvent(
-    val date: String? = null,
-    val area: MBArea? = null
-)
+data class MBReleaseEvent(val date: String? = null, val area: MBArea? = null)
 
 // Tags & Genres
 
 @JsonClass(generateAdapter = true)
-data class MBTag(
-    val name: String,
-    val count: Int? = null
-)
+data class MBTag(val name: String, val count: Int? = null)
 
 @JsonClass(generateAdapter = true)
 data class MBGenre(
@@ -208,10 +202,7 @@ data class MBRelation(
 )
 
 @JsonClass(generateAdapter = true)
-data class MBUrl(
-    val id: String? = null,
-    val resource: String? = null
-)
+data class MBUrl(val id: String? = null, val resource: String? = null)
 
 // Cover Art Archive Models
 

@@ -9,7 +9,8 @@ internal object DesktopObservedReplayPolicy {
     private const val DUPLICATE_TIMESTAMP_TOLERANCE_MS = 1_000L
 
     fun isSamePlay(firstTimestampMs: Long, secondTimestampMs: Long): Boolean {
-        val distance = maxOf(firstTimestampMs, secondTimestampMs) - minOf(firstTimestampMs, secondTimestampMs)
+        val distance =
+            maxOf(firstTimestampMs, secondTimestampMs) - minOf(firstTimestampMs, secondTimestampMs)
         return distance >= 0L && distance <= DUPLICATE_TIMESTAMP_TOLERANCE_MS
     }
 }

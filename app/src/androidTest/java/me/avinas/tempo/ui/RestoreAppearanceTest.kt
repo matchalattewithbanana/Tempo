@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.ui.appearance.AppearanceAccentSource
 import me.avinas.tempo.ui.appearance.AppearanceSettings
@@ -40,7 +41,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.abs
 
 class RestoreAppearanceTest {
     @get:Rule val compose = createComposeRule()
@@ -51,7 +51,7 @@ class RestoreAppearanceTest {
         val oled = dark.copy(tone = AppearanceTone.OLED)
         val custom = light.copy(
             accentSource = AppearanceAccentSource.CUSTOM,
-            customAccent = "833AB4",
+            customAccent = "833AB4"
         )
         val settings = mutableStateOf(dark)
         lateinit var foregrounds: Pair<Color, Color>
@@ -70,14 +70,19 @@ class RestoreAppearanceTest {
                             icon = Icons.Default.CloudDownload,
                             expanded = false,
                             onToggle = {},
-                            interactionEnabled = false,
+                            interactionEnabled = false
                         ) {}
                     }
                 }
             }
         }
 
-        for ((name, appearance) in listOf("dark" to dark, "light" to light, "OLED" to oled, "custom" to custom)) {
+        for ((name, appearance) in listOf(
+            "dark" to dark,
+            "light" to light,
+            "OLED" to oled,
+            "custom" to custom
+        )) {
             compose.runOnIdle { settings.value = appearance }
             val (onSurface, onSurfaceVariant) = compose.runOnIdle { foregrounds }
             assertRenderedText("Restore data", onSurface, name)
@@ -97,7 +102,7 @@ class RestoreAppearanceTest {
                 RestoreConflictDialog(
                     onCancel = { selected += "cancel" },
                     onSkip = { selected += "skip" },
-                    onReplace = { selected += "replace" },
+                    onReplace = { selected += "replace" }
                 )
             }
         }
@@ -105,10 +110,20 @@ class RestoreAppearanceTest {
         compose.onNodeWithText("Restore Options").assertIsDisplayed()
         // Compose can capture dialog windows starting at API 28.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            assertRenderedText("Restore Options", compose.runOnIdle { titleColor }, "OLED, font scale 2")
+            assertRenderedText(
+                "Restore Options",
+                compose.runOnIdle {
+                    titleColor
+                },
+                "OLED, font scale 2"
+            )
         }
-        compose.onNodeWithText("Skip Duplicates").performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("Replace Everything").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText(
+            "Skip Duplicates"
+        ).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText(
+            "Replace Everything"
+        ).performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf("skip", "replace", "cancel"), selected) }
     }
@@ -120,7 +135,7 @@ class RestoreAppearanceTest {
                 DriveRestoreConfirmationDialog(
                     backup = DriveBackupInfo("backup", "export.tempo", 0L, 1024L, null, null),
                     onCancel = { selected += "cancel" },
-                    onRestore = { selected += "restore" },
+                    onRestore = { selected += "restore" }
                 )
             }
         }
@@ -138,7 +153,7 @@ class RestoreAppearanceTest {
                 RestoreProgressDialog(
                     title = "Restoring from Cloud…",
                     status = "Reading listening history",
-                    progress = progress.value,
+                    progress = progress.value
                 )
             }
         }
@@ -150,7 +165,9 @@ class RestoreAppearanceTest {
     }
 
     private fun assertProgress(expected: ProgressBarRangeInfo) {
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, expected))
+        compose.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, expected)
+        )
             .assertIsDisplayed()
     }
 
@@ -161,7 +178,7 @@ class RestoreAppearanceTest {
             TempoTheme(
                 appearance = AppearanceSettings(tone = AppearanceTone.OLED, reduceMotion = true),
                 preview = true,
-                content = content,
+                content = content
             )
         }
     }
@@ -181,6 +198,9 @@ class RestoreAppearanceTest {
                 }
             }
         }
-        assertTrue("$theme: '$text' should render with its active foreground color", matchingPixels >= 8)
+        assertTrue(
+            "$theme: '$text' should render with its active foreground color",
+            matchingPixels >= 8
+        )
     }
 }

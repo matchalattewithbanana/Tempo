@@ -7,7 +7,7 @@ internal data class MusicoletSong(
     val album: String?,
     val durationMs: Long?,
     val totalPlays: Long,
-    val lastPlayedMs: Long?,
+    val lastPlayedMs: Long?
 )
 
 /** Plays Musicolet counted for one song in one period. */
@@ -16,7 +16,7 @@ internal data class MusicoletPeriodPlays(
     val kind: MusicoletPeriodKind,
     val year: Int,
     val bucket: Int?,
-    val plays: Long,
+    val plays: Long
 )
 
 /** Everything a decrypted backup contributes to an import. */
@@ -26,7 +26,7 @@ internal data class MusicoletParsedBackup(
     val periodFilesRead: Int,
     /** Plays whose song is no longer in `DB_SONGS_LOG`; counted, never guessed at. */
     val unmatchedPeriodPlays: Long,
-    val warnings: List<String>,
+    val warnings: List<String>
 )
 
 /**
@@ -39,9 +39,7 @@ internal data class MusicoletParsedBackup(
  * is no longer in `DB_SONGS_LOG` (the song was deleted from the device) cannot be
  * attributed to a track and is counted, not guessed at.
  */
-internal class MusicoletBackupParser(
-    private val opener: MusicoletTableOpener,
-) {
+internal class MusicoletBackupParser(private val opener: MusicoletTableOpener) {
     fun parse(archive: MusicoletArchive): MusicoletParsedBackup {
         val warnings = mutableListOf<String>()
         val songLog = archive.songLog
@@ -53,8 +51,8 @@ internal class MusicoletBackupParser(
                 unmatchedPeriodPlays = 0,
                 warnings = listOf(
                     "No $SONG_DB_NAME database found. In Musicolet, use Settings → " +
-                        "Backup and restore → Backup now, then import the ZIP it creates.",
-                ),
+                        "Backup and restore → Backup now, then import the ZIP it creates."
+                )
             )
         }
 
@@ -65,7 +63,7 @@ internal class MusicoletBackupParser(
                 periodPlays = emptyList(),
                 periodFilesRead = 0,
                 unmatchedPeriodPlays = 0,
-                warnings = listOf("$SONG_DB_NAME could not be read."),
+                warnings = listOf("$SONG_DB_NAME could not be read.")
             )
         }
         if (table.rows.isEmpty()) {
@@ -74,7 +72,7 @@ internal class MusicoletBackupParser(
                 periodPlays = emptyList(),
                 periodFilesRead = 0,
                 unmatchedPeriodPlays = 0,
-                warnings = listOf("$SONG_DB_NAME contains no songs yet."),
+                warnings = listOf("$SONG_DB_NAME contains no songs yet.")
             )
         }
 
@@ -86,7 +84,7 @@ internal class MusicoletBackupParser(
         if (!pathColumnPresent) {
             warnings.add(
                 "This database has no file paths, so per-month play counts could not be " +
-                    "matched to songs; only each song's last-played time was used.",
+                    "matched to songs; only each song's last-played time was used."
             )
         }
 
@@ -107,8 +105,8 @@ internal class MusicoletBackupParser(
                     album = table.string(row, COL_ALBUM)?.takeIf { it.isNotBlank() },
                     durationMs = table.long(row, COL_DURATION)?.takeIf { it > 0 },
                     totalPlays = table.long(row, COL_NUM_PLAYED)?.coerceAtLeast(0) ?: 0L,
-                    lastPlayedMs = normalizeTimestamp(table.long(row, COL_LAST_PLAYED)),
-                ),
+                    lastPlayedMs = normalizeTimestamp(table.long(row, COL_LAST_PLAYED))
+                )
             )
             if (pathColumnPresent) {
                 for (column in listOf(COL_LOGPATH, COL_PATH)) {
@@ -165,7 +163,7 @@ internal class MusicoletBackupParser(
             periodPlays = periodPlays,
             periodFilesRead = periodFilesRead,
             unmatchedPeriodPlays = unmatchedPlays,
-            warnings = warnings,
+            warnings = warnings
         )
     }
 
@@ -173,7 +171,7 @@ internal class MusicoletBackupParser(
         val songIndex: Int,
         val kind: MusicoletPeriodKind,
         val year: Int,
-        val bucket: Int?,
+        val bucket: Int?
     )
 
     companion object {
@@ -220,7 +218,13 @@ internal class MusicoletBackupParser(
                 } else {
                     normalized
                 }
-            return if (rewritten == normalized) listOf(normalized) else listOf(normalized, rewritten)
+            return if (rewritten ==
+                normalized
+            ) {
+                listOf(normalized)
+            } else {
+                listOf(normalized, rewritten)
+            }
         }
 
         /**

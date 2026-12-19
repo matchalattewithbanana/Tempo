@@ -4,30 +4,30 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class AppearanceViewModel @Inject constructor(
     private val preferences: AppearancePreferencesRepository,
-    private val transferService: AppearanceTransferService,
+    private val transferService: AppearanceTransferService
 ) : ViewModel() {
     val settings = preferences.settings.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        null,
+        null
     )
     val savedLooks = preferences.savedLooks.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        emptyMap(),
+        emptyMap()
     )
 
     private val _saving = MutableStateFlow(false)
@@ -44,11 +44,9 @@ class AppearanceViewModel @Inject constructor(
     fun saveLook(name: String, settings: AppearanceSettings) =
         write { preferences.saveLook(name, settings) }
 
-    fun deleteLook(name: String) =
-        write { preferences.deleteLook(name) }
+    fun deleteLook(name: String) = write { preferences.deleteLook(name) }
 
-    fun apply(settings: AppearanceSettings) =
-        write { preferences.apply(settings) }
+    fun apply(settings: AppearanceSettings) = write { preferences.apply(settings) }
 
     fun prepareExport(settings: AppearanceSettings) {
         pendingExport = settings
@@ -105,7 +103,7 @@ class AppearanceViewModel @Inject constructor(
                 val imported = action()
                 _transferState.value = AppearanceTransferState(
                     imported = imported,
-                    completed = true,
+                    completed = true
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -114,7 +112,6 @@ class AppearanceViewModel @Inject constructor(
             }
         }
     }
-
 }
 
 @androidx.compose.runtime.Immutable
@@ -122,5 +119,5 @@ data class AppearanceTransferState(
     val busy: Boolean = false,
     val imported: AppearanceSettings? = null,
     val completed: Boolean = false,
-    val failed: Boolean = false,
+    val failed: Boolean = false
 )

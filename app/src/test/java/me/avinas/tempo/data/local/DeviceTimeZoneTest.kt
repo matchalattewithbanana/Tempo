@@ -1,12 +1,12 @@
 package me.avinas.tempo.data.local
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 
 /**
  * Verifies the device-zone reads behind the timezone-aware bucketing.
@@ -41,7 +41,7 @@ class DeviceTimeZoneTest {
             assertEquals(
                 "offset $offset",
                 LocalDate.now(ZoneOffset.ofTotalSeconds(offset * 60)),
-                DeviceTimeZone.todayIn(offset),
+                DeviceTimeZone.todayIn(offset)
             )
         }
     }

@@ -42,13 +42,17 @@ class AnalyticsQueueTest {
 
     @Test
     fun `expiry check agrees with prune`() {
-        assertTrue(AnalyticsQueue.isExpired(event(ageMillis = AnalyticsQueue.MAX_AGE_MILLIS + 1), now))
+        assertTrue(
+            AnalyticsQueue.isExpired(event(ageMillis = AnalyticsQueue.MAX_AGE_MILLIS + 1), now)
+        )
         assertFalse(AnalyticsQueue.isExpired(event(ageMillis = 1_000L), now))
     }
 
     @Test
     fun `queue growth is capped, keeping the newest events`() {
-        val events = (1..AnalyticsQueue.MAX_STORED + 50).map { index -> event(name = "event_$index") }
+        val events = (1..AnalyticsQueue.MAX_STORED + 50).map { index ->
+            event(name = "event_$index")
+        }
 
         val pruned = AnalyticsQueue.prune(events, now)
 
@@ -58,7 +62,9 @@ class AnalyticsQueueTest {
 
     @Test
     fun `a batch never exceeds the server limit and takes the oldest first`() {
-        val events = (1..AnalyticsQueue.MAX_BATCH + 10).map { index -> event(name = "event_$index") }
+        val events = (1..AnalyticsQueue.MAX_BATCH + 10).map { index ->
+            event(name = "event_$index")
+        }
 
         val batch = AnalyticsQueue.nextBatch(events, now)
 
@@ -70,7 +76,10 @@ class AnalyticsQueueTest {
     fun `batching an empty or fully expired queue yields nothing`() {
         assertTrue(AnalyticsQueue.nextBatch(emptyList(), now).isEmpty())
         assertTrue(
-            AnalyticsQueue.nextBatch(listOf(event(ageMillis = AnalyticsQueue.MAX_AGE_MILLIS + 1)), now)
+            AnalyticsQueue.nextBatch(
+                listOf(event(ageMillis = AnalyticsQueue.MAX_AGE_MILLIS + 1)),
+                now
+            )
                 .isEmpty()
         )
     }
@@ -108,7 +117,7 @@ class AnalyticsQueueTest {
     fun `a queue file written before insert ids existed still parses`() {
         val adapter =
             Moshi.Builder().build().adapter<List<QueuedAnalyticsEvent>>(
-                Types.newParameterizedType(List::class.java, QueuedAnalyticsEvent::class.java),
+                Types.newParameterizedType(List::class.java, QueuedAnalyticsEvent::class.java)
             )
         val legacy =
             """[{"timestampMillis":1700000000000,"name":"daily_activity",""" +

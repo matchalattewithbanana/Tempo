@@ -2,14 +2,14 @@ package me.avinas.tempo.data.spotify
 
 import android.os.SystemClock
 import android.util.Log
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.service.SpotifyBroadcastPresence
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * A low-rate Spotify Connect snapshot to verify local broadcast metadata.
@@ -26,6 +26,7 @@ class SpotifyPlaybackVerifier @Inject constructor(
     }
 
     @Volatile private var retryAfterElapsedMs = 0L
+
     @Volatile private var scopeUnavailable = false
 
     fun resetAfterSpotifyLogin() {
@@ -62,7 +63,7 @@ class SpotifyPlaybackVerifier @Inject constructor(
                         positionMs = snapshot.progressMs ?: 0L,
                         durationMs = track.durationMs ?: 0L,
                         deviceName = snapshot.device?.name,
-                        albumArtUri = track.album?.nowPlayingArtworkUrl,
+                        albumArtUri = track.album?.nowPlayingArtworkUrl
                     )
                 }
                 401, 403 -> {
@@ -70,7 +71,10 @@ class SpotifyPlaybackVerifier @Inject constructor(
                     // Do not retry this endpoint continuously until the app restarts
                     // after a deliberate Spotify reconnect.
                     scopeUnavailable = true
-                    Log.w(TAG, "Spotify playback verification unavailable; reconnect Spotify to grant playback-state scope")
+                    Log.w(
+                        TAG,
+                        "Spotify playback verification unavailable; reconnect Spotify to grant playback-state scope"
+                    )
                 }
                 429 -> {
                     val retrySeconds = response.headers()["Retry-After"]?.toLongOrNull()

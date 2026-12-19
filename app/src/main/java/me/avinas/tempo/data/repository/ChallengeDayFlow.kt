@@ -26,7 +26,12 @@ internal fun observeClockChanges(context: Context, everyMinute: Boolean = false)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             if (everyMinute) addAction(Intent.ACTION_TIME_TICK)
         }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         trySend(Unit)
         awaitClose { context.unregisterReceiver(receiver) }
     }.conflate()

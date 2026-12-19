@@ -4,19 +4,41 @@ import me.avinas.tempo.ui.components.ShareTheme
 
 /** Stable persisted identifiers. Unknown values fall back without touching listening data. */
 enum class AppearancePreset {
-    ABYSS, OBSIDIAN_GOLD, AURORA, GLACIER, EMBER, SOLSTICE, VERDANT, SLATE,
+    ABYSS,
+    OBSIDIAN_GOLD,
+    AURORA,
+    GLACIER,
+    EMBER,
+    SOLSTICE,
+    VERDANT,
+    SLATE,
+
     // Stable IDs: append presets; never rename shipped values in imported looks.
-    MIDNIGHT_BLOOM, SAKURA, MATCHA, COBALT, PORCELAIN,
-    TERRACOTTA, CITRINE, MOCHA, LAGOON, LILAC;
+    MIDNIGHT_BLOOM,
+    SAKURA,
+    MATCHA,
+    COBALT,
+    PORCELAIN,
+    TERRACOTTA,
+    CITRINE,
+    MOCHA,
+    LAGOON,
+    LILAC;
+
     companion object {
         fun decode(raw: String?): AppearancePreset = entries.firstOrNull { it.name == raw } ?: ABYSS
     }
 }
 enum class AppearanceTone { DARK, LIGHT, SYSTEM, OLED }
 enum class AppearanceFontStyle {
-    TEMPO, NEO_SANS, ARCHIVE_SERIF, STUDIO_MONO;
+    TEMPO,
+    NEO_SANS,
+    ARCHIVE_SERIF,
+    STUDIO_MONO;
+
     companion object {
-        fun decode(raw: String?): AppearanceFontStyle = entries.firstOrNull { it.name == raw } ?: TEMPO
+        fun decode(raw: String?): AppearanceFontStyle =
+            entries.firstOrNull { it.name == raw } ?: TEMPO
     }
 }
 enum class AppearanceAccentSource { PRESET, WALLPAPER, ARTWORK, CUSTOM }
@@ -25,8 +47,10 @@ enum class AppearanceShape { SOFT, MODERATE, SHARP }
 enum class AppearanceSurface { SATIN, SOLID }
 enum class AppearanceBackdrop { GRADIENT, FLAT, WASH }
 enum class AppearanceNowListening { INLINE, COMPACT, HIDDEN }
+
 /** Navigation style only changes the UI; routes and back stack remain identical. */
 enum class AppearanceNavigationStyle { BAR, FLOATING, EXPRESSIVE }
+
 /** Individual expensive effects are always opt-in. */
 enum class AppearanceEffectIntensity { GENTLE, EXPRESSIVE }
 enum class AppearanceHomeSection { SUMMARY, SPOTLIGHT, QUICK_STATS, TODAY, INSIGHTS }
@@ -83,19 +107,23 @@ data class AppearanceSettings(
     val effectIntensity: AppearanceEffectIntensity = AppearanceEffectIntensity.GENTLE,
     // Distinct optional color seeds; blank means use the base palette role.
     val customSecondary: String? = null,
-    val customTertiary: String? = null,
+    val customTertiary: String? = null
 ) {
     /** Retain opt-in beta tones when applying or importing an appearance. */
     fun forLiveApp(): AppearanceSettings = this
 }
-internal fun decodeAppearanceTone(raw: String?): AppearanceTone = enumOrDefault(raw, AppearanceTone.DARK)
+internal fun decodeAppearanceTone(raw: String?): AppearanceTone =
+    enumOrDefault(raw, AppearanceTone.DARK)
 internal inline fun <reified T : Enum<T>> enumOrDefault(raw: String?, fallback: T): T =
     enumValues<T>().firstOrNull { it.name == raw } ?: fallback
 
 /** Canonical six-digit RGB, with opaque alpha applied by the palette resolver. */
 internal fun normalizeAccentHex(raw: String?): String? {
     val rgb = raw?.trim()?.removePrefix("#") ?: return null
-    return rgb.takeIf { it.length == 6 && it.all { char -> char in '0'..'9' || char in 'a'..'f' || char in 'A'..'F' } }
+    return rgb.takeIf {
+        it.length == 6 &&
+            it.all { char -> char in '0'..'9' || char in 'a'..'f' || char in 'A'..'F' }
+    }
         ?.uppercase()
 }
 
@@ -104,46 +132,53 @@ internal fun normalizeAccentHex(raw: String?): String? {
 // remains saved and can be re-selected from the Accent Source control.
 fun AppearanceSettings.withCuratedPreset(
     selectedPreset: AppearancePreset,
-    applySuggestedDetails: Boolean,
+    applySuggestedDetails: Boolean
 ): AppearanceSettings {
     val selected = copy(preset = selectedPreset, accentSource = AppearanceAccentSource.PRESET)
     if (!applySuggestedDetails) return selected
     return when (selectedPreset) {
         AppearancePreset.MIDNIGHT_BLOOM -> selected.copy(
             fontStyle = AppearanceFontStyle.ARCHIVE_SERIF,
-            shape = AppearanceShape.SOFT, surface = AppearanceSurface.SATIN,
-            backdrop = AppearanceBackdrop.GRADIENT,
+            shape = AppearanceShape.SOFT,
+            surface = AppearanceSurface.SATIN,
+            backdrop = AppearanceBackdrop.GRADIENT
         )
         AppearancePreset.SAKURA, AppearancePreset.TERRACOTTA,
         AppearancePreset.MOCHA, AppearancePreset.LILAC -> selected.copy(
             fontStyle = AppearanceFontStyle.ARCHIVE_SERIF,
-            shape = AppearanceShape.SOFT, surface = AppearanceSurface.SATIN,
-            backdrop = AppearanceBackdrop.WASH,
+            shape = AppearanceShape.SOFT,
+            surface = AppearanceSurface.SATIN,
+            backdrop = AppearanceBackdrop.WASH
         )
         AppearancePreset.MATCHA -> selected.copy(
             fontStyle = AppearanceFontStyle.NEO_SANS,
-            shape = AppearanceShape.SOFT, surface = AppearanceSurface.SOLID,
-            backdrop = AppearanceBackdrop.WASH,
+            shape = AppearanceShape.SOFT,
+            surface = AppearanceSurface.SOLID,
+            backdrop = AppearanceBackdrop.WASH
         )
         AppearancePreset.COBALT -> selected.copy(
             fontStyle = AppearanceFontStyle.NEO_SANS,
-            shape = AppearanceShape.SHARP, surface = AppearanceSurface.SATIN,
-            backdrop = AppearanceBackdrop.GRADIENT,
+            shape = AppearanceShape.SHARP,
+            surface = AppearanceSurface.SATIN,
+            backdrop = AppearanceBackdrop.GRADIENT
         )
         AppearancePreset.PORCELAIN -> selected.copy(
             fontStyle = AppearanceFontStyle.NEO_SANS,
-            shape = AppearanceShape.MODERATE, surface = AppearanceSurface.SOLID,
-            backdrop = AppearanceBackdrop.FLAT,
+            shape = AppearanceShape.MODERATE,
+            surface = AppearanceSurface.SOLID,
+            backdrop = AppearanceBackdrop.FLAT
         )
         AppearancePreset.CITRINE -> selected.copy(
             fontStyle = AppearanceFontStyle.STUDIO_MONO,
-            shape = AppearanceShape.SHARP, surface = AppearanceSurface.SOLID,
-            backdrop = AppearanceBackdrop.FLAT,
+            shape = AppearanceShape.SHARP,
+            surface = AppearanceSurface.SOLID,
+            backdrop = AppearanceBackdrop.FLAT
         )
         AppearancePreset.LAGOON -> selected.copy(
             fontStyle = AppearanceFontStyle.NEO_SANS,
-            shape = AppearanceShape.SOFT, surface = AppearanceSurface.SATIN,
-            backdrop = AppearanceBackdrop.GRADIENT,
+            shape = AppearanceShape.SOFT,
+            surface = AppearanceSurface.SATIN,
+            backdrop = AppearanceBackdrop.GRADIENT
         )
         else -> selected // Keep existing presets' layout behavior unchanged.
     }

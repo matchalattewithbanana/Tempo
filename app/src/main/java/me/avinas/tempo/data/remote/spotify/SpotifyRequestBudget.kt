@@ -10,7 +10,7 @@ internal class SpotifyRequestBudget(
     private val writeDeadline: (SpotifyQuotaDeadline) -> Boolean,
     private val nowMs: () -> Long,
     private val elapsedMs: () -> Long,
-    private val bootCount: Int,
+    private val bootCount: Int
 ) {
     private var localDeadline = 0L
 
@@ -29,7 +29,10 @@ internal class SpotifyRequestBudget(
 
         // Persist before the request is sent so restarting or reconnecting does not reset quota.
         localDeadline = elapsed + INTERVAL_MS
-        return if (writeDeadline(SpotifyQuotaDeadline(now + INTERVAL_MS, localDeadline, bootCount))) {
+        return if (writeDeadline(
+                SpotifyQuotaDeadline(now + INTERVAL_MS, localDeadline, bootCount)
+            )
+        ) {
             0L
         } else {
             INTERVAL_MS

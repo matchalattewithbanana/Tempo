@@ -4,9 +4,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 import me.avinas.tempo.data.musicolet.AndroidMusicoletTableOpener
 import me.avinas.tempo.data.musicolet.MusicoletTableOpener
-import javax.inject.Singleton
 
 /**
  * Binds the SQLite reader used to open decrypted Musicolet backup databases.

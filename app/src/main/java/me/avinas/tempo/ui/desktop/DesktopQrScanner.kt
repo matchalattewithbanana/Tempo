@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.zxing.BinaryBitmap
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
@@ -30,7 +30,7 @@ import java.util.concurrent.Executors
 fun QrScannerView(
     modifier: Modifier = Modifier,
     onCameraError: () -> Unit,
-    onQrDetected: (rawText: String) -> Unit,
+    onQrDetected: (rawText: String) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -87,10 +87,21 @@ fun QrScannerView(
                                 buffer.get(bytes, row * image.width, image.width)
                             }
                             val source = PlanarYUVLuminanceSource(
-                                bytes, image.width, image.height,
-                                0, 0, image.width, image.height, false,
+                                bytes,
+                                image.width,
+                                image.height,
+                                0,
+                                0,
+                                image.width,
+                                image.height,
+                                false
                             )
-                            val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)))
+                            val result = MultiFormatReader().decode(
+                                BinaryBitmap(HybridBinarizer(source)),
+                                mapOf(
+                                    DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)
+                                )
+                            )
                             mainExecutor.execute {
                                 if (!disposed && !delivered) {
                                     delivered = true
@@ -105,7 +116,12 @@ fun QrScannerView(
                             image.close()
                         }
                     }
-                    camera.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                    camera.bindToLifecycle(
+                        lifecycleOwner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        analysis
+                    )
                 } catch (error: Exception) {
                     reportFailure(error)
                 }

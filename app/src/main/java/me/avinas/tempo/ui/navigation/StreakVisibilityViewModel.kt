@@ -3,12 +3,12 @@ package me.avinas.tempo.ui.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import me.avinas.tempo.data.repository.PreferencesRepository
-import javax.inject.Inject
 
 /**
  * Publishes the stored hide-streaks preference to the composition.
@@ -19,20 +19,19 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class StreakVisibilityViewModel
-    @Inject
-    constructor(
-        preferencesRepository: PreferencesRepository,
-    ) : ViewModel() {
-        val hideStreaks: StateFlow<Boolean> =
-            preferencesRepository
-                .preferences()
-                .map { it?.hideStreaks ?: false }
-                .stateIn(
-                    scope = viewModelScope,
-                    // Eagerly, not WhileSubscribed: a screen that stops observing for a few seconds
-                    // (switching tabs, a share sheet) must not fall back to the default and flash
-                    // streaks back on before the stored value arrives again.
-                    started = SharingStarted.Eagerly,
-                    initialValue = false,
-                )
-    }
+@Inject
+constructor(preferencesRepository: PreferencesRepository) :
+    ViewModel() {
+    val hideStreaks: StateFlow<Boolean> =
+        preferencesRepository
+            .preferences()
+            .map { it?.hideStreaks ?: false }
+            .stateIn(
+                scope = viewModelScope,
+                // Eagerly, not WhileSubscribed: a screen that stops observing for a few seconds
+                // (switching tabs, a share sheet) must not fall back to the default and flash
+                // streaks back on before the stored value arrives again.
+                started = SharingStarted.Eagerly,
+                initialValue = false
+            )
+}

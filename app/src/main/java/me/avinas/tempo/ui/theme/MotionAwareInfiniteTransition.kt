@@ -11,14 +11,14 @@ import androidx.compose.runtime.rememberUpdatedState
 
 /** Repeating decoration has no animation clock when effective reduced motion is active. */
 class MotionAwareInfiniteTransition internal constructor(
-    private val transition: InfiniteTransition?,
+    private val transition: InfiniteTransition?
 ) {
     @Composable
     fun animateFloat(
         initialValue: Float,
         targetValue: Float,
         animationSpec: InfiniteRepeatableSpec<Float>,
-        label: String = "FloatAnimation",
+        label: String = "FloatAnimation"
     ): State<Float> = if (transition == null) {
         rememberUpdatedState(initialValue)
     } else {
@@ -27,7 +27,9 @@ class MotionAwareInfiniteTransition internal constructor(
 }
 
 @Composable
-fun rememberMotionAwareInfiniteTransition(label: String = "InfiniteTransition"): MotionAwareInfiniteTransition {
+fun rememberMotionAwareInfiniteTransition(
+    label: String = "InfiniteTransition"
+): MotionAwareInfiniteTransition {
     val reducedMotion = rememberReducedMotion()
     // Removing this branch also disposes an existing loop when the policy changes.
     val transition = if (reducedMotion) null else rememberInfiniteTransition(label = label)

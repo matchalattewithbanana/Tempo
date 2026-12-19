@@ -31,16 +31,16 @@ import androidx.room.PrimaryKey
 )
 data class TrackAlias(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    
+
     @ColumnInfo(name = "target_track_id")
     val targetTrackId: Long,
-    
+
     @ColumnInfo(name = "original_title")
     val originalTitle: String,
-    
+
     @ColumnInfo(name = "original_artist")
     val originalArtist: String,
-    
+
     /**
      * Timestamp when this alias was created.
      */

@@ -48,7 +48,7 @@ abstract class DetectedAppDao {
         packageName: String,
         title: String?,
         artist: String?,
-        now: Long = System.currentTimeMillis(),
+        now: Long = System.currentTimeMillis()
     ) {
         val existing = get(packageName)
         upsert(
@@ -58,8 +58,8 @@ abstract class DetectedAppDao {
                 lastArtist = artist?.takeIf { it.isNotBlank() } ?: existing?.lastArtist,
                 detectionCount = (existing?.detectionCount ?: 0) + 1,
                 firstSeenAt = existing?.firstSeenAt ?: now,
-                lastSeenAt = now,
-            ),
+                lastSeenAt = now
+            )
         )
     }
 }

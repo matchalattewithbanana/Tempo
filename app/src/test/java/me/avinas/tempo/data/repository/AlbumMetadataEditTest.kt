@@ -10,7 +10,10 @@ class AlbumMetadataEditTest {
         val current = AlbumMetadataFields("Original", 2002, "Album")
         val draft = original.copy(title = "Renamed")
 
-        assertEquals(current.copy(title = "Renamed"), mergeEditedAlbumMetadata(current, original, draft))
+        assertEquals(
+            current.copy(title = "Renamed"),
+            mergeEditedAlbumMetadata(current, original, draft)
+        )
     }
 
     @Test
@@ -18,16 +21,20 @@ class AlbumMetadataEditTest {
         val original = AlbumMetadataFields("Original", null, null)
         val current = original.copy(year = 2002, type = "EP")
         val draft = original.copy(yearLocked = true)
-        assertEquals(AlbumMetadataFields("Original", null, "EP", yearLocked = true),
-            mergeEditedAlbumMetadata(current, original, draft))
+        assertEquals(
+            AlbumMetadataFields("Original", null, "EP", yearLocked = true),
+            mergeEditedAlbumMetadata(current, original, draft)
+        )
     }
 
     @Test
     fun unlockingDoesNotEraseValuesAndUneditedLocksSurvive() {
         val original = AlbumMetadataFields("Original", 2000, null, yearLocked = true)
         val current = original.copy(typeLocked = true)
-        assertEquals(current.copy(yearLocked = false),
-            mergeEditedAlbumMetadata(current, original, original.copy(yearLocked = false)))
+        assertEquals(
+            current.copy(yearLocked = false),
+            mergeEditedAlbumMetadata(current, original, original.copy(yearLocked = false))
+        )
     }
 
     @Test
@@ -38,7 +45,7 @@ class AlbumMetadataEditTest {
 
         assertEquals(
             AlbumMetadataFields("Current title", null, "EP"),
-            mergeEditedAlbumMetadata(current, original, draft),
+            mergeEditedAlbumMetadata(current, original, draft)
         )
     }
 }

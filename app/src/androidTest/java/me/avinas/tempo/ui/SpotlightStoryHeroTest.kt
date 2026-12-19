@@ -1,7 +1,7 @@
 package me.avinas.tempo.ui
 
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,7 +28,7 @@ class SpotlightStoryHeroTest {
                     isLocked = false,
                     lockMessage = "",
                     leadArtUrl = null,
-                    storyLoading = false,
+                    storyLoading = false
                 )
             }
         }
@@ -47,7 +47,7 @@ class SpotlightStoryHeroTest {
                     isLocked = true,
                     lockMessage = "Not yet available",
                     leadArtUrl = null,
-                    storyLoading = false,
+                    storyLoading = false
                 )
             }
         }

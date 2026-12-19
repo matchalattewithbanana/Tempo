@@ -1,8 +1,8 @@
 package me.avinas.tempo.data.repository
 
+import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackMetadataPatch
-import kotlinx.coroutines.flow.Flow
 
 interface TrackRepository {
     fun getById(id: Long): Flow<Track?>
@@ -17,15 +17,13 @@ interface TrackRepository {
     suspend fun insert(track: Track): Long
     suspend fun insertAll(tracks: List<Track>): List<Long>
     suspend fun update(track: Track)
+
     /** Fill only missing fields atomically and return the actual persisted row. */
     suspend fun backfillMissingMetadata(trackId: Long, patch: TrackMetadataPatch): Track
     suspend fun updateTitle(trackId: Long, title: String): Int
     suspend fun resetManualAlbumMembership(trackId: Long): Int
     suspend fun updateAutomaticAlbumArtUrl(trackId: Long, albumArtUrl: String?): String?
-    suspend fun consumeLocalAlbumArtBackup(
-        trackId: Long,
-        expectedLocalUrl: String,
-    ): String? = null
+    suspend fun consumeLocalAlbumArtBackup(trackId: Long, expectedLocalUrl: String): String? = null
     suspend fun discardLocalAlbumArtBackup(expectedLocalUrl: String) {}
     suspend fun updateYoutubeIdIfMissing(trackId: Long, youtubeId: String): Int
     fun all(): Flow<List<Track>>
@@ -42,7 +40,4 @@ interface TrackRepository {
     suspend fun deleteTrackWithAllData(trackId: Long): DeleteResult
 }
 
-data class DeleteResult(
-    val success: Boolean,
-    val error: String? = null
-)
+data class DeleteResult(val success: Boolean, val error: String? = null)

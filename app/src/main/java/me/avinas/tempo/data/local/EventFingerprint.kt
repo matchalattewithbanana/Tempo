@@ -1,7 +1,7 @@
 package me.avinas.tempo.data.local
 
-import me.avinas.tempo.data.local.entities.ListeningEvent
 import java.security.MessageDigest
+import me.avinas.tempo.data.local.entities.ListeningEvent
 
 /**
  * Layer 1 of the import reconciliation pipeline.
@@ -71,6 +71,12 @@ object EventFingerprint {
     fun compute(event: ListeningEvent): String {
         val source = event.sessionId?.takeIf { it.isNotBlank() }
             ?.let { "${event.source}|observed-session:$it" } ?: event.source
-        return compute(source, event.track_id, event.timestamp, event.playDuration, event.endTimestamp)
+        return compute(
+            source,
+            event.track_id,
+            event.timestamp,
+            event.playDuration,
+            event.endTimestamp
+        )
     }
 }

@@ -1,12 +1,12 @@
 package me.avinas.tempo.ui.components
 
+import java.util.Calendar
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Calendar
-import java.util.TimeZone
 
 class MusicShareCardTest {
 
@@ -23,31 +23,67 @@ class MusicShareCardTest {
 
     @Test
     fun `resolveSongStandingKicker handles top 5 and top 20 rankings`() {
-        val top3 = resolveSongStandingKicker(peakRank = 3, playCount = 80, completionRate = 0.8f, skipRate = 0.1f)
+        val top3 =
+            resolveSongStandingKicker(
+                peakRank = 3,
+                playCount = 80,
+                completionRate = 0.8f,
+                skipRate = 0.1f
+            )
         assertEquals("🌟 TOP 3 IN LIBRARY", top3)
 
-        val top15 = resolveSongStandingKicker(peakRank = 15, playCount = 30, completionRate = 0.7f, skipRate = 0.15f)
+        val top15 =
+            resolveSongStandingKicker(
+                peakRank = 15,
+                playCount = 30,
+                completionRate = 0.7f,
+                skipRate = 0.15f
+            )
         assertEquals("🔥 TOP 15 ROTATION", top15)
     }
 
     @Test
     fun `resolveSongStandingKicker recognizes Century Club and Heavy Rotation`() {
-        val century = resolveSongStandingKicker(peakRank = null, playCount = 120, completionRate = 0.6f, skipRate = 0.2f)
+        val century =
+            resolveSongStandingKicker(
+                peakRank = null,
+                playCount = 120,
+                completionRate = 0.6f,
+                skipRate = 0.2f
+            )
         assertEquals("⚡ CENTURY CLUB • 100+ SPINS", century)
 
-        val heavy = resolveSongStandingKicker(peakRank = null, playCount = 65, completionRate = 0.6f, skipRate = 0.2f)
+        val heavy =
+            resolveSongStandingKicker(
+                peakRank = null,
+                playCount = 65,
+                completionRate = 0.6f,
+                skipRate = 0.2f
+            )
         assertEquals("⚡ HEAVY ROTATION", heavy)
     }
 
     @Test
     fun `resolveSongStandingKicker recognizes zero skips loyalty`() {
-        val loyal = resolveSongStandingKicker(peakRank = null, playCount = 25, completionRate = 0.98f, skipRate = 0.02f)
+        val loyal =
+            resolveSongStandingKicker(
+                peakRank = null,
+                playCount = 25,
+                completionRate = 0.98f,
+                skipRate = 0.02f
+            )
         assertEquals("🎧 ZERO SKIPS • DEEP ROTATION", loyal)
     }
 
     @Test
     fun `resolveSongStandingKicker falls back gracefully for casual tracks`() {
-        val fallback = resolveSongStandingKicker(peakRank = null, playCount = 4, completionRate = 0.5f, skipRate = 0.3f)
+        val fallback =
+            resolveSongStandingKicker(
+                peakRank = null,
+                playCount = 4,
+                completionRate = 0.5f,
+                skipRate = 0.3f
+            )
         assertEquals("TEMPO • TRACK HIGHLIGHT", fallback)
     }
 
@@ -63,7 +99,10 @@ class MusicShareCardTest {
             isFavorite = true
         )
         assertEquals("SINCE", flex.label)
-        assertTrue("Expected Oct in since date: ${flex.value}", flex.value.contains("Oct", ignoreCase = true))
+        assertTrue(
+            "Expected Oct in since date: ${flex.value}",
+            flex.value.contains("Oct", ignoreCase = true)
+        )
     }
 
     @Test
@@ -92,11 +131,23 @@ class MusicShareCardTest {
 
     @Test
     fun `resolveSongFlexStat falls back to status`() {
-        val fav = resolveSongFlexStat(firstPlayed = null, peakRank = null, completionRate = null, isFavorite = true)
+        val fav =
+            resolveSongFlexStat(
+                firstPlayed = null,
+                peakRank = null,
+                completionRate = null,
+                isFavorite = true
+            )
         assertEquals("STATUS", fav.label)
         assertEquals("Fav", fav.value)
 
-        val nonFav = resolveSongFlexStat(firstPlayed = null, peakRank = null, completionRate = null, isFavorite = false)
+        val nonFav =
+            resolveSongFlexStat(
+                firstPlayed = null,
+                peakRank = null,
+                completionRate = null,
+                isFavorite = false
+            )
         assertEquals("STATUS", nonFav.label)
         assertEquals("Spun", nonFav.value)
     }
@@ -181,7 +232,10 @@ class MusicShareCardTest {
             firstDiscoveryTimestamp = null
         )
         assertNotNull(discovery)
-        assertTrue("Expected 'Listening since' in $discovery", discovery!!.startsWith("🎧 Listening since"))
+        assertTrue(
+            "Expected 'Listening since' in $discovery",
+            discovery!!.startsWith("🎧 Listening since")
+        )
 
         val genreOnly = resolveArtistFlexPill(0, null, null, topGenre = "Indie Rock")
         assertEquals("🎵 Indie Rock", genreOnly)
@@ -220,6 +274,7 @@ class MusicShareCardTest {
         val spotlight = resolveArtistStandingKicker(percentile = null, playCount = 12)
         assertEquals("TEMPO • ARTIST SPOTLIGHT", spotlight)
     }
+
     @Test
     fun `ShareTheme GRAIN is 6th theme, ignores artwork, and sets GRAIN_GRADIENT backdrop`() {
         // Must be the 6th theme (index 5)
@@ -227,7 +282,10 @@ class MusicShareCardTest {
         assertEquals(6, ShareTheme.entries.size)
 
         val palette = ShareTheme.GRAIN.palette
-        assertTrue("GRAIN theme must ignore artwork for a distinct non-photo look", !palette.usesArtwork)
+        assertTrue(
+            "GRAIN theme must ignore artwork for a distinct non-photo look",
+            !palette.usesArtwork
+        )
         assertEquals(ShareBackdropStyle.GRAIN_GRADIENT, palette.backdrop)
         assertTrue("GRAIN must be a dark theme", palette.isDark)
         assertEquals(3, palette.gradient.size)

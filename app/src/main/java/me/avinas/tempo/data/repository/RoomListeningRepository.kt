@@ -2,6 +2,8 @@ package me.avinas.tempo.data.repository
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
@@ -10,8 +12,6 @@ import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ManualContentRuleResolver
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
 class RoomListeningRepository @Inject constructor(
@@ -22,10 +22,12 @@ class RoomListeningRepository @Inject constructor(
     @ApplicationContext context: Context
 ) : ListeningRepository {
     private val trackingRules = TrackingRulesPreferences(context)
-    override fun eventsForTrack(trackId: Long): Flow<List<ListeningEvent>> = dao.eventsForTrack(trackId)
+    override fun eventsForTrack(trackId: Long): Flow<List<ListeningEvent>> =
+        dao.eventsForTrack(trackId)
     override fun all(): Flow<List<ListeningEvent>> = dao.all()
     override fun recentEvents(limit: Int): Flow<List<ListeningEvent>> = dao.recentEvents(limit)
-    override fun eventsInRange(startTime: Long, endTime: Long): Flow<List<ListeningEvent>> = dao.eventsInRange(startTime, endTime)
+    override fun eventsInRange(startTime: Long, endTime: Long): Flow<List<ListeningEvent>> =
+        dao.eventsInRange(startTime, endTime)
 
     /**
      * Local tracking and historical import must pass through the SAME
@@ -47,8 +49,10 @@ class RoomListeningRepository @Inject constructor(
     override suspend fun deleteById(id: Long): Int = dao.deleteById(id)
     override suspend fun deleteByTrackId(trackId: Long) = dao.deleteByTrackId(trackId)
     override suspend fun deleteByArtist(artistName: String): Int = dao.deleteByArtist(artistName)
-    override suspend fun getEventsForTrack(trackId: Long): List<ListeningEvent> = dao.getEventsForTrack(trackId)
-    override suspend fun getEventsInRange(startTime: Long, endTime: Long): List<ListeningEvent> = dao.getEventsInRange(startTime, endTime)
+    override suspend fun getEventsForTrack(trackId: Long): List<ListeningEvent> =
+        dao.getEventsForTrack(trackId)
+    override suspend fun getEventsInRange(startTime: Long, endTime: Long): List<ListeningEvent> =
+        dao.getEventsInRange(startTime, endTime)
 
     /**
      * Resolve the current Room-backed manual override at the final persistence boundary.
@@ -60,7 +64,9 @@ class RoomListeningRepository @Inject constructor(
         // cleanly discards an event that was queued before NON_MUSIC removed the track.
         val track = trackDao.getTrackById(event.track_id) ?: return false
         val matchingMark = ManualContentRuleResolver.resolve(
-            manualContentMarkDao.getAllSync(), track.title, track.artist
+            manualContentMarkDao.getAllSync(),
+            track.title,
+            track.artist
         )
 
         val isAlwaysMusic = when (matchingMark?.contentType?.uppercase()) {
@@ -86,7 +92,10 @@ class RoomListeningRepository @Inject constructor(
         // while an insert is in flight is still caught.
         if (!isAlwaysMusic) {
             val reliableDuration = track.duration?.takeIf { it > 0L }
-                ?: enrichedMetadataDao.getTrackDurationForPersistence(event.track_id)?.takeIf { it > 0L }
+                ?: enrichedMetadataDao.getTrackDurationForPersistence(event.track_id)?.takeIf {
+                    it >
+                        0L
+                }
             if (reliableDuration != null) {
                 val maxDuration = trackingRules.getMaxMusicDurationMs(event.source)
                 if (maxDuration != null && reliableDuration > maxDuration) return false
@@ -97,15 +106,26 @@ class RoomListeningRepository @Inject constructor(
     }
 
     // Enhanced engagement queries
-    override suspend fun getSkipCountForTrack(trackId: Long): Int = dao.getSkipCountForTrack(trackId)
-    override suspend fun getReplayCountForTrack(trackId: Long): Int = dao.getReplayCountForTrack(trackId)
-    override suspend fun getAverageCompletionForTrack(trackId: Long): Float? = dao.getAverageCompletionForTrack(trackId)
-    override suspend fun getFullPlayCountForTrack(trackId: Long): Int = dao.getFullPlayCountForTrack(trackId)
-    override suspend fun getLastPlayTimestampForTrack(trackId: Long): Long? = dao.getLastPlayTimestampForTrack(trackId)
-    override suspend fun getFirstPlayTimestampForTrack(trackId: Long): Long? = dao.getFirstPlayTimestampForTrack(trackId)
-    override suspend fun wasRecentlyPlayed(trackId: Long, sinceTimestamp: Long): Boolean = dao.wasRecentlyPlayed(trackId, sinceTimestamp)
-    override suspend fun getEventsBySessionId(sessionId: String): List<ListeningEvent> = dao.getEventsBySessionId(sessionId)
-    override suspend fun getTotalListeningTime(startTime: Long, endTime: Long): Long = dao.getTotalListeningTime(startTime, endTime)
-    override suspend fun getSkipRate(startTime: Long, endTime: Long): Float? = dao.getSkipRate(startTime, endTime)
-    override suspend fun getAverageCompletion(startTime: Long, endTime: Long): Float? = dao.getAverageCompletion(startTime, endTime)
+    override suspend fun getSkipCountForTrack(trackId: Long): Int =
+        dao.getSkipCountForTrack(trackId)
+    override suspend fun getReplayCountForTrack(trackId: Long): Int =
+        dao.getReplayCountForTrack(trackId)
+    override suspend fun getAverageCompletionForTrack(trackId: Long): Float? =
+        dao.getAverageCompletionForTrack(trackId)
+    override suspend fun getFullPlayCountForTrack(trackId: Long): Int =
+        dao.getFullPlayCountForTrack(trackId)
+    override suspend fun getLastPlayTimestampForTrack(trackId: Long): Long? =
+        dao.getLastPlayTimestampForTrack(trackId)
+    override suspend fun getFirstPlayTimestampForTrack(trackId: Long): Long? =
+        dao.getFirstPlayTimestampForTrack(trackId)
+    override suspend fun wasRecentlyPlayed(trackId: Long, sinceTimestamp: Long): Boolean =
+        dao.wasRecentlyPlayed(trackId, sinceTimestamp)
+    override suspend fun getEventsBySessionId(sessionId: String): List<ListeningEvent> =
+        dao.getEventsBySessionId(sessionId)
+    override suspend fun getTotalListeningTime(startTime: Long, endTime: Long): Long =
+        dao.getTotalListeningTime(startTime, endTime)
+    override suspend fun getSkipRate(startTime: Long, endTime: Long): Float? =
+        dao.getSkipRate(startTime, endTime)
+    override suspend fun getAverageCompletion(startTime: Long, endTime: Long): Float? =
+        dao.getAverageCompletion(startTime, endTime)
 }

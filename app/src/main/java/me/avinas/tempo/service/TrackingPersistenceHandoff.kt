@@ -19,7 +19,7 @@ internal class TrackingPersistenceHandoff {
 
     internal class Ticket(
         private val predecessor: CompletableDeferred<Unit>,
-        private val completion: CompletableDeferred<Unit>,
+        private val completion: CompletableDeferred<Unit>
     ) {
         suspend fun awaitPreviousRun() = predecessor.await()
 

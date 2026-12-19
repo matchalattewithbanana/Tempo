@@ -12,7 +12,7 @@ class PlaybackTransitionPolicyTest {
             PlaybackTransitionPolicy.fromNotification(
                 existing = null,
                 title = "Hush",
-                artist = "The Marias",
+                artist = "The Marias"
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.NEW, decision.action)
@@ -25,7 +25,7 @@ class PlaybackTransitionPolicyTest {
             PlaybackTransitionPolicy.fromNotification(
                 existing = existing(title = "Hush", artist = "Unknown Artist"),
                 title = "Hush",
-                artist = "The Marias",
+                artist = "The Marias"
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.UPDATE, decision.action)
@@ -37,7 +37,7 @@ class PlaybackTransitionPolicyTest {
             PlaybackTransitionPolicy.fromNotification(
                 existing = existing(title = "Hush", artist = "The Marias"),
                 title = "Hush",
-                artist = "Unknown Artist",
+                artist = "Unknown Artist"
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.NEW, decision.action)
@@ -48,14 +48,14 @@ class PlaybackTransitionPolicyTest {
         val decision =
             PlaybackTransitionPolicy.fromNotification(
                 existing =
-                    existing(
-                        title = "Hush",
-                        artist = "The Marias",
-                        listenedMs = 191_000L,
-                        estimatedDurationMs = 180_000L,
-                    ),
+                existing(
+                    title = "Hush",
+                    artist = "The Marias",
+                    listenedMs = 191_000L,
+                    estimatedDurationMs = 180_000L
+                ),
                 title = "Hush",
-                artist = "The Marias",
+                artist = "The Marias"
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.NEW, decision.action)
@@ -71,7 +71,7 @@ class PlaybackTransitionPolicyTest {
                 artist = "Unknown Artist",
                 isPlaying = true,
                 currentPositionMs = 75_000L,
-                reportedDurationMs = 180_000L,
+                reportedDurationMs = 180_000L
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.UPDATE, decision.action)
@@ -86,7 +86,7 @@ class PlaybackTransitionPolicyTest {
                 artist = "Artist",
                 isPlaying = false,
                 currentPositionMs = 0L,
-                reportedDurationMs = 180_000L,
+                reportedDurationMs = 180_000L
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.IGNORE, decision.action)
@@ -97,18 +97,18 @@ class PlaybackTransitionPolicyTest {
         val decision =
             PlaybackTransitionPolicy.fromMediaSession(
                 existing =
-                    existing(
-                        title = "Hush",
-                        artist = "The Marias",
-                        positionProgressMs = 100_000L,
-                        lastKnownPositionMs = 175_000L,
-                        estimatedDurationMs = 180_000L,
-                    ),
+                existing(
+                    title = "Hush",
+                    artist = "The Marias",
+                    positionProgressMs = 100_000L,
+                    lastKnownPositionMs = 175_000L,
+                    estimatedDurationMs = 180_000L
+                ),
                 title = "Hush",
                 artist = "The Marias",
                 isPlaying = true,
                 currentPositionMs = 1_500L,
-                reportedDurationMs = 180_000L,
+                reportedDurationMs = 180_000L
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.NEW, decision.action)
@@ -120,18 +120,18 @@ class PlaybackTransitionPolicyTest {
         val decision =
             PlaybackTransitionPolicy.fromMediaSession(
                 existing =
-                    existing(
-                        title = "Hush",
-                        artist = "The Marias",
-                        positionProgressMs = 10_000L,
-                        lastKnownPositionMs = 20_000L,
-                        estimatedDurationMs = 180_000L,
-                    ),
+                existing(
+                    title = "Hush",
+                    artist = "The Marias",
+                    positionProgressMs = 10_000L,
+                    lastKnownPositionMs = 20_000L,
+                    estimatedDurationMs = 180_000L
+                ),
                 title = "Hush",
                 artist = "The Marias",
                 isPlaying = true,
                 currentPositionMs = 1_000L,
-                reportedDurationMs = 180_000L,
+                reportedDurationMs = 180_000L
             )
 
         assertEquals(PlaybackTransitionPolicy.Action.UPDATE, decision.action)
@@ -144,13 +144,13 @@ class PlaybackTransitionPolicyTest {
         listenedMs: Long = 0L,
         positionProgressMs: Long = 0L,
         lastKnownPositionMs: Long = 0L,
-        estimatedDurationMs: Long? = null,
+        estimatedDurationMs: Long? = null
     ) = PlaybackTransitionPolicy.Existing(
         title = title,
         artist = artist,
         listenedMs = listenedMs,
         positionProgressMs = positionProgressMs,
         lastKnownPositionMs = lastKnownPositionMs,
-        estimatedDurationMs = estimatedDurationMs,
+        estimatedDurationMs = estimatedDurationMs
     )
 }

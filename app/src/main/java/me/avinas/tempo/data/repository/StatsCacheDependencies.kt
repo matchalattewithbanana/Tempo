@@ -8,11 +8,21 @@ package me.avinas.tempo.data.repository
  */
 internal object StatsCacheDependencies {
     private val eventOnlyPrefixes = listOf(
-        "hourly_dist_", "dow_dist_", "active_days_", "peak_day_",
-        "most_active_hour_", "most_active_day_", "period_comp_",
+        "hourly_dist_",
+        "dow_dist_",
+        "active_days_",
+        "peak_day_",
+        "most_active_hour_",
+        "most_active_day_",
+        "period_comp_"
     )
     private val artworkIndependentPrefixes = listOf(
-        "totals_", "overview_", "daily_", "monthly_", "yoy_", "artist_ranking_",
+        "totals_",
+        "overview_",
+        "daily_",
+        "monthly_",
+        "yoy_",
+        "artist_ranking_"
     )
 
     // Filter changes preserve only the already-audited raw temporal families.

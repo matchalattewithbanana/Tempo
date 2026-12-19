@@ -1,20 +1,20 @@
 package me.avinas.tempo.ui.settings
 
 import android.content.Context
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.avinas.tempo.BuildConfig
 import me.avinas.tempo.data.analytics.AnalyticsConsent
 import me.avinas.tempo.data.diagnostics.DiagnosticsInput
@@ -32,12 +33,11 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.repository.AppPreferenceRepository
 import me.avinas.tempo.data.repository.ArchiveSummaryMaintenance
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
-import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.service.OfflineEventStore
 import me.avinas.tempo.service.SessionRecoveryStore
+import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
 import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
-import javax.inject.Inject
 
 /**
  * Gathers the facts for a user-initiated diagnostics report.
@@ -53,7 +53,7 @@ class DiagnosticsViewModel @Inject constructor(
     private val enrichedMetadataRepository: EnrichedMetadataRepository,
     private val appPreferenceRepository: AppPreferenceRepository,
     private val analyticsConsent: AnalyticsConsent,
-    private val archiveMaintenance: ArchiveSummaryMaintenance,
+    private val archiveMaintenance: ArchiveSummaryMaintenance
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiagnosticsUiState())
@@ -83,7 +83,11 @@ class DiagnosticsViewModel @Inject constructor(
                 runCatching { offlineStore.hasRecoveryData() }.getOrNull()
             }
             val sessionCount = withContext(Dispatchers.IO) {
-                try { sessionRecoveryStore.count() } catch (_: RuntimeException) { null }
+                try {
+                    sessionRecoveryStore.count()
+                } catch (_: RuntimeException) {
+                    null
+                }
             }
             // Recovery controls must be available without scanning the whole library.
             // Only the explicitly expanded/refreshed report needs full diagnostics.
@@ -95,19 +99,28 @@ class DiagnosticsViewModel @Inject constructor(
                 } catch (_: Exception) {
                     null
                 }
-            } else null
+            } else {
+                null
+            }
             currentCoroutineContext().ensureActive()
             _uiState.value = _uiState.value.copy(
-                isLoading = false, report = report,
+                isLoading = false,
+                report = report,
                 recoveryRequired = recoveryRequired ?: _uiState.value.recoveryRequired,
-                quarantinedSessionCount = sessionCount,
+                quarantinedSessionCount = sessionCount
             )
         }
     }
 
     fun repairArchiveSummaries() {
         if (_uiState.value.archiveRepairBusy) return
-        _uiState.update { it.copy(archiveRepairBusy = true, archiveRepairFailed = false, archiveRepairResult = null) }
+        _uiState.update {
+            it.copy(
+                archiveRepairBusy = true,
+                archiveRepairFailed = false,
+                archiveRepairResult = null
+            )
+        }
         viewModelScope.launch {
             try {
                 val result = archiveMaintenance.repair()
@@ -124,12 +137,14 @@ class DiagnosticsViewModel @Inject constructor(
 
     fun discardRecoveryData() {
         if (_uiState.value.discardingRecovery) return
-        _uiState.value = _uiState.value.copy(discardingRecovery = true, recoveryDiscardFailed = false)
+        _uiState.value =
+            _uiState.value.copy(discardingRecovery = true, recoveryDiscardFailed = false)
         viewModelScope.launch {
             val discarded = withContext(Dispatchers.IO) {
                 runCatching { offlineStore.discardRecoveryData() }.isSuccess
             }
-            _uiState.value = _uiState.value.copy(discardingRecovery = false, recoveryDiscardFailed = !discarded)
+            _uiState.value =
+                _uiState.value.copy(discardingRecovery = false, recoveryDiscardFailed = !discarded)
             refreshInternal()
         }
     }
@@ -143,7 +158,8 @@ class DiagnosticsViewModel @Inject constructor(
 
     private fun runSessionRecoveryAction(action: () -> Unit) {
         if (_uiState.value.sessionRecoveryBusy) return
-        _uiState.value = _uiState.value.copy(sessionRecoveryBusy = true, sessionRecoveryResult = null)
+        _uiState.value =
+            _uiState.value.copy(sessionRecoveryBusy = true, sessionRecoveryResult = null)
         viewModelScope.launch {
             val success = withContext(Dispatchers.IO) {
                 try {
@@ -155,12 +171,16 @@ class DiagnosticsViewModel @Inject constructor(
                     false
                 }
             }
-            _uiState.value = _uiState.value.copy(sessionRecoveryBusy = false, sessionRecoveryResult = success)
+            _uiState.value =
+                _uiState.value.copy(sessionRecoveryBusy = false, sessionRecoveryResult = success)
             refreshInternal()
         }
     }
 
-    private suspend fun collectInputs(recoveryRequired: Boolean?, sessionCount: Int?): DiagnosticsInput = withContext(Dispatchers.IO) {
+    private suspend fun collectInputs(
+        recoveryRequired: Boolean?,
+        sessionCount: Int?
+    ): DiagnosticsInput = withContext(Dispatchers.IO) {
         val heartbeat = TrackingServiceHeartbeat.snapshot(context)
         val capturedAt = System.currentTimeMillis()
         fun ageSince(timestamp: Long): Long? =
@@ -212,7 +232,13 @@ class DiagnosticsViewModel @Inject constructor(
                 try {
                     withTimeoutOrNull(WORKER_QUERY_TIMEOUT_MS) {
                         val infos = workManager.getWorkInfosForUniqueWorkFlow(name).first()
-                        if (infos.isEmpty()) "none" else infos.joinToString("/") { it.state.label() }
+                        if (infos.isEmpty()) {
+                            "none"
+                        } else {
+                            infos.joinToString("/") {
+                                it.state.label()
+                            }
+                        }
                     } ?: "unknown"
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -257,5 +283,5 @@ data class DiagnosticsUiState(
     val sessionRecoveryResult: Boolean? = null,
     val archiveRepairBusy: Boolean = false,
     val archiveRepairFailed: Boolean = false,
-    val archiveRepairResult: ArchiveSummaryMaintenance.Result? = null,
+    val archiveRepairResult: ArchiveSummaryMaintenance.Result? = null
 )

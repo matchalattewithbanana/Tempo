@@ -37,9 +37,13 @@ class ListeningReconciliationIntegrationTest {
 
     private suspend fun trackId(): Long = database.trackDao().insert(
         Track(
-            title = "Same Song", artist = "Same Artist",
-            album = null, duration = 180_000L, albumArtUrl = null,
-            spotifyId = "spotify-track-1", musicbrainzId = null,
+            title = "Same Song",
+            artist = "Same Artist",
+            album = null,
+            duration = 180_000L,
+            albumArtUrl = null,
+            spotifyId = "spotify-track-1",
+            musicbrainzId = null
         )
     )
 
@@ -49,7 +53,7 @@ class ListeningReconciliationIntegrationTest {
         playDuration = 0L, // Unknown, not zero observed music.
         completionPercentage = 0, // Unknown, not a verified skip.
         source = "com.spotify.music.import",
-        wasSkipped = false,
+        wasSkipped = false
     )
 
     private fun localPlay(trackId: Long) = ListeningEvent(
@@ -60,7 +64,7 @@ class ListeningReconciliationIntegrationTest {
         source = "com.spotify.music",
         wasSkipped = false,
         endTimestamp = 1_700_000_180_000L,
-        sessionId = "test-live-session",
+        sessionId = "test-live-session"
     )
 
     private fun repository() = RoomListeningRepository(
@@ -68,7 +72,7 @@ class ListeningReconciliationIntegrationTest {
         trackDao = database.trackDao(),
         manualContentMarkDao = database.manualContentMarkDao(),
         enrichedMetadataDao = database.enrichedMetadataDao(),
-        context = context,
+        context = context
     )
 
     @Test fun apiFirstThenLiveReplacesUnknownDuration() = runBlocking {
@@ -107,7 +111,7 @@ class ListeningReconciliationIntegrationTest {
             playDuration = 240_000L,
             completionPercentage = 100,
             sessionId = null,
-            contentFingerprint = "stale-export-fingerprint",
+            contentFingerprint = "stale-export-fingerprint"
         )
         val listening = repository()
         val insertedId = listening.insert(event)
@@ -125,13 +129,16 @@ class ListeningReconciliationIntegrationTest {
         val second = first.copy(
             timestamp = first.timestamp + 180_000L,
             endTimestamp = first.endTimestamp!! + 180_000L,
-            sessionId = "second-session",
+            sessionId = "second-session"
         )
         val listening = repository()
         val results = listening.insertAll(listOf(first, first, second))
         val rows = database.listeningEventDao().getEventsForTrack(id).associateBy { it.timestamp }
         assertEquals(2, rows.size)
-        assertEquals(listOf(rows.getValue(first.timestamp).id, 0L, rows.getValue(second.timestamp).id), results)
+        assertEquals(
+            listOf(rows.getValue(first.timestamp).id, 0L, rows.getValue(second.timestamp).id),
+            results
+        )
     }
 
     @Test fun failedBatchRollsBackEarlierWrites() = runBlocking {
@@ -141,7 +148,7 @@ class ListeningReconciliationIntegrationTest {
             track_id = Long.MAX_VALUE,
             sessionId = "invalid-track",
             timestamp = first.timestamp + 180_000L,
-            endTimestamp = first.endTimestamp!! + 180_000L,
+            endTimestamp = first.endTimestamp!! + 180_000L
         )
         assertTrue(runCatching { repository().insertAll(listOf(first, invalid)) }.isFailure)
         assertEquals(0, database.listeningEventDao().getCount())
@@ -152,14 +159,17 @@ class ListeningReconciliationIntegrationTest {
         database.listeningEventDao().insertAllBatchedWithDedup(listOf(apiPlay(id)))
         assertEquals(0, database.statsDao().getSkipsCount(0L, Long.MAX_VALUE))
     }
+
     @Test fun historicalRepairOnlyResetsUnsupportedSpotifyApiValues() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()
         // Simulate an older importer that guessed a full song's listening
         // duration from the Spotify recently-played catalog duration.
         val badApi = apiPlay(id).copy(playDuration = 180_000L, completionPercentage = 100)
-        val live = localPlay(id).copy(timestamp = badApi.timestamp - 1_000_000L,
-            endTimestamp = badApi.timestamp - 940_000L)
+        val live = localPlay(id).copy(
+            timestamp = badApi.timestamp - 1_000_000L,
+            endTimestamp = badApi.timestamp - 940_000L
+        )
         dao.insert(badApi)
         dao.insert(live)
 
@@ -172,8 +182,11 @@ class ListeningReconciliationIntegrationTest {
         assertEquals(0, apiAfter.completionPercentage)
         assertEquals(id, apiAfter.track_id)
         assertEquals(badApi.timestamp, apiAfter.timestamp)
-        assertEquals(60_000L, dao.getEventsForTrack(id)
-            .single { it.source == "com.spotify.music" }.playDuration)
+        assertEquals(
+            60_000L,
+            dao.getEventsForTrack(id)
+                .single { it.source == "com.spotify.music" }.playDuration
+        )
     }
 
     @Test fun distinctFastRepeatsAreSeparateSessions() = runBlocking {
@@ -183,7 +196,7 @@ class ListeningReconciliationIntegrationTest {
         val repeated = first.copy(
             timestamp = first.timestamp + 2_000L,
             endTimestamp = first.endTimestamp!! + 2_000L,
-            sessionId = "second-distinct-session",
+            sessionId = "second-distinct-session"
         )
         assertTrue(listening.insert(first) > 0L)
         assertTrue(listening.insert(repeated) > 0L)
@@ -197,7 +210,7 @@ class ListeningReconciliationIntegrationTest {
         val desktop = phone.copy(
             source = "desktop:SpotifyWeb",
             sessionId = "desktop-session",
-            playDuration = 60_000L,
+            playDuration = 60_000L
         )
         assertTrue(listening.insert(phone) > 0L)
         assertTrue(listening.insert(desktop) > 0L)
@@ -208,13 +221,16 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val dao = database.listeningEventDao()
         val first = localPlay(id).copy(
-            source = "com.deezer.music.import.xlsx", playDuration = 20_000L,
-            endTimestamp = localPlay(id).timestamp + 20_000L, sessionId = null,
+            source = "com.deezer.music.import.xlsx",
+            playDuration = 20_000L,
+            endTimestamp = localPlay(id).timestamp + 20_000L,
+            sessionId = null
         )
         val second = localPlay(id).copy(
             source = "com.spotify.music.import.json",
             timestamp = first.timestamp + 21_000L,
-            endTimestamp = first.timestamp + 81_000L, sessionId = null,
+            endTimestamp = first.timestamp + 81_000L,
+            sessionId = null
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).inserted)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(second)).inserted)
@@ -225,22 +241,36 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val dao = database.listeningEventDao()
         val live = localPlay(id)
-        val close = live.copy(source = "fm.last.import", timestamp = live.timestamp - 5_000L,
-            playDuration = 0L, endTimestamp = null, sessionId = null)
+        val close = live.copy(
+            source = "fm.last.import",
+            timestamp = live.timestamp - 5_000L,
+            playDuration = 0L,
+            endTimestamp = null,
+            sessionId = null
+        )
         val earlier = close.copy(timestamp = live.timestamp - 45_000L)
         dao.insertAllBatchedWithDedup(listOf(earlier, close))
 
         val result = dao.insertAllBatchedWithDedup(listOf(live))
         assertEquals(1, result.replaced)
-        assertEquals(setOf(earlier.timestamp, live.timestamp), dao.getEventsForTrack(id).map { it.timestamp }.toSet())
+        assertEquals(
+            setOf(earlier.timestamp, live.timestamp),
+            dao.getEventsForTrack(id).map {
+                it.timestamp
+            }.toSet()
+        )
     }
 
     @Test fun spotifyExportMatchesRecentlyPlayedByEndTime() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()
         val recent = apiPlay(id)
-        val exported = recent.copy(timestamp = recent.timestamp - 180_000L, endTimestamp = recent.timestamp,
-            source = "com.spotify.music.import.json", playDuration = 180_000L)
+        val exported = recent.copy(
+            timestamp = recent.timestamp - 180_000L,
+            endTimestamp = recent.timestamp,
+            source = "com.spotify.music.import.json",
+            playDuration = 180_000L
+        )
         dao.insertAllBatchedWithDedup(listOf(recent))
         val result = dao.insertAllBatchedWithDedup(listOf(exported))
         assertEquals(1, result.replaced)
@@ -250,8 +280,12 @@ class ListeningReconciliationIntegrationTest {
     @Test fun importDurationIsBoundedByElapsedTimeAndRetryIsIdempotent() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()
-        val imported = localPlay(id).copy(source = "com.deezer.music.import.xlsx",
-            playDuration = 240_000L, completionPercentage = 100, sessionId = null)
+        val imported = localPlay(id).copy(
+            source = "com.deezer.music.import.xlsx",
+            playDuration = 240_000L,
+            completionPercentage = 100,
+            sessionId = null
+        )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(imported)).inserted)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(imported)).skipped)
         val row = dao.getEventsForTrack(id).single()
@@ -263,8 +297,14 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val dao = database.listeningEventDao()
         val end = localPlay(id).endTimestamp!!
-        val unknown = ListeningEvent(track_id = id, timestamp = end, endTimestamp = end,
-            playDuration = 0L, completionPercentage = 0, source = "com.google.android.apps.youtube.music.import.json")
+        val unknown = ListeningEvent(
+            track_id = id,
+            timestamp = end,
+            endTimestamp = end,
+            playDuration = 0L,
+            completionPercentage = 0,
+            source = "com.google.android.apps.youtube.music.import.json"
+        )
         val legacy = unknown.copy(timestamp = end - 210_000L, playDuration = 210_000L)
         dao.insertAllBatchedWithDedup(listOf(legacy))
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(unknown)).skipped)
@@ -278,13 +318,17 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val start = 1_700_100_000_000L
         val spotify = ListeningEvent(
-            track_id = id, timestamp = start, endTimestamp = start + 180_000,
-            playDuration = 180_000, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            track_id = id,
+            timestamp = start,
+            endTimestamp = start + 180_000,
+            playDuration = 180_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val apple = spotify.copy(
-            timestamp = start + 82_000, endTimestamp = start + 262_000,
-            source = "com.apple.android.music.import.csv",
+            timestamp = start + 82_000,
+            endTimestamp = start + 262_000,
+            source = "com.apple.android.music.import.csv"
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(spotify)).inserted)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(apple)).skipped)
@@ -296,13 +340,17 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val start = 1_700_100_000_000L
         val spotify = ListeningEvent(
-            track_id = id, timestamp = start, endTimestamp = start + 40_000,
-            playDuration = 40_000, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            track_id = id,
+            timestamp = start,
+            endTimestamp = start + 40_000,
+            playDuration = 40_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val apple = spotify.copy(
-            timestamp = start + 40_000, endTimestamp = start + 80_000,
-            source = "com.apple.android.music.import.csv",
+            timestamp = start + 40_000,
+            endTimestamp = start + 80_000,
+            source = "com.apple.android.music.import.csv"
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(spotify)).inserted)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(apple)).inserted)
@@ -313,21 +361,31 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val siblingId = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = null, musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null
             )
         )
         val dao = database.listeningEventDao()
         val start = 1_700_100_000_000L
         val lastFm = ListeningEvent(
-            track_id = id, timestamp = start, playDuration = 0,
-            completionPercentage = 0, source = "fm.last.import",
+            track_id = id,
+            timestamp = start,
+            playDuration = 0,
+            completionPercentage = 0,
+            source = "fm.last.import"
         )
         val spotify = ListeningEvent(
-            track_id = siblingId, timestamp = start + 2_000,
-            endTimestamp = start + 182_000, playDuration = 180_000,
-            completionPercentage = 0, source = "com.spotify.music.import.json",
+            track_id = siblingId,
+            timestamp = start + 2_000,
+            endTimestamp = start + 182_000,
+            playDuration = 180_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(lastFm)).inserted)
         val result = dao.insertAllBatchedWithDedup(listOf(spotify))
@@ -341,17 +399,24 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val other = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = "different-spotify-recording", musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = "different-spotify-recording",
+                musicbrainzId = null
             )
         )
         val dao = database.listeningEventDao()
         val start = 1_700_100_000_000L
         val first = ListeningEvent(
-            track_id = id, timestamp = start, endTimestamp = start + 180_000,
-            playDuration = 180_000, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            track_id = id,
+            timestamp = start,
+            endTimestamp = start + 180_000,
+            playDuration = 180_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val second = first.copy(track_id = other, source = "com.deezer.music.import.xlsx")
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).inserted)
@@ -364,22 +429,28 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val start = 1_700_100_000_000L
         val original = ListeningEvent(
-            track_id = id, timestamp = start, endTimestamp = start + 120_000,
-            playDuration = 120_000, completionPercentage = 0,
-            source = "com.spotify.music.import.json", wasSkipped = false,
+            track_id = id,
+            timestamp = start,
+            endTimestamp = start + 120_000,
+            playDuration = 120_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json",
+            wasSkipped = false
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(original)).inserted)
         val before = dao.getEventsForTrack(id).single()
         val backup = original.copy(
             // Simulates an export created on a different DB, where stored fingerprints
             // and primary keys describe that DB rather than the local database.
-            id = 999L, contentFingerprint = "stale-source-fingerprint",
-            wasSkipped = true,
+            id = 999L,
+            contentFingerprint = "stale-source-fingerprint",
+            wasSkipped = true
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(backup)).skipped)
         assertEquals(false, dao.getEventsForTrack(id).single().wasSkipped)
         val replaced = dao.insertAllBatchedWithDedup(
-            listOf(backup), replaceExistingOnMatch = true,
+            listOf(backup),
+            replaceExistingOnMatch = true
         )
         assertEquals(0, replaced.inserted)
         assertEquals(1, replaced.replaced)
@@ -397,10 +468,12 @@ class ListeningReconciliationIntegrationTest {
         val live = localPlay(id)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(live)).inserted)
         val imported = live.copy(
-            source = "com.spotify.music.import.json", sessionId = null,
+            source = "com.spotify.music.import.json",
+            sessionId = null
         )
         val result = dao.insertAllBatchedWithDedup(
-            listOf(imported), replaceExistingOnMatch = true,
+            listOf(imported),
+            replaceExistingOnMatch = true
         )
         assertEquals(0, result.inserted)
         assertEquals(1, dao.getEventsForTrack(id).size)
@@ -411,22 +484,30 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val siblingId = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = null, musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null
             )
         )
         val start = 1_700_100_000_000L
         val fromSpotify = ListeningEvent(
-            track_id = id, timestamp = start,
+            track_id = id,
+            timestamp = start,
             endTimestamp = start + 180_000,
-            playDuration = 180_000, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            playDuration = 180_000,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val fromLastFm = fromSpotify.copy(
-            track_id = siblingId, source = "fm.last.import",
-            timestamp = start + 3_000, endTimestamp = null,
-            playDuration = 0,
+            track_id = siblingId,
+            source = "fm.last.import",
+            timestamp = start + 3_000,
+            endTimestamp = null,
+            playDuration = 0
         )
         val dao = database.listeningEventDao()
         val result = dao.insertAllBatchedWithDedup(listOf(fromLastFm, fromSpotify))
@@ -440,13 +521,16 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val minuteEnd = 1_700_100_000_000L
         val legacy = ListeningEvent(
-            track_id = id, timestamp = minuteEnd - 180_000L,
-            endTimestamp = minuteEnd, playDuration = 180_000L,
-            completionPercentage = 0, source = "com.spotify.music.import.json",
+            track_id = id,
+            timestamp = minuteEnd - 180_000L,
+            endTimestamp = minuteEnd,
+            playDuration = 180_000L,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val extended = legacy.copy(
             timestamp = minuteEnd + 41_000L - 180_000L,
-            endTimestamp = minuteEnd + 41_000L,
+            endTimestamp = minuteEnd + 41_000L
         )
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(legacy)).inserted)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(extended)).skipped)
@@ -458,9 +542,12 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val end = 1_700_100_000_000L
         val first = ListeningEvent(
-            track_id = id, timestamp = end - 30_000L, endTimestamp = end,
-            playDuration = 30_000L, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            track_id = id,
+            timestamp = end - 30_000L,
+            endTimestamp = end,
+            playDuration = 30_000L,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val next = first.copy(timestamp = end, endTimestamp = end + 30_000L)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).inserted)
@@ -472,10 +559,12 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val dao = database.listeningEventDao()
         val event = ListeningEvent(
-            track_id = id, timestamp = 1_700_100_000_000L,
-            playDuration = 150_000, completionPercentage = 0,
+            track_id = id,
+            timestamp = 1_700_100_000_000L,
+            playDuration = 150_000,
+            completionPercentage = 0,
             endTimestamp = 1_700_100_150_000L,
-            source = "com.spotify.music.import.json",
+            source = "com.spotify.music.import.json"
         )
         val copy = event.copy(contentFingerprint = EventFingerprint.compute(event))
         // Simulate the unguarded historical import code path that produced
@@ -485,7 +574,7 @@ class ListeningReconciliationIntegrationTest {
         val independent = copy.copy(
             timestamp = event.timestamp + 220_000L,
             endTimestamp = event.endTimestamp!! + 220_000L,
-            contentFingerprint = null,
+            contentFingerprint = null
         )
         dao.insert(independent)
         assertEquals(1, dao.countExactFingerprintDuplicates())
@@ -500,29 +589,42 @@ class ListeningReconciliationIntegrationTest {
         val knownA = trackId()
         val anonymous = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = null, musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null
             )
         )
         val knownB = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = "another-real-recording", musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = "another-real-recording",
+                musicbrainzId = null
             )
         )
         val start = 1_700_101_000_000L
         fun event(track: Long) = ListeningEvent(
-            track_id = track, timestamp = start,
+            track_id = track,
+            timestamp = start,
             endTimestamp = start + 180_000L,
-            playDuration = 180_000L, completionPercentage = 0,
-            source = "com.spotify.music.import.json",
+            playDuration = 180_000L,
+            completionPercentage = 0,
+            source = "com.spotify.music.import.json"
         )
         val dao = database.listeningEventDao()
-        assertEquals(2, dao.insertAllBatchedWithDedup(
-            listOf(event(knownA), event(knownB))
-        ).inserted)
+        assertEquals(
+            2,
+            dao.insertAllBatchedWithDedup(
+                listOf(event(knownA), event(knownB))
+            ).inserted
+        )
         assertEquals(2, dao.getCount())
         // The anonymous row is equally compatible with two different recordings.
         // Keep it rather than arbitrarily choosing one of the known identities.
@@ -535,21 +637,35 @@ class ListeningReconciliationIntegrationTest {
         val dao = database.listeningEventDao()
         val live = localPlay(id)
         dao.insertAllBatchedWithDedup(listOf(live))
-        val first = live.copy(source = "fm.last.import", playDuration = 0L,
-            endTimestamp = null, sessionId = null)
+        val first = live.copy(
+            source = "fm.last.import",
+            playDuration = 0L,
+            endTimestamp = null,
+            sessionId = null
+        )
         val next = first.copy(timestamp = first.timestamp + 2000L)
         val result = dao.insertAllBatchedWithDedup(listOf(first, next))
         assertEquals(1, result.skipped)
         assertEquals(1, result.newlyAdded)
-        assertEquals(setOf(live.timestamp, next.timestamp), dao.getEventsForTrack(id).map { it.timestamp }.toSet())
+        assertEquals(
+            setOf(live.timestamp, next.timestamp),
+            dao.getEventsForTrack(id).map {
+                it.timestamp
+            }.toSet()
+        )
     }
 
     @Test fun distinctScrobblesRemainSeparateAcrossTransactionsAndReimports() = runBlocking {
         val id = trackId()
         val dao = database.listeningEventDao()
         val live = localPlay(id)
-        val first = live.copy(source = "fm.last.import", playDuration = 0L,
-            completionPercentage = 0, endTimestamp = null, sessionId = null)
+        val first = live.copy(
+            source = "fm.last.import",
+            playDuration = 0L,
+            completionPercentage = 0,
+            endTimestamp = null,
+            sessionId = null
+        )
         val next = first.copy(timestamp = first.timestamp + 2_000L)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(live)).newlyAdded)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).skipped)
@@ -557,9 +673,13 @@ class ListeningReconciliationIntegrationTest {
         // A distinct anchor must not claim the same measured play in a later transaction.
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(next)).newlyAdded)
         for (replace in listOf(false, true)) {
-            assertEquals(0, dao.insertAllBatchedWithDedup(
-                listOf(next, first), replaceExistingOnMatch = replace,
-            ).newlyAdded)
+            assertEquals(
+                0,
+                dao.insertAllBatchedWithDedup(
+                    listOf(next, first),
+                    replaceExistingOnMatch = replace
+                ).newlyAdded
+            )
             val rows = dao.getEventsForTrack(id)
             assertEquals(2, rows.size)
             assertEquals(60_000L, rows.sumOf { it.playDuration })
@@ -571,8 +691,13 @@ class ListeningReconciliationIntegrationTest {
         val id = trackId()
         val dao = database.listeningEventDao()
         val live = localPlay(id)
-        val first = live.copy(source = "fm.last.import", playDuration = 0L,
-            completionPercentage = 0, endTimestamp = null, sessionId = null)
+        val first = live.copy(
+            source = "fm.last.import",
+            playDuration = 0L,
+            completionPercentage = 0,
+            endTimestamp = null,
+            sessionId = null
+        )
         val next = first.copy(timestamp = first.timestamp + 2_000L)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(first)).newlyAdded)
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(live)).replaced)
@@ -591,8 +716,13 @@ class ListeningReconciliationIntegrationTest {
         val live = localPlay(id)
         val localId = dao.insertAllBatchedWithDedup(listOf(live)).insertedIds.single()
         val original = dao.getEventsForTrack(id).single()
-        val incoming = live.copy(id = localId, timestamp = live.timestamp + 900_000L,
-            endTimestamp = live.endTimestamp!! + 900_000L, source = "fm.last.import", sessionId = null)
+        val incoming = live.copy(
+            id = localId,
+            timestamp = live.timestamp + 900_000L,
+            endTimestamp = live.endTimestamp!! + 900_000L,
+            source = "fm.last.import",
+            sessionId = null
+        )
         val result = dao.insertAllBatchedWithDedup(listOf(incoming))
         assertEquals(1, result.newlyAdded)
         assertTrue(result.insertedIds.single() != localId)
@@ -603,16 +733,40 @@ class ListeningReconciliationIntegrationTest {
     @Test fun sharedAnonymousCandidateCanOnlyBeReplacedOncePerBatch() = runBlocking {
         val dao = database.listeningEventDao()
         val first = trackId()
-        val second = database.trackDao().insert(Track(title = "Same Song", artist = "Same Artist",
-            album = null, duration = 180_000L, albumArtUrl = null, spotifyId = "second", musicbrainzId = null))
-        val anonymous = database.trackDao().insert(Track(title = "Same Song", artist = "Same Artist",
-            album = null, duration = null, albumArtUrl = null, spotifyId = null, musicbrainzId = null))
-        val old = localPlay(anonymous).copy(source = "fm.last.import", playDuration = 0,
-            endTimestamp = null, sessionId = null)
+        val second = database.trackDao().insert(
+            Track(
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = "second",
+                musicbrainzId = null
+            )
+        )
+        val anonymous = database.trackDao().insert(
+            Track(
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = null,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null
+            )
+        )
+        val old = localPlay(anonymous).copy(
+            source = "fm.last.import",
+            playDuration = 0,
+            endTimestamp = null,
+            sessionId = null
+        )
         dao.insertAllBatchedWithDedup(listOf(old))
         val incoming = listOf(localPlay(first), localPlay(second).copy(sessionId = "distinct"))
-        val result = dao.insertAllBatchedWithDedup(incoming,
-            trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES)
+        val result = dao.insertAllBatchedWithDedup(
+            incoming,
+            trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES
+        )
         assertEquals(2, result.inserted)
         assertEquals(1, result.replaced)
         assertEquals(2, dao.getCount())
@@ -626,18 +780,22 @@ class ListeningReconciliationIntegrationTest {
         fun exported(index: Int) = ListeningEvent(
             // Exported backup IDs and fingerprints must not be trusted after
             // mapping the track to the active database.
-            id = 9_000L + index, track_id = id,
+            id = 9_000L + index,
+            track_id = id,
             timestamp = start + index * 300_000L,
             endTimestamp = start + index * 300_000L + 120_000L,
-            playDuration = 120_000L, completionPercentage = 0,
+            playDuration = 120_000L,
+            completionPercentage = 0,
             source = "com.spotify.music.import.json",
-            contentFingerprint = "unrelated-backup-$index",
+            contentFingerprint = "unrelated-backup-$index"
         )
         val backupA = (0..2).map(::exported)
         val backupB = (1..3).map(::exported)
         val local = exported(4).copy(
-            id = 0L, source = "com.spotify.music",
-            sessionId = "separate-local-session", contentFingerprint = null,
+            id = 0L,
+            source = "com.spotify.music",
+            sessionId = "separate-local-session",
+            contentFingerprint = null
         )
 
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(local)).newlyAdded)
@@ -650,9 +808,13 @@ class ListeningReconciliationIntegrationTest {
 
         // Repeated imports and a different restore choice must remain idempotent.
         assertEquals(0, dao.insertAllBatchedWithDedup(backupB).newlyAdded)
-        assertEquals(0, dao.insertAllBatchedWithDedup(
-            backupA, replaceExistingOnMatch = true,
-        ).newlyAdded)
+        assertEquals(
+            0,
+            dao.insertAllBatchedWithDedup(
+                backupA,
+                replaceExistingOnMatch = true
+            ).newlyAdded
+        )
         assertEquals(5, dao.getCount())
         assertEquals(600_000L, dao.getEventsForTrack(id).sumOf { it.playDuration })
     }
@@ -661,9 +823,13 @@ class ListeningReconciliationIntegrationTest {
         val primary = trackId()
         val duplicateTrack = database.trackDao().insert(
             Track(
-                title = "Same Song", artist = "Same Artist", album = null,
-                duration = 180_000L, albumArtUrl = null,
-                spotifyId = null, musicbrainzId = null,
+                title = "Same Song",
+                artist = "Same Artist",
+                album = null,
+                duration = 180_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null
             )
         )
         val start = 1_700_401_000_000L
@@ -674,18 +840,20 @@ class ListeningReconciliationIntegrationTest {
             playDuration = 90_000L,
             completionPercentage = 50,
             source = "com.spotify.music",
-            sessionId = "original-device-session",
+            sessionId = "original-device-session"
         )
         val dao = database.listeningEventDao()
         assertEquals(1, dao.insertAllBatchedWithDedup(listOf(original(primary))).newlyAdded)
         // Replayed backup source remains a live package name rather than
         // "import", but its track identity differs from the active library.
-        assertEquals(0, dao.insertAllBatchedWithDedup(
-            listOf(original(duplicateTrack)),
-            trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES,
-        ).newlyAdded)
+        assertEquals(
+            0,
+            dao.insertAllBatchedWithDedup(
+                listOf(original(duplicateTrack)),
+                trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES
+            ).newlyAdded
+        )
         assertEquals(1, dao.getCount())
         assertEquals(90_000L, dao.getEventsForTrack(primary).sumOf { it.playDuration })
     }
-
 }

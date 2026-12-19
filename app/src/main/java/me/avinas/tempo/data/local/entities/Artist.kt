@@ -9,11 +9,11 @@ import java.text.Normalizer
 
 /**
  * Represents an artist in the database.
- * 
+ *
  * Artists are linked to tracks via:
  * - Track.primary_artist_id (for the main artist)
  * - TrackArtist junction table (for all artists including features)
- * 
+ *
  * Artists are also linked to albums via Album.artist_id
  *
  * `@Immutable`: the Compose compiler infers `List<String>` as unstable, so `genres` alone made
@@ -25,7 +25,7 @@ import java.text.Normalizer
  */
 @Immutable
 @Entity(
-    tableName = "artists", 
+    tableName = "artists",
     indices = [
         Index(value = ["musicbrainz_id"], unique = true),
         Index(value = ["spotify_id"]),
@@ -35,35 +35,35 @@ import java.text.Normalizer
 )
 data class Artist(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    
+
     /**
      * Display name of the artist as it appears in credits.
      */
     val name: String,
-    
+
     /**
      * Normalized name for deduplication (lowercase, trimmed, special chars removed).
      * This helps prevent duplicate entries like "KR$NA" vs "Krsna" vs "KRSNA".
      */
     @ColumnInfo(name = "normalized_name")
     val normalizedName: String = normalizeName(name),
-    
-    @ColumnInfo(name = "image_url") 
+
+    @ColumnInfo(name = "image_url")
     val imageUrl: String?,
-    
+
     val genres: List<String> = emptyList(),
-    
-    @ColumnInfo(name = "musicbrainz_id") 
+
+    @ColumnInfo(name = "musicbrainz_id")
     val musicbrainzId: String? = null,
-    
-    @ColumnInfo(name = "spotify_id") 
+
+    @ColumnInfo(name = "spotify_id")
     val spotifyId: String? = null,
-    
+
     /**
      * Country/region of the artist (e.g., "IN", "US", "GB")
      */
     val country: String? = null,
-    
+
     /**
      * Type of artist: Person, Group, Orchestra, etc.
      */
@@ -75,7 +75,7 @@ data class Artist(
     @ColumnInfo(name = "country_manually_set", defaultValue = "0")
     val countryManuallySet: Boolean = false,
     @ColumnInfo(name = "artist_type_manually_set", defaultValue = "0")
-    val artistTypeManuallySet: Boolean = false,
+    val artistTypeManuallySet: Boolean = false
 ) {
     companion object {
         // Pre-compiled regex patterns to avoid repeated native memory allocation

@@ -1,19 +1,21 @@
 package me.avinas.tempo.data.repository
 
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 internal data class ChallengeDay(val date: LocalDate, val zone: ZoneId) {
     companion object {
-        fun now(instant: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): ChallengeDay =
-            ChallengeDay(instant.atZone(zone).toLocalDate(), zone)
+        fun now(
+            instant: Instant = Instant.now(),
+            zone: ZoneId = ZoneId.systemDefault()
+        ): ChallengeDay = ChallengeDay(instant.atZone(zone).toLocalDate(), zone)
     }
 }
 
@@ -22,7 +24,7 @@ internal data class ChallengeDay(val date: LocalDate, val zone: ZoneId) {
 internal fun challengeDays(
     clockChanges: Flow<Unit>,
     now: () -> Instant = Instant::now,
-    zone: () -> ZoneId = ZoneId::systemDefault,
+    zone: () -> ZoneId = ZoneId::systemDefault
 ): Flow<ChallengeDay> = clockChanges.transformLatest {
     while (true) {
         val instant = now()

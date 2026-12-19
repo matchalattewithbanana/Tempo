@@ -24,11 +24,16 @@ internal object DesktopEncryptedResponse {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
-        val encoded = Base64.getUrlEncoder().withoutPadding().encode(iv + cipher.doFinal(compressed))
+        val encoded = Base64.getUrlEncoder().withoutPadding().encode(
+            iv + cipher.doFinal(compressed)
+        )
         // A new fixed-length response is essential: changing only the headers or data
         // stream leaves NanoHTTPD's original body length unchanged.
         return NanoHTTPD.newFixedLengthResponse(
-            response.status, "text/plain; charset=utf-8", encoded.inputStream(), encoded.size.toLong()
+            response.status,
+            "text/plain; charset=utf-8",
+            encoded.inputStream(),
+            encoded.size.toLong()
         ).apply {
             addHeader("X-Tempo-Encrypted", "1")
             addHeader("X-Tempo-Compressed", "1")

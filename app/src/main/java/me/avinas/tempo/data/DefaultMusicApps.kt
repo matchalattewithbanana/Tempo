@@ -2,7 +2,7 @@ package me.avinas.tempo.data
 
 /**
  * Centralized definition of default music apps and blocked apps.
- * 
+ *
  * This replaces the hardcoded sets in MusicTrackingService.kt companion object.
  * Used for:
  * 1. Database seeding on first install or migration
@@ -10,13 +10,13 @@ package me.avinas.tempo.data
  * 3. Fallback when database is unavailable
  */
 object DefaultMusicApps {
-    
+
     data class AppInfo(
         val packageName: String,
         val displayName: String,
         val category: String = "MUSIC"
     )
-    
+
     /**
      * Default music apps that are enabled for tracking.
      * Users can disable any of these in settings.
@@ -34,7 +34,7 @@ object DefaultMusicApps {
         AppInfo("com.tidal.android", "Tidal (Old)"),
         AppInfo("com.qobuz.music", "Qobuz"),
         AppInfo("ru.yandex.music", "Yandex Music"),
-        
+
         // Indian Music Services
         AppInfo("com.jio.media.jiobeats", "JioSaavn"),
         AppInfo("com.gaana", "Gaana"),
@@ -42,23 +42,23 @@ object DefaultMusicApps {
         AppInfo("com.hungama.myplay.activity", "Hungama Music"),
         AppInfo("in.startv.hotstar.music", "Hotstar Music"),
         AppInfo("com.moonvideo.android.resso", "Resso"),
-        
+
         // Device Manufacturers
         AppInfo("com.samsung.android.app.music", "Samsung Music"),
         AppInfo("com.sec.android.app.music", "Samsung Music (Old)"),
         AppInfo("com.miui.player", "Mi Music"),
-        
+
         // Revanced/Vanced Variants
         AppInfo("app.revanced.android.youtube.music", "YouTube Music ReVanced"),
         AppInfo("app.revanced.android.apps.youtube.music", "YouTube Music ReVanced"),
         AppInfo("com.vanced.android.youtube.music", "YouTube Music Vanced"),
-        
+
         // Other Streaming
         AppInfo("com.audiomack", "Audiomack"),
         AppInfo("com.mmm.trebelmusic", "Trebel"),
         AppInfo("nugs.net", "Nugs.net"),
         AppInfo("net.nugs.multiband", "Nugs.net (Multiband)"),
-        
+
         // Open Source / FOSS Music Clients
         AppInfo("com.dd3boh.outertune", "OuterTune"),
         AppInfo("com.zionhuang.music", "InnerTune"),
@@ -82,8 +82,8 @@ object DefaultMusicApps {
         AppInfo("com.kapp.youtube.final", "YMusic"),
         AppInfo("org.schabi.newpipe", "NewPipe"),
         AppInfo("org.polymorphicshade.newpipe", "NewPipe (Fork)"),
-        AppInfo("com.vivi.vivimusic", "Vivi Music"),      // Vivi Music (open source)
-        
+        AppInfo("com.vivi.vivimusic", "Vivi Music"), // Vivi Music (open source)
+
         // Popular Offline Players
         AppInfo("com.maxmpz.audioplayer", "Poweramp"),
         AppInfo("in.krosbits.musicolet", "Musicolet"),
@@ -102,7 +102,7 @@ object DefaultMusicApps {
         AppInfo("com.frolo.musp", "Frolomuse"),
         AppInfo("com.rhmsoft.omnia", "Omnia")
     )
-    
+
     /**
      * Apps explicitly blocked from tracking (video apps, browsers, etc.).
      * These create MediaSessions but shouldn't be tracked as music apps.
@@ -118,21 +118,21 @@ object DefaultMusicApps {
         AppInfo("in.startv.hotstar", "Hotstar", "VIDEO"),
         AppInfo("com.hotstar.android", "Hotstar", "VIDEO"),
         AppInfo("tv.twitch.android.app", "Twitch", "VIDEO"),
-        
+
         // Social Media
         AppInfo("com.zhiliaoapp.musically", "TikTok", "VIDEO"),
         AppInfo("com.ss.android.ugc.trill", "TikTok", "VIDEO"),
         AppInfo("com.instagram.android", "Instagram", "VIDEO"),
         AppInfo("com.facebook.katana", "Facebook", "VIDEO"),
         AppInfo("com.snapchat.android", "Snapchat", "VIDEO"),
-        
+
         // Video Players
         AppInfo("com.vimeo.android.videoapp", "Vimeo", "VIDEO"),
         AppInfo("com.mxtech.videoplayer.ad", "MX Player", "VIDEO"),
         AppInfo("com.mxtech.videoplayer.pro", "MX Player Pro", "VIDEO"),
         AppInfo("org.videolan.vlc", "VLC", "VIDEO"),
         AppInfo("com.google.android.apps.photos", "Google Photos", "VIDEO"),
-        
+
         // Browsers
         AppInfo("com.android.chrome", "Chrome", "OTHER"),
         AppInfo("com.chrome.beta", "Chrome Beta", "OTHER"),
@@ -143,7 +143,7 @@ object DefaultMusicApps {
         AppInfo("com.brave.browser", "Brave", "OTHER"),
         AppInfo("com.microsoft.edge", "Microsoft Edge", "OTHER"),
         AppInfo("com.sec.android.app.sbrowser", "Samsung Browser", "OTHER"),
-        
+
         // Device Gallery/Video Apps
         AppInfo("com.samsung.android.video", "Samsung Video", "VIDEO"),
         AppInfo("com.miui.videoplayer", "Mi Video", "VIDEO"),
@@ -154,7 +154,7 @@ object DefaultMusicApps {
         // Remote control / mirroring (mirrors MediaSessions, must never be tracked)
         AppInfo("org.kde.kdeconnect_tp", "KDE Connect", "OTHER")
     )
-    
+
     /**
      * Podcast apps - tracked separately for content filtering.
      */
@@ -175,7 +175,7 @@ object DefaultMusicApps {
         AppInfo("com.podcasts.android", "Podcasts", "PODCAST"),
         AppInfo("fm.castbox.audiobook.radio.podcast", "Castbox Variant", "PODCAST")
     )
-    
+
     /**
      * Audiobook apps - tracked separately for content filtering.
      */
@@ -200,12 +200,12 @@ object DefaultMusicApps {
 
     /** Package names of [BLOCKED_APPS], so the policy never linear-scans on the hot path. */
     val BLOCKED_PACKAGES: Set<String> = BLOCKED_APPS.map { it.packageName }.toSet()
-    
+
     /**
      * Get all apps as a combined list (for seeding database).
      */
     fun getAllApps(): List<AppInfo> = MUSIC_APPS + BLOCKED_APPS + PODCAST_APPS + AUDIOBOOK_APPS
-    
+
     /**
      * Apps whose audio is never music, regardless of what the user does.
      *
@@ -267,7 +267,7 @@ object DefaultMusicApps {
         AppInfo("com.sec.android.app.voicenote", "Voice Recorder", "RECORDER"),
         AppInfo("com.miui.voicerecorder", "Mi Voice Recorder", "RECORDER"),
         AppInfo("com.coloros.soundrecorder", "Sound Recorder", "RECORDER"),
-        AppInfo("com.oppo.soundrecorder", "Sound Recorder", "RECORDER"),
+        AppInfo("com.oppo.soundrecorder", "Sound Recorder", "RECORDER")
     )
 
     /**
@@ -375,7 +375,7 @@ object DefaultMusicApps {
         "video.player.videoplayer",
         "videoplayer.musicplayer.mp4",
         "videoplayer.video.player.hd",
-        "videoplayer.videoplayer",
+        "videoplayer.videoplayer"
     )
 
     /** Package names of [NEVER_TRACK_APPS], for fast lookup on the tracking hot path. */
@@ -403,7 +403,6 @@ object DefaultMusicApps {
     /**
      * Get display name for a package, or format the package name if not found.
      */
-    fun getDisplayName(packageName: String): String =
-        displayNameIndex[packageName]
-            ?: packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+    fun getDisplayName(packageName: String): String = displayNameIndex[packageName]
+        ?: packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
 }

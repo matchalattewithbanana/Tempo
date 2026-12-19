@@ -24,6 +24,9 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -38,9 +41,6 @@ import me.avinas.tempo.data.drive.GoogleDriveService
 import me.avinas.tempo.data.importexport.ImportExportManager
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.utils.ForegroundNotificationGuard
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 /**
  * Periodic Google Drive backup worker.
@@ -76,8 +76,7 @@ class DriveBackupWorker @AssistedInject constructor(
             archiveLength: Long,
             readyMarkerRunId: String?,
             backupRunId: String
-        ): Boolean =
-            archiveExists && archiveLength > 0L && readyMarkerRunId == backupRunId
+        ): Boolean = archiveExists && archiveLength > 0L && readyMarkerRunId == backupRunId
 
         internal fun networkSatisfiesDrivePolicy(
             hasValidatedInternet: Boolean,
@@ -89,15 +88,10 @@ class DriveBackupWorker @AssistedInject constructor(
             backupInterval: BackupInterval,
             driveEnabled: Boolean,
             isManualRequest: Boolean
-        ): Boolean =
-            !driveEnabled ||
-                (backupInterval == BackupInterval.MANUAL && !isManualRequest)
+        ): Boolean = !driveEnabled ||
+            (backupInterval == BackupInterval.MANUAL && !isManualRequest)
 
-        fun schedule(
-            context: Context,
-            intervalHours: Long,
-            wifiOnly: Boolean = true
-        ) {
+        fun schedule(context: Context, intervalHours: Long, wifiOnly: Boolean = true) {
             if (intervalHours <= 0L) {
                 cancel(context)
                 return
@@ -260,17 +254,19 @@ class DriveBackupWorker @AssistedInject constructor(
             }
 
             setProgress(workDataOf("phase" to "Uploading to Google Drive..."))
-            when (val uploadResult = driveService.uploadBackup(
-                tempFile,
-                idempotencyKey = backupRunId
-            ) { progress ->
-                setProgressAsync(
-                    workDataOf(
-                        "phase" to "Uploading...",
-                        "progress" to progress
+            when (
+                val uploadResult = driveService.uploadBackup(
+                    tempFile,
+                    idempotencyKey = backupRunId
+                ) { progress ->
+                    setProgressAsync(
+                        workDataOf(
+                            "phase" to "Uploading...",
+                            "progress" to progress
+                        )
                     )
-                )
-            }) {
+                }
+            ) {
                 is DriveBackupResult.Success -> {
                     updateStatusSafely(BackupStatus.SUCCESS)
                     showNotification(
@@ -316,8 +312,7 @@ class DriveBackupWorker @AssistedInject constructor(
         return fresh
     }
 
-    private fun runStateDir(): File =
-        File(context.cacheDir, "tempo_drive_backup_runs/$id")
+    private fun runStateDir(): File = File(context.cacheDir, "tempo_drive_backup_runs/$id")
 
     private fun cleanupRunState() {
         File(context.cacheDir, "tempo_drive_backup_runs/$id").deleteRecursively()
@@ -433,7 +428,7 @@ class DriveBackupWorker @AssistedInject constructor(
             notificationId = NOTIFICATION_ID,
             requestedChannelId = CHANNEL_ID,
             notification = notification,
-            logTag = TAG,
+            logTag = TAG
         )
     }
 }

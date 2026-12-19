@@ -15,7 +15,7 @@ class TrackArtworkWriteGuardTest {
                 source = AlbumArtSource.USER_SELECTED,
                 manualArtUrl = "https://manual.example/cover.jpg",
                 currentTrackArtUrl = "https://old.example/cover.jpg",
-                incomingArtUrl = "https://automatic.example/cover.jpg",
+                incomingArtUrl = "https://automatic.example/cover.jpg"
             )
         )
     }
@@ -27,7 +27,7 @@ class TrackArtworkWriteGuardTest {
                 source = AlbumArtSource.USER_RESET,
                 manualArtUrl = null,
                 currentTrackArtUrl = "https://stale-track.example/old-manual.jpg",
-                incomingArtUrl = "https://automatic.example/new.jpg",
+                incomingArtUrl = "https://automatic.example/new.jpg"
             )
         )
     }
@@ -40,7 +40,7 @@ class TrackArtworkWriteGuardTest {
                 source = AlbumArtSource.ITUNES,
                 manualArtUrl = null,
                 currentTrackArtUrl = null,
-                incomingArtUrl = "https://automatic.example/cover.jpg",
+                incomingArtUrl = "https://automatic.example/cover.jpg"
             )
         )
     }
@@ -54,7 +54,7 @@ class TrackArtworkWriteGuardTest {
                 manualArtUrl = null,
                 currentTrackArtUrl = "file:///covers/song.jpg",
                 canonicalAutomaticArtUrl = "https://spotify.example/canonical.jpg",
-                incomingArtUrl = "https://deezer.example/stale.jpg",
+                incomingArtUrl = "https://deezer.example/stale.jpg"
             )
         )
     }
@@ -68,7 +68,7 @@ class TrackArtworkWriteGuardTest {
                 manualArtUrl = null,
                 currentTrackArtUrl = "file:///covers/old.jpg",
                 canonicalAutomaticArtUrl = "https://itunes.example/canonical.jpg",
-                incomingArtUrl = "file:///covers/new.jpg",
+                incomingArtUrl = "file:///covers/new.jpg"
             )
         )
     }
@@ -82,7 +82,7 @@ class TrackArtworkWriteGuardTest {
                 manualArtUrl = null,
                 currentTrackArtUrl = "file:///covers/old.jpg",
                 canonicalAutomaticArtUrl = "file:///covers/new.jpg",
-                incomingArtUrl = "file:///covers/new.jpg",
+                incomingArtUrl = "file:///covers/new.jpg"
             )
         )
         assertEquals(
@@ -90,7 +90,7 @@ class TrackArtworkWriteGuardTest {
             shouldPreserveLocalTrackBackup(
                 source = AlbumArtSource.LOCAL,
                 canonicalArtworkUrl = "file:///covers/new.jpg",
-                currentTrackArtworkUrl = "file:///covers/old.jpg",
+                currentTrackArtworkUrl = "file:///covers/old.jpg"
             )
         )
     }
@@ -104,7 +104,7 @@ class TrackArtworkWriteGuardTest {
                 manualArtUrl = null,
                 currentTrackArtUrl = "https://itunes.example/old.jpg",
                 canonicalAutomaticArtUrl = "https://spotify.example/canonical.jpg",
-                incomingArtUrl = "https://deezer.example/stale.jpg",
+                incomingArtUrl = "https://deezer.example/stale.jpg"
             )
         )
     }

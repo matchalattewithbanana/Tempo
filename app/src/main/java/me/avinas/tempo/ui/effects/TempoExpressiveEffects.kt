@@ -14,33 +14,33 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.ui.composed
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.launch
 import me.avinas.tempo.ui.appearance.AppearanceEffectIntensity
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import androidx.compose.material3.MaterialTheme
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** A single sensor state is provided by TempoTheme, not by individual cards. */
 val LocalTempoTilt = staticCompositionLocalOf<State<Offset>> { mutableStateOf(Offset.Zero) }
@@ -77,14 +77,15 @@ fun rememberTempoTilt(enabled: Boolean): State<Offset> {
                     val previous = position.value
                     position.value = Offset(
                         previous.x + (x - previous.x) * 0.18f,
-                        previous.y + (y - previous.y) * 0.18f,
+                        previous.y + (y - previous.y) * 0.18f
                     )
                 }
             }
             fun update() {
                 val active = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                 if (active && !registered && manager != null && sensor != null) {
-                    registered = manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+                    registered =
+                        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
                 } else if (!active && registered) {
                     manager?.unregisterListener(listener)
                     registered = false
@@ -107,10 +108,12 @@ fun rememberTempoTilt(enabled: Boolean): State<Offset> {
 /** Translation/rotation of featured cards only, not independently tracked rows. */
 fun Modifier.tempoTiltSurface(): Modifier = composed {
     val policy = LocalAppearanceRuntimePolicy.current
-    if (!policy.allowSensorTilt) this
-    else {
+    if (!policy.allowSensorTilt) {
+        this
+    } else {
         val tilt = LocalTempoTilt.current
-        val strong = LocalTempoAppearance.current.effectIntensity == AppearanceEffectIntensity.EXPRESSIVE
+        val strong =
+            LocalTempoAppearance.current.effectIntensity == AppearanceEffectIntensity.EXPRESSIVE
         this.graphicsLayer {
             val position = tilt.value
             val amplitude = if (strong) 8.dp.toPx() else 4.dp.toPx()
@@ -129,9 +132,11 @@ fun Modifier.tempoTiltSurface(): Modifier = composed {
  */
 fun Modifier.tempoAmbientBackdrop(): Modifier = composed {
     val policy = LocalAppearanceRuntimePolicy.current
-    if (!policy.allowAmbientAnimation) this
-    else {
-        val strong = LocalTempoAppearance.current.effectIntensity == AppearanceEffectIntensity.EXPRESSIVE
+    if (!policy.allowAmbientAnimation) {
+        this
+    } else {
+        val strong =
+            LocalTempoAppearance.current.effectIntensity == AppearanceEffectIntensity.EXPRESSIVE
         val colors = MaterialTheme.colorScheme
         val phase = rememberInfiniteTransition(label = "tempo_ambient")
             .animateFloat(
@@ -139,9 +144,9 @@ fun Modifier.tempoAmbientBackdrop(): Modifier = composed {
                 targetValue = 6.2831855f,
                 animationSpec = infiniteRepeatable(
                     tween(if (strong) 13_000 else 24_000, easing = LinearEasing),
-                    RepeatMode.Restart,
+                    RepeatMode.Restart
                 ),
-                label = "ambient_phase",
+                label = "ambient_phase"
             )
         this.drawWithCache {
             val radius = size.maxDimension * 0.37f
@@ -149,37 +154,47 @@ fun Modifier.tempoAmbientBackdrop(): Modifier = composed {
             // Brushes are created only when size/colors/intensity change, not
             // every animation frame. The phase is read ONLY in onDrawBehind.
             val primaryBrush = Brush.radialGradient(
-                listOf(colors.primary.copy(alpha = if (strong) 0.12f else 0.065f),
-                    colors.primary.copy(alpha = 0f)),
-                center = centerOfBrush, radius = radius,
+                listOf(
+                    colors.primary.copy(alpha = if (strong) 0.12f else 0.065f),
+                    colors.primary.copy(alpha = 0f)
+                ),
+                center = centerOfBrush,
+                radius = radius
             )
             val tertiaryBrush = Brush.radialGradient(
-                listOf(colors.tertiary.copy(alpha = if (strong) 0.10f else 0.05f),
-                    colors.tertiary.copy(alpha = 0f)),
-                center = centerOfBrush, radius = radius,
+                listOf(
+                    colors.tertiary.copy(alpha = if (strong) 0.10f else 0.05f),
+                    colors.tertiary.copy(alpha = 0f)
+                ),
+                center = centerOfBrush,
+                radius = radius
             )
             onDrawBehind {
                 val a = phase.value
                 val center1 = Offset(
                     size.width * (0.21f + 0.12f * cos(a)),
-                    size.height * (0.18f + 0.07f * sin(a)),
+                    size.height * (0.18f + 0.07f * sin(a))
                 )
                 val center2 = Offset(
                     size.width * (0.78f + 0.10f * sin(a)),
-                    size.height * (0.69f + 0.08f * cos(a)),
+                    size.height * (0.69f + 0.08f * cos(a))
                 )
                 withTransform({
                     translate(center1.x - radius, center1.y - radius)
                 }) {
                     drawCircle(
-                        brush = primaryBrush, radius = radius, center = centerOfBrush,
+                        brush = primaryBrush,
+                        radius = radius,
+                        center = centerOfBrush
                     )
                 }
                 withTransform({
                     translate(center2.x - radius, center2.y - radius)
                 }) {
                     drawCircle(
-                        brush = tertiaryBrush, radius = radius, center = centerOfBrush,
+                        brush = tertiaryBrush,
+                        radius = radius,
+                        center = centerOfBrush
                     )
                 }
             }

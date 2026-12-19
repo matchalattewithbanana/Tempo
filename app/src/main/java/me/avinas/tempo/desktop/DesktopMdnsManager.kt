@@ -6,14 +6,14 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
 class DesktopMdnsManager @Inject constructor(
@@ -79,8 +79,15 @@ class DesktopMdnsManager @Inject constructor(
         }
 
         try {
-            nsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, registrationListener)
-            Log.i(TAG, "Registering mDNS service on port $port with IP ${pairingManager.getLocalIpAddress()}")
+            nsdManager.registerService(
+                serviceInfo,
+                NsdManager.PROTOCOL_DNS_SD,
+                registrationListener
+            )
+            Log.i(
+                TAG,
+                "Registering mDNS service on port $port with IP ${pairingManager.getLocalIpAddress()}"
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register mDNS service", e)
         }

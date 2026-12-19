@@ -22,42 +22,42 @@ enum class SettingsSection(
     @StringRes val descriptionRes: Int,
     @StringRes val searchTermsRes: Int,
     val icon: ImageVector,
-    val tone: TempoTileTone,
+    val tone: TempoTileTone
 ) {
     GENERAL(
         titleRes = R.string.settings_category_general,
         descriptionRes = R.string.settings_category_general_desc,
         searchTermsRes = R.string.settings_search_general_terms,
         icon = Icons.Rounded.Settings,
-        tone = TempoTileTone.LILAC,
+        tone = TempoTileTone.LILAC
     ),
     TRACKING(
         titleRes = R.string.settings_category_tracking,
         descriptionRes = R.string.settings_category_tracking_desc,
         searchTermsRes = R.string.settings_search_tracking_terms,
         icon = Icons.Rounded.GraphicEq,
-        tone = TempoTileTone.AQUA,
+        tone = TempoTileTone.AQUA
     ),
     CONNECTIONS(
         titleRes = R.string.settings_category_connections,
         descriptionRes = R.string.settings_category_connections_desc,
         searchTermsRes = R.string.settings_search_connections_terms,
         icon = Icons.Rounded.Link,
-        tone = TempoTileTone.SKY,
+        tone = TempoTileTone.SKY
     ),
     DATA(
         titleRes = R.string.settings_category_data,
         descriptionRes = R.string.settings_category_data_desc,
         searchTermsRes = R.string.settings_search_data_terms,
         icon = Icons.Rounded.Storage,
-        tone = TempoTileTone.AMBER,
+        tone = TempoTileTone.AMBER
     ),
     ABOUT(
         titleRes = R.string.settings_category_about,
         descriptionRes = R.string.settings_category_about_desc,
         searchTermsRes = R.string.settings_search_about_terms,
         icon = Icons.Rounded.Info,
-        tone = TempoTileTone.ROSE,
+        tone = TempoTileTone.ROSE
     );
 
     companion object {

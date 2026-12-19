@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.local.dao
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -7,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * Artwork URLs reach the delete/repair paths from untrusted places: MediaSession
@@ -51,7 +51,10 @@ class ManagedArtworkPathTest {
         val crafted = "file://${root.absolutePath}/../../databases/tempo.db"
 
         // Sanity check: the crafted value really does resolve to the decoy file.
-        assertEquals(databaseFile.canonicalPath, File(crafted.removePrefix("file://")).canonicalPath)
+        assertEquals(
+            databaseFile.canonicalPath,
+            File(crafted.removePrefix("file://")).canonicalPath
+        )
         assertNull(managedArtworkFileOrNull(crafted, root))
     }
 
@@ -71,7 +74,7 @@ class ManagedArtworkPathTest {
         assertNull(
             managedArtworkFileOrNull(
                 "file://${root.absolutePath}/../../../../../../etc/hosts",
-                root,
+                root
             )
         )
     }

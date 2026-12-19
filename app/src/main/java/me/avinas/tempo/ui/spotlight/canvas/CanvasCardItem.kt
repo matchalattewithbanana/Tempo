@@ -1,7 +1,5 @@
 package me.avinas.tempo.ui.spotlight.canvas
 
-import me.avinas.tempo.ui.spotlight.SpotlightCardData
-import java.util.UUID
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -9,6 +7,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import java.util.UUID
+import me.avinas.tempo.ui.spotlight.SpotlightCardData
 
 /**
  * Represents a card placed on the sharing canvas.
@@ -56,7 +56,7 @@ data class TextStyle(
 ) {
     val fontWeight: FontWeight
         get() = if (isBold) FontWeight.Bold else FontWeight.Normal
-    
+
     val fontStyle: FontStyle
         get() = if (isItalic) FontStyle.Italic else FontStyle.Normal
 }
@@ -106,19 +106,26 @@ data class CanvasBackground(
 ) {
     fun getBrush(): Brush? = if (isGradient && colors != null) {
         Brush.verticalGradient(colors)
-    } else null
-    
+    } else {
+        null
+    }
+
     fun getColor(): Color = solidColor ?: Color.Black
-    
+
     companion object {
         // Premium Mesh-style Backgrounds (Simulated via complex gradients in renderer)
         val Holographic = CanvasBackground(
             id = "holographic",
             name = "Holo",
             isGradient = true,
-            colors = listOf(Color(0xFFF9A8D4), Color(0xFFC4B5FD), Color(0xFF67E8F9), Color(0xFFF0ABFC))
+            colors = listOf(
+                Color(0xFFF9A8D4),
+                Color(0xFFC4B5FD),
+                Color(0xFF67E8F9),
+                Color(0xFFF0ABFC)
+            )
         )
-        
+
         val MidnightGrain = CanvasBackground(
             id = "midnight_grain",
             name = "Noise",
@@ -132,28 +139,28 @@ data class CanvasBackground(
             isGradient = true,
             colors = listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF000000))
         )
-        
+
         val SunsetBlur = CanvasBackground(
             id = "sunset_blur",
             name = "Dusk",
             isGradient = true,
             colors = listOf(Color(0xFF4C1D95), Color(0xFFBE185D), Color(0xFFFB923C))
         )
-        
+
         val Aurora = CanvasBackground(
             id = "aurora",
             name = "Aurora",
             isGradient = true,
             colors = listOf(Color(0xFF10B981), Color(0xFF3B82F6), Color(0xFF8B5CF6))
         )
-        
+
         val ElectricVoid = CanvasBackground(
             id = "electric_void",
             name = "Void",
             isGradient = true,
             colors = listOf(Color(0xFF000000), Color(0xFF1D4ED8), Color(0xFF7C3AED))
         )
-        
+
         val NeoMint = CanvasBackground(
             id = "neo_mint",
             name = "Mint",
@@ -167,7 +174,7 @@ data class CanvasBackground(
             isGradient = true,
             colors = listOf(Color(0xFFF59E0B), Color(0xFFEA580C), Color(0xFFBE123C))
         )
-        
+
         // Solid backgrounds
         val PureBlack = CanvasBackground(
             id = "pure_black",
@@ -175,40 +182,49 @@ data class CanvasBackground(
             isGradient = false,
             solidColor = Color(0xFF000000)
         )
-        
+
         val Charcoal = CanvasBackground(
             id = "charcoal",
             name = "Charcoal",
             isGradient = false,
             solidColor = Color(0xFF1F2937)
         )
-        
+
         val OffWhite = CanvasBackground(
             id = "off_white",
             name = "Paper",
             isGradient = false,
             solidColor = Color(0xFFF8FAFC)
         )
-        
+
         val DeepPurple = CanvasBackground(
             id = "deep_purple",
             name = "Velvet",
             isGradient = false,
             solidColor = Color(0xFF2E1065)
         )
-        
+
         val gradients: List<CanvasBackground> by lazy {
-            listOf(Holographic, MidnightGrain, DeepOcean, SunsetBlur, Aurora, ElectricVoid, NeoMint, GoldenHour)
+            listOf(
+                Holographic,
+                MidnightGrain,
+                DeepOcean,
+                SunsetBlur,
+                Aurora,
+                ElectricVoid,
+                NeoMint,
+                GoldenHour
+            )
         }
-        
+
         val solids: List<CanvasBackground> by lazy {
             listOf(PureBlack, Charcoal, OffWhite, DeepPurple)
         }
-        
+
         val all: List<CanvasBackground> by lazy {
             gradients + solids
         }
-        
+
         fun getById(id: String): CanvasBackground = all.find { it.id == id } ?: DeepOcean
     }
 }
@@ -231,20 +247,24 @@ data class CanvasState(
     val selectedCard: CanvasCardItem?
         get() = if (selectedItemType == SelectedItemType.Card) {
             canvasItems.find { it.id == selectedItemId }
-        } else null
-    
+        } else {
+            null
+        }
+
     val selectedText: CanvasTextItem?
         get() = if (selectedItemType == SelectedItemType.Text) {
             textItems.find { it.id == selectedItemId }
-        } else null
-    
+        } else {
+            null
+        }
+
     val maxCardLimit: Int = 5
     val maxTextLimit: Int = 5
     val canAddMoreCards: Boolean
         get() = canvasItems.size < maxCardLimit
     val canAddMoreText: Boolean
         get() = textItems.size < maxTextLimit
-    
+
     val maxZIndex: Int
         get() = maxOf(
             canvasItems.maxOfOrNull { it.zIndex } ?: 0,
@@ -253,5 +273,7 @@ data class CanvasState(
 }
 
 enum class SelectedItemType {
-    None, Card, Text
+    None,
+    Card,
+    Text
 }

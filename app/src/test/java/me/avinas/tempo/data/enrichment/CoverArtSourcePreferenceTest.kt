@@ -9,26 +9,74 @@ import org.junit.Test
 class CoverArtSourcePreferenceTest {
     @Test
     fun automaticModeKeepsExistingOrdering() {
-        assertTrue(CoverArtSourcePreference.shouldReplace(AlbumArtSource.DEEZER, AlbumArtSource.SPOTIFY, null))
-        assertFalse(CoverArtSourcePreference.shouldReplace(AlbumArtSource.SPOTIFY, AlbumArtSource.DEEZER, null))
+        assertTrue(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.SPOTIFY,
+                null
+            )
+        )
+        assertFalse(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.SPOTIFY,
+                AlbumArtSource.DEEZER,
+                null
+            )
+        )
     }
 
     @Test
     fun preferredDeezerBeatsOtherSources() {
-        assertTrue(CoverArtSourcePreference.shouldReplace(AlbumArtSource.SPOTIFY, AlbumArtSource.DEEZER, AlbumArtSource.DEEZER))
-        assertFalse(CoverArtSourcePreference.shouldReplace(AlbumArtSource.DEEZER, AlbumArtSource.SPOTIFY, AlbumArtSource.DEEZER))
+        assertTrue(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.SPOTIFY,
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.DEEZER
+            )
+        )
+        assertFalse(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.SPOTIFY,
+                AlbumArtSource.DEEZER
+            )
+        )
     }
 
     @Test
     fun nonPreferredSourcesStillFallBackByNormalPriority() {
-        assertTrue(CoverArtSourcePreference.shouldReplace(AlbumArtSource.LOCAL, AlbumArtSource.ITUNES, AlbumArtSource.DEEZER))
-        assertTrue(CoverArtSourcePreference.shouldReplace(AlbumArtSource.ITUNES, AlbumArtSource.MUSICBRAINZ, AlbumArtSource.DEEZER))
-        assertFalse(CoverArtSourcePreference.shouldReplace(AlbumArtSource.SPOTIFY, AlbumArtSource.MUSICBRAINZ, AlbumArtSource.DEEZER))
+        assertTrue(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.LOCAL,
+                AlbumArtSource.ITUNES,
+                AlbumArtSource.DEEZER
+            )
+        )
+        assertTrue(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.ITUNES,
+                AlbumArtSource.MUSICBRAINZ,
+                AlbumArtSource.DEEZER
+            )
+        )
+        assertFalse(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.SPOTIFY,
+                AlbumArtSource.MUSICBRAINZ,
+                AlbumArtSource.DEEZER
+            )
+        )
     }
 
     @Test
     fun selectingAndRefreshingSameSourceIsAllowed() {
-        assertTrue(CoverArtSourcePreference.shouldReplace(AlbumArtSource.DEEZER, AlbumArtSource.DEEZER, AlbumArtSource.DEEZER))
+        assertTrue(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.DEEZER
+            )
+        )
     }
 
     @Test
@@ -42,7 +90,13 @@ class CoverArtSourcePreferenceTest {
 
     @Test
     fun noArtworkSourceCanNeverReplaceRealArtwork() {
-        assertFalse(CoverArtSourcePreference.shouldReplace(AlbumArtSource.DEEZER, AlbumArtSource.NONE, AlbumArtSource.DEEZER))
+        assertFalse(
+            CoverArtSourcePreference.shouldReplace(
+                AlbumArtSource.DEEZER,
+                AlbumArtSource.NONE,
+                AlbumArtSource.DEEZER
+            )
+        )
     }
 
     @Test
@@ -59,7 +113,7 @@ class CoverArtSourcePreferenceTest {
         // Guards the setting against silently losing a provider during refactors.
         assertEquals(
             listOf(AlbumArtSource.MUSICBRAINZ, AlbumArtSource.ITUNES, AlbumArtSource.DEEZER),
-            CoverArtSourcePreference.PROVIDERS,
+            CoverArtSourcePreference.PROVIDERS
         )
     }
 }

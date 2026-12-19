@@ -43,7 +43,9 @@ class TempoDialogSurfaceTest {
             }
         }
 
-        compose.onNodeWithText("Restore history").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText(
+            "Restore history"
+        ).performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertTrue(confirmed) }
     }
 }

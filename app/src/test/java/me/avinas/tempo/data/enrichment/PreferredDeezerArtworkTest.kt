@@ -13,7 +13,7 @@ class PreferredDeezerArtworkTest {
         artist: String = "Drake",
         album: String = "Views",
         cover: String? = "https://example.com/art.jpg",
-        preview: String? = null,
+        preview: String? = null
     ) = DeezerTrack(
         id = 1L,
         title = title,
@@ -35,7 +35,7 @@ class PreferredDeezerArtworkTest {
             pictureBig = null,
             pictureXl = null,
             tracklist = "",
-            type = "artist",
+            type = "artist"
         ),
         album = DeezerAlbum(
             id = 3L,
@@ -47,9 +47,9 @@ class PreferredDeezerArtworkTest {
             coverXl = null,
             md5Image = null,
             tracklist = "",
-            type = "album",
+            type = "album"
         ),
-        type = "track",
+        type = "track"
     )
 
     @Test
@@ -57,19 +57,35 @@ class PreferredDeezerArtworkTest {
         val candidate = track(preview = null)
         assertEquals(
             candidate,
-            findPreferredDeezerArtwork(listOf(candidate), "Drake", "One Dance", "Views"),
+            findPreferredDeezerArtwork(listOf(candidate), "Drake", "One Dance", "Views")
         )
     }
 
     @Test
     fun rejectsSimilarButDifferentArtists() {
-        assertNull(findPreferredDeezerArtwork(listOf(track(artist = "Drake Bell")), "Drake", "One Dance", null))
+        assertNull(
+            findPreferredDeezerArtwork(
+                listOf(track(artist = "Drake Bell")),
+                "Drake",
+                "One Dance",
+                null
+            )
+        )
     }
 
     @Test
     fun rejectsDifferentSongAndMissingCover() {
-        assertNull(findPreferredDeezerArtwork(listOf(track(title = "Hotline Bling")), "Drake", "One Dance", null))
-        assertNull(findPreferredDeezerArtwork(listOf(track(cover = null)), "Drake", "One Dance", null))
+        assertNull(
+            findPreferredDeezerArtwork(
+                listOf(track(title = "Hotline Bling")),
+                "Drake",
+                "One Dance",
+                null
+            )
+        )
+        assertNull(
+            findPreferredDeezerArtwork(listOf(track(cover = null)), "Drake", "One Dance", null)
+        )
     }
 
     @Test
@@ -78,7 +94,12 @@ class PreferredDeezerArtworkTest {
         val original = track(album = "Views")
         assertEquals(
             original,
-            findPreferredDeezerArtwork(listOf(compilation, original), "Drake", "One Dance", "Views"),
+            findPreferredDeezerArtwork(
+                listOf(compilation, original),
+                "Drake",
+                "One Dance",
+                "Views"
+            )
         )
     }
 
@@ -86,7 +107,10 @@ class PreferredDeezerArtworkTest {
     fun noPreviewIsNotAnArtIdentitySignal() {
         val wrong = track(title = "Hotline Bling", preview = "https://example.com/preview.mp3")
         val right = track(preview = null)
-        assertEquals(right, findPreferredDeezerArtwork(listOf(wrong, right), "Drake", "One Dance", null))
+        assertEquals(
+            right,
+            findPreferredDeezerArtwork(listOf(wrong, right), "Drake", "One Dance", null)
+        )
     }
 
     @Test
@@ -94,7 +118,7 @@ class PreferredDeezerArtworkTest {
         val candidate = track(title = "SOS", artist = "ABBA")
         assertEquals(
             candidate,
-            findPreferredDeezerArtwork(listOf(candidate), "ABBA", "SOS (feat. Agnetha)", null),
+            findPreferredDeezerArtwork(listOf(candidate), "ABBA", "SOS (feat. Agnetha)", null)
         )
     }
 
@@ -103,7 +127,7 @@ class PreferredDeezerArtworkTest {
         val candidate = track(title = "Jimmy Cooks", artist = "Drake & 21 Savage")
         assertEquals(
             candidate,
-            findPreferredDeezerArtwork(listOf(candidate), "Drake", "Jimmy Cooks", null),
+            findPreferredDeezerArtwork(listOf(candidate), "Drake", "Jimmy Cooks", null)
         )
     }
 }

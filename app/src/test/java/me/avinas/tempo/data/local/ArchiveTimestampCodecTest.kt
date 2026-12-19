@@ -31,7 +31,7 @@ class ArchiveTimestampCodecTest {
                 1_600_000_000_000L,
                 1_600_000_060_000L, // +60s
                 1_600_000_120_000L, // +60s
-                1_600_003_720_000L, // +1h
+                1_600_003_720_000L // +1h
             )
         val decoded = ArchiveTimestampCodec.decompress(ArchiveTimestampCodec.compress(timestamps))
         assertEquals(timestamps, decoded)
@@ -43,7 +43,7 @@ class ArchiveTimestampCodecTest {
         val timestamps =
             listOf(
                 1_000_000_000_000L,
-                1_000_000_000_000L + 5L * 365 * 24 * 3600 * 1000,
+                1_000_000_000_000L + 5L * 365 * 24 * 3600 * 1000
             )
         val decoded = ArchiveTimestampCodec.decompress(ArchiveTimestampCodec.compress(timestamps))
         assertEquals(timestamps, decoded)
@@ -69,12 +69,20 @@ class ArchiveTimestampCodecTest {
     fun `v2 rejects malformed counts trailing bytes and descending timestamps`() {
         val encoded = ArchiveTimestampCodec.compress(listOf(1000L, 1500L))
         assertTrue(ArchiveTimestampCodec.decompress(encoded + byteArrayOf(0)).isEmpty())
-        assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf().also {
-            java.nio.ByteBuffer.wrap(it).putInt(12, Int.MAX_VALUE)
-        }).isEmpty())
-        assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf().also {
-            java.nio.ByteBuffer.wrap(it).putLong(16, 999L)
-        }).isEmpty())
+        assertTrue(
+            ArchiveTimestampCodec.decompress(
+                encoded.copyOf().also {
+                    java.nio.ByteBuffer.wrap(it).putInt(12, Int.MAX_VALUE)
+                }
+            ).isEmpty()
+        )
+        assertTrue(
+            ArchiveTimestampCodec.decompress(
+                encoded.copyOf().also {
+                    java.nio.ByteBuffer.wrap(it).putLong(16, 999L)
+                }
+            ).isEmpty()
+        )
         assertTrue(ArchiveTimestampCodec.decompress(encoded.copyOf(15)).isEmpty())
     }
 
@@ -82,7 +90,7 @@ class ArchiveTimestampCodecTest {
     fun `truncated blob degrades to empty list`() {
         val blob =
             ArchiveTimestampCodec.compress(
-                listOf(1_000_000_000_000L, 1_000_000_060_000L, 1_000_000_120_000L),
+                listOf(1_000_000_000_000L, 1_000_000_060_000L, 1_000_000_120_000L)
             )
         val truncated = blob.copyOfRange(0, blob.size - 3)
         assertTrue(ArchiveTimestampCodec.decompress(truncated).isEmpty())
@@ -96,11 +104,7 @@ class ArchiveTimestampCodecTest {
     // Forged-blob hardening. Blobs also arrive inside user-supplied backup files, so a
     // hostile `count` / `delta` / base timestamp must be rejected, not trusted.
 
-    private fun blob(
-        baseTimestamp: Long,
-        count: Int,
-        vararg deltas: Int,
-    ): ByteArray {
+    private fun blob(baseTimestamp: Long, count: Int, vararg deltas: Int): ByteArray {
         val buffer = java.nio.ByteBuffer.allocate(12 + deltas.size * 4)
         buffer.putLong(baseTimestamp)
         buffer.putInt(count)
@@ -142,7 +146,7 @@ class ArchiveTimestampCodecTest {
         assertTrue(runCatching { ArchiveTimestampCodec.compress(listOf(1000L, 999L)) }.isFailure)
         for (timestamps in listOf(
             listOf(Long.MIN_VALUE, Long.MAX_VALUE),
-            listOf(0L, (Int.MAX_VALUE.toLong() + 1) * 1000),
+            listOf(0L, (Int.MAX_VALUE.toLong() + 1) * 1000)
         )) {
             val encoded = ArchiveTimestampCodec.compress(timestamps)
             assertTrue(ArchiveTimestampCodec.isVersion2(encoded))
@@ -152,8 +156,10 @@ class ArchiveTimestampCodecTest {
 
     @Test
     fun `maximum representable delta and legacy trailing bytes remain readable`() {
-        assertEquals(listOf(Long.MIN_VALUE, Long.MIN_VALUE + Int.MAX_VALUE.toLong() * 1000),
-            ArchiveTimestampCodec.decompress(blob(Long.MIN_VALUE, 2, Int.MAX_VALUE)))
+        assertEquals(
+            listOf(Long.MIN_VALUE, Long.MIN_VALUE + Int.MAX_VALUE.toLong() * 1000),
+            ArchiveTimestampCodec.decompress(blob(Long.MIN_VALUE, 2, Int.MAX_VALUE))
+        )
         assertEquals(listOf(123L), ArchiveTimestampCodec.decompress(blob(123L, 1) + byteArrayOf(0)))
     }
 

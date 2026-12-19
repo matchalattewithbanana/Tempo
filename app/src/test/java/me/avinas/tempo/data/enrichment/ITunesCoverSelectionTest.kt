@@ -11,18 +11,18 @@ class ITunesCoverSelectionTest {
     fun exactAlbumBeatsEarlierCompilationForSameTrack() {
         val compilation = appleResult(
             collectionName = "Greatest Hits",
-            artworkUrl = "https://example.test/compilation/100x100bb.jpg",
+            artworkUrl = "https://example.test/compilation/100x100bb.jpg"
         )
         val exactAlbum = appleResult(
             collectionName = "Future Nostalgia",
-            artworkUrl = "https://example.test/album/100x100bb.jpg",
+            artworkUrl = "https://example.test/album/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(compilation, exactAlbum),
             expectedArtist = "Dua Lipa",
             expectedTrack = "Levitating",
-            expectedAlbum = "Future Nostalgia",
+            expectedAlbum = "Future Nostalgia"
         )
 
         assertEquals("Future Nostalgia", selected?.collectionName)
@@ -32,18 +32,18 @@ class ITunesCoverSelectionTest {
     fun recognizedAlbumEditionBeatsUnrelatedAlbumWhenExactIsMissing() {
         val unrelated = appleResult(
             collectionName = "Dance Hits",
-            artworkUrl = "https://example.test/hits/100x100bb.jpg",
+            artworkUrl = "https://example.test/hits/100x100bb.jpg"
         )
         val deluxe = appleResult(
             collectionName = "Future Nostalgia Deluxe Edition",
-            artworkUrl = "https://example.test/deluxe/100x100bb.jpg",
+            artworkUrl = "https://example.test/deluxe/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(unrelated, deluxe),
             expectedArtist = "Dua Lipa",
             expectedTrack = "Levitating",
-            expectedAlbum = "Future Nostalgia",
+            expectedAlbum = "Future Nostalgia"
         )
 
         assertEquals("Future Nostalgia Deluxe Edition", selected?.collectionName)
@@ -53,18 +53,18 @@ class ITunesCoverSelectionTest {
     fun unusableExactAlbumArtworkIsSkipped() {
         val noArtwork = appleResult(
             collectionName = "Future Nostalgia",
-            artworkUrl = null,
+            artworkUrl = null
         )
         val deluxe = appleResult(
             collectionName = "Future Nostalgia Deluxe Edition",
-            artworkUrl = "https://example.test/deluxe/100x100bb.jpg",
+            artworkUrl = "https://example.test/deluxe/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(noArtwork, deluxe),
             expectedArtist = "Dua Lipa",
             expectedTrack = "Levitating",
-            expectedAlbum = "Future Nostalgia",
+            expectedAlbum = "Future Nostalgia"
         )
 
         assertEquals("Future Nostalgia Deluxe Edition", selected?.collectionName)
@@ -76,14 +76,14 @@ class ITunesCoverSelectionTest {
             artistName = "Fleetwood Mac",
             trackName = "Dreams",
             collectionName = "Rumours",
-            artworkUrl = "https://example.test/studio/100x100bb.jpg",
+            artworkUrl = "https://example.test/studio/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(studio),
             expectedArtist = "Fleetwood Mac",
             expectedTrack = "Dreams (Remastered)",
-            expectedAlbum = "Rumours",
+            expectedAlbum = "Rumours"
         )
 
         assertNull(selected)
@@ -95,14 +95,14 @@ class ITunesCoverSelectionTest {
             artistName = "Fleetwood Mac",
             trackName = "Dreams 2011 Remaster",
             collectionName = "Rumours",
-            artworkUrl = "https://example.test/remaster/100x100bb.jpg",
+            artworkUrl = "https://example.test/remaster/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(remaster),
             expectedArtist = "Fleetwood Mac",
             expectedTrack = "Dreams (Remastered)",
-            expectedAlbum = "Rumours",
+            expectedAlbum = "Rumours"
         )
 
         assertEquals("Dreams 2011 Remaster", selected?.trackName)
@@ -113,14 +113,14 @@ class ITunesCoverSelectionTest {
         val studio = appleResult(
             trackName = "Song",
             collectionName = "Studio Album",
-            artworkUrl = "https://example.test/studio/100x100bb.jpg",
+            artworkUrl = "https://example.test/studio/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(studio),
             expectedArtist = "Dua Lipa",
             expectedTrack = "Song Live",
-            expectedAlbum = null,
+            expectedAlbum = null
         )
 
         assertNull(selected)
@@ -131,14 +131,14 @@ class ITunesCoverSelectionTest {
         val wrongArtist = appleResult(
             artistName = "Dua Lipa Tribute",
             collectionName = "Future Nostalgia",
-            artworkUrl = "https://example.test/wrong/100x100bb.jpg",
+            artworkUrl = "https://example.test/wrong/100x100bb.jpg"
         )
 
         val selected = selectBestITunesCoverMatch(
             results = listOf(wrongArtist),
             expectedArtist = "Dua Lipa",
             expectedTrack = "Levitating",
-            expectedAlbum = "Future Nostalgia",
+            expectedAlbum = "Future Nostalgia"
         )
 
         assertNull(selected)
@@ -148,11 +148,11 @@ class ITunesCoverSelectionTest {
         artistName: String = "Dua Lipa",
         trackName: String = "Levitating",
         collectionName: String,
-        artworkUrl: String?,
+        artworkUrl: String?
     ) = AppleMusicResult(
         artistName = artistName,
         trackName = trackName,
         collectionName = collectionName,
-        artworkUrl100 = artworkUrl,
+        artworkUrl100 = artworkUrl
     )
 }

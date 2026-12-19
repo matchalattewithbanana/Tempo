@@ -19,7 +19,7 @@ class AnalyticsNoticeVisibilityTest {
     @Test
     fun `a configured build shows the notice until it is dismissed`() {
         assertTrue(
-            AnalyticsGate.isNoticeVisible(isConfigured = true, noticeDismissed = false),
+            AnalyticsGate.isNoticeVisible(isConfigured = true, noticeDismissed = false)
         )
     }
 
@@ -34,7 +34,7 @@ class AnalyticsNoticeVisibilityTest {
     @Test
     fun `acknowledging the notice hides it`() {
         assertFalse(
-            AnalyticsGate.isNoticeVisible(isConfigured = true, noticeDismissed = true),
+            AnalyticsGate.isNoticeVisible(isConfigured = true, noticeDismissed = true)
         )
     }
 

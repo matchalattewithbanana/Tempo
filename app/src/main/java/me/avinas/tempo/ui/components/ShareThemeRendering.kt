@@ -56,11 +56,6 @@ import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
-import me.avinas.tempo.ui.theme.TempoDarkBackground
-import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
@@ -68,6 +63,11 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
+import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 
 // In-memory LRU cache for CPU-rendered backdrops (fluted glass, ascii art)
 // Avoids redundant computations across preview and capture view, and speeds up theme toggles.
@@ -77,45 +77,45 @@ internal fun DrawScope.drawGrainyGradient(palette: ShareThemePalette) {
     // Warm mesh: rose top-left, amber bottom-right, soft amber core.
     drawCircle(
         brush =
-            Brush.radialGradient(
-                colors =
-                    listOf(
-                        palette.glowTop.copy(alpha = 0.55f * palette.decorationAlpha),
-                        Color.Transparent,
-                    ),
-                center = Offset(w * 0.18f, h * 0.16f),
-                radius = w * 0.95f,
+        Brush.radialGradient(
+            colors =
+            listOf(
+                palette.glowTop.copy(alpha = 0.55f * palette.decorationAlpha),
+                Color.Transparent
             ),
+            center = Offset(w * 0.18f, h * 0.16f),
+            radius = w * 0.95f
+        ),
         radius = w * 0.95f,
-        center = Offset(w * 0.18f, h * 0.16f),
+        center = Offset(w * 0.18f, h * 0.16f)
     )
     drawCircle(
         brush =
-            Brush.radialGradient(
-                colors =
-                    listOf(
-                        palette.glowBottom.copy(alpha = 0.50f * palette.decorationAlpha),
-                        Color.Transparent,
-                    ),
-                center = Offset(w * 0.85f, h * 0.78f),
-                radius = w * 1.0f,
+        Brush.radialGradient(
+            colors =
+            listOf(
+                palette.glowBottom.copy(alpha = 0.50f * palette.decorationAlpha),
+                Color.Transparent
             ),
+            center = Offset(w * 0.85f, h * 0.78f),
+            radius = w * 1.0f
+        ),
         radius = w * 1.0f,
-        center = Offset(w * 0.85f, h * 0.78f),
+        center = Offset(w * 0.85f, h * 0.78f)
     )
     drawCircle(
         brush =
-            Brush.radialGradient(
-                colors =
-                    listOf(
-                        palette.accent.copy(alpha = 0.28f * palette.decorationAlpha),
-                        Color.Transparent,
-                    ),
-                center = Offset(w * 0.68f, h * 0.34f),
-                radius = w * 0.55f,
+        Brush.radialGradient(
+            colors =
+            listOf(
+                palette.accent.copy(alpha = 0.28f * palette.decorationAlpha),
+                Color.Transparent
             ),
+            center = Offset(w * 0.68f, h * 0.34f),
+            radius = w * 0.55f
+        ),
         radius = w * 0.55f,
-        center = Offset(w * 0.68f, h * 0.34f),
+        center = Offset(w * 0.68f, h * 0.34f)
     )
     // Film grain: deterministic speckles, preview and capture stay identical.
     val rng = Random(GRAIN_SEED)
@@ -126,23 +126,29 @@ internal fun DrawScope.drawGrainyGradient(palette: ShareThemePalette) {
         val light = rng.nextBoolean()
         drawRect(
             color =
-                if (light) {
-                    Color.White.copy(alpha = 0.05f * palette.decorationAlpha)
-                } else {
-                    Color.Black.copy(alpha = 0.09f * palette.decorationAlpha)
-                },
+            if (light) {
+                Color.White.copy(alpha = 0.05f * palette.decorationAlpha)
+            } else {
+                Color.Black.copy(alpha = 0.09f * palette.decorationAlpha)
+            },
             topLeft = Offset(x, y),
-            size = Size(s, s),
+            size = Size(s, s)
         )
     }
     // Soft vignette to seat the content.
     drawRect(
         brush =
-            Brush.radialGradient(
-                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f * palette.decorationAlpha)),
-                center = center,
-                radius = maxOf(w, h) * 0.72f,
+        Brush.radialGradient(
+            colors = listOf(
+                Color.Transparent,
+                Color.Black.copy(
+                    alpha =
+                    0.42f * palette.decorationAlpha
+                )
             ),
+            center = center,
+            radius = maxOf(w, h) * 0.72f
+        )
     )
 }
 
@@ -161,28 +167,28 @@ internal fun DrawScope.drawShareFinish(palette: ShareThemePalette) {
     if (palette.isDark) {
         drawRect(
             brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color(0xFFDBEAFE).copy(alpha = 0.07f),
-                            Color.Transparent,
-                        ),
-                    startY = 0f,
-                    endY = h * 0.22f,
+            Brush.verticalGradient(
+                colors =
+                listOf(
+                    Color(0xFFDBEAFE).copy(alpha = 0.07f),
+                    Color.Transparent
                 ),
+                startY = 0f,
+                endY = h * 0.22f
+            )
         )
     } else {
         drawRect(
             brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color.White.copy(alpha = 0.10f),
-                            Color.Transparent,
-                        ),
-                    startY = 0f,
-                    endY = h * 0.22f,
+            Brush.verticalGradient(
+                colors =
+                listOf(
+                    Color.White.copy(alpha = 0.10f),
+                    Color.Transparent
                 ),
+                startY = 0f,
+                endY = h * 0.22f
+            )
         )
     }
     // Light film grain.
@@ -194,21 +200,21 @@ internal fun DrawScope.drawShareFinish(palette: ShareThemePalette) {
         val light = rng.nextBoolean()
         drawRect(
             color =
-                if (palette.isDark) {
-                    if (light) {
-                        Color.White.copy(alpha = 0.035f)
-                    } else {
-                        Color.Black.copy(alpha = 0.06f)
-                    }
+            if (palette.isDark) {
+                if (light) {
+                    Color.White.copy(alpha = 0.035f)
                 } else {
-                    if (light) {
-                        Color.White.copy(alpha = 0.05f)
-                    } else {
-                        Color.Black.copy(alpha = 0.045f)
-                    }
-                },
+                    Color.Black.copy(alpha = 0.06f)
+                }
+            } else {
+                if (light) {
+                    Color.White.copy(alpha = 0.05f)
+                } else {
+                    Color.Black.copy(alpha = 0.045f)
+                }
+            },
             topLeft = Offset(x, y),
-            size = Size(s, s),
+            size = Size(s, s)
         )
     }
 }
@@ -233,7 +239,7 @@ private const val ASCII_BLUR_ROUNDS = 2
 private suspend fun buildAsciiArtGrid(
     context: Context,
     imageUrl: String,
-    aspect: Float,
+    aspect: Float
 ): AsciiArtGrid? {
     val request =
         ImageRequest
@@ -378,7 +384,7 @@ private suspend fun buildAsciiArtGrid(
 internal suspend fun buildAsciiArtBackdrop(
     context: Context,
     imageUrl: String,
-    aspect: Float,
+    aspect: Float
 ): Bitmap? {
     val cacheKey = "ascii:$imageUrl:$aspect"
     backdropBitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
@@ -426,10 +432,10 @@ internal suspend fun buildAsciiArtBackdrop(
                 w * 0.9f,
                 intArrayOf(
                     palette.glowTop.copy(alpha = 0.10f * palette.decorationAlpha).toArgb(),
-                    Color.Transparent.toArgb(),
+                    Color.Transparent.toArgb()
                 ),
                 floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP,
+                Shader.TileMode.CLAMP
             )
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), halo)
 
@@ -455,7 +461,7 @@ internal fun renderAsciiGlyphLayer(
     grid: AsciiArtGrid,
     w: Int,
     h: Int,
-    palette: ShareThemePalette,
+    palette: ShareThemePalette
 ): Bitmap {
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
@@ -515,10 +521,7 @@ internal fun Bitmap.dimmed(factor: Float): Bitmap {
 }
 
 /** Gaussian-approximating box blur (via [blurBoxPass]) as a new bitmap. */
-internal fun Bitmap.boxBlurredCopy(
-    radius: Int,
-    rounds: Int,
-): Bitmap {
+internal fun Bitmap.boxBlurredCopy(radius: Int, rounds: Int): Bitmap {
     var pixels = IntArray(width * height)
     getPixels(pixels, 0, width, 0, 0, width, height)
     repeat(rounds) {
@@ -549,14 +552,14 @@ internal fun DrawScope.drawGlassFluidPools(palette: ShareThemePalette) {
             color = Color.Black.copy(alpha = 0.16f * palette.decorationAlpha),
             start = Offset(x, 0f),
             end = Offset(x, h),
-            strokeWidth = 1.dp.toPx(),
+            strokeWidth = 1.dp.toPx()
         )
         // Specular highlight seam on right
         drawLine(
             color = Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
             start = Offset(x + stripeW, 0f),
             end = Offset(x + stripeW, h),
-            strokeWidth = 0.8.dp.toPx(),
+            strokeWidth = 0.8.dp.toPx()
         )
     }
 
@@ -569,18 +572,18 @@ internal fun DrawScope.drawGlassFluidPools(palette: ShareThemePalette) {
         rotate(degrees = blob.rot, pivot = center) {
             drawOval(
                 brush =
-                    Brush.radialGradient(
-                        colors =
-                            listOf(
-                                color.copy(alpha = blob.alpha * palette.decorationAlpha),
-                                color.copy(alpha = blob.alpha * 0.45f * palette.decorationAlpha),
-                                Color.Transparent,
-                            ),
-                        center = center,
-                        radius = radius,
+                Brush.radialGradient(
+                    colors =
+                    listOf(
+                        color.copy(alpha = blob.alpha * palette.decorationAlpha),
+                        color.copy(alpha = blob.alpha * 0.45f * palette.decorationAlpha),
+                        Color.Transparent
                     ),
+                    center = center,
+                    radius = radius
+                ),
                 topLeft = Offset(center.x - blob.rx * w, center.y - blob.ry * w),
-                size = Size(blob.rx * 2 * w, blob.ry * 2 * w),
+                size = Size(blob.rx * 2 * w, blob.ry * 2 * w)
             )
         }
     }
@@ -589,43 +592,43 @@ internal fun DrawScope.drawGlassFluidPools(palette: ShareThemePalette) {
     rotate(degrees = 26f, pivot = Offset(w * 0.5f, h * 0.5f)) {
         drawRect(
             brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
-                            Color.Transparent,
-                        ),
-                ),
+            Brush.verticalGradient(
+                colors =
+                listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
+                    Color.Transparent
+                )
+            ),
             topLeft = Offset(w * 0.16f, -h * 0.45f),
-            size = Size(w * 0.10f, h * 1.9f),
+            size = Size(w * 0.10f, h * 1.9f)
         )
         drawRect(
             brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.06f * palette.decorationAlpha),
-                            Color.Transparent,
-                        ),
-                ),
+            Brush.verticalGradient(
+                colors =
+                listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.06f * palette.decorationAlpha),
+                    Color.Transparent
+                )
+            ),
             topLeft = Offset(w * 0.62f, -h * 0.45f),
-            size = Size(w * 0.045f, h * 1.9f),
+            size = Size(w * 0.045f, h * 1.9f)
         )
     }
     // Gloss along the top edge, like light catching the rim.
     drawRect(
         brush =
-            Brush.verticalGradient(
-                colors =
-                    listOf(
-                        Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
-                        Color.Transparent,
-                    ),
-                startY = 0f,
-                endY = h * 0.12f,
+        Brush.verticalGradient(
+            colors =
+            listOf(
+                Color.White.copy(alpha = 0.10f * palette.decorationAlpha),
+                Color.Transparent
             ),
+            startY = 0f,
+            endY = h * 0.12f
+        )
     )
 }
 
@@ -651,10 +654,7 @@ internal fun Bitmap.centerCroppedToAspect(aspect: Float): Bitmap {
  * halvings keep the cells faithful to the artwork — a single bilinear step
  * this deep would alias most of the detail away.
  */
-internal fun Bitmap.downscaledTo(
-    targetW: Int,
-    targetH: Int,
-): Bitmap {
+internal fun Bitmap.downscaledTo(targetW: Int, targetH: Int): Bitmap {
     var current = this
     while (current.width > targetW * 2 && current.height > targetH * 2) {
         current =
@@ -662,17 +662,14 @@ internal fun Bitmap.downscaledTo(
                 current,
                 (current.width / 2).coerceAtLeast(targetW),
                 (current.height / 2).coerceAtLeast(targetH),
-                true,
+                true
             )
     }
     return Bitmap.createScaledBitmap(current, targetW, targetH, true)
 }
 
 /** Linear blend of [color] toward white by [fraction] (0..1). */
-internal fun mixTowardWhite(
-    color: Int,
-    fraction: Float,
-): Int {
+internal fun mixTowardWhite(color: Int, fraction: Float): Int {
     val f = fraction.coerceIn(0f, 1f)
     val r = (color shr 16) and 0xFF
     val g = (color shr 8) and 0xFF
@@ -696,17 +693,17 @@ internal fun DrawScope.drawAsciiWaveField(palette: ShareThemePalette) {
     // Soft phosphor halo behind the glyph field.
     drawCircle(
         brush =
-            Brush.radialGradient(
-                colors =
-                    listOf(
-                        palette.glowTop.copy(alpha = 0.12f * palette.decorationAlpha),
-                        Color.Transparent,
-                    ),
-                center = Offset(w * 0.5f, h * 0.30f),
-                radius = w * 0.85f,
+        Brush.radialGradient(
+            colors =
+            listOf(
+                palette.glowTop.copy(alpha = 0.12f * palette.decorationAlpha),
+                Color.Transparent
             ),
+            center = Offset(w * 0.5f, h * 0.30f),
+            radius = w * 0.85f
+        ),
         radius = w * 0.85f,
-        center = Offset(w * 0.5f, h * 0.30f),
+        center = Offset(w * 0.5f, h * 0.30f)
     )
     val paint =
         Paint().apply {
@@ -732,7 +729,11 @@ internal fun DrawScope.drawAsciiWaveField(palette: ShareThemePalette) {
                     paint.color =
                         if (b > 0.72f) {
                             palette.accent
-                                .copy(alpha = (0.20f + (b - 0.72f) * 1.1f).coerceAtMost(0.55f) * palette.decorationAlpha)
+                                .copy(
+                                    alpha =
+                                    (0.20f + (b - 0.72f) * 1.1f).coerceAtMost(0.55f) *
+                                        palette.decorationAlpha
+                                )
                                 .toArgb()
                         } else {
                             Color.White
@@ -760,19 +761,19 @@ internal fun GlowOrb(
     y: Dp,
     size: Dp,
     color: Color,
-    edge: Color = Color.Transparent,
+    edge: Color = Color.Transparent
 ) {
     with(scope) {
         Box(
             modifier =
-                Modifier
-                    .align(alignment)
-                    .offset(x = x, y = y)
-                    .size(size)
-                    .background(
-                        brush = Brush.radialGradient(colors = listOf(color, edge)),
-                        shape = CircleShape,
-                    ),
+            Modifier
+                .align(alignment)
+                .offset(x = x, y = y)
+                .size(size)
+                .background(
+                    brush = Brush.radialGradient(colors = listOf(color, edge)),
+                    shape = CircleShape
+                )
         )
     }
 }
@@ -787,7 +788,7 @@ private data class GlassFluidBlob(
     val ry: Float,
     val rot: Float,
     val colorIndex: Int,
-    val alpha: Float,
+    val alpha: Float
 )
 
 private val GlassFluidBlobs =
@@ -797,7 +798,7 @@ private val GlassFluidBlobs =
         GlassFluidBlob(0.10f, 0.54f, 0.50f, 0.24f, 30f, 2, 0.26f),
         GlassFluidBlob(0.70f, 0.80f, 0.60f, 0.28f, -14f, 1, 0.28f),
         GlassFluidBlob(0.38f, 0.96f, 0.45f, 0.22f, 10f, 0, 0.24f),
-        GlassFluidBlob(0.52f, 0.42f, 0.35f, 0.18f, -32f, 1, 0.16f),
+        GlassFluidBlob(0.52f, 0.42f, 0.35f, 0.18f, -32f, 1, 0.16f)
     )
 
 /**
@@ -808,7 +809,13 @@ private val GlassFluidBlobs =
  * dark chips on the Daylight theme readable.
  */
 internal fun ShareThemePalette.contrastingText(chip: Color): Color =
-    if (0.299f * chip.red + 0.587f * chip.green + 0.114f * chip.blue > 0.5f) Color.Black else Color.White
+    if (0.299f * chip.red + 0.587f * chip.green + 0.114f * chip.blue >
+        0.5f
+    ) {
+        Color.Black
+    } else {
+        Color.White
+    }
 
 /**
  * Circular gradient swatch used by share dialogs to pick a [ShareTheme].
@@ -818,25 +825,29 @@ fun ThemeSwatch(
     theme: ShareTheme,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val palette = theme.palette
     Box(
         modifier =
-            modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(palette.gradient))
-                .clickable(onClick = onClick)
-                .border(
-                    width = if (selected) 3.dp else 1.dp,
-                    color = if (selected) Color.White else Color.White.copy(alpha = 0.15f),
-                    shape = CircleShape,
-                ),
-        contentAlignment = Alignment.Center,
+        modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(palette.gradient))
+            .clickable(onClick = onClick)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.15f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
     ) {
         if (selected) {
-            Box(modifier = Modifier.size(6.dp).background(palette.contrastingText(palette.gradient.first()), CircleShape))
+            Box(
+                modifier = Modifier.size(
+                    6.dp
+                ).background(palette.contrastingText(palette.gradient.first()), CircleShape)
+            )
         }
     }
 }

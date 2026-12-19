@@ -30,7 +30,7 @@ class InteractiveTrendLineTest {
                 labels = listOf("Mon", "Tue"),
                 modifier = Modifier.size(200.dp, 100.dp).testTag("trend"),
                 onValueSelected = { value, label -> selections.add(Triple(version, value, label)) },
-                onIndexSelected = { indices.add(it) },
+                onIndexSelected = { indices.add(it) }
             )
         }
 

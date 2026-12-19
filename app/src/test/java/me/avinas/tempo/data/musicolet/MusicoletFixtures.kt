@@ -21,12 +21,16 @@ internal class JdbcMusicoletTableOpener : MusicoletTableOpener {
             val tableName =
                 connection.createStatement().use { statement ->
                     statement
-                        .executeQuery("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 1")
+                        .executeQuery(
+                            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 1"
+                        )
                         .use { rs -> if (rs.next()) rs.getString(1) else null }
                 } ?: return null
 
             connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT * FROM \"${tableName.replace("\"", "\"\"")}\"").use { rs ->
+                statement.executeQuery(
+                    "SELECT * FROM \"${tableName.replace("\"", "\"\"")}\""
+                ).use { rs ->
                     val meta = rs.metaData
                     val columns = (1..meta.columnCount).map { meta.getColumnName(it) }
                     val rows = mutableListOf<List<Any?>>()
@@ -67,13 +71,12 @@ internal object MusicoletFixtures {
         val durationMs: Long? = 180_000L,
         val totalPlays: Long = 0,
         val lastPlayedMs: Long? = null,
-        val logPath: String? = null,
+        val logPath: String? = null
     ) {
-        fun asValues(): List<Any?> =
-            listOf(
-                title, artist, album, artist, "Genre", 2026, durationMs, 1,
-                totalPlays, 0, 0, 0, lastPlayedMs, 0, logPath, logPath,
-            )
+        fun asValues(): List<Any?> = listOf(
+            title, artist, album, artist, "Genre", 2026, durationMs, 1,
+            totalPlays, 0, 0, 0, lastPlayedMs, 0, logPath, logPath
+        )
     }
 
     /**
@@ -84,7 +87,7 @@ internal object MusicoletFixtures {
         val cipher = Cipher.getInstance("Blowfish/ECB/PKCS5Padding")
         cipher.init(
             Cipher.ENCRYPT_MODE,
-            SecretKeySpec(MusicoletCrypto.KEY.toByteArray(Charsets.UTF_8), "Blowfish"),
+            SecretKeySpec(MusicoletCrypto.KEY.toByteArray(Charsets.UTF_8), "Blowfish")
         )
         return cipher.doFinal(plain)
     }
@@ -92,12 +95,7 @@ internal object MusicoletFixtures {
     fun passThrough(plain: ByteArray): ByteArray = plain
 
     /** Writes a real SQLite database to [file] using the given DDL and rows. */
-    fun writeDatabase(
-        file: File,
-        ddl: String,
-        insertSql: String,
-        rows: List<List<Any?>>,
-    ) {
+    fun writeDatabase(file: File, ddl: String, insertSql: String, rows: List<List<Any?>>) {
         file.parentFile?.mkdirs()
         DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
             connection.createStatement().use { it.execute(ddl) }
@@ -111,24 +109,23 @@ internal object MusicoletFixtures {
         }
     }
 
-    fun writeSongDatabase(
-        file: File,
-        songs: List<SongRow>,
-    ) = writeDatabase(file, SONG_TABLE_DDL, SONG_INSERT, songs.map { it.asValues() })
+    fun writeSongDatabase(file: File, songs: List<SongRow>) =
+        writeDatabase(file, SONG_TABLE_DDL, SONG_INSERT, songs.map { it.asValues() })
 
-    fun writePeriodDatabase(
-        file: File,
-        plays: List<Pair<String, Long>>,
-    ) = writeDatabase(file, PERIOD_TABLE_DDL, PERIOD_INSERT, plays.map { listOf(it.first, it.second) })
+    fun writePeriodDatabase(file: File, plays: List<Pair<String, Long>>) = writeDatabase(
+        file,
+        PERIOD_TABLE_DDL,
+        PERIOD_INSERT,
+        plays.map {
+            listOf(it.first, it.second)
+        }
+    )
 
     /**
      * Zips [entries] into [target]. Entries given as `ByteArray` are written verbatim,
      * so a caller decides per member whether it is encrypted.
      */
-    fun zip(
-        target: File,
-        entries: Map<String, ByteArray>,
-    ) {
+    fun zip(target: File, entries: Map<String, ByteArray>) {
         target.parentFile?.mkdirs()
         ZipOutputStream(target.outputStream()).use { zip ->
             entries.forEach { (name, bytes) ->

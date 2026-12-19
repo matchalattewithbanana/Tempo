@@ -15,26 +15,26 @@ class SmartListeningEventGeneratorAccuracyTest {
                 trackId = 1L,
                 durationMs = 210_000L,
                 affinity = 1f,
-                addedTimestamp = 1_700_000_000_000L,
+                addedTimestamp = 1_700_000_000_000L
             ),
             SmartListeningEventGenerator.TrackWithAffinity(
                 trackId = 2L,
                 durationMs = 220_000L,
                 affinity = 0.7f,
-                yearContext = 2024,
+                yearContext = 2024
             ),
             SmartListeningEventGenerator.TrackWithAffinity(
                 trackId = 3L,
                 durationMs = 200_000L,
                 affinity = 0.8f,
                 affinityRank = 1,
-                timeRangeHint = SmartListeningEventGenerator.TimeRangeHint.SHORT_TERM,
+                timeRangeHint = SmartListeningEventGenerator.TimeRangeHint.SHORT_TERM
             )
         )
         val config = SmartListeningEventGenerator.GenerationConfig(
             startTime = 1_650_000_000_000L,
             endTime = 1_900_000_000_000L,
-            totalEventsTarget = 20,
+            totalEventsTarget = 20
         )
         assertTrue(SmartListeningEventGenerator.generateEvents(entries, config).isEmpty())
     }

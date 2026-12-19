@@ -1,8 +1,8 @@
 package me.avinas.tempo.data.stats
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 /**
  * Streak behaviour across timezones, in the terms the repositories now pass in.
@@ -32,7 +32,10 @@ class GamificationEngineStreakTest {
         // pass the row over as "in the future" and drop a day off the streak.
         val dates = listOf("2024-03-02", "2024-03-01")
 
-        assertEquals(2, GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-01")).currentStreak)
+        assertEquals(
+            2,
+            GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-01")).currentStreak
+        )
     }
 
     @Test
@@ -42,7 +45,10 @@ class GamificationEngineStreakTest {
         // -- and the streak survives.
         val dates = listOf("2024-03-01")
 
-        assertEquals(1, GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-02")).currentStreak)
+        assertEquals(
+            1,
+            GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-02")).currentStreak
+        )
     }
 
     @Test
@@ -50,14 +56,20 @@ class GamificationEngineStreakTest {
         // Crossing a boundary west repeats a calendar date; the duplicate must not inflate the run.
         val dates = listOf("2024-03-03", "2024-03-03", "2024-03-02", "2024-03-01")
 
-        assertEquals(3, GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-03")).currentStreak)
+        assertEquals(
+            3,
+            GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-03")).currentStreak
+        )
     }
 
     @Test
     fun `not having listened yet today does not break the streak`() {
         val dates = listOf("2024-03-02", "2024-03-01")
 
-        assertEquals(2, GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-03")).currentStreak)
+        assertEquals(
+            2,
+            GamificationEngine.calculateStreak(dates, LocalDate.parse("2024-03-03")).currentStreak
+        )
     }
 
     @Test
@@ -84,14 +96,23 @@ class GamificationEngineStreakTest {
 
     @Test
     fun `empty and unparseable histories are tolerated`() {
-        assertEquals(0, GamificationEngine.calculateStreak(emptyList(), LocalDate.parse("2024-03-03")).currentStreak)
-        assertEquals(0, GamificationEngine.calculateStreak(listOf("not-a-date"), LocalDate.parse("2024-03-03")).currentStreak)
+        assertEquals(
+            0,
+            GamificationEngine.calculateStreak(
+                emptyList(),
+                LocalDate.parse("2024-03-03")
+            ).currentStreak
+        )
+        assertEquals(
+            0,
+            GamificationEngine.calculateStreak(
+                listOf("not-a-date"),
+                LocalDate.parse("2024-03-03")
+            ).currentStreak
+        )
     }
 
-    private fun consecutiveDaysEndingOn(
-        end: String,
-        count: Int,
-    ): List<String> {
+    private fun consecutiveDaysEndingOn(end: String, count: Int): List<String> {
         val last = LocalDate.parse(end)
         return (0 until count).map { last.minusDays(it.toLong()).toString() }.sortedDescending()
     }

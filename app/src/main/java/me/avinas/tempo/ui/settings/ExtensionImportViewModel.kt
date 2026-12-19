@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,12 +14,11 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.FailureClass
 import me.avinas.tempo.data.analytics.FailureClassifier
-import me.avinas.tempo.data.analytics.RunPhase
 import me.avinas.tempo.data.analytics.ImportProvider
 import me.avinas.tempo.data.analytics.ImportRun
+import me.avinas.tempo.data.analytics.RunPhase
 import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.desktop.ExtensionPlaysImportService
-import javax.inject.Inject
 
 /**
  * Drives the extension plays import screen, orchestrating file selection and [ExtensionPlaysImportService].
@@ -26,7 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ExtensionImportViewModel @Inject constructor(
     private val importService: ExtensionPlaysImportService,
-    private val tracker: AnalyticsTracker,
+    private val tracker: AnalyticsTracker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ExtensionImportUiState>(ExtensionImportUiState.Idle)
@@ -65,8 +65,8 @@ class ExtensionImportViewModel @Inject constructor(
                         records = result.eventsImported,
                         // Map import failure to generic parse error for analytics classification.
                         failure = if (result.isSuccess) null else FailureClass.PARSE,
-                        durationMillis = System.currentTimeMillis() - startedAt,
-                    ),
+                        durationMillis = System.currentTimeMillis() - startedAt
+                    )
                 )
                 _uiState.value =
                     if (result.isSuccess) {
@@ -82,8 +82,8 @@ class ExtensionImportViewModel @Inject constructor(
                         phase = RunPhase.FAILED,
                         records = 0,
                         failure = FailureClassifier.of(e),
-                        durationMillis = System.currentTimeMillis() - startedAt,
-                    ),
+                        durationMillis = System.currentTimeMillis() - startedAt
+                    )
                 )
                 _uiState.value = ExtensionImportUiState.Error(e.message ?: "Import failed")
             }
@@ -106,7 +106,8 @@ sealed class ExtensionImportUiState {
 
     data object Importing : ExtensionImportUiState()
 
-    data class Completed(val result: ExtensionPlaysImportService.ImportResult) : ExtensionImportUiState()
+    data class Completed(val result: ExtensionPlaysImportService.ImportResult) :
+        ExtensionImportUiState()
 
     data class Error(val message: String) : ExtensionImportUiState()
 }

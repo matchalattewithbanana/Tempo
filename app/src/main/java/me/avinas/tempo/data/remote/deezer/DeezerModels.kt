@@ -8,11 +8,7 @@ import com.squareup.moshi.JsonClass
  */
 
 @JsonClass(generateAdapter = true)
-data class DeezerSearchResponse(
-    val data: List<DeezerTrack>,
-    val total: Int,
-    val next: String?
-)
+data class DeezerSearchResponse(val data: List<DeezerTrack>, val total: Int, val next: String?)
 
 @JsonClass(generateAdapter = true)
 data class DeezerTrack(

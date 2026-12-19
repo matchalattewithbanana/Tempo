@@ -20,10 +20,8 @@ object DeviceTimeZone {
      * This is what SQLite's `'localtime'` modifier used to resolve per row; capturing it at write
      * time freezes the answer so a later trip cannot re-render the play.
      */
-    fun offsetMinutesAt(
-        epochMillis: Long,
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): Int = zone.rules.getOffset(Instant.ofEpochMilli(epochMillis)).totalSeconds / 60
+    fun offsetMinutesAt(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Int =
+        zone.rules.getOffset(Instant.ofEpochMilli(epochMillis)).totalSeconds / 60
 
     /**
      * The [ZoneOffset] for a stored offset, or null when the row has none.

@@ -12,8 +12,8 @@ class LocalMediaMetadataAdvertisementTest {
                 title = "A message from Spotify",
                 artist = "Spotify",
                 album = "Spotify",
-                sourcePackage = "com.spotify.music",
-            ).isLikelyAdvertisement(),
+                sourcePackage = "com.spotify.music"
+            ).isLikelyAdvertisement()
         )
     }
 
@@ -23,8 +23,8 @@ class LocalMediaMetadataAdvertisementTest {
             LocalMediaMetadata(
                 title = "Special offer",
                 artist = "YouTube Music",
-                sourcePackage = "com.google.android.apps.youtube.music",
-            ).isLikelyAdvertisement(),
+                sourcePackage = "com.google.android.apps.youtube.music"
+            ).isLikelyAdvertisement()
         )
     }
 
@@ -36,8 +36,8 @@ class LocalMediaMetadataAdvertisementTest {
                 artist = "The Marias",
                 album = "Submarine",
                 durationMs = 180_000L,
-                sourcePackage = "com.spotify.music",
-            ).isLikelyAdvertisement(),
+                sourcePackage = "com.spotify.music"
+            ).isLikelyAdvertisement()
         )
     }
 }

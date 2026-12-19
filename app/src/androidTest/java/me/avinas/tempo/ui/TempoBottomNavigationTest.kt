@@ -39,16 +39,23 @@ class TempoBottomNavigationTest {
         var reselections = 0
 
         compose.setContent {
-            TempoTheme(appearance = AppearanceSettings(
-                tone = AppearanceTone.LIGHT,
-                navigationStyle = AppearanceNavigationStyle.FLOATING,
-            )) {
+            TempoTheme(
+                appearance = AppearanceSettings(
+                    tone = AppearanceTone.LIGHT,
+                    navigationStyle = AppearanceNavigationStyle.FLOATING
+                )
+            ) {
                 Box(Modifier.width(320.dp)) {
                     TempoBottomNavigation(
-                        currentDestination = NavDestination("test").apply { route = selected.value },
-                        onNavigateToHome = { reselections++; selected.value = Screen.Home.route },
+                        currentDestination = NavDestination("test").apply {
+                            route = selected.value
+                        },
+                        onNavigateToHome = {
+                            reselections++
+                            selected.value = Screen.Home.route
+                        },
                         onNavigateToStats = { selected.value = Screen.Stats.route },
-                        onNavigateToHistory = { selected.value = Screen.History.route },
+                        onNavigateToHistory = { selected.value = Screen.History.route }
                     )
                 }
             }
@@ -65,15 +72,18 @@ class TempoBottomNavigationTest {
         val home = context.getString(R.string.nav_home)
         compose.setContent {
             CompositionLocalProvider(
-                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f),
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)
             ) {
                 TempoTheme(appearance = AppearanceSettings(tone = AppearanceTone.LIGHT)) {
                     Box(Modifier.width(320.dp)) {
                         TempoBottomNavigation(
-                            currentDestination = NavDestination("test").apply { route = Screen.Home.route },
+                            currentDestination = NavDestination("test").apply {
+                                route =
+                                    Screen.Home.route
+                            },
                             onNavigateToHome = {},
                             onNavigateToStats = {},
-                            onNavigateToHistory = {},
+                            onNavigateToHistory = {}
                         )
                     }
                 }
@@ -81,8 +91,12 @@ class TempoBottomNavigationTest {
         }
         val bounds = compose.onNodeWithText(home).assertIsSelected().getUnclippedBoundsInRoot()
         assertTrue("Touch target height must be >= 48dp", (bounds.bottom - bounds.top) >= 48.dp)
-        assertTrue("Touch target must not cover content above the bar", (bounds.bottom - bounds.top) < 150.dp)
+        assertTrue(
+            "Touch target must not cover content above the bar",
+            (bounds.bottom - bounds.top) < 150.dp
+        )
     }
+
     @Test fun expressiveDockPreservesSelectionAndNavigationCallbacks() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val home = context.getString(R.string.nav_home)
@@ -90,16 +104,20 @@ class TempoBottomNavigationTest {
         val history = context.getString(R.string.nav_history)
         val route = mutableStateOf(Screen.Home.route)
         compose.setContent {
-            TempoTheme(appearance = AppearanceSettings(
-                tone = AppearanceTone.LIGHT,
-                navigationStyle = AppearanceNavigationStyle.EXPRESSIVE,
-            )) {
+            TempoTheme(
+                appearance = AppearanceSettings(
+                    tone = AppearanceTone.LIGHT,
+                    navigationStyle = AppearanceNavigationStyle.EXPRESSIVE
+                )
+            ) {
                 Box(Modifier.width(320.dp)) {
                     TempoBottomNavigation(
-                        currentDestination = NavDestination("test").apply { this.route = route.value },
+                        currentDestination = NavDestination("test").apply {
+                            this.route = route.value
+                        },
                         onNavigateToHome = { route.value = Screen.Home.route },
                         onNavigateToStats = { route.value = Screen.Stats.route },
-                        onNavigateToHistory = { route.value = Screen.History.route },
+                        onNavigateToHistory = { route.value = Screen.History.route }
                     )
                 }
             }
@@ -115,18 +133,23 @@ class TempoBottomNavigationTest {
         val home = context.getString(R.string.nav_home)
         compose.setContent {
             CompositionLocalProvider(
-                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f),
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)
             ) {
-                TempoTheme(appearance = AppearanceSettings(
-                    tone = AppearanceTone.LIGHT,
-                    navigationStyle = AppearanceNavigationStyle.EXPRESSIVE,
-                )) {
+                TempoTheme(
+                    appearance = AppearanceSettings(
+                        tone = AppearanceTone.LIGHT,
+                        navigationStyle = AppearanceNavigationStyle.EXPRESSIVE
+                    )
+                ) {
                     Box(Modifier.width(320.dp)) {
                         TempoBottomNavigation(
-                            currentDestination = NavDestination("test").apply { route = Screen.Home.route },
+                            currentDestination = NavDestination("test").apply {
+                                route =
+                                    Screen.Home.route
+                            },
                             onNavigateToHome = {},
                             onNavigateToStats = {},
-                            onNavigateToHistory = {},
+                            onNavigateToHistory = {}
                         )
                     }
                 }
@@ -135,5 +158,4 @@ class TempoBottomNavigationTest {
         val bounds = compose.onNodeWithText(home).assertIsSelected().getUnclippedBoundsInRoot()
         assertTrue("Expressive dock target must be >= 48dp", (bounds.bottom - bounds.top) >= 48.dp)
     }
-
 }

@@ -90,14 +90,20 @@ class StatsSharePerformanceTest {
             )
         }
 
-        val top3 = items.asSequence().mapNotNull { statsItemInfo(it) }.take(StatsShareCount.TOP_3.count).toList()
+        val top3 = items.asSequence().mapNotNull {
+            statsItemInfo(it)
+        }.take(StatsShareCount.TOP_3.count).toList()
         assertEquals(3, top3.size)
         assertEquals("Track 1", top3[0].title)
 
-        val top5 = items.asSequence().mapNotNull { statsItemInfo(it) }.take(StatsShareCount.TOP_5.count).toList()
+        val top5 = items.asSequence().mapNotNull {
+            statsItemInfo(it)
+        }.take(StatsShareCount.TOP_5.count).toList()
         assertEquals(5, top5.size)
 
-        val top10 = items.asSequence().mapNotNull { statsItemInfo(it) }.take(StatsShareCount.TOP_10.count).toList()
+        val top10 = items.asSequence().mapNotNull {
+            statsItemInfo(it)
+        }.take(StatsShareCount.TOP_10.count).toList()
         assertEquals(10, top10.size)
     }
 

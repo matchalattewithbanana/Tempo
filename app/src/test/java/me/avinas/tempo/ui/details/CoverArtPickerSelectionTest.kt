@@ -15,8 +15,8 @@ class CoverArtPickerSelectionTest {
         assertNull(
             reconcileCoverPickerSelection(
                 selectedProvider = null,
-                candidates = candidates,
-            ),
+                candidates = candidates
+            )
         )
     }
 
@@ -24,15 +24,15 @@ class CoverArtPickerSelectionTest {
     fun explicitSelectionIsKeptWhileCandidateExists() {
         val candidates = listOf(
             candidate(CoverArtProvider.CURRENT),
-            candidate(CoverArtProvider.DEEZER),
+            candidate(CoverArtProvider.DEEZER)
         )
 
         assertEquals(
             CoverArtProvider.DEEZER,
             reconcileCoverPickerSelection(
                 selectedProvider = CoverArtProvider.DEEZER,
-                candidates = candidates,
-            ),
+                candidates = candidates
+            )
         )
     }
 
@@ -41,8 +41,8 @@ class CoverArtPickerSelectionTest {
         assertNull(
             reconcileCoverPickerSelection(
                 selectedProvider = CoverArtProvider.DEEZER,
-                candidates = listOf(candidate(CoverArtProvider.CURRENT)),
-            ),
+                candidates = listOf(candidate(CoverArtProvider.CURRENT))
+            )
         )
     }
 
@@ -75,21 +75,20 @@ class CoverArtPickerSelectionTest {
             selectedCoverProvider = CoverArtProvider.LASTFM,
             coverCandidates = listOf(
                 candidate(CoverArtProvider.CURRENT),
-                candidate(CoverArtProvider.LASTFM),
-            ),
+                candidate(CoverArtProvider.LASTFM)
+            )
         )
 
         // After rotation, ViewModel retains stateBeforeRotation
         val reconciled = reconcileCoverPickerSelection(
             selectedProvider = stateBeforeRotation.selectedCoverProvider,
-            candidates = stateBeforeRotation.coverCandidates,
+            candidates = stateBeforeRotation.coverCandidates
         )
         assertEquals(CoverArtProvider.LASTFM, reconciled)
     }
 
-    private fun candidate(provider: CoverArtProvider) =
-        CoverArtCandidate(
-            provider = provider,
-            albumArtUrl = "https://example.test/" + provider.name.lowercase() + ".jpg",
-        )
+    private fun candidate(provider: CoverArtProvider) = CoverArtCandidate(
+        provider = provider,
+        albumArtUrl = "https://example.test/" + provider.name.lowercase() + ".jpg"
+    )
 }

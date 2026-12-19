@@ -84,12 +84,23 @@ class DiagnosticsReportTest {
 
     @Test
     fun `staleness is described in human units`() {
-        assertTrue(DiagnosticsReport.build(input.copy(listenerAliveAgoMillis = 30_000L))
-            .contains("just now"))
-        assertTrue(DiagnosticsReport.build(input.copy(listenerAliveAgoMillis = 3 * 60L * 60_000L))
-            .contains("3 h ago"))
-        assertTrue(DiagnosticsReport.build(input.copy(listenerAliveAgoMillis = 2 * 24L * 60L * 60_000L))
-            .contains("2 d ago"))
+        assertTrue(
+            DiagnosticsReport.build(input.copy(listenerAliveAgoMillis = 30_000L))
+                .contains("just now")
+        )
+        assertTrue(
+            DiagnosticsReport.build(input.copy(listenerAliveAgoMillis = 3 * 60L * 60_000L))
+                .contains("3 h ago")
+        )
+        assertTrue(
+            DiagnosticsReport.build(
+                input.copy(
+                    listenerAliveAgoMillis =
+                    2 * 24L * 60L * 60_000L
+                )
+            )
+                .contains("2 d ago")
+        )
     }
 
     @Test
@@ -106,12 +117,18 @@ class DiagnosticsReportTest {
 
     @Test
     fun `session recovery reports counts without exposing payloads`() {
-        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = 3))
-            .contains("Session recovery files: 3"))
-        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = 0))
-            .contains("Session recovery files: 0"))
-        assertTrue(DiagnosticsReport.build(input.copy(quarantinedSessionCount = null))
-            .contains("Session recovery files: unknown"))
+        assertTrue(
+            DiagnosticsReport.build(input.copy(quarantinedSessionCount = 3))
+                .contains("Session recovery files: 3")
+        )
+        assertTrue(
+            DiagnosticsReport.build(input.copy(quarantinedSessionCount = 0))
+                .contains("Session recovery files: 0")
+        )
+        assertTrue(
+            DiagnosticsReport.build(input.copy(quarantinedSessionCount = null))
+                .contains("Session recovery files: unknown")
+        )
     }
 
     /** A record with no tracks must not read as if it had some. */
