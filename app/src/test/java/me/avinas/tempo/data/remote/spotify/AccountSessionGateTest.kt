@@ -3,11 +3,17 @@ package me.avinas.tempo.data.remote.spotify
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccountSessionGateTest {
-    private class Request { var cancelled = false }
+    private class Request {
+        var cancelled = false
+    }
 
     @Test fun `late refresh and exchange responses cannot restore disconnected credentials`() {
         for (kind in listOf("refresh", "exchange")) {
@@ -25,10 +31,17 @@ class AccountSessionGateTest {
                     responseReady.countDown()
                     check(releaseResponse.await(5, TimeUnit.SECONDS))
                     // Simulate a transport delivering success even after cancel().
-                    gate.ifCurrent(generation) { token = kind; state = "connected"; true } ?: false
+                    gate.ifCurrent(generation) {
+                        token = kind
+                        state = "connected"
+                        true
+                    } ?: false
                 }
                 assertTrue(responseReady.await(5, TimeUnit.SECONDS))
-                gate.replace { token = null; state = "disconnected" }
+                gate.replace {
+                    token = null
+                    state = "disconnected"
+                }
                 assertTrue(call.cancelled)
                 releaseResponse.countDown()
                 assertFalse(response.get(5, TimeUnit.SECONDS))
@@ -91,7 +104,9 @@ class AccountSessionGateTest {
         val generation = gate.read { it }
         val call = Request()
         gate.register(generation, call)
-        assertThrows(IllegalStateException::class.java) { gate.replace { error("storage failure") } }
+        assertThrows(IllegalStateException::class.java) {
+            gate.replace { error("storage failure") }
+        }
         assertTrue(call.cancelled)
         assertNull(gate.ifCurrent(generation) { "stale" })
     }

@@ -2,7 +2,8 @@ package me.avinas.tempo.data.profile
 
 import java.io.File
 import java.nio.file.Files
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ProfileArtworkOwnershipTest {
@@ -12,7 +13,12 @@ class ProfileArtworkOwnershipTest {
             val profile = File(root, "profile").apply { mkdirs() }
             val archive = File(root, "album_art").apply { mkdirs() }
             val legacy = File(profile, "profile_avatar.jpg").apply { writeText("old") }
-            val generated = File(profile, "profile_avatar_12345678-1234-1234-1234-123456789abc.jpg").apply { writeText("new") }
+            val generated = File(
+                profile,
+                "profile_avatar_12345678-1234-1234-1234-123456789abc.jpg"
+            ).apply {
+                writeText("new")
+            }
             val shared = File(archive, "profile_avatar.jpg").apply { writeText("shared") }
             val unrelated = File(profile, "other.jpg").apply { writeText("other") }
             fun uri(f: File) = "file://${f.absolutePath}"
@@ -26,6 +32,8 @@ class ProfileArtworkOwnershipTest {
             Files.createSymbolicLink(alias.toPath(), shared.toPath())
             assertNull(ownedProfileArtwork(uri(alias), profile))
             assertEquals("shared", shared.readText())
-        } finally { root.deleteRecursively() }
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }

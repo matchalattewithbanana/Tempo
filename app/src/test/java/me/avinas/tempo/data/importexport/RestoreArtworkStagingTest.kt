@@ -2,17 +2,26 @@ package me.avinas.tempo.data.importexport
 
 import java.io.File
 import java.nio.file.Files
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class RestoreArtworkStagingTest {
     private fun scenario(block: (File, File) -> Unit) {
         val root = Files.createTempDirectory("restore-artwork-test").toFile()
-        try { block(File(root, "cache"), File(root, "album_art")) }
-        finally { root.deleteRecursively() }
+        try {
+            block(File(root, "cache"), File(root, "album_art"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
-    @Test fun `rejected archive cannot truncate live colliding artwork`() = scenario { cache, art ->
+    @Test
+    fun `rejected archive cannot truncate live colliding artwork`() = scenario { cache, art ->
         art.mkdirs()
         val live = File(art, "cover.jpg").apply { writeText("original") }
         RestoreArtworkStaging(cache, art).use { staging ->
@@ -24,7 +33,11 @@ class RestoreArtworkStagingTest {
         assertEquals(listOf("cover.jpg"), art.list()!!.toList())
     }
 
-    @Test fun `transaction failure cleans promoted files and preserves existing paths`() = scenario { cache, art ->
+    @Test
+    fun `transaction failure cleans promoted files and preserves existing paths`() = scenario {
+            cache,
+            art
+        ->
         art.mkdirs()
         val live = File(art, "cover.jpg").apply { writeText("original") }
         lateinit var promoted: File
@@ -38,7 +51,11 @@ class RestoreArtworkStagingTest {
         assertEquals("original", live.readText())
     }
 
-    @Test fun `committed artwork survives cleanup and repeated restores use unique paths`() = scenario { cache, art ->
+    @Test
+    fun `committed artwork survives cleanup and repeated restores use unique paths`() = scenario {
+            cache,
+            art
+        ->
         fun restore(text: String): File = RestoreArtworkStaging(cache, art).use { staging ->
             staging.stage("cover.jpg", text.byteInputStream(), 100)
             val file = File(staging.promote().getValue("cover.jpg").removePrefix("file://"))
@@ -53,7 +70,11 @@ class RestoreArtworkStagingTest {
         assertTrue(cache.listFiles().isNullOrEmpty())
     }
 
-    @Test fun `unreferenced images are never retained with a successful restore`() = scenario { cache, art ->
+    @Test
+    fun `unreferenced images are never retained with a successful restore`() = scenario {
+            cache,
+            art
+        ->
         RestoreArtworkStaging(cache, art).use { staging ->
             staging.stage("wanted.jpg", "wanted".byteInputStream(), 100)
             staging.stage("unused.jpg", "unused".byteInputStream(), 100)
@@ -61,10 +82,19 @@ class RestoreArtworkStagingTest {
             assertEquals(setOf("wanted.jpg"), files.keys)
             staging.retainForCommit()
         }
-        assertEquals(listOf("wanted.jpg"), art.walkTopDown().filter { it.isFile }.map { it.name }.toList())
+        assertEquals(
+            listOf("wanted.jpg"),
+            art.walkTopDown().filter {
+                it.isFile
+            }.map { it.name }.toList()
+        )
     }
 
-    @Test fun `oversized entry and duplicate entries fail without touching live files`() = scenario { cache, art ->
+    @Test
+    fun `oversized entry and duplicate entries fail without touching live files`() = scenario {
+            cache,
+            art
+        ->
         RestoreArtworkStaging(cache, art).use { staging ->
             assertThrows(SecurityException::class.java) {
                 staging.stage("big.jpg", "too large".byteInputStream(), 1)
