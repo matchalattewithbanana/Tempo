@@ -5,12 +5,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +30,9 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
 import me.avinas.tempo.utils.safeBitmapEdge
 
@@ -50,7 +57,7 @@ fun AlbumArtImage(
     onPaletteExtracted: ((Color) -> Unit)? = null,
     onArtworkReady: ((android.graphics.Bitmap, Palette?) -> Unit)? = null,
     onImageLoaded: (() -> Unit)? = null,
-    onImageError: ((Throwable?) -> Unit)? = null,
+    onImageError: ((Throwable?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     // Get the singleton ImageLoader with our cache configuration
@@ -121,7 +128,7 @@ fun AlbumArtImage(
             rememberAsyncImagePainter(
                 model = imageRequest,
                 imageLoader = imageLoader,
-                contentScale = contentScale,
+                contentScale = contentScale
             )
 
         // Coil exposes a StateFlow, not Compose snapshot state. Collect the flow
@@ -139,7 +146,9 @@ fun AlbumArtImage(
                 is AsyncImagePainter.State.Success -> {
                     if (state.result.request.data != imageRequest.data) return@LaunchedEffect
                     latestLoaded?.invoke()
-                    if (isHotlink && !localArtUrl.isNullOrBlank() && localArtUrl.startsWith("file://")) {
+                    if (isHotlink && !localArtUrl.isNullOrBlank() &&
+                        localArtUrl.startsWith("file://")
+                    ) {
                         latestHotlink?.invoke(albumArtUrl!!)
                     }
                 }
@@ -159,13 +168,19 @@ fun AlbumArtImage(
         // A changed request or disposed composable cancels publication of stale colors.
         LaunchedEffect(painterState, imageRequest, hasCanvasCallbacks) {
             val state = painterState as? AsyncImagePainter.State.Success ?: return@LaunchedEffect
-            if (!hasCanvasCallbacks || state.result.request.data != imageRequest.data) return@LaunchedEffect
+            if (!hasCanvasCallbacks ||
+                state.result.request.data != imageRequest.data
+            ) {
+                return@LaunchedEffect
+            }
             val bitmap = (state.result.image as? BitmapImage)?.bitmap ?: return@LaunchedEffect
             val result = try {
                 withContext(Dispatchers.Default) {
                     val software = if (bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
                         bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                    } else bitmap
+                    } else {
+                        bitmap
+                    }
                     val palette = Palette.from(software).generate()
                     Triple(software, palette, palette.dominantSwatch?.rgb ?: averageColor(software))
                 }
@@ -188,7 +203,7 @@ fun AlbumArtImage(
                 painter = painter,
                 contentDescription = contentDescription,
                 contentScale = contentScale,
-                modifier = modifier,
+                modifier = modifier
             )
         }
     }
@@ -221,24 +236,20 @@ private fun averageColor(bitmap: android.graphics.Bitmap): Int {
     return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
 }
 
-
 /**
  * Placeholder for album art when no image is available.
  */
 @Composable
-fun AlbumArtPlaceholder(
-    emoji: String = "🎵",
-    modifier: Modifier = Modifier.fillMaxSize(),
-) {
+fun AlbumArtPlaceholder(emoji: String = "🎵", modifier: Modifier = Modifier.fillMaxSize()) {
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = emoji,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 1
         )
     }
 }

@@ -1,13 +1,18 @@
 package me.avinas.tempo.ui.appearance
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
 import coil3.BitmapImage
 import coil3.imageLoader
-import coil3.request.ImageRequest
 import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -27,16 +32,22 @@ fun rememberNowPlayingAccent(identity: String?, artwork: String?): Color {
     LaunchedEffect(identity, artwork, enabled, palette) {
         if (!enabled || identity == null || artwork.isNullOrBlank()) return@LaunchedEffect
         try {
-            val image = context.imageLoader.execute(ImageRequest.Builder(context)
-                .data(artwork).size(64, 64).allowHardware(false)
-                .networkCachePolicy(CachePolicy.DISABLED).build()).image
+            val image = context.imageLoader.execute(
+                ImageRequest.Builder(context)
+                    .data(artwork).size(64, 64).allowHardware(false)
+                    .networkCachePolicy(CachePolicy.DISABLED).build()
+            ).image
             val bitmap = (image as? BitmapImage)?.bitmap ?: return@LaunchedEffect
             val candidate = withContext(Dispatchers.Default) {
                 val extracted = Palette.from(bitmap).generate()
                 ensureActive()
                 (extracted.vibrantSwatch ?: extracted.dominantSwatch)?.rgb?.let { Color(it) }
             }
-            if (candidate != null) accent = AppearancePaletteResolver.withAccent(palette, candidate).accent
+            if (candidate !=
+                null
+            ) {
+                accent = AppearancePaletteResolver.withAccent(palette, candidate).accent
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

@@ -1,7 +1,15 @@
 package me.avinas.tempo.ui.components
 
 import android.graphics.Bitmap
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -28,7 +36,7 @@ private const val MAX_CAPTURE_LONG_EDGE_PX = 1440
 class CaptureController {
     private val _captureRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val captureRequest = _captureRequest.asSharedFlow()
-    
+
     private val _capturedBitmap = MutableSharedFlow<Bitmap>(extraBufferCapacity = 1)
     val capturedBitmap = _capturedBitmap.asSharedFlow()
     private val _captureFailed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -37,9 +45,13 @@ class CaptureController {
     fun capture() {
         _captureRequest.tryEmit(Unit)
     }
-    
+
     fun onCaptured(bitmap: Bitmap) {
-        if (_capturedBitmap.subscriptionCount.value == 0 || !_capturedBitmap.tryEmit(bitmap)) bitmap.recycle()
+        if (_capturedBitmap.subscriptionCount.value == 0 ||
+            !_capturedBitmap.tryEmit(bitmap)
+        ) {
+            bitmap.recycle()
+        }
     }
 
     fun onCaptureFailed() {
@@ -48,9 +60,7 @@ class CaptureController {
 }
 
 @Composable
-fun rememberCaptureController(): CaptureController {
-    return remember { CaptureController() }
-}
+fun rememberCaptureController(): CaptureController = remember { CaptureController() }
 
 @Composable
 fun CaptureWrapper(
@@ -65,7 +75,10 @@ fun CaptureWrapper(
             capturedView?.let { view ->
                 var allocatedBitmap: Bitmap? = null
                 try {
-                    android.util.Log.d("CaptureWrapper", "Capture requested. View dims: ${view.width}x${view.height}")
+                    android.util.Log.d(
+                        "CaptureWrapper",
+                        "Capture requested. View dims: ${view.width}x${view.height}"
+                    )
                     if (view.width > 0 && view.height > 0) {
                         // Bound the captured surface (see MAX_CAPTURE_LONG_EDGE_PX).
                         val longestEdge = maxOf(view.width, view.height)
@@ -102,13 +115,16 @@ fun CaptureWrapper(
                         android.util.Log.d(
                             "CaptureWrapper",
                             "Bitmap captured successfully. Size: ${bitmap.byteCount} bytes " +
-                                "(${bitmapWidth}x${bitmapHeight}, scale=$scale)"
+                                "(${bitmapWidth}x$bitmapHeight, scale=$scale)"
                         )
                         controller.onCaptured(bitmap)
                         allocatedBitmap = null
                     } else {
                         controller.onCaptureFailed()
-                        android.util.Log.e("CaptureWrapper", "View has 0 dimensions: w=${view.width}, h=${view.height}")
+                        android.util.Log.e(
+                            "CaptureWrapper",
+                            "View has 0 dimensions: w=${view.width}, h=${view.height}"
+                        )
                     }
                 } catch (e: Exception) {
                     allocatedBitmap?.recycle()
@@ -116,8 +132,8 @@ fun CaptureWrapper(
                     android.util.Log.e("CaptureWrapper", "Error capturing view", e)
                 }
             } ?: run {
-                 controller.onCaptureFailed()
-                 android.util.Log.e("CaptureWrapper", "capturedView is null")
+                controller.onCaptureFailed()
+                android.util.Log.e("CaptureWrapper", "capturedView is null")
             }
         }
     }
