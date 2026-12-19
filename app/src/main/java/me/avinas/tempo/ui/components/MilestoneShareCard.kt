@@ -156,7 +156,7 @@ fun MilestoneShareCard(
                         color = palette.textSecondary
                     )
                     Text(
-                        text = "LEVEL PROMOTION",
+                        text = stringResource(R.string.components_level_promotion).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (palette.isDark) tierAccent else palette.textStrong,
@@ -199,7 +199,9 @@ fun MilestoneShareCard(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "LEVEL",
+                                text = stringResource(
+                                    R.string.share_profile_level_label
+                                ).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Black,
                                 color = tierAccent,
@@ -236,7 +238,7 @@ fun MilestoneShareCard(
                 )
 
                 Text(
-                    text = "A milestone reached on the listening rhythm.",
+                    text = stringResource(R.string.components_a_milestone_reached_on_the),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -258,7 +260,7 @@ fun MilestoneShareCard(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "TOTAL XP",
+                                text = stringResource(R.string.profile_bento_total_xp).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.5.sp
@@ -283,7 +285,7 @@ fun MilestoneShareCard(
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "STREAK",
+                                    text = stringResource(R.string.artist_streak_short).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp
@@ -308,7 +310,7 @@ fun MilestoneShareCard(
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "RANK TIER",
+                                text = stringResource(R.string.components_rank_tier).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.5.sp

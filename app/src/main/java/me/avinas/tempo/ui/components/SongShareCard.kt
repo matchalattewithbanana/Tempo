@@ -362,7 +362,9 @@ fun SongShareCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "TIME",
+                                    text = stringResource(
+                                        R.string.profile_badge_category_time
+                                    ).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,

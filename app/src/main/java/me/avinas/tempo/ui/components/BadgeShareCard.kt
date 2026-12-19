@@ -326,7 +326,9 @@ fun BadgeShareCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "TIER PROGRESS",
+                                text = stringResource(
+                                    R.string.components_tier_progress
+                                ).uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textSecondary,
@@ -385,7 +387,7 @@ fun BadgeShareCard(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "RANK TIER",
+                                text = stringResource(R.string.components_rank_tier).uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
@@ -424,7 +426,7 @@ fun BadgeShareCard(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "XP VALUE",
+                                text = stringResource(R.string.components_xp_value).uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
@@ -471,7 +473,7 @@ fun BadgeShareCard(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "ACHIEVED",
+                                text = stringResource(R.string.components_achieved).uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
@@ -486,7 +488,7 @@ fun BadgeShareCard(
                             )
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
-                                text = "Archive Record",
+                                text = stringResource(R.string.components_archive_record),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = palette.textSecondary
                             )
