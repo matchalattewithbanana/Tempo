@@ -2,7 +2,27 @@ package me.avinas.tempo.service
 
 import android.util.Log
 
+internal interface PlaybackClock {
+    fun wallTimeMillis(): Long
+
+    fun elapsedTimeMillis(): Long
+}
+
+internal object SystemPlaybackClock : PlaybackClock {
+    override fun wallTimeMillis(): Long = System.currentTimeMillis()
+
+    override fun elapsedTimeMillis(): Long {
+        val androidMs = try {
+            android.os.SystemClock.elapsedRealtime()
+        } catch (_: RuntimeException) {
+            0L
+        }
+        return if (androidMs > 0L) androidMs else System.nanoTime() / 1_000_000L
+    }
+}
+
 private const val MAX_POSITION_JUMP_MS = 30_000L
+
 // Position updates can arrive late after device sleep or service suspension.
 private const val MAX_REASONABLE_DELTA_MS = 5 * 60 * 1000L
 
@@ -58,6 +78,7 @@ internal data class PlaybackSession(
     // FIX: Flag to track if we've received the first valid position update
     // This prevents the initial position from being counted as played time
     var hasReceivedInitialPosition: Boolean = false,
+    private val clock: PlaybackClock = SystemPlaybackClock
 ) {
     @Synchronized
     fun recoverySnapshot() = SessionState(
@@ -72,7 +93,7 @@ internal data class PlaybackSession(
         totalPlayedMs = calculateCurrentPlayDuration(),
         isPlaying = isPlaying,
         pauseCount = pauseCount,
-        estimatedDurationMs = estimatedDurationMs,
+        estimatedDurationMs = estimatedDurationMs
     )
 
     /**
@@ -92,21 +113,7 @@ internal data class PlaybackSession(
     private val recoveredListeningMs: Long = accumulatedPositionMs.coerceAtLeast(0L)
     private var wallClockPlayedMs: Long = 0L
 
-    // elapsedRealtime includes Android device suspend. An audio-offloaded
-    // player may continue playing while the CPU sleeps; System.nanoTime
-    // does NOT necessarily cover that interval and would undercount music.
-    // Framework stubs in plain JVM tests return zero, so use a JVM clock
-    // fallback only when Android's elapsed-time clock is unavailable.
-    private fun playbackClockMs(): Long {
-        val androidMs = try {
-            android.os.SystemClock.elapsedRealtime()
-        } catch (_: RuntimeException) {
-            0L
-        }
-        return if (androidMs > 0L) androidMs else System.nanoTime() / 1_000_000L
-    }
-
-    private var lastResumeMonotonicMs: Long = playbackClockMs()
+    private var lastResumeMonotonicMs: Long = clock.elapsedTimeMillis()
     private var observedPositionProgress: Boolean = false
 
     /**
@@ -117,20 +124,19 @@ internal data class PlaybackSession(
      */
     @Synchronized fun calculateCurrentPlayDuration(): Long {
         val elapsedSinceResume = if (isPlaying) {
-            ((playbackClockMs()) - lastResumeMonotonicMs)
+            ((clock.elapsedTimeMillis()) - lastResumeMonotonicMs)
                 .coerceAtLeast(0L)
-        } else 0L
+        } else {
+            0L
+        }
         return (recoveredListeningMs + wallClockPlayedMs + elapsedSinceResume)
             .coerceAtLeast(0L)
     }
 
     /** Applies a MediaSession position update; `newPosition` is in ms. */
-    @Synchronized fun updatePosition(
-        newPosition: Long,
-        isCurrentlyPlaying: Boolean,
-        playbackSpeed: Float = 1f,
-    ) {
-        val now = System.currentTimeMillis()
+    @Synchronized
+    fun updatePosition(newPosition: Long, isCurrentlyPlaying: Boolean, playbackSpeed: Float = 1f) {
+        val now = clock.wallTimeMillis()
         positionUpdatesCount++
 
         // Validate position is reasonable
@@ -148,14 +154,20 @@ internal data class PlaybackSession(
             // First baseline is not a state transition: the caller must
             // still run pause()/resume() and close the monotonic timer.
             hasReceivedInitialPosition = true
-            Log.d("PlaybackSession", "Established initial position baseline: ${newPosition}ms for '$title'")
+            Log.d(
+                "PlaybackSession",
+                "Established initial position baseline: ${newPosition}ms for '$title'"
+            )
             return
         }
 
         // Check if position exceeds estimated duration by too much (likely error)
         estimatedDurationMs?.let { estimated ->
             if (newPosition > estimated * 1.5) {
-                Log.w("PlaybackSession", "Position $newPosition exceeds duration $estimated by 50%, capping")
+                Log.w(
+                    "PlaybackSession",
+                    "Position $newPosition exceeds duration $estimated by 50%, capping"
+                )
                 // Continue but cap the accumulation
             }
         }
@@ -169,7 +181,8 @@ internal data class PlaybackSession(
             // Enhanced sanity check for seek detection
             val timeElapsed = now - lastPositionUpdateTime
             val maxReasonableDelta = PlaybackPositionDeltaPolicy.maximumExpectedProgressMs(
-                timeElapsed, playbackSpeed
+                timeElapsed,
+                playbackSpeed
             )
 
             // Detect different types of position changes
@@ -177,7 +190,10 @@ internal data class PlaybackSession(
                 // Normal playback progression - but cap individual deltas as sanity check
                 val safeDelta = delta.coerceAtMost(MAX_REASONABLE_DELTA_MS)
                 if (delta > MAX_REASONABLE_DELTA_MS) {
-                    Log.w("PlaybackSession", "ANOMALY: Large delta ${delta}ms capped to ${safeDelta}ms for '$title'")
+                    Log.w(
+                        "PlaybackSession",
+                        "ANOMALY: Large delta ${delta}ms capped to ${safeDelta}ms for '$title'"
+                    )
                 }
                 accumulatedPositionMs += safeDelta
                 if (safeDelta > 0L) observedPositionProgress = true
@@ -191,10 +207,11 @@ internal data class PlaybackSession(
                 // matches what the save path would permit anyway.
                 estimatedDurationMs?.let { estimated ->
                     val maxAccumulation = estimated * 3
-                    if (accumulatedPositionMs > maxAccumulation && estimated > 60_000) { // Only for >1min tracks
+                    // Only cap tracks longer than one minute.
+                    if (accumulatedPositionMs > maxAccumulation && estimated > 60_000) {
                         Log.w(
                             "PlaybackSession",
-                            "ANOMALY: Capping accumulated ${accumulatedPositionMs}ms to $maxAccumulation (3x duration) for '$title'",
+                            "ANOMALY: Capping accumulated ${accumulatedPositionMs}ms to $maxAccumulation (3x duration) for '$title'"
                         )
                         accumulatedPositionMs = maxAccumulation
                     }
@@ -209,7 +226,7 @@ internal data class PlaybackSession(
                 // Large position jump - likely app error or major seek
                 Log.w(
                     "PlaybackSession",
-                    "ANOMALY: Large position jump: $lastRecordedPosition -> $newPosition (delta: ${delta}ms, time: ${timeElapsed}ms)",
+                    "ANOMALY: Large position jump: $lastRecordedPosition -> $newPosition (delta: ${delta}ms, time: ${timeElapsed}ms)"
                 )
                 // Don't accumulate to avoid inflating play time
             }
@@ -250,11 +267,13 @@ internal data class PlaybackSession(
      */
     @Synchronized fun pause() {
         if (isPlaying) {
-            wallClockPlayedMs += ((playbackClockMs()) -
-                lastResumeMonotonicMs).coerceAtLeast(0L)
+            wallClockPlayedMs += (
+                (clock.elapsedTimeMillis()) -
+                    lastResumeMonotonicMs
+                ).coerceAtLeast(0L)
             isPlaying = false
             pauseCount++
-            lastPauseTimestamp = System.currentTimeMillis()
+            lastPauseTimestamp = clock.wallTimeMillis()
             Log.d("PlaybackSession", "Paused '$title' (pause #$pauseCount)")
         }
     }
@@ -264,17 +283,20 @@ internal data class PlaybackSession(
      */
     @Synchronized fun resume() {
         if (!isPlaying) {
-            val now = System.currentTimeMillis()
+            val now = clock.wallTimeMillis()
 
             // Calculate pause duration
             lastPauseTimestamp?.let { pauseStart ->
                 val pauseDuration = now - pauseStart
                 totalPauseDurationMs += pauseDuration
-                Log.d("PlaybackSession", "Resumed '$title' after ${pauseDuration}ms pause (total pause: ${totalPauseDurationMs}ms)")
+                Log.d(
+                    "PlaybackSession",
+                    "Resumed '$title' after ${pauseDuration}ms pause (total pause: ${totalPauseDurationMs}ms)"
+                )
             }
 
             isPlaying = true
-            lastResumeMonotonicMs = playbackClockMs()
+            lastResumeMonotonicMs = clock.elapsedTimeMillis()
             // Reset position update time so we don't accumulate the pause gap
             lastPositionUpdateTime = now
             lastPauseTimestamp = null
@@ -311,14 +333,20 @@ internal data class PlaybackSession(
         // Check if duration exceeds estimated duration by unreasonable amount
         estimatedDurationMs?.let { estimated ->
             if (estimated > 0 && duration > estimated * 3) {
-                Log.w("PlaybackSession", "Validation failed: duration ${duration}ms is 3x estimated ${estimated}ms for '$title'")
+                Log.w(
+                    "PlaybackSession",
+                    "Validation failed: duration ${duration}ms is 3x estimated ${estimated}ms for '$title'"
+                )
                 return false
             }
         }
 
         // Check for minimum duration (at least 1 second of playback)
         if (duration < 1000 && positionUpdatesCount > 5) {
-            Log.w("PlaybackSession", "Validation warning: only ${duration}ms recorded despite $positionUpdatesCount updates")
+            Log.w(
+                "PlaybackSession",
+                "Validation warning: only ${duration}ms recorded despite $positionUpdatesCount updates"
+            )
             // Still return true - might be very short track or quick skip
         }
 
