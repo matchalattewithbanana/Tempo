@@ -1,6 +1,10 @@
 package me.avinas.tempo.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import me.avinas.tempo.data.local.LocalTimeSql
 import me.avinas.tempo.data.local.entities.Badge
@@ -26,13 +30,17 @@ interface GamificationDao {
     @Query("SELECT * FROM badges WHERE is_earned = 1 ORDER BY earned_at DESC")
     suspend fun getEarnedBadges(): List<Badge>
 
-    @Query("SELECT * FROM badges ORDER BY is_earned DESC, stars DESC, category ASC, max_progress ASC")
+    @Query(
+        "SELECT * FROM badges ORDER BY is_earned DESC, stars DESC, category ASC, max_progress ASC"
+    )
     fun observeAllBadges(): Flow<List<Badge>>
 
     @Query("SELECT * FROM badges WHERE is_earned = 1 ORDER BY earned_at DESC")
     fun observeEarnedBadges(): Flow<List<Badge>>
 
-    @Query("SELECT * FROM badges WHERE is_earned = 1 AND is_acknowledged = 0 ORDER BY earned_at DESC")
+    @Query(
+        "SELECT * FROM badges WHERE is_earned = 1 AND is_acknowledged = 0 ORDER BY earned_at DESC"
+    )
     fun observeUnacknowledgedBadges(): Flow<List<Badge>>
 
     @Query("UPDATE badges SET is_acknowledged = 1 WHERE badge_id IN (:badgeIds)")
@@ -69,9 +77,23 @@ interface GamificationDao {
               AND (volume_level IS NULL OR volume_level > 0)
             GROUP BY track_id, ${LocalTimeSql.LOCAL_DAY}
         )
-        """,
+        """
     )
     suspend fun getXpPlayCounts(): XpPlayCounts
+
+    /** Shared badge totals: one history scan and a single SQLite statement snapshot. */
+    @Query(
+        """
+        SELECT COUNT(*) AS totalPlays,
+            COALESCE(SUM(playDuration), 0) AS totalTimeMs,
+            COUNT(CASE WHEN ${LocalTimeSql.LOCAL_HOUR} >= 0
+                         AND ${LocalTimeSql.LOCAL_HOUR} < 5 THEN 1 END) AS nightPlays,
+            COUNT(CASE WHEN ${LocalTimeSql.LOCAL_HOUR} >= 5
+                         AND ${LocalTimeSql.LOCAL_HOUR} < 8 THEN 1 END) AS morningPlays
+        FROM listening_events
+        """
+    )
+    suspend fun getBadgeListeningTotals(): BadgeListeningTotals
 
     /** Total listening time in milliseconds */
     @Query("SELECT COALESCE(SUM(playDuration), 0) FROM listening_events")
@@ -98,7 +120,7 @@ interface GamificationDao {
         FROM listening_events le
         INNER JOIN track_artists ta ON ta.track_id = le.track_id
         WHERE (le.volume_level IS NULL OR le.volume_level > 0)
-    """,
+    """
     )
     suspend fun getUniqueArtistCount(): Int
 
@@ -110,7 +132,7 @@ interface GamificationDao {
         JOIN tracks t ON le.track_id = t.id
         LEFT JOIN enriched_metadata em ON em.track_id = t.id
         WHERE em.genres IS NOT NULL AND em.genres != ''
-    """,
+    """
     )
     suspend fun getUniqueGenreCount(): Int
 
@@ -120,12 +142,9 @@ interface GamificationDao {
         SELECT COUNT(*) FROM listening_events 
         WHERE ${LocalTimeSql.LOCAL_HOUR} >= :startHour 
         AND ${LocalTimeSql.LOCAL_HOUR} < :endHour
-    """,
+    """
     )
-    suspend fun getPlayCountBetweenHours(
-        startHour: Int,
-        endHour: Int,
-    ): Int
+    suspend fun getPlayCountBetweenHours(startHour: Int, endHour: Int): Int
 
     /** Get all distinct listening dates for streak calculation */
     @Query(
@@ -133,7 +152,7 @@ interface GamificationDao {
         SELECT DISTINCT ${LocalTimeSql.LOCAL_DAY} as listen_date 
         FROM listening_events 
         ORDER BY listen_date DESC
-    """,
+    """
     )
     suspend fun getDistinctListeningDates(): List<String>
 
@@ -156,7 +175,7 @@ interface GamificationDao {
             WHERE session_id IS NOT NULL 
             GROUP BY session_id
         )
-    """,
+    """
     )
     suspend fun getLongestSessionMs(): Long
 
@@ -174,7 +193,7 @@ interface GamificationDao {
             GROUP BY session_id
             HAVING SUM(playDuration) >= 10800000
         )
-    """,
+    """
     )
     suspend fun getMarathonSessionCount(): Int
 
@@ -204,11 +223,15 @@ interface GamificationDao {
     suspend fun deleteChallengesOlderThan(cutoffDate: String): Int
 
     /** Total xp_reward of completed challenges older than [cutoffDate] (about to be pruned). */
-    @Query("SELECT COALESCE(SUM(xp_reward), 0) FROM daily_challenges WHERE is_completed = 1 AND date < :cutoffDate")
+    @Query(
+        "SELECT COALESCE(SUM(xp_reward), 0) FROM daily_challenges WHERE is_completed = 1 AND date < :cutoffDate"
+    )
     suspend fun sumCompletedXpBefore(cutoffDate: String): Long
 
     /** Add [xp] to the banked (pruned-challenge) XP offset carried in user_level. */
-    @Query("UPDATE user_level SET banked_challenge_xp = COALESCE(banked_challenge_xp, 0) + :xp WHERE id = 1")
+    @Query(
+        "UPDATE user_level SET banked_challenge_xp = COALESCE(banked_challenge_xp, 0) + :xp WHERE id = 1"
+    )
     suspend fun addBankedChallengeXp(xp: Long)
 
     /** Wipe the challenge table. Only used by migration 53->54 to dedupe before the unique index. */
@@ -231,7 +254,7 @@ interface GamificationDao {
                 SELECT COUNT(*) FROM listening_events
                 WHERE timestamp >= :startOfDayMs AND timestamp < :endOfDayMs
                     AND (volume_level IS NULL OR volume_level > 0)
-        """,
+        """
     )
     suspend fun getTodayPlayCount(startOfDayMs: Long, endOfDayMs: Long): Int
 
@@ -249,7 +272,7 @@ interface GamificationDao {
         INNER JOIN track_artists ta ON ta.track_id = le.track_id
         WHERE le.timestamp >= :startOfDayMs AND le.timestamp < :endOfDayMs
           AND (le.volume_level IS NULL OR le.volume_level > 0)
-    """,
+    """
     )
     suspend fun getTodayUniqueArtists(startOfDayMs: Long, endOfDayMs: Long): Int
 
@@ -258,7 +281,7 @@ interface GamificationDao {
         SELECT COALESCE(SUM(playDuration), 0) FROM listening_events
         WHERE timestamp >= :startOfDayMs AND timestamp < :endOfDayMs
           AND (volume_level IS NULL OR volume_level > 0)
-    """,
+    """
     )
     suspend fun getTodayListeningTimeMs(startOfDayMs: Long, endOfDayMs: Long): Long
 
@@ -294,7 +317,7 @@ interface GamificationDao {
             WHERE remaining != ''
         )
         SELECT COUNT(DISTINCT genre) FROM parts WHERE genre != ''
-    """,
+    """
     )
     suspend fun getTodayUniqueGenres(startOfDayMs: Long): Int
 
@@ -339,7 +362,7 @@ interface GamificationDao {
             GROUP BY genre
             HAVING MIN(today) = 1
         )
-    """,
+    """
     )
     suspend fun getTodayNewGenres(startOfDayMs: Long, endOfDayMs: Long): Int
 
@@ -363,7 +386,7 @@ interface GamificationDao {
               INNER JOIN track_artists ta2 ON ta2.track_id = le2.track_id
               WHERE le2.timestamp < :startOfDayMs
           )
-    """,
+    """
     )
     suspend fun getTodayNewArtists(startOfDayMs: Long, endOfDayMs: Long): Int
 
@@ -386,12 +409,12 @@ interface GamificationDao {
         WHERE le.timestamp >= :startOfDayMs AND le.timestamp < :endOfDayMs
           AND (le.volume_level IS NULL OR le.volume_level > 0)
           AND LOWER(TRIM(a.name)) = LOWER(TRIM(:artistName))
-    """,
+    """
     )
     suspend fun getTodayPlayCountForArtist(
         startOfDayMs: Long,
         endOfDayMs: Long,
-        artistName: String,
+        artistName: String
     ): Int
 
     /**
@@ -423,13 +446,9 @@ interface GamificationDao {
                   ),
                   '||| ', '|||'
               ) LIKE '%|||' || LOWER(TRIM(:genre)) || '|||%'
-    """,
+    """
     )
-    suspend fun getTodayPlayCountForGenre(
-        startOfDayMs: Long,
-        endOfDayMs: Long,
-        genre: String,
-    ): Int
+    suspend fun getTodayPlayCountForGenre(startOfDayMs: Long, endOfDayMs: Long, genre: String): Int
 
     /** Count plays today between specific hours (for Early Bird / Night Owl challenges) */
     @Query(
@@ -439,14 +458,21 @@ interface GamificationDao {
         AND (volume_level IS NULL OR volume_level > 0)
         AND ${LocalTimeSql.LOCAL_HOUR} >= :startHour 
         AND ${LocalTimeSql.LOCAL_HOUR} < :endHour
-    """,
+    """
     )
     suspend fun getTodayPlayCountBetweenHours(
         startOfDayMs: Long,
         endOfDayMs: Long,
         startHour: Int,
-        endHour: Int,
+        endHour: Int
     ): Int
 }
 
 data class XpPlayCounts(val fullPlays: Int, val partialPlays: Int)
+
+data class BadgeListeningTotals(
+    val totalPlays: Int,
+    val totalTimeMs: Long,
+    val nightPlays: Int,
+    val morningPlays: Int
+)

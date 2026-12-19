@@ -25,18 +25,30 @@ class PostRestoreCoordinator @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val profileIdentityManager: ProfileIdentityManager,
     private val appearanceRepository: AppearancePreferencesRepository,
-    private val statsRepository: StatsRepository,
+    private val statsRepository: StatsRepository
 ) {
     data class Outcome(
         val appearanceStatus: BackupAppearanceStatus,
-        val warnings: List<BackupRestoreWarning>,
+        val warnings: List<BackupRestoreWarning>
     )
+
+    /**
+     * Invalidate and notify on every exit from the Room restore attempt, including
+     * cancellation after commit. This is intentionally non-suspending cleanup: the caller
+     * may already be cancelled when Room returns. Metadata-only restores also need it.
+     */
+    internal suspend fun <T> restoreLibrary(restore: suspend () -> T): T =
+        restoreWithStatsInvalidation(
+            statsRepository::invalidateCache,
+            statsRepository::notifyMetadataUpdate,
+            restore
+        )
 
     suspend fun complete(
         data: TempoExportData,
         pathMapping: Map<String, String>,
         conflictStrategy: ImportConflictStrategy,
-        onProgress: (ImportExportProgress) -> Unit,
+        onProgress: (ImportExportProgress) -> Unit
     ): Outcome {
         val warnings = mutableListOf<BackupRestoreWarning>()
 
@@ -70,7 +82,7 @@ class PostRestoreCoordinator @Inject constructor(
                 data.appearance?.let {
                     appearanceRepository.restoreBackup(
                         it,
-                        replace = conflictStrategy == ImportConflictStrategy.REPLACE,
+                        replace = conflictStrategy == ImportConflictStrategy.REPLACE
                     )
                 } ?: false
             } catch (cancelled: CancellationException) {
@@ -86,7 +98,7 @@ class PostRestoreCoordinator @Inject constructor(
         if (droppedHotlinks > 0) {
             Log.w(
                 TAG,
-                "Dropped $droppedHotlinks ineligible, duplicate or excess hotlinked URLs from restored backup",
+                "Dropped $droppedHotlinks ineligible, duplicate or excess hotlinked URLs from restored backup"
             )
         }
         if (cacheableHotlinks.isNotEmpty()) {
@@ -101,21 +113,30 @@ class PostRestoreCoordinator @Inject constructor(
             }
         }
 
-        // Force Home/Stats to observe committed data rather than a pre-restore cache snapshot.
-        statsRepository.invalidateCache()
-
         return Outcome(
             appearanceStatus =
-                if (appearanceRestored) {
-                    BackupAppearanceStatus.RESTORED
-                } else {
-                    BackupAppearanceStatus.UNCHANGED
-                },
-            warnings = warnings.toList(),
+            if (appearanceRestored) {
+                BackupAppearanceStatus.RESTORED
+            } else {
+                BackupAppearanceStatus.UNCHANGED
+            },
+            warnings = warnings.toList()
         )
     }
 
     private companion object {
         const val TAG = "PostRestoreCoordinator"
     }
+}
+
+/** Keep the cache boundary independent of optional post-commit side effects. */
+internal suspend fun <T> restoreWithStatsInvalidation(
+    invalidate: () -> Unit,
+    notifyMetadataUpdate: () -> Unit,
+    restore: suspend () -> T
+): T = try {
+    restore()
+} finally {
+    invalidate()
+    notifyMetadataUpdate()
 }

@@ -2,7 +2,7 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.TopAlbum
 
 /** Query family inherited by [StatsDao]; split without changing SQL or repository call sites. */
 interface StatsExtendedArtistQueries {
@@ -25,7 +25,7 @@ interface StatsExtendedArtistQueries {
             GROUP BY t.album
             HAVING COUNT(DISTINCT t.id) > 1
         )
-    """,
+    """
     )
     suspend fun getArtistUniqueAlbumsPlayed(artistName: String): Int
 
@@ -35,7 +35,7 @@ interface StatsExtendedArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.artist = :artistName
-    """,
+    """
     )
     suspend fun getArtistUniqueTracksPlayed(artistName: String): Int
 
@@ -54,7 +54,7 @@ interface StatsExtendedArtistQueries {
         FROM enriched_metadata em
         INNER JOIN tracks t ON em.track_id = t.id
         WHERE t.artist = :artistName AND em.audio_features_json IS NOT NULL
-    """,
+    """
     )
     suspend fun getArtistAudioFeatures(artistName: String): AudioFeaturesRaw?
 
@@ -64,7 +64,7 @@ interface StatsExtendedArtistQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.artist = :artistName
-    """,
+    """
     )
     suspend fun getArtistListeningDates(artistName: String): ArtistListeningDates?
 
@@ -77,7 +77,7 @@ interface StatsExtendedArtistQueries {
         GROUP BY hour
         ORDER BY COUNT(*) DESC
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistPeakListeningHour(artistName: String): Int?
 
@@ -106,7 +106,7 @@ interface StatsExtendedArtistQueries {
             ELSE 2
         END, t.id
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistCountry(artistName: String): String?
 
@@ -127,7 +127,7 @@ interface StatsExtendedArtistQueries {
               AND (em.spotify_artist_image_url IS NOT NULL OR em.itunes_artist_image_url IS NOT NULL 
                    OR em.lastfm_artist_image_url IS NOT NULL OR em.deezer_artist_image_url IS NOT NULL)
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistImageAsPrimaryArtist(artistName: String): String?
 
@@ -159,7 +159,7 @@ interface StatsExtendedArtistQueries {
         AND (em.spotify_artist_image_url IS NOT NULL OR em.itunes_artist_image_url IS NOT NULL 
              OR em.lastfm_artist_image_url IS NOT NULL OR em.deezer_artist_image_url IS NOT NULL)
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistImageAsFirstArtist(artistName: String): String?
 
@@ -184,7 +184,7 @@ interface StatsExtendedArtistQueries {
               AND (em.spotify_artist_image_url IS NOT NULL OR em.itunes_artist_image_url IS NOT NULL 
                    OR em.lastfm_artist_image_url IS NOT NULL OR em.deezer_artist_image_url IS NOT NULL)
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistImageFromEnrichedMetadata(artistName: String): String?
 
@@ -217,9 +217,45 @@ interface StatsExtendedArtistQueries {
               AND (em.spotify_artist_image_url IS NOT NULL OR em.itunes_artist_image_url IS NOT NULL 
                    OR em.lastfm_artist_image_url IS NOT NULL OR em.deezer_artist_image_url IS NOT NULL)
         LIMIT 1
-    """,
+    """
     )
     suspend fun getArtistImageByArtistId(artistId: Long): String?
+
+    /** Observe only canonical artist artwork, without joining listening events. */
+    @Query(
+        """
+        SELECT a.id AS artistId, COALESCE(
+            NULLIF(TRIM(a.image_url), ''),
+            (SELECT COALESCE(
+                NULLIF(em.spotify_artist_image_url, ''),
+                NULLIF(em.itunes_artist_image_url, ''),
+                NULLIF(em.lastfm_artist_image_url, ''),
+                NULLIF(em.deezer_artist_image_url, '')
+            )
+            FROM enriched_metadata em
+            INNER JOIN track_artists ta ON ta.track_id = em.track_id
+            WHERE ta.artist_id = a.id AND ta.role = 'PRIMARY'
+              AND (
+                  (a.spotify_id IS NOT NULL AND em.spotify_artist_id = a.spotify_id)
+                  OR (a.spotify_id IS NULL AND
+                      (SELECT COUNT(*) FROM track_artists ta2 WHERE ta2.track_id = ta.track_id) = 1)
+              )
+              AND COALESCE(
+                  NULLIF(em.spotify_artist_image_url, ''),
+                  NULLIF(em.itunes_artist_image_url, ''),
+                  NULLIF(em.lastfm_artist_image_url, ''),
+                  NULLIF(em.deezer_artist_image_url, '')
+              ) IS NOT NULL
+            ORDER BY em.track_id
+            LIMIT 1)
+        ) AS artworkUrl
+        FROM artists a
+        WHERE a.id IN (:artistIds)
+        """
+    )
+    fun observeArtistArtwork(
+        artistIds: List<Long>
+    ): kotlinx.coroutines.flow.Flow<List<ArtistArtworkRow>>
 
     @Query(
         """
@@ -239,12 +275,9 @@ interface StatsExtendedArtistQueries {
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopAlbumsForArtist(
-        artistName: String,
-        limit: Int,
-    ): List<TopAlbum>
+    suspend fun getTopAlbumsForArtist(artistName: String, limit: Int): List<TopAlbum>
 
     @Query(
         """
@@ -253,13 +286,9 @@ interface StatsExtendedArtistQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.album = :albumName
         AND (t.primary_artist_id = :artistId OR LOWER(t.artist) = LOWER(:artistName))
-    """,
+    """
     )
-    suspend fun getAlbumPlayCount(
-        albumName: String,
-        artistName: String,
-        artistId: Long,
-    ): Int
+    suspend fun getAlbumPlayCount(albumName: String, artistName: String, artistId: Long): Int
 
     @Query(
         """
@@ -268,13 +297,9 @@ interface StatsExtendedArtistQueries {
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.album = :albumName
         AND (t.primary_artist_id = :artistId OR LOWER(t.artist) = LOWER(:artistName))
-    """,
+    """
     )
-    suspend fun getAlbumTotalTime(
-        albumName: String,
-        artistName: String,
-        artistId: Long,
-    ): Long
+    suspend fun getAlbumTotalTime(albumName: String, artistName: String, artistId: Long): Long
 
     @Query(
         """
@@ -301,12 +326,12 @@ interface StatsExtendedArtistQueries {
         AND (t.primary_artist_id = :artistId OR LOWER(t.artist) = LOWER(:artistName))
         GROUP BY t.id
         ORDER BY t.title ASC
-    """,
+    """
     )
     suspend fun getTracksForAlbumWithStats(
         albumName: String,
         artistName: String,
-        artistId: Long,
+        artistId: Long
     ): List<TrackWithStatsRaw>
 
     @Query(
@@ -328,7 +353,9 @@ interface StatsExtendedArtistQueries {
         WHERE em.track_id = :trackId
         AND em.audio_features_json IS NOT NULL
         LIMIT 1
-    """,
+    """
     )
     suspend fun getTrackAudioFeaturesRaw(trackId: Long): TrackAudioFeaturesRaw?
 }
+
+data class ArtistArtworkRow(val artistId: Long, val artworkUrl: String?)

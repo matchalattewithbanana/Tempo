@@ -2,7 +2,6 @@ package me.avinas.tempo.data.local
 
 import android.content.Context
 import android.util.Log
-import java.io.File
 
 /**
  * Pre-migration safety net, originally added for the schema-52 reconciliation release (v4.8.3)
@@ -23,9 +22,9 @@ import java.io.File
  * - Never opens the database through SQLite/Room (no WAL recovery side effects,
  *   no locks): it only copies files.
  * - Runs at most once per target schema version per install (flagged in
- *   SharedPreferences), so there is no per-launch cost.
- * - Any failure here is logged and swallowed: the safety net must never itself
- *   block app startup.
+ *   SharedPreferences), apart from the lightweight file/marker check.
+ * - Failures are logged and swallowed, preserving the existing best-effort
+ *   migration policy. A fully published backup survives marker-write failure.
  */
 object MigrationSafetyNet {
 
@@ -36,9 +35,6 @@ object MigrationSafetyNet {
     // The marker identifies the target, not the oldest source schema. A marker
     // from a previous migration must not suppress protection for a newer target.
     private const val GUARDED_VERSION = AppDatabase.VERSION
-
-    /** Raw suffixes Room/SQLite may have created next to the main database file. */
-    private val DB_FILE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
 
     @Synchronized
     fun snapshotBeforeMigrationIfNeeded(context: Context) {
@@ -52,7 +48,12 @@ object MigrationSafetyNet {
             // On a checkpointed database, the header is enough to avoid copying
             // a current-schema library. With a nonempty WAL/journal the header
             // alone is not authoritative, so preserve the conservative snapshot.
-            if (MigrationSnapshotFiles.currentCheckpointedVersion(dbFile)?.let { it >= GUARDED_VERSION } == true) {
+            if (MigrationSnapshotFiles.currentCheckpointedVersion(dbFile)?.let {
+                    it >=
+                        GUARDED_VERSION
+                } ==
+                true
+            ) {
                 return
             }
 
@@ -62,36 +63,13 @@ object MigrationSafetyNet {
                 return
             }
 
-            val snapshotDir = File(dbFile.parentFile, "tempo-pre$GUARDED_VERSION-${java.util.UUID.randomUUID()}")
-            check(snapshotDir.mkdir()) { "Unable to create migration snapshot directory" }
-            var complete = false
-            try {
-                fun inventory() = DB_FILE_SUFFIXES.map { File(dbFile.parentFile, "tempo.db$it") }
-                    .filter { it.exists() }
-                    .associateWith { MigrationSnapshotFiles.Stamp(it.length(), it.lastModified()) }
-                val sources = inventory()
-                check(dbFile in sources) { "Database disappeared before snapshot" }
-                sources.forEach { (source, stamp) ->
-                    val target = File(snapshotDir, source.name)
-                    source.inputStream().use { input ->
-                        java.io.FileOutputStream(target).use { output ->
-                            input.copyTo(output)
-                            output.fd.sync()
-                        }
-                    }
-                    check(target.length() == stamp.size) { "Incomplete migration snapshot" }
-                }
-                check(inventory() == sources) { "Database files changed during snapshot" }
-                check(prefs.edit().putInt(KEY_SNAPSHOT_DONE_FOR_VERSION, GUARDED_VERSION).commit()) {
-                    "Unable to record complete migration snapshot"
-                }
-                complete = true
-                Log.i(TAG, "Pre-migration snapshot complete (${sources.size} files)")
-            } finally {
-                // Failed attempts cannot suppress the next attempt or accumulate partial copies.
-                if (!complete) snapshotDir.deleteRecursively()
+            val snapshot = MigrationSnapshotFiles.publish(dbFile, GUARDED_VERSION)
+            // Publishing precedes the marker. If the preference write fails, retain the
+            // complete backup instead of discarding the only known recovery copy.
+            check(prefs.edit().putInt(KEY_SNAPSHOT_DONE_FOR_VERSION, GUARDED_VERSION).commit()) {
+                "Unable to record complete migration snapshot"
             }
-
+            Log.i(TAG, "Pre-migration snapshot complete (${snapshot.listFiles()?.size ?: 0} files)")
         } catch (e: Exception) {
             // Absolutely never block startup because of the safety net itself.
             Log.w(TAG, "Safety snapshot skipped due to error", e)

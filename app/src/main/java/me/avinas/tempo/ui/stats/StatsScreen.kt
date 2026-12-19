@@ -2,18 +2,6 @@
 
 package me.avinas.tempo.ui.stats
 
-import me.avinas.tempo.data.repository.withCurrentArtwork
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
-
-import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import me.avinas.tempo.ui.theme.rememberReducedMotion
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -24,41 +12,83 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.data.repository.withCurrentArtwork
+import me.avinas.tempo.data.stats.StatItem
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
-import me.avinas.tempo.data.stats.StatItem
-import me.avinas.tempo.ui.components.TimePeriodMenu
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.LoadErrorNotice
+import me.avinas.tempo.ui.components.LocalWalkthroughController
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.TimePeriodMenu
+import me.avinas.tempo.ui.components.WalkthroughStep
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalLayoutApi::class
+)
 @Composable
 fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
@@ -70,20 +100,35 @@ fun StatsScreen(
     onWidgetPeriodHandled: () -> Unit = {},
     scrollToTop: Boolean = false,
     onScrollToTopHandled: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val rankedState by viewModel.uiState.collectAsStateWithLifecycle()
-    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val albumArtwork by viewModel.albumArtwork.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val uiState = remember(rankedState, trackArtwork, albumArtwork) {
-        if (trackArtwork.isEmpty() && albumArtwork.isEmpty()) rankedState else rankedState.copy(
-            items = rankedState.items.map { item ->
-                when (item) {
-                    is TopTrack -> item.withCurrentArtwork(trackArtwork)
-                    is TopAlbum -> item.withCurrentArtwork(albumArtwork)
-                    else -> item
+    val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(
+        initialValue = emptyMap()
+    )
+    val albumArtwork by viewModel.albumArtwork.collectAsStateWithLifecycle(
+        initialValue = emptyMap()
+    )
+    val artistArtwork by viewModel.artistArtwork.collectAsStateWithLifecycle(
+        initialValue = emptyMap()
+    )
+    val uiState = remember(rankedState, trackArtwork, albumArtwork, artistArtwork) {
+        if (trackArtwork.isEmpty() && albumArtwork.isEmpty() &&
+            artistArtwork.isEmpty()
+        ) {
+            rankedState
+        } else {
+            rankedState.copy(
+                items = rankedState.items.map { item ->
+                    when (item) {
+                        is TopTrack -> item.withCurrentArtwork(trackArtwork)
+                        is TopAlbum -> item.withCurrentArtwork(albumArtwork)
+                        is TopArtist -> item.withCurrentArtwork(artistArtwork)
+                        else -> item
+                    }
                 }
-            },
-        )
+            )
+        }
     }
     val appearance = LocalTempoAppearance.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -95,7 +140,15 @@ fun StatsScreen(
     // New tab/range/sort/search = new list: recreate state so scroll resets to
     // 0 synchronously before the next measure. The old manual scroll-to-item
     // clamp fought flings mid-measure (subcompose crash trigger) and is gone.
-    val listState = remember(uiState.selectedTab, uiState.selectedTimeRange, uiState.selectedSortBy, uiState.searchQuery) { LazyListState() }
+    val listState =
+        remember(
+            uiState.selectedTab,
+            uiState.selectedTimeRange,
+            uiState.selectedSortBy,
+            uiState.searchQuery
+        ) {
+            LazyListState()
+        }
     LaunchedEffect(scrollToTop, listState) {
         if (scrollToTop) {
             listState.scrollToItem(0)
@@ -144,7 +197,7 @@ fun StatsScreen(
     // issued a scroll during flings, fighting remeasure and triggering the
     // subcompose IllegalArgumentException. Stable keys + state recreation
     // above make it unnecessary (Lazy clamps internally).
-    val walkthroughController = me.avinas.tempo.ui.components.LocalWalkthroughController.current
+    val walkthroughController = LocalWalkthroughController.current
 
     // Pagination Logic - simplified for better scroll performance
     val isAtBottom by remember(listState) {
@@ -191,14 +244,15 @@ fun StatsScreen(
     }
 
     val floatingInset = me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset.current
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth()) {
                     // Top Bar
                     val isScrolled by remember(listState) {
                         derivedStateOf {
-                            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                            listState.firstVisibleItemIndex > 0 ||
+                                listState.firstVisibleItemScrollOffset > 0
                         }
                     }
                     if (!searchOpen) {
@@ -218,14 +272,28 @@ fun StatsScreen(
                     // Declared last so it draws above the top bar and list content.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = searchOpen,
-                        enter = if (reducedMotion) EnterTransition.None else expandHorizontally(
-                            expandFrom = Alignment.End,
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
-                        ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
-                        exit = if (reducedMotion) ExitTransition.None else shrinkHorizontally(
-                            shrinkTowards = Alignment.End,
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
-                        ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()),
+                        enter = if (reducedMotion) {
+                            EnterTransition.None
+                        } else {
+                            expandHorizontally(
+                                expandFrom = Alignment.End,
+                                animationSpec = MaterialTheme.motionScheme
+                                    .fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                            ) + fadeIn(
+                                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                            )
+                        },
+                        exit = if (reducedMotion) {
+                            ExitTransition.None
+                        } else {
+                            shrinkHorizontally(
+                                shrinkTowards = Alignment.End,
+                                animationSpec = MaterialTheme.motionScheme
+                                    .fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                            ) + fadeOut(
+                                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                            )
+                        },
                         modifier = Modifier.align(Alignment.TopCenter)
                     ) {
                         Box(
@@ -266,35 +334,36 @@ fun StatsScreen(
                         modifier = Modifier.align(Alignment.TopCenter)
                             .widthIn(max = 960.dp)
                             .fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp) // Increased spacing for vertical rhythm
+                        // Increased spacing for vertical rhythm
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         // 1. Sticky Tab Selector + Search
                         stickyHeader(key = "sticky_tab_selector") {
-                             Column(
-                                 modifier = Modifier
-                                     .fillMaxWidth()
-                                     .padding(bottom = 12.dp)
-                             ) {
-                                 StatsTabSelector(
-                                     selectedTab = uiState.selectedTab,
-                                     onTabSelected = viewModel::onTabSelected
-                                 )
-                             }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp)
+                            ) {
+                                StatsTabSelector(
+                                    selectedTab = uiState.selectedTab,
+                                    onTabSelected = viewModel::onTabSelected
+                                )
+                            }
                         }
 
                         item(key = "ranking_controls") {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 TimePeriodMenu(
                                     selectedRange = uiState.selectedTimeRange,
                                     onRangeSelected = viewModel::onTimeRangeSelected,
-                                    availableRanges = StatsAvailableRanges,
+                                    availableRanges = StatsAvailableRanges
                                 )
                                 SortBySelector(
                                     selectedSortBy = uiState.selectedSortBy,
-                                    onSortBySelected = viewModel::onSortBySelected,
+                                    onSortBySelected = viewModel::onSortBySelected
                                 )
                             }
                         }
@@ -305,11 +374,13 @@ fun StatsScreen(
                             }
                         }
 
-                        if (uiState.selectedTab == StatsTab.TOP_ALBUMS && uiState.searchQuery.isBlank()) {
+                        if (uiState.selectedTab == StatsTab.TOP_ALBUMS &&
+                            uiState.searchQuery.isBlank()
+                        ) {
                             item(key = "album_poster") {
                                 TextButton(
                                     onClick = { showAlbumPoster = true },
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
                                 ) {
                                     Icon(Icons.Rounded.Album, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
@@ -337,10 +408,10 @@ fun StatsScreen(
                                     SearchEmptyState(query = uiState.searchQuery)
                                 } else {
                                     me.avinas.tempo.ui.components.EmptyState(
-                                         modifier = Modifier
-                                             .fillMaxWidth(),
-                                         timeRange = uiState.selectedTimeRange,
-                                         onCheckSupportedApps = onNavigateToSupportedApps
+                                        modifier = Modifier
+                                            .fillMaxWidth(),
+                                        timeRange = uiState.selectedTimeRange,
+                                        onCheckSupportedApps = onNavigateToSupportedApps
                                     )
                                 }
                             }
@@ -349,7 +420,7 @@ fun StatsScreen(
                                 item(key = "refresh_error") {
                                     LoadErrorNotice(
                                         message = stringResource(R.string.listen_refresh_failed),
-                                        onRetry = { scope.launch { viewModel.refresh() } },
+                                        onRetry = { scope.launch { viewModel.refresh() } }
                                     )
                                 }
                             }
@@ -357,27 +428,36 @@ fun StatsScreen(
                             // In search mode there is no hero: every match is shown with its
                             // global ranking position, which is the point of the search.
                             val isSearching = uiState.searchQuery.isNotBlank()
-                            val firstItem = uiState.items.firstOrNull().takeIf { appearance.highlightTopResult && !isSearching }
-                            val remainingItems = if (firstItem == null) uiState.items else uiState.items.drop(1)
-
+                            val firstItem = uiState.items.firstOrNull().takeIf {
+                                appearance.highlightTopResult &&
+                                    !isSearching
+                            }
+                            val remainingItems = if (firstItem ==
+                                null
+                            ) {
+                                uiState.items
+                            } else {
+                                uiState.items.drop(1)
+                            }
 
                             // Rank 1 Hero
                             if (firstItem != null) {
                                 item(key = "hero_item") {
                                     LaunchedEffect(firstItem) {
-                                        // Try to trigger, controller handles priority/dismissal state
-                                        walkthroughController.checkAndTrigger(me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK)
+                                        // The controller handles priority and dismissal state.
+                                        walkthroughController.checkAndTrigger(
+                                            WalkthroughStep.STATS_ITEM_CLICK
+                                        )
                                     }
 
                                     Box(
                                         modifier = Modifier.onGloballyPositioned { coordinates ->
                                             walkthroughController.registerTarget(
-                                                me.avinas.tempo.ui.components.WalkthroughStep.STATS_ITEM_CLICK,
+                                                WalkthroughStep.STATS_ITEM_CLICK,
                                                 coordinates
                                             )
                                         }
                                     ) {
-
                                         HeroStatItem(
                                             item = firstItem,
                                             onNavigate = { onStatItemClick(firstItem) }
@@ -399,12 +479,19 @@ fun StatsScreen(
                                     }
                                 }
                             ) { index, item ->
-                                val rank = if (isSearching) (itemRank(item) ?: (index + 1)) else (index + if (firstItem == null) 1 else 2) // Search shows global rank
+                                val rank = if (isSearching) {
+                                    (itemRank(item) ?: (index + 1))
+                                } else {
+                                    (
+                                        index +
+                                            if (firstItem == null) 1 else 2
+                                        ) // Search shows global rank
+                                }
                                 Box {
                                     RankedStatItem(
                                         rank = rank,
                                         item = item,
-                                        onClick = onStatItemClick,
+                                        onClick = onStatItemClick
                                     )
                                 }
                             }
@@ -413,8 +500,13 @@ fun StatsScreen(
                         // Loading More Indicator
                         if (uiState.isLoadingMore) {
                             item(key = "loading_more") {
-                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    TempoCircularLoadingIndicator(color = MaterialTheme.colorScheme.primary)
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    TempoCircularLoadingIndicator(
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         }
@@ -428,12 +520,15 @@ fun StatsScreen(
                     modifier = Modifier.align(Alignment.TopCenter)
                         .statusBarsPadding()
                         .fillMaxWidth()
-                        .semantics { contentDescription = loadingDescription },
+                        .semantics { contentDescription = loadingDescription }
                 )
             }
             SnackbarHost(
                 hostState = albumSnackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + floatingInset),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(
+                    bottom =
+                    8.dp + floatingInset
+                )
             )
         }
 
@@ -441,7 +536,7 @@ fun StatsScreen(
             AlbumPosterEditor(
                 period = uiState.selectedTimeRange,
                 sortBy = uiState.selectedSortBy,
-                onDismiss = { showAlbumPoster = false },
+                onDismiss = { showAlbumPoster = false }
             )
         }
 
@@ -466,7 +561,14 @@ internal fun resolveNavigation(
 ) {
     when (item) {
         is TopTrack -> onTrack(item.trackId)
-        is TopArtist -> if (item.artistId != null && item.artistId > 0) onArtist("id:${item.artistId}") else onArtist(item.artist)
+        is TopArtist -> if (item.artistId != null &&
+            item.artistId > 0
+        ) {
+            onArtist("id:${item.artistId}")
+        } else {
+            onArtist(item.artist)
+        }
+
         is TopAlbum -> onAlbum(item.album, item.artist)
     }
 }

@@ -1216,19 +1216,23 @@ document.getElementById('btn-test-connected')?.addEventListener('click', async (
   btn.textContent = 'Testing…';
   resultEl.style.display = 'none';
 
-  let dev = await tryPing(currentPairing.phoneIp, currentPairing.authToken);
+  const testedPairing = currentPairing;
+  let dev = await tryPing(testedPairing.phoneIp, testedPairing.authToken);
   const statusEl = document.getElementById('paired-status')!;
 
   // If stored address fails, silently try mDNS — the phone may have a new IP
-  if (dev === null && currentPairing.phoneIp !== MDNS_HOSTNAME) {
-    dev = await tryPing(MDNS_HOSTNAME, currentPairing.authToken);
+  if (dev === null && testedPairing.phoneIp !== MDNS_HOSTNAME) {
+    dev = await tryPing(MDNS_HOSTNAME, testedPairing.authToken);
     if (dev !== null) {
       // mDNS worked — update stored address so future syncs use it directly
-      const updated = { ...currentPairing, phoneIp: MDNS_HOSTNAME };
-      await send(MessageType.SetPairing, { pairing: updated });
-      currentPairing = updated;
-      document.getElementById('paired-ip')!.textContent = MDNS_HOSTNAME;
-      console.log('[Tempo] Test Connection: phone found via mDNS, updated stored address');
+      const result = await send(MessageType.UpdatePairingAddress, { generation: testedPairing.generation, authToken: testedPairing.authToken, phoneIp: MDNS_HOSTNAME });
+      if (result?.pairing) {
+        currentPairing = result.pairing;
+        document.getElementById('paired-ip')!.textContent = MDNS_HOSTNAME;
+      } else {
+        dev = null;
+        await refreshPairing();
+      }
     }
   }
 
@@ -1236,7 +1240,7 @@ document.getElementById('btn-test-connected')?.addEventListener('click', async (
   if (dev !== null) {
     const latencyColor = dev.latencyMs < 100 ? 'var(--success)' : dev.latencyMs < 500 ? 'var(--warning)' : 'var(--danger)';
     resultEl.className  = 'test-result success';
-    resultEl.textContent = `✓ Phone reachable${dev.device && dev.device !== currentPairing.phoneIp ? ` — ${dev.device}` : ''} (${dev.latencyMs}ms)`;
+    resultEl.textContent = `✓ Phone reachable${dev.device && dev.device !== testedPairing.phoneIp ? ` — ${dev.device}` : ''} (${dev.latencyMs}ms)`;
     statusEl.textContent = '✓ Reachable';
     statusEl.style.color = latencyColor;
   } else {
@@ -1292,7 +1296,8 @@ document.getElementById('btn-rebuild-connection')?.addEventListener('click', asy
   statusText.textContent = 'Searching for your phone…';
   panel.style.display = '';
 
-  const token = currentPairing.authToken;
+  const recoveryPairing = currentPairing;
+  const token = recoveryPairing.authToken;
   const port  = currentPairing.phonePort;
 
   // ── Step 1: mDNS ──────────────────────────────────────────────────────────
@@ -1369,15 +1374,17 @@ document.getElementById('btn-rebuild-connection')?.addEventListener('click', asy
   }
 
   // ── Result ────────────────────────────────────────────────────────────────
+  let recoveredPairing: PairingInfo | null = null;
   if (foundIp) {
+    const result = await send(MessageType.UpdatePairingAddress, { generation: recoveryPairing.generation, authToken: recoveryPairing.authToken, phoneIp: foundIp });
+    recoveredPairing = result?.pairing ?? null;
+  }
+  if (foundIp && recoveredPairing) {
     spinner.className     = 'rebuild-spinner done';
     statusText.textContent = `✓ Reconnected — address updated`;
     statusText.style.color = 'var(--success)';
 
-    // Persist the new address
-    const updated = { ...currentPairing, phoneIp: foundIp };
-    await send(MessageType.SetPairing, { pairing: updated });
-    currentPairing = updated;
+    currentPairing = recoveredPairing;
 
     // Update the info grid live
     document.getElementById('paired-ip')!.textContent = foundIp;
@@ -1395,7 +1402,7 @@ document.getElementById('btn-rebuild-connection')?.addEventListener('click', asy
 
   } else {
     spinner.className      = 'rebuild-spinner failed';
-    statusText.textContent = '✗ Phone not found on this network';
+    statusText.textContent = foundIp ? '✗ Pairing changed — try again' : '✗ Phone not found on this network';
     statusText.style.color = 'var(--danger)';
     setTimeout(() => { statusText.style.color = ''; }, 4000);
   }

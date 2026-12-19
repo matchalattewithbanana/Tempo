@@ -4,20 +4,30 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import me.avinas.tempo.data.local.AppDatabase
-import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
-import me.avinas.tempo.data.local.entities.*
-import me.avinas.tempo.data.profile.ProfileIdentityManager
-import java.io.*
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
+import me.avinas.tempo.data.local.entities.Album
+import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.profile.ProfileIdentityManager
 
 /**
  * Import and export of Tempo's backup ZIP: `data.json` with every entity, plus an optional
@@ -30,7 +40,7 @@ class ImportExportManager @Inject constructor(
     private val database: AppDatabase,
     private val profileIdentityManager: ProfileIdentityManager,
     private val appearanceRepository: me.avinas.tempo.ui.appearance.AppearancePreferencesRepository,
-    private val postRestoreCoordinator: PostRestoreCoordinator,
+    private val postRestoreCoordinator: PostRestoreCoordinator
 ) {
     companion object {
         private const val TAG = "ImportExportManager"
@@ -38,7 +48,7 @@ class ImportExportManager @Inject constructor(
 
         // Chunk size for feeding streamed import rows into the dedup pipeline.
     }
-    
+
     private val moshi = buildImportExportMoshi()
     private val codec = TempoExportJsonCodec(moshi)
 
@@ -46,10 +56,10 @@ class ImportExportManager @Inject constructor(
     // state (progress flow) while hammering the DB. A manual backup and a scheduled
     // worker backup must never interleave, so only one operation runs at a time.
     private val operationGate = ImportExportOperationGate()
-    
+
     private val _progress = MutableStateFlow<ImportExportProgress?>(null)
     val progress: StateFlow<ImportExportProgress?> = _progress.asStateFlow()
-    
+
     /**
      * Export all data to a ZIP at [uri].
      *
@@ -60,7 +70,7 @@ class ImportExportManager @Inject constructor(
     suspend fun exportData(
         uri: Uri,
         includeLocalImages: Boolean = true,
-        format: BackupExportFormat = BackupExportFormat.FULL,
+        format: BackupExportFormat = BackupExportFormat.FULL
     ): ImportExportResult = withContext(Dispatchers.IO) {
         val operationLease = operationGate.tryAcquire()
         if (operationLease == null) {
@@ -69,7 +79,8 @@ class ImportExportManager @Inject constructor(
             )
         }
 
-        val stagingFile = File(context.cacheDir, "export_staging_${System.currentTimeMillis()}.tempo")
+        val stagingFile =
+            File(context.cacheDir, "export_staging_${System.currentTimeMillis()}.tempo")
         try {
             val result = writeBackupArchive(stagingFile, includeLocalImages, format)
             if (result is ImportExportResult.Error) return@withContext result
@@ -103,40 +114,51 @@ class ImportExportManager @Inject constructor(
      * The target must be a fresh/throwaway cache file — unlike [exportData]
      * there is no pre-existing user content to protect, so no staging copy.
      */
-    suspend fun exportToFile(
-        target: File,
-        includeLocalImages: Boolean = true
-    ): ImportExportResult = withContext(Dispatchers.IO) {
-        val operationLease = operationGate.tryAcquire()
-        if (operationLease == null) {
-            return@withContext ImportExportResult.Error(
-                "Another backup/restore is already in progress. Please wait for it to finish."
-            )
+    suspend fun exportToFile(target: File, includeLocalImages: Boolean = true): ImportExportResult =
+        withContext(Dispatchers.IO) {
+            val operationLease = operationGate.tryAcquire()
+            if (operationLease == null) {
+                return@withContext ImportExportResult.Error(
+                    "Another backup/restore is already in progress. Please wait for it to finish."
+                )
+            }
+            try {
+                writeBackupArchive(target, includeLocalImages)
+            } finally {
+                _progress.value = null
+                operationLease.release()
+            }
         }
-        try {
-            writeBackupArchive(target, includeLocalImages)
-        } finally {
-            _progress.value = null
-            operationLease.release()
-        }
-    }
 
     /** Stages consistent database JSON first; image copying and ZIP compression hold no DB lock. */
     private suspend fun writeBackupArchive(
         target: File,
         includeLocalImages: Boolean,
-        format: BackupExportFormat = BackupExportFormat.FULL,
+        format: BackupExportFormat = BackupExportFormat.FULL
     ): ImportExportResult = withContext(Dispatchers.IO) {
-        val snapshotFile = File(context.cacheDir, "export_snapshot_${java.util.UUID.randomUUID()}.json")
+        val snapshotFile =
+            File(context.cacheDir, "export_snapshot_${java.util.UUID.randomUUID()}.json")
         try {
             _progress.value = ImportExportProgress("Collecting data...", 0, 100, true)
             // DataStore is a separate persistence system; capture identity once, outside Room.
             val profile = profileIdentityManager.getProfileIdentity()
-            val appearance = if (format == BackupExportFormat.FULL) appearanceRepository.exportBackup() else null
+            val appearance = if (format ==
+                BackupExportFormat.FULL
+            ) {
+                appearanceRepository.exportBackup()
+            } else {
+                null
+            }
             val imageSources = linkedMapOf<String, File>()
-            val result = BackupSnapshotWriter(database, codec).write(snapshotFile, profile) { shell ->
+            val result = BackupSnapshotWriter(
+                database,
+                codec
+            ).write(snapshotFile, profile) { shell ->
                 val (localPaths, hotlinks) = collectImageUrls(
-                    shell.tracks, shell.artists, shell.albums, shell.enrichedMetadata
+                    shell.tracks,
+                    shell.artists,
+                    shell.albums,
+                    shell.enrichedMetadata
                 )
                 val paths = buildSet {
                     if (includeLocalImages) {
@@ -156,10 +178,16 @@ class ImportExportManager @Inject constructor(
                         manifest[name] = path
                     }
                 }
-                check(manifest.size <= BackupArchivePolicy.MAX_IMAGE_ENTRIES) { "Backup contains too many image entries" }
-                format.prepare(shell.copy(
-                    localImageManifest = manifest, hotlinkedUrls = hotlinks, appearance = appearance
-                ))
+                check(manifest.size <= BackupArchivePolicy.MAX_IMAGE_ENTRIES) {
+                    "Backup contains too many image entries"
+                }
+                format.prepare(
+                    shell.copy(
+                        localImageManifest = manifest,
+                        hotlinkedUrls = hotlinks,
+                        appearance = appearance
+                    )
+                )
             }
 
             check(snapshotFile.length() <= BackupArchivePolicy.MAX_DATA_JSON_BYTES) {
@@ -177,7 +205,9 @@ class ImportExportManager @Inject constructor(
                         // manifest that claims a missing/partially copied image was included.
                         val bytes = file.inputStream().use { input ->
                             BackupArchivePolicy.copyArtwork(
-                                input, zip, BackupArchivePolicy.MAX_TOTAL_IMAGE_BYTES - totalImageBytes,
+                                input,
+                                zip,
+                                BackupArchivePolicy.MAX_TOTAL_IMAGE_BYTES - totalImageBytes
                             ) { coroutineContext.ensureActive() }
                         }
                         totalImageBytes += bytes
@@ -196,7 +226,13 @@ class ImportExportManager @Inject constructor(
                 return@withContext ImportExportResult.Error(message)
             }
             _progress.value = ImportExportProgress("Export complete!", 100, 100)
-            if (appearance != null) result.copy(appearanceStatus = BackupAppearanceStatus.INCLUDED) else result
+            if (appearance !=
+                null
+            ) {
+                result.copy(appearanceStatus = BackupAppearanceStatus.INCLUDED)
+            } else {
+                result
+            }
         } catch (e: CancellationException) {
             target.delete()
             throw e
@@ -209,101 +245,100 @@ class ImportExportManager @Inject constructor(
         }
     }
 
-    suspend fun importData(
-        uri: Uri,
-        conflictStrategy: ImportConflictStrategy
-    ): ImportExportResult = withContext(Dispatchers.IO) {
-        val operationLease = operationGate.tryAcquire()
-        if (operationLease == null) {
-            return@withContext ImportExportResult.Error(
-                "Another backup/restore is already in progress. Please wait for it to finish."
-            )
-        }
-
-        val stagingDbFile =
-            File(context.cacheDir, "import_restore_${java.util.UUID.randomUUID()}.db")
-        var stagingStore: RestoreStagingStore? = null
-        var artworkStaging: RestoreArtworkStaging? = null
-
-        try {
-            val rows = RestoreStagingStore(stagingDbFile)
-            stagingStore = rows
-            val artwork =
-                RestoreArtworkStaging(context.cacheDir, File(context.filesDir, ALBUM_ART_DIR))
-            artworkStaging = artwork
-
-            _progress.value = ImportExportProgress("Reading backup file...", 0, 100, true)
-            val archive = when (
-                val result = BackupArchiveReader(
-                    context = context,
-                    codec = codec,
-                ).read(
-                    uri = uri,
-                    stagingStore = rows,
-                    artworkStaging = artwork,
+    suspend fun importData(uri: Uri, conflictStrategy: ImportConflictStrategy): ImportExportResult =
+        withContext(Dispatchers.IO) {
+            val operationLease = operationGate.tryAcquire()
+            if (operationLease == null) {
+                return@withContext ImportExportResult.Error(
+                    "Another backup/restore is already in progress. Please wait for it to finish."
                 )
-            ) {
-                is BackupArchiveReader.Result.Error ->
-                    return@withContext ImportExportResult.Error(result.message)
-                is BackupArchiveReader.Result.Success -> result
             }
-            val data = archive.data
-            val extractedImages = archive.extractedImages
-            val pathMapping = archive.pathMapping
-            Log.i(
-                TAG,
-                "Extracted ${extractedImages.size} images, staged " +
-                    "${archive.stagedEventCount} events and " +
-                    "${archive.stagedArchiveCount} archive rows",
-            )
 
-            val databaseRestore = BackupDatabaseRestorer(
-                database = database,
-                onProgress = { _progress.value = it },
-            ).restore(
-                data = data,
-                pathMapping = pathMapping,
-                stagingStore = rows,
-                conflictStrategy = conflictStrategy,
-                artworkStaging = artwork,
-            )
+            val stagingDbFile =
+                File(context.cacheDir, "import_restore_${java.util.UUID.randomUUID()}.db")
+            var stagingStore: RestoreStagingStore? = null
+            var artworkStaging: RestoreArtworkStaging? = null
 
-            
-            val postRestore =
-                postRestoreCoordinator.complete(
-                    data = data,
-                    pathMapping = pathMapping,
-                    conflictStrategy = conflictStrategy,
-                    onProgress = { _progress.value = it },
+            try {
+                val rows = RestoreStagingStore(stagingDbFile)
+                stagingStore = rows
+                val artwork =
+                    RestoreArtworkStaging(context.cacheDir, File(context.filesDir, ALBUM_ART_DIR))
+                artworkStaging = artwork
+
+                _progress.value = ImportExportProgress("Reading backup file...", 0, 100, true)
+                val archive = when (
+                    val result = BackupArchiveReader(
+                        context = context,
+                        codec = codec
+                    ).read(
+                        uri = uri,
+                        stagingStore = rows,
+                        artworkStaging = artwork
+                    )
+                ) {
+                    is BackupArchiveReader.Result.Error ->
+                        return@withContext ImportExportResult.Error(result.message)
+                    is BackupArchiveReader.Result.Success -> result
+                }
+                val data = archive.data
+                val extractedImages = archive.extractedImages
+                val pathMapping = archive.pathMapping
+                Log.i(
+                    TAG,
+                    "Extracted ${extractedImages.size} images, staged " +
+                        "${archive.stagedEventCount} events and " +
+                        "${archive.stagedArchiveCount} archive rows"
                 )
 
-            _progress.value = ImportExportProgress("Import complete!", 100, 100)
-            
-            ImportExportResult.Success(
-                tracksCount = databaseRestore.tracksAdded,
-                artistsCount = databaseRestore.artistsAdded,
-                albumsCount = databaseRestore.albumsAdded,
-                eventsCount = databaseRestore.events.newlyAdded,
-                eventsReplaced = databaseRestore.events.replaced,
-                eventsSkipped = databaseRestore.events.skipped,
-                imagesCount = extractedImages.size,
-                appearanceStatus = postRestore.appearanceStatus,
-                warnings = postRestore.warnings,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Import failed", e)
-            ImportExportResult.Error("Import failed: ${e.message}", e)
-        } finally {
-            runCatching { stagingStore?.closeAndDelete() }
-                .onFailure { Log.w(TAG, "Unable to clean restore row staging", it) }
-            runCatching { artworkStaging?.close() }
-                .onFailure { Log.w(TAG, "Unable to clean restore artwork staging", it) }
-            _progress.value = null
-            operationLease.release()
+                val databaseRestore = postRestoreCoordinator.restoreLibrary {
+                    BackupDatabaseRestorer(
+                        database = database,
+                        onProgress = { _progress.value = it }
+                    ).restore(
+                        data = data,
+                        pathMapping = pathMapping,
+                        stagingStore = rows,
+                        conflictStrategy = conflictStrategy,
+                        artworkStaging = artwork
+                    )
+                }
+
+                val postRestore =
+                    postRestoreCoordinator.complete(
+                        data = data,
+                        pathMapping = pathMapping,
+                        conflictStrategy = conflictStrategy,
+                        onProgress = { _progress.value = it }
+                    )
+
+                _progress.value = ImportExportProgress("Import complete!", 100, 100)
+
+                ImportExportResult.Success(
+                    tracksCount = databaseRestore.tracksAdded,
+                    artistsCount = databaseRestore.artistsAdded,
+                    albumsCount = databaseRestore.albumsAdded,
+                    eventsCount = databaseRestore.events.newlyAdded,
+                    eventsReplaced = databaseRestore.events.replaced,
+                    eventsSkipped = databaseRestore.events.skipped,
+                    imagesCount = extractedImages.size,
+                    appearanceStatus = postRestore.appearanceStatus,
+                    warnings = postRestore.warnings
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Import failed", e)
+                ImportExportResult.Error("Import failed: ${e.message}", e)
+            } finally {
+                runCatching { stagingStore?.closeAndDelete() }
+                    .onFailure { Log.w(TAG, "Unable to clean restore row staging", it) }
+                runCatching { artworkStaging?.close() }
+                    .onFailure { Log.w(TAG, "Unable to clean restore artwork staging", it) }
+                _progress.value = null
+                operationLease.release()
+            }
         }
-    }
 
     private fun collectImageUrls(
         tracks: List<Track>,
@@ -313,7 +348,7 @@ class ImportExportManager @Inject constructor(
     ): Pair<List<String>, List<String>> {
         val localPaths = mutableSetOf<String>()
         val hotlinkUrls = mutableSetOf<String>()
-        
+
         fun classify(url: String?) {
             url?.let {
                 when {
@@ -322,11 +357,11 @@ class ImportExportManager @Inject constructor(
                 }
             }
         }
-        
+
         tracks.forEach { classify(it.albumArtUrl) }
         artists.forEach { classify(it.imageUrl) }
         albums.forEach { classify(it.artworkUrl) }
-        
+
         enrichedMetadata.forEach { meta ->
             classify(meta.albumArtUrl)
             classify(meta.albumArtUrlSmall)
@@ -336,10 +371,10 @@ class ImportExportManager @Inject constructor(
             classify(meta.deezerArtistImageUrl)
             classify(meta.lastFmArtistImageUrl)
         }
-        
+
         return localPaths.toList() to hotlinkUrls.toList()
     }
-    
+
     private fun resolveExportableLocalImage(fileUri: String): File? {
         if (!fileUri.startsWith("file://")) return null
 
@@ -349,15 +384,18 @@ class ImportExportManager @Inject constructor(
         val canonicalFile = file.canonicalFile
         val allowedRoots = listOf(context.filesDir, context.cacheDir).map { it.canonicalFile }
         val isAllowed = allowedRoots.any { root ->
-            canonicalFile.path == root.path || canonicalFile.path.startsWith(root.path + File.separator)
+            canonicalFile.path == root.path ||
+                canonicalFile.path.startsWith(root.path + File.separator)
         }
         if (!isAllowed) return null
         if (canonicalFile.length() > BackupArchivePolicy.MAX_BUNDLED_IMAGE_BYTES) {
-            throw IOException("A bundled image exceeds the backup size limit. Turn off Include local images or reduce the image size.")
+            throw IOException(
+                "A bundled image exceeds the backup size limit. Turn off Include local images or reduce the image size."
+            )
         }
         return canonicalFile
     }
-    
+
     /**
      * Post-write integrity check: the archive must be a readable ZIP that
      * actually contains data.json. Returns null when valid, otherwise a
@@ -365,14 +403,15 @@ class ImportExportManager @Inject constructor(
      */
     private fun validateBackupArchive(file: File): String? = try {
         java.util.zip.ZipFile(file).use { zip ->
-            if (zip.getEntry(TempoExportData.DATA_FILENAME) == null)
+            if (zip.getEntry(TempoExportData.DATA_FILENAME) == null) {
                 "Backup archive is missing its data payload"
-            else null
+            } else {
+                null
+            }
         }
     } catch (e: Exception) {
         "Backup archive failed validation: ${e.message}"
     }
-
 }
 
 /**
@@ -385,16 +424,13 @@ class ImportExportManager @Inject constructor(
 internal class ImportExportOperationGate {
     private val active = AtomicBoolean(false)
 
-    fun tryAcquire(): Lease? =
-        if (active.compareAndSet(false, true)) Lease(this) else null
+    fun tryAcquire(): Lease? = if (active.compareAndSet(false, true)) Lease(this) else null
 
     private fun release() {
         active.set(false)
     }
 
-    class Lease internal constructor(
-        private val owner: ImportExportOperationGate
-    ) {
+    class Lease internal constructor(private val owner: ImportExportOperationGate) {
         private val released = AtomicBoolean(false)
 
         fun release() {
@@ -405,7 +441,7 @@ internal class ImportExportOperationGate {
 
 internal fun remapRestoredImageUrl(
     exportedUrl: String?,
-    pathMapping: Map<String, String>,
+    pathMapping: Map<String, String>
 ): String? {
     if (exportedUrl.isNullOrBlank()) return exportedUrl
     if (exportedUrl.startsWith("content://")) {
@@ -423,20 +459,19 @@ internal fun remapRestoredImageUrl(
 internal fun resolveRestoredTrackArtwork(
     albumArtSource: AlbumArtSource?,
     metadataArtUrl: String?,
-    trackArtUrl: String?,
-): String? =
-    when (albumArtSource) {
-        AlbumArtSource.USER_RESET -> null
-        AlbumArtSource.USER_SELECTED ->
-            metadataArtUrl?.takeIf { it.isNotBlank() }
-                ?: trackArtUrl?.takeIf { it.isNotBlank() }
-        else ->
-            when {
-                isLocalBackupArtwork(trackArtUrl) -> trackArtUrl
-                !metadataArtUrl.isNullOrBlank() -> metadataArtUrl
-                else -> trackArtUrl?.takeIf { it.isNotBlank() }
-            }
-    }
+    trackArtUrl: String?
+): String? = when (albumArtSource) {
+    AlbumArtSource.USER_RESET -> null
+    AlbumArtSource.USER_SELECTED ->
+        metadataArtUrl?.takeIf { it.isNotBlank() }
+            ?: trackArtUrl?.takeIf { it.isNotBlank() }
+    else ->
+        when {
+            isLocalBackupArtwork(trackArtUrl) -> trackArtUrl
+            !metadataArtUrl.isNullOrBlank() -> metadataArtUrl
+            else -> trackArtUrl?.takeIf { it.isNotBlank() }
+        }
+}
 
 internal fun resolveRestoredProfileImagePath(
     exportedProfileImagePath: String?,

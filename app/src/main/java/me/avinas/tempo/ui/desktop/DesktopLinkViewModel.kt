@@ -2,16 +2,15 @@ package me.avinas.tempo.ui.desktop
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,24 +21,28 @@ import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.DesktopPairingSession
 import me.avinas.tempo.desktop.DesktopPairingCallbackClient
-import me.avinas.tempo.desktop.DesktopMdnsManager
 import me.avinas.tempo.desktop.DesktopPairingManager
 import me.avinas.tempo.desktop.DesktopQrData
 import me.avinas.tempo.desktop.DesktopSatelliteServer
 import me.avinas.tempo.desktop.TokenEncryptor
-import me.avinas.tempo.utils.BatteryUtils
-import javax.inject.Inject
 
 /** Which step of the pairing lifecycle the screen is currently in. */
 enum class PairingPhase {
     /** Checking Room for an existing active session (brief loading state). */
     CHECKING,
+
     /** No active session. Showing info card and the Scan button. */
     UNPAIRED,
+
     /** Camera is live and scanning for a desktop QR code. */
     SCANNING,
+
     /** QR detected, processing the pairing. */
     PROCESSING,
+
+    /** Revocation or local shutdown failed and must be retried. */
+    CLEANUP_REQUIRED,
+
     /** A session is active; the NanoHTTPD receiver is running. */
     PAIRED
 }
@@ -49,7 +52,7 @@ enum class PairingPhase {
  *
  * `session` is the active [DesktopPairingSession], or null while unpaired;
  * `batteryLevel` is 0-100, or -1 when unavailable; `isBatteryCritical` means the
- * device is unplugged and at or below 20% and desktop sync is disabled.
+ * device is unplugged and at or below the configured desktop battery threshold.
  */
 @Immutable
 data class DesktopLinkUiState(
@@ -62,7 +65,8 @@ data class DesktopLinkUiState(
     val desktopStats: DesktopStats? = null,
     val batteryLevel: Int = -1,
     val isBatteryCritical: Boolean = false,
-    val scannerKey: Int = 0 // Used to remount scanner for retry
+    // Used to remount scanner for retry.
+    val scannerKey: Int = 0
 )
 
 /** Aggregated stats for plays received from the desktop satellite. */
@@ -82,7 +86,6 @@ class DesktopLinkViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val pairingManager: DesktopPairingManager,
     private val server: DesktopSatelliteServer,
-    private val mdnsManager: DesktopMdnsManager,
     private val listeningEventDao: ListeningEventDao,
     private val pairingCallbackClient: DesktopPairingCallbackClient,
     private val tracker: AnalyticsTracker
@@ -97,30 +100,37 @@ class DesktopLinkViewModel @Inject constructor(
 
     init {
         startBatteryMonitoring()
-        
+
         viewModelScope.launch {
-            val existing = pairingManager.getActiveSession()
             val phoneIp = pairingManager.getLocalIpAddress()
+            if (server.needsCleanup()) {
+                _uiState.update {
+                    it.copy(
+                        phase = PairingPhase.CLEANUP_REQUIRED,
+                        phoneIp = phoneIp,
+                        isServerRunning = server.isRunning,
+                        errorMessage = null
+                    )
+                }
+                return@launch
+            }
+            val existing = pairingManager.getActiveSession()
 
             if (existing != null) {
                 // Restore — restart the receiver if it isn't already running
-                val canRunServer = !BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)
-                if (canRunServer && !server.isRunning) {
-                    server.start(DesktopPairingManager.SERVER_PORT)
-                }
-                // Register mDNS so desktop can auto-discover this phone
-                if (canRunServer) {
-                    mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                }
+                val canRunServer = !server.isBatteryCritical(forceRefresh = true)
+                if (canRunServer) server.restoreReceiver()
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.PAIRED,
                         isServerRunning = server.isRunning,
                         phoneIp = phoneIp,
                         session = existing,
-                        errorMessage = if (!canRunServer)
-                            "Desktop sync is paused while battery is 20% or below."
-                        else null
+                        errorMessage = if (!canRunServer) {
+                            "Desktop sync is paused while unplugged at ${server.getBatteryThreshold()}% or below."
+                        } else {
+                            null
+                        }
                     )
                 }
                 loadDesktopStats()
@@ -132,9 +142,15 @@ class DesktopLinkViewModel @Inject constructor(
         }
     }
 
-
     fun startScanning() {
-        _uiState.update { it.copy(phase = PairingPhase.SCANNING, errorMessage = null, scannerKey = it.scannerKey + 1) }
+        _uiState.update {
+            it.copy(
+                phase = PairingPhase.SCANNING,
+                errorMessage = null,
+                scannerKey =
+                it.scannerKey + 1
+            )
+        }
     }
 
     fun cancelScanning() {
@@ -150,20 +166,21 @@ class DesktopLinkViewModel @Inject constructor(
     fun onQrScanned(rawText: String) {
         viewModelScope.launch {
             if (_uiState.value.phase != PairingPhase.SCANNING) return@launch
-            
+
             val qrData = pairingManager.parseDesktopQrPayload(rawText)
             if (qrData == null) {
                 Log.w(TAG, "Invalid desktop QR payload")
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.SCANNING,
-                        errorMessage = "That QR code is not valid. Scan the QR code shown in Tempo Desktop.",
+                        errorMessage = "That QR code is not valid. " +
+                            "Scan the QR code shown in Tempo Desktop.",
                         scannerKey = it.scannerKey + 1 // Remount scanner for retry
                     )
                 }
                 return@launch
             }
-            
+
             Log.d(TAG, "QR parsed successfully: version=${qrData.version}")
             completePairing(qrData)
         }
@@ -173,7 +190,14 @@ class DesktopLinkViewModel @Inject constructor(
         if (_uiState.value.phase != PairingPhase.UNPAIRED) return
         val portInt = port.trim().toIntOrNull()
         if (!validManualPairing(ip, port, token)) {
-            _uiState.update { it.copy(errorMessage = "Enter the desktop IPv4 address, callback port (1–65535), and a token of 16–128 characters. For direct connection, leave both address and port blank.") }
+            _uiState.update {
+                it.copy(
+                    errorMessage =
+                    "Enter the desktop IPv4 address, callback port (1–65535), " +
+                        "and a token of 16–128 characters. " +
+                        "For direct connection, leave both address and port blank."
+                )
+            }
             return
         }
         viewModelScope.launch {
@@ -189,9 +213,21 @@ class DesktopLinkViewModel @Inject constructor(
 
     fun unpair() {
         viewModelScope.launch {
-            mdnsManager.unregister()
-            server.stop()
-            pairingManager.deactivate()
+            try {
+                server.unpair()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Desktop unpair failed", failure)
+                _uiState.update {
+                    it.copy(
+                        phase = PairingPhase.CLEANUP_REQUIRED,
+                        isServerRunning = server.isRunning,
+                        errorMessage = null
+                    )
+                }
+                return@launch
+            }
             _uiState.update {
                 it.copy(
                     phase = PairingPhase.UNPAIRED,
@@ -218,46 +254,47 @@ class DesktopLinkViewModel @Inject constructor(
         // So the user sees an attempt is in flight while the callback runs.
         if (_uiState.value.phase !in setOf(PairingPhase.SCANNING, PairingPhase.UNPAIRED)) return
         _uiState.update { it.copy(phase = PairingPhase.PROCESSING, errorMessage = null) }
-        var sessionCreated = false
         try {
-            if (BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)) {
+            if (server.isBatteryCritical(forceRefresh = true)) {
                 _uiState.update {
                     it.copy(
                         phase = PairingPhase.UNPAIRED,
-                        errorMessage = "Desktop sync is unavailable while battery is 20% or below. Charge your phone and try again."
+                        errorMessage = "Desktop sync is unavailable while unplugged at " +
+                            "${server.getBatteryThreshold()}% or below. Connect power and try again."
                     )
                 }
                 return
             }
 
             Log.d(TAG, "Starting pairing process...")
-            val session = pairingManager.completePairingFromDesktopQr(qrData)
-            sessionCreated = true
-            Log.d(TAG, "Session created, starting server...")
-            
-            server.start(DesktopPairingManager.SERVER_PORT)
-            check(server.isRunning) { "Phone receiver could not start on port 8765. Reopen Desktop Link and retry." }
-            mdnsManager.register(DesktopPairingManager.SERVER_PORT)
             val phoneIp = pairingManager.getLocalIpAddress()
-
-            if (qrData.ip != null && qrData.port != null) {
-                Log.d(TAG, "Attempting desktop callback...")
-                val authToken = TokenEncryptor.decrypt(session.authToken) ?: session.authToken
-                val callbackSuccess = pairingCallbackClient.confirmDesktopPairing(
-                    qrData = qrData,
-                    phoneIp = phoneIp,
-                    phonePort = DesktopPairingManager.SERVER_PORT,
-                    authToken = authToken
-                )
-                if (!callbackSuccess) {
-                    // Do not leave the phone claiming to be paired when no desktop
-                    // received the derived key. A retry must start a new handshake.
-                    throw IllegalStateException("Desktop callback failed at ${qrData.ip}:${qrData.port}. Android blocks HTTP callbacks. Update SpoTracker and use its automatic QR discovery instead.")
+            val session = server.startPairing(qrData) { session ->
+                if (qrData.ip != null && qrData.port != null) {
+                    Log.d(TAG, "Attempting desktop callback...")
+                    val authToken = TokenEncryptor.decrypt(session.authToken) ?: session.authToken
+                    val callbackSuccess = pairingCallbackClient.confirmDesktopPairing(
+                        qrData = qrData,
+                        phoneIp = phoneIp,
+                        phonePort = DesktopPairingManager.SERVER_PORT,
+                        authToken = authToken
+                    )
+                    if (!callbackSuccess) {
+                        // Do not leave the phone claiming to be paired when no desktop
+                        // received the derived key. A retry must start a new handshake.
+                        throw IllegalStateException(
+                            "Desktop callback failed at ${qrData.ip}:${qrData.port}. " +
+                                "Android blocks HTTP callbacks. " +
+                                "Update SpoTracker and use its automatic QR discovery instead."
+                        )
+                    } else {
+                        Log.d(TAG, "Desktop callback successful")
+                    }
                 } else {
-                    Log.d(TAG, "Desktop callback successful")
+                    Log.d(
+                        TAG,
+                        "No desktop IP/port in QR, skipping callback (browser extension pairing)"
+                    )
                 }
-            } else {
-                Log.d(TAG, "No desktop IP/port in QR, skipping callback (browser extension pairing)")
             }
 
             _uiState.update {
@@ -266,24 +303,31 @@ class DesktopLinkViewModel @Inject constructor(
                     isServerRunning = server.isRunning,
                     phoneIp = phoneIp,
                     session = session,
-                    errorMessage = if (!server.isRunning)
+                    errorMessage = if (!server.isRunning) {
                         "Connected, but the sync receiver could not start. Go back and open this screen again."
-                    else null
+                    } else {
+                        null
+                    }
                 )
             }
             Log.d(TAG, "Pairing complete!")
         } catch (e: Exception) {
-            if (sessionCreated) {
-                withContext(NonCancellable) {
-                    runCatching { pairingManager.deactivate() }
-                    runCatching { mdnsManager.unregister() }
-                    runCatching { server.stop() }
-                }
-            }
             if (e is CancellationException) throw e
             Log.e(TAG, "Pairing failed", e)
-            _uiState.update { it.copy(phase = PairingPhase.UNPAIRED, isServerRunning = server.isRunning,
-                session = null, errorMessage = "Could not connect: ${e.localizedMessage}") }
+            val cleanupRequired = server.needsCleanup()
+            _uiState.update {
+                it.copy(
+                    phase = if (cleanupRequired) {
+                        PairingPhase.CLEANUP_REQUIRED
+                    } else {
+                        PairingPhase.UNPAIRED
+                    },
+                    isServerRunning = server.isRunning,
+                    session = null,
+                    errorMessage =
+                    if (cleanupRequired) null else "Could not connect: ${e.localizedMessage}"
+                )
+            }
         }
     }
 
@@ -295,7 +339,10 @@ class DesktopLinkViewModel @Inject constructor(
                 val now = System.currentTimeMillis()
                 val sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000L
                 val last7Days = listeningEventDao.getDesktopPlayCountInRange(sevenDaysAgo, now)
-                val last7DaysTime = listeningEventDao.getDesktopListeningTimeMsInRange(sevenDaysAgo, now)
+                val last7DaysTime = listeningEventDao.getDesktopListeningTimeMsInRange(
+                    sevenDaysAgo,
+                    now
+                )
                 val topArtist = listeningEventDao.getDesktopTopArtist()
                 val topTrack = listeningEventDao.getDesktopTopTrack()
                 val sourceBreakdown = listeningEventDao.getDesktopSourceBreakdown()
@@ -338,20 +385,27 @@ class DesktopLinkViewModel @Inject constructor(
         viewModelScope.launch {
             while (true) {
                 try {
-                    val isCritical = BatteryUtils.isCriticalBattery(appContext, forceRefresh = true)
-                    val batteryLevel = BatteryUtils.getBatteryLevel(appContext)
+                    val power = server.batteryState()
+                    val isCritical = power.isCritical(server.getBatteryThreshold())
+                    val batteryLevel = power.level
                     _uiState.update {
                         it.copy(
                             batteryLevel = batteryLevel,
                             isBatteryCritical = isCritical,
                             isServerRunning = server.isRunning,
-                            errorMessage = if (isCritical && it.phase == PairingPhase.PAIRED)
-                                "Desktop sync is paused while battery is 20% or below."
-                            else if (!isCritical && it.errorMessage?.contains("battery", ignoreCase = true) == true)
+                            errorMessage = if (isCritical && it.phase == PairingPhase.PAIRED) {
+                                "Desktop sync is paused while unplugged at ${server.getBatteryThreshold()}% or below."
+                            } else if (!isCritical &&
+                                it.errorMessage?.contains("battery", ignoreCase = true) == true
+                            ) {
                                 null
-                            else it.errorMessage
+                            } else {
+                                it.errorMessage
+                            }
                         )
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     // Silently ignore battery check errors; continue monitoring
                 }
@@ -366,5 +420,10 @@ internal fun validManualPairing(ip: String, port: String, token: String): Boolea
     if (token.trim().length !in 16..128) return false
     if (ip.isBlank() && port.isBlank()) return true
     val parts = ip.trim().split('.')
-    return parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.all(Char::isDigit) && (part.toIntOrNull() ?: -1) in 0..255 } && (port.trim().toIntOrNull() ?: 0) in 1..65535
+    return parts.size == 4 &&
+        parts.all { part ->
+            part.isNotEmpty() && part.all(Char::isDigit) &&
+                (part.toIntOrNull() ?: -1) in 0..255
+        } &&
+        (port.trim().toIntOrNull() ?: 0) in 1..65535
 }

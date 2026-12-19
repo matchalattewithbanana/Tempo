@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.history
 
+import java.util.PriorityQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -7,14 +8,13 @@ import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
-import java.util.PriorityQueue
 
 internal data class GroupedArchiveCursor(val timestamp: Long, val id: Long)
 
 internal data class GroupedArchivePage(
     val items: List<ArchiveHistoryItem>,
     val hasMore: Boolean,
-    val maxId: Long,
+    val maxId: Long
 )
 
 /** Select matching plays, not the lifetime count or an overlapping row's date bounds. */
@@ -30,9 +30,13 @@ internal fun ScrobbleArchive.toHistoryGroup(startTime: Long, endTime: Long): Arc
     }
     if (count == 0) return null
     return ArchiveHistoryItem(
-        archiveId = id, timestamp = latest, trackTitle = trackTitle,
-        artistName = artistName, albumName = albumName, albumArtUrl = albumArtUrl,
-        playCount = count,
+        archiveId = id,
+        timestamp = latest,
+        trackTitle = trackTitle,
+        artistName = artistName,
+        albumName = albumName,
+        albumArtUrl = albumArtUrl,
+        playCount = count
     )
 }
 
@@ -41,14 +45,21 @@ internal val groupedArchiveOrder =
 
 internal class GroupedArchiveSelection(
     private val limit: Int,
-    private val after: GroupedArchiveCursor?,
+    private val after: GroupedArchiveCursor?
 ) {
-    init { require(limit in 1..1000) }
+    init {
+        require(limit in 1..1000)
+    }
     private val retained = PriorityQueue<ArchiveHistoryItem>(limit + 1, groupedArchiveOrder)
 
     fun add(item: ArchiveHistoryItem) {
-        if (after != null && (item.timestamp > after.timestamp ||
-                (item.timestamp == after.timestamp && item.archiveId >= after.id))) return
+        if (after != null && (
+                item.timestamp > after.timestamp ||
+                    (item.timestamp == after.timestamp && item.archiveId >= after.id)
+                )
+        ) {
+            return
+        }
         retained.add(item)
         if (retained.size > limit + 1) retained.poll()
     }
@@ -63,9 +74,11 @@ internal class GroupedArchiveSelection(
             (nextUpperBound == worst.timestamp && nextId <= worst.archiveId)
     }
 
-    fun result(maxId: Long): GroupedArchivePage =
-        GroupedArchivePage(retained.sortedWith(groupedArchiveOrder.reversed()).take(limit),
-            retained.size > limit, maxId)
+    fun result(maxId: Long): GroupedArchivePage = GroupedArchivePage(
+        retained.sortedWith(groupedArchiveOrder.reversed()).take(limit),
+        retained.size > limit,
+        maxId
+    )
 }
 
 internal suspend fun ScrobbleArchiveDao.loadGroupedArchivePage(
@@ -75,7 +88,8 @@ internal suspend fun ScrobbleArchiveDao.loadGroupedArchivePage(
     after: GroupedArchiveCursor? = null,
     maxId: Long? = null,
     limit: Int = 50,
-): GroupedArchivePage = withContext(Dispatchers.IO) {
+    dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
+): GroupedArchivePage = withContext(dispatcher) {
     val upperId = maxId ?: getMaxArchiveId()
     val start = startTime ?: Long.MIN_VALUE
     val end = endTime ?: Long.MAX_VALUE
@@ -90,12 +104,18 @@ internal suspend fun ScrobbleArchiveDao.loadGroupedArchivePage(
             // First decoded play is a lower bound on every matching group's latest play.
             // Reject groups already above the cursor before materializing their blobs.
             afterTimestamp = after?.timestamp,
-            afterId = after?.id ?: Long.MAX_VALUE,
+            afterId = after?.id ?: Long.MAX_VALUE
         )
         if (rows.isEmpty()) break
         for (row in rows) {
             currentCoroutineContext().ensureActive()
-            if (selection.canStop(row.lastScrobble, row.id)) return@withContext selection.result(upperId)
+            if (selection.canStop(
+                    row.lastScrobble,
+                    row.id
+                )
+            ) {
+                return@withContext selection.result(upperId)
+            }
             row.toHistoryGroup(start, end)?.let(selection::add)
         }
         beforeTimestamp = rows.last().lastScrobble

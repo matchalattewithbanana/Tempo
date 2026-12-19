@@ -9,44 +9,49 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import me.avinas.tempo.BuildConfig
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackArtworkRepository
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.onboarding.dataStore
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.FlowPreview
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.delay
 import me.avinas.tempo.ui.appearance.AppearanceHomeSection
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.ZoneId
-import javax.inject.Inject
+import me.avinas.tempo.ui.components.SpotlightReminderType
+import me.avinas.tempo.ui.onboarding.dataStore
+import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
 
 internal data class HomeDashboardLoadKey(
     val request: HomeDashboardLoader.Request,
     val revision: Long,
     val date: LocalDate,
-    val zone: ZoneId,
+    val zone: ZoneId
 ) {
-    fun canReuse(completed: HomeDashboardLoadKey?, hasTotals: Boolean, loadFailed: Boolean): Boolean =
-        this == completed && hasTotals && !loadFailed
+    fun canReuse(
+        completed: HomeDashboardLoadKey?,
+        hasTotals: Boolean,
+        loadFailed: Boolean
+    ): Boolean = this == completed && hasTotals && !loadFailed
 }
 
 @OptIn(FlowPreview::class)
@@ -58,15 +63,27 @@ class HomeViewModel @Inject constructor(
     private val preferencesRepository: me.avinas.tempo.data.repository.PreferencesRepository,
     private val listeningEventDao: ListeningEventDao,
     private val dashboardLoader: HomeDashboardLoader,
-    val gamificationRepository: me.avinas.tempo.data.repository.GamificationRepository,
+    val gamificationRepository: me.avinas.tempo.data.repository.GamificationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
-    val trackArtwork = artwork.observe(uiState.map { state ->
-        (listOfNotNull(state.topTrack, state.spotlightTopTrack, state.todayTopTrack) + state.todayTopTracks)
-            .map { it.trackId }.toSet()
-    })
+    val trackArtwork = artwork.observe(
+        uiState.map { state ->
+            (
+                listOfNotNull(state.topTrack, state.spotlightTopTrack, state.todayTopTrack) +
+                    state.todayTopTracks
+                )
+                .map { it.trackId }.toSet()
+        }
+    )
+
+    val artistArtwork = artwork.observeArtists(
+        uiState.map { state ->
+            (listOfNotNull(state.topArtist, state.todayTopArtist) + state.todayTopArtists)
+                .mapNotNull { it.artistId }.toSet()
+        }
+    )
 
     private val _flagsState = MutableStateFlow(HomeFlags())
     val flagsState: StateFlow<HomeFlags> = _flagsState.asStateFlow()
@@ -111,7 +128,7 @@ class HomeViewModel @Inject constructor(
     suspend fun observeWhileVisible(
         startPeriod: TimeRange,
         hiddenSections: Set<AppearanceHomeSection>,
-        showSummaryChart: Boolean,
+        showSummaryChart: Boolean
     ) {
         this.hiddenSections = hiddenSections
         this.showSummaryChart = showSummaryChart
@@ -169,9 +186,16 @@ class HomeViewModel @Inject constructor(
             }
             lastGamificationState = state
 
-            val range = me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.getDirectStoryTimeRange()
-            val key = range?.let { me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.storyPeriodKey(it) }
-            _flagsState.update { it.copy(spotlightStoryViewed = key != null && key == prefs?.lastSpotlightStoryViewed) }
+            val range = SpotlightPeriodFormatter
+                .getDirectStoryTimeRange()
+            val key = range?.let {
+                SpotlightPeriodFormatter.storyPeriodKey(it)
+            }
+            _flagsState.update {
+                it.copy(
+                    spotlightStoryViewed = key != null && key == prefs?.lastSpotlightStoryViewed
+                )
+            }
         }
     }
 
@@ -183,7 +207,12 @@ class HomeViewModel @Inject constructor(
         _expandedInsights.value = visible
         if (!visible) {
             _uiState.update {
-                it.copy(topTrack = null, topArtist = null, spotlightTopTrack = null, insights = emptyList())
+                it.copy(
+                    topTrack = null,
+                    topArtist = null,
+                    spotlightTopTrack = null,
+                    insights = emptyList()
+                )
             }
         }
         // Replace any in-flight expanded load so the core cards still finish loading.
@@ -212,7 +241,7 @@ class HomeViewModel @Inject constructor(
                         _uiState.update { state ->
                             state.copy(
                                 todayTopTracks = details.tracks,
-                                todayTopArtists = details.artists,
+                                todayTopArtists = details.artists
                             )
                         }
                     }
@@ -233,23 +262,7 @@ class HomeViewModel @Inject constructor(
 
     fun onTimeRangeSelected(timeRange: TimeRange) {
         if (_uiState.value.selectedTimeRange == timeRange) return
-        _uiState.update {
-            it.copy(
-                selectedTimeRange = timeRange,
-                hasLoadedTotals = false,
-                hasData = false,
-                loadFailed = false,
-                totalListeningTimeMs = 0L,
-                periodComparison = null,
-                dailyListening = emptyList(),
-                chartLabels = emptyList(),
-                dailyAvgMs = 0L,
-                activeDaysCount = 0,
-                totalDaysCount = 0,
-                peakDayMs = 0L,
-                insights = emptyList(),
-            )
-        }
+        _uiState.update { it.forSelectedRange(timeRange) }
         _flagsState.update { it.copy(isLoading = true) }
         loadData()
     }
@@ -275,12 +288,16 @@ class HomeViewModel @Inject constructor(
             timeRange = _uiState.value.selectedTimeRange,
             extended = extendedInsightsVisible,
             hiddenSections = hiddenSections,
-            showSummaryChart = showSummaryChart,
+            showSummaryChart = showSummaryChart
         )
         val zone = ZoneId.systemDefault()
         val key = HomeDashboardLoadKey(request, dataRevision.value, LocalDate.now(zone), zone)
         val state = _uiState.value
-        if (onlyIfStale && key.canReuse(loadedDashboard, state.hasLoadedTotals, state.loadFailed)) return null
+        if (onlyIfStale &&
+            key.canReuse(loadedDashboard, state.hasLoadedTotals, state.loadFailed)
+        ) {
+            return null
+        }
         if (onlyIfStale && loadingDashboard == key && loadJob?.isActive == true) return loadJob
         loadJob?.cancel()
         // A different request can replace sections before it finishes.
@@ -297,7 +314,9 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { current ->
                     if (current.selectedTimeRange == request.timeRange) {
                         current.withDashboardSection(section)
-                    } else current
+                    } else {
+                        current
+                    }
                 }
             }
             currentCoroutineContext().ensureActive()
@@ -371,7 +390,7 @@ class HomeViewModel @Inject constructor(
         }
         return true
     }
-    
+
     fun onRateAppFlowHandled() {
         // Dismiss immediately so the user sees instant feedback.
         _flagsState.update { it.copy(showRateAppPopup = false) }
@@ -383,7 +402,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-    
+
     fun onRateAppDismissed() {
         // Dismiss immediately so the user sees instant feedback.
         _flagsState.update { it.copy(showRateAppPopup = false) }
@@ -394,7 +413,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Session guard: the share nudge is evaluated at most once per app session so a
      * time-range change or pull-to-refresh can never re-trigger it mid-use.
@@ -420,7 +439,11 @@ class HomeViewModel @Inject constructor(
                 delay(1500)
 
                 val flags = _flagsState.value
-                if (flags.showRateAppPopup || flags.showSpotlightReminder || flags.showShareNudge) return@launch
+                if (flags.showRateAppPopup || flags.showSpotlightReminder ||
+                    flags.showShareNudge
+                ) {
+                    return@launch
+                }
 
                 val preferences = context.dataStore.data.first()
 
@@ -430,11 +453,19 @@ class HomeViewModel @Inject constructor(
 
                 // 2. Cooldown: at most once every 7 days.
                 val lastShown = preferences[longPreferencesKey("share_nudge_last_shown")] ?: 0L
-                if (System.currentTimeMillis() - lastShown <= 7 * 24 * 60 * 60 * 1000L) return@launch
+                if (System.currentTimeMillis() - lastShown <=
+                    7 * 24 * 60 * 60 * 1000L
+                ) {
+                    return@launch
+                }
 
                 // 3. Shared in the last 14 days — they already know the feature.
                 val lastShared = preferences[longPreferencesKey("share_last_success")] ?: 0L
-                if (lastShared > 0L && System.currentTimeMillis() - lastShared <= 14 * 24 * 60 * 60 * 1000L) return@launch
+                if (lastShared > 0L &&
+                    System.currentTimeMillis() - lastShared <= 14 * 24 * 60 * 60 * 1000L
+                ) {
+                    return@launch
+                }
 
                 // 4. Engagement: enough real plays for a card worth sharing.
                 if (listeningEventDao.getRealPlayCount() < 20) return@launch
@@ -442,8 +473,11 @@ class HomeViewModel @Inject constructor(
                 // Freshest recap period wins for the card; weekly otherwise.
                 val today = java.time.LocalDate.now()
                 val timeRange =
-                    if (today.dayOfMonth == today.lengthOfMonth()) TimeRange.THIS_MONTH
-                    else TimeRange.THIS_WEEK
+                    if (today.dayOfMonth == today.lengthOfMonth()) {
+                        TimeRange.THIS_MONTH
+                    } else {
+                        TimeRange.THIS_WEEK
+                    }
                 val artists = statsRepository.getTopArtists(
                     timeRange,
                     sortBy = me.avinas.tempo.data.repository.SortBy.COMBINED_SCORE,
@@ -526,81 +560,117 @@ class HomeViewModel @Inject constructor(
         launch {
             val today = java.time.LocalDate.now()
             val todayString = today.toString() // YYYY-MM-DD format
-            
-            android.util.Log.d("HomeViewModel", "Checking Spotlight reminder for date: $todayString")
-            
+
+            android.util.Log.d(
+                "HomeViewModel",
+                "Checking Spotlight reminder for date: $todayString"
+            )
+
             val preferences = preferencesRepository.preferences().first() ?: return@launch
 
             // Check for monthly reminder (last day of month)
             val isLastDayOfMonth = today.dayOfMonth == today.lengthOfMonth()
             if (isLastDayOfMonth && preferences.lastMonthlyReminderShown != todayString) {
-                android.util.Log.d("HomeViewModel", "Is last day of month, checking data availability...")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Is last day of month, checking data availability..."
+                )
                 val totals = statsRepository.getListeningTotals(TimeRange.THIS_MONTH)
-                android.util.Log.d("HomeViewModel", "Monthly data: totalPlayCount=${totals.playCount}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Monthly data: totalPlayCount=${totals.playCount}"
+                )
                 if (totals.playCount > 0) {
                     android.util.Log.i("HomeViewModel", "✅ Showing MONTHLY Spotlight reminder")
                     _flagsState.update {
                         it.copy(
                             showSpotlightReminder = true,
                             reminderTimeRange = TimeRange.THIS_MONTH,
-                            reminderType = me.avinas.tempo.ui.components.SpotlightReminderType.MONTHLY
+                            reminderType = SpotlightReminderType.MONTHLY
                         )
                     }
                     return@launch
                 } else {
-                    android.util.Log.d("HomeViewModel", "❌ Skipping monthly reminder: no data for THIS_MONTH")
+                    android.util.Log.d(
+                        "HomeViewModel",
+                        "❌ Skipping monthly reminder: no data for THIS_MONTH"
+                    )
                 }
             } else if (isLastDayOfMonth) {
-                android.util.Log.d("HomeViewModel", "Last day of month, but already shown: ${preferences.lastMonthlyReminderShown}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Last day of month, but already shown: ${preferences.lastMonthlyReminderShown}"
+                )
             }
-            
+
             // Check for yearly reminder (December 1st)
             val isDecemberFirst = today.monthValue == 12 && today.dayOfMonth == 1
             if (isDecemberFirst && preferences.lastYearlyReminderShown != todayString) {
-                android.util.Log.d("HomeViewModel", "Is December 1st, checking data availability...")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Is December 1st, checking data availability..."
+                )
                 val totals = statsRepository.getListeningTotals(TimeRange.THIS_YEAR)
-                android.util.Log.d("HomeViewModel", "Yearly data: totalPlayCount=${totals.playCount}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Yearly data: totalPlayCount=${totals.playCount}"
+                )
                 if (totals.playCount > 0) {
                     android.util.Log.i("HomeViewModel", "✅ Showing YEARLY Spotlight reminder")
                     _flagsState.update {
                         it.copy(
                             showSpotlightReminder = true,
                             reminderTimeRange = TimeRange.THIS_YEAR,
-                            reminderType = me.avinas.tempo.ui.components.SpotlightReminderType.YEARLY
+                            reminderType = SpotlightReminderType.YEARLY
                         )
                     }
                     return@launch
                 } else {
-                    android.util.Log.d("HomeViewModel", "❌ Skipping yearly reminder: no data for THIS_YEAR")
+                    android.util.Log.d(
+                        "HomeViewModel",
+                        "❌ Skipping yearly reminder: no data for THIS_YEAR"
+                    )
                 }
             } else if (isDecemberFirst) {
-                android.util.Log.d("HomeViewModel", "December 1st, but already shown: ${preferences.lastYearlyReminderShown}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "December 1st, but already shown: ${preferences.lastYearlyReminderShown}"
+                )
             }
-            
+
             // Check for weekly reminder (Sunday)
             val isSunday = today.dayOfWeek == java.time.DayOfWeek.SUNDAY
             if (isSunday && preferences.lastWeeklyReminderShown != todayString) {
                 android.util.Log.d("HomeViewModel", "Is Sunday, checking data availability...")
                 val totals = statsRepository.getListeningTotals(TimeRange.THIS_WEEK)
-                android.util.Log.d("HomeViewModel", "Weekly data: totalPlayCount=${totals.playCount}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Weekly data: totalPlayCount=${totals.playCount}"
+                )
                 if (totals.playCount > 0) {
                     android.util.Log.i("HomeViewModel", "✅ Showing WEEKLY Spotlight reminder")
                     _flagsState.update {
                         it.copy(
                             showSpotlightReminder = true,
                             reminderTimeRange = TimeRange.THIS_WEEK,
-                            reminderType = me.avinas.tempo.ui.components.SpotlightReminderType.WEEKLY
+                            reminderType = SpotlightReminderType.WEEKLY
                         )
                     }
                 } else {
-                    android.util.Log.d("HomeViewModel", "❌ Skipping weekly reminder: no data for THIS_WEEK")
+                    android.util.Log.d(
+                        "HomeViewModel",
+                        "❌ Skipping weekly reminder: no data for THIS_WEEK"
+                    )
                 }
             } else if (isSunday) {
-                android.util.Log.d("HomeViewModel", "Sunday, but already shown: ${preferences.lastWeeklyReminderShown}")
+                android.util.Log.d(
+                    "HomeViewModel",
+                    "Sunday, but already shown: ${preferences.lastWeeklyReminderShown}"
+                )
             }
         }
     }
-    
+
     /**
      * Dismiss the Spotlight reminder and save state to prevent showing again.
      */
@@ -609,15 +679,18 @@ class HomeViewModel @Inject constructor(
             val today = java.time.LocalDate.now().toString()
             if (preferencesRepository.preferences().first() == null) return@launch
             when (_flagsState.value.reminderType) {
-                me.avinas.tempo.ui.components.SpotlightReminderType.WEEKLY ->
+                SpotlightReminderType.WEEKLY ->
                     preferencesRepository.updateLastWeeklyReminderShown(today)
-                me.avinas.tempo.ui.components.SpotlightReminderType.MONTHLY ->
+
+                SpotlightReminderType.MONTHLY ->
                     preferencesRepository.updateLastMonthlyReminderShown(today)
-                me.avinas.tempo.ui.components.SpotlightReminderType.YEARLY ->
+
+                SpotlightReminderType.YEARLY ->
                     preferencesRepository.updateLastYearlyReminderShown(today)
+
                 null -> Unit
             }
-            
+
             _flagsState.update {
                 it.copy(
                     showSpotlightReminder = false,
@@ -634,9 +707,12 @@ class HomeViewModel @Inject constructor(
      */
     fun onSpotlightViewed() {
         viewModelScope.launch {
-            val storyTimeRange = me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.getDirectStoryTimeRange()
-                ?: return@launch
-            val key = me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter.storyPeriodKey(storyTimeRange)
+            val storyTimeRange =
+                SpotlightPeriodFormatter.getDirectStoryTimeRange()
+                    ?: return@launch
+            val key = SpotlightPeriodFormatter.storyPeriodKey(
+                storyTimeRange
+            )
             preferencesRepository.updateLastSpotlightStoryViewed(key)
         }
     }
@@ -646,6 +722,25 @@ class HomeViewModel @Inject constructor(
 internal fun preciseDailyAverageMs(totalMillis: Long, activeDays: Int): Long =
     if (activeDays > 0) totalMillis.coerceAtLeast(0L) / activeDays else 0L
 
+/** Clear period-scoped data before independent sections for a new period arrive. */
+internal fun HomeUiState.forSelectedRange(timeRange: TimeRange): HomeUiState = copy(
+    selectedTimeRange = timeRange,
+    hasLoadedTotals = false,
+    hasData = false,
+    loadFailed = false,
+    totalListeningTimeMs = 0L,
+    periodComparison = null,
+    dailyListening = emptyList(),
+    chartLabels = emptyList(),
+    dailyAvgMs = 0L,
+    activeDaysCount = 0,
+    totalDaysCount = 0,
+    peakDayMs = 0L,
+    topTrack = null,
+    topArtist = null,
+    insights = emptyList()
+)
+
 @Immutable
 data class HomeUiState(
     val loadFailed: Boolean = false,
@@ -654,7 +749,7 @@ data class HomeUiState(
     val hasData: Boolean = false,
     val isNewUser: Boolean = false,
     val isGamificationEnabled: Boolean = true,
-    
+
     // Data fields
     val totalListeningTimeMs: Long = 0,
     val periodComparison: me.avinas.tempo.data.stats.PeriodComparison? = null,
@@ -669,10 +764,10 @@ data class HomeUiState(
     val insights: List<me.avinas.tempo.data.stats.InsightCardData> = emptyList(),
     val userName: String? = null,
     val profileImagePath: String? = null,
-    
+
     // Spotlight story top track (correct period, with leeway)
     val spotlightTopTrack: me.avinas.tempo.data.stats.TopTrack? = null,
-    
+
     // Today's Listen Widget
     val todayOverview: me.avinas.tempo.data.stats.ListeningOverview? = null,
     val todayTopTrack: me.avinas.tempo.data.stats.TopTrack? = null,
@@ -699,6 +794,6 @@ data class HomeFlags(
     val shareNudgeTotals: me.avinas.tempo.data.stats.CombinedBasicStats? = null,
     val showSpotlightReminder: Boolean = false,
     val reminderTimeRange: TimeRange? = null,
-    val reminderType: me.avinas.tempo.ui.components.SpotlightReminderType? = null,
+    val reminderType: SpotlightReminderType? = null,
     val spotlightStoryViewed: Boolean = false
 )

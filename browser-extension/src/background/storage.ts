@@ -35,6 +35,7 @@ interface PairingStorageRecord {
   authToken?: string;
   deviceName?: string;
   pairedAt?: string | null;
+  generation?: string;
 }
 
 interface PairingStorageResult {
@@ -663,44 +664,53 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 // Pairing (chrome.storage.local with session mirroring for compatibility)
 
-export async function getPairing(): Promise<PairingInfo | null> {
+export function getPairing(): Promise<PairingInfo | null> {
+  return serializePairingWrite(readPairing);
+}
+
+async function readPairing(): Promise<PairingInfo | null> {
   ensurePairingInvalidationListeners();
   if (_pairingCache !== undefined) return _pairingCache;
 
-  const resolved = await new Promise<PairingInfo | null>((resolve) => {
-    chrome.storage.local.get('pairing', async (localResult) => {
-      const localPairing = (localResult as PairingStorageResult).pairing;
-      if (!localPairing) {
-        resolve(null);
-        return;
-      }
+  const localResult = await chrome.storage.local.get('pairing') as PairingStorageResult;
+  const localPairing = localResult.pairing;
+  if (!localPairing) return null;
 
-      const sessionResult = await chrome.storage.session.get('authToken') as SessionTokenStorageResult;
-      const authToken = (localPairing.authToken ?? sessionResult.authToken ?? '').trim();
-      if (!authToken) {
-        resolve(null);
-        return;
-      }
+  const sessionResult = await chrome.storage.session.get('authToken') as SessionTokenStorageResult;
+  const authToken = (localPairing.authToken ?? sessionResult.authToken ?? '').trim();
+  if (!authToken) return null;
 
-      if (!localPairing.authToken && authToken) {
-        await chrome.storage.local.set({ pairing: { ...localPairing, authToken } });
-      }
+  const generation = localPairing.generation || crypto.randomUUID();
+  if (!localPairing.authToken || !localPairing.generation) {
+    await chrome.storage.local.set({ pairing: { ...localPairing, authToken, generation } });
+  }
 
-      resolve({
-        phoneIp: localPairing.phoneIp ?? '',
-        phonePort: localPairing.phonePort ?? 8765,
-        authToken,
-        deviceName: localPairing.deviceName ?? 'Phone',
-        pairedAt: localPairing.pairedAt ?? null,
-      });
-    });
-  });
+  const resolved: PairingInfo = {
+    phoneIp: localPairing.phoneIp ?? '',
+    phonePort: localPairing.phonePort ?? 8765,
+    authToken,
+    deviceName: localPairing.deviceName ?? 'Phone',
+    pairedAt: localPairing.pairedAt ?? null,
+    generation,
+  };
 
   _pairingCache = resolved;
   return resolved;
 }
 
-export async function savePairing(pairing: PairingInfo): Promise<void> {
+let pairingWrite: Promise<void> = Promise.resolve();
+
+function serializePairingWrite<T>(operation: () => Promise<T>): Promise<T> {
+  const result = pairingWrite.then(operation);
+  pairingWrite = result.then(() => {}, () => {});
+  return result;
+}
+
+export function savePairing(pairing: PairingInfo): Promise<void> {
+  return serializePairingWrite(() => writePairing(pairing));
+}
+
+async function writePairing(pairing: PairingInfo): Promise<void> {
   const { authToken, ...localData } = pairing;
   await chrome.storage.session.set({ authToken });
   await new Promise<void>((resolve) => {
@@ -709,7 +719,30 @@ export async function savePairing(pairing: PairingInfo): Promise<void> {
   _pairingCache = pairing;
 }
 
-export async function removePairing(): Promise<void> {
+export function withCurrentPairing<T>(
+  expected: PairingInfo,
+  operation: (current: PairingInfo, actions: { save: (pairing: PairingInfo) => Promise<void>; remove: () => Promise<void> }) => Promise<T>,
+): Promise<T | null> {
+  return serializePairingWrite(async () => {
+    const current = await readPairing();
+    if (!current || !expected.generation || current.generation !== expected.generation || current.authToken !== expected.authToken) return null;
+    return operation(current, { save: writePairing, remove: removePairingUnlocked });
+  });
+}
+
+export function updatePairingIfCurrent(expected: PairingInfo, changes: Partial<PairingInfo>): Promise<PairingInfo | null> {
+  return withCurrentPairing(expected, async (current, actions) => {
+    const updated = { ...current, ...changes };
+    if (Object.keys(changes).length) await actions.save(updated);
+    return updated;
+  });
+}
+
+export function removePairing(): Promise<void> {
+  return serializePairingWrite(removePairingUnlocked);
+}
+
+async function removePairingUnlocked(): Promise<void> {
   _pairingCache = null;
   await chrome.storage.session.remove('authToken');
   await new Promise<void>((resolve) => {

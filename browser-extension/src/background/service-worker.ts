@@ -4,7 +4,7 @@
  * manages sync alarms, handles popup requests, and persists state across hibernation.
  */
 
-import type { RawMediaState, NowPlaying, Play, Settings, TabTrackState, YoutubeChannelSuggestion, PhoneSocketMessage } from '../shared/types';
+import type { RawMediaState, NowPlaying, Play, Settings, TabTrackState, YoutubeChannelSuggestion, PhoneSocketMessage, PairingInfo } from '../shared/types';
 import { MessageType, TrackEventType, DEFAULT_SETTINGS, SocketState } from '../shared/types';
 import { PlaybackTracker } from './tracker';
 import { shouldTrack, extractSiteHost, getSourceAppHost, isPlainYouTubeHost } from './site-detect';
@@ -13,6 +13,8 @@ import * as storage from './storage';
 import { syncToPhone, getSyncStatus, initAutoSync, adjustSyncInterval, initHeartbeat, initTokenRefresh, executeHeartbeat, refreshToken, restoreBackoffState, SYNC_ALARM_NAME, RETRY_ALARM_NAME, HEARTBEAT_ALARM_NAME, TOKEN_REFRESH_ALARM_NAME, removeHostPermission } from './sync';
 import { signRequest, validatePingResponse } from '../shared/security';
 import { PhoneSocket, RECONNECT_ALARM_NAME, KEEPALIVE_ALARM_NAME, clearStaleAlarms } from './websocket';
+import { handleSocketPairingMessage } from './socket-pairing';
+import { updateRecoveredAddress } from './pairing-recovery';
 
 
 const tracker = new PlaybackTracker();
@@ -24,7 +26,7 @@ const tabYoutubeSuggestions = new Map<number, YoutubeChannelSuggestion>();
 // WebSocket connection to paired phone
 const phoneSocket = new PhoneSocket(
   () => storage.getPairing(),
-  (msg: PhoneSocketMessage) => handleSocketMessage(msg),
+  (msg: PhoneSocketMessage, pairing: PairingInfo) => handleSocketMessage(msg, pairing),
   (state: SocketState) => {
     chrome.runtime.sendMessage({ type: MessageType.SocketStateChanged, state }).catch(() => {});
   },
@@ -138,6 +140,7 @@ const VALID_MESSAGE_TYPES = new Set<string>([
   MessageType.GetSyncStatus,
   MessageType.GetPairing,
   MessageType.SetPairing,
+  MessageType.UpdatePairingAddress,
   MessageType.RemovePairing,
   MessageType.GetSettings,
   MessageType.SetSettings,
@@ -163,7 +166,7 @@ console.log('[Tempo Stats] Service worker starting...');
 
 initServiceWorker();
 
-async function handleSocketMessage(msg: PhoneSocketMessage): Promise<void> {
+async function handleSocketMessage(msg: PhoneSocketMessage, pairing: PairingInfo): Promise<void> {
   switch (msg.type) {
     case 'sync_now':
       try {
@@ -177,32 +180,14 @@ async function handleSocketMessage(msg: PhoneSocketMessage): Promise<void> {
       break;
 
     case 'ip_changed':
-      if (msg.newIp) {
-        const pairing = await storage.getPairing();
-        if (pairing) {
-          await storage.savePairing({ ...pairing, phoneIp: msg.newIp });
-          console.log(`[Tempo] Phone reported IP change: ${msg.newIp}`);
-          await phoneSocket.reconnect();
-        }
-      }
-      break;
-
     case 'token_refresh':
-      if (msg.next_token) {
-        const pairing = await storage.getPairing();
-        if (pairing) {
-          await storage.savePairing({ ...pairing, authToken: msg.next_token });
-          console.log('[Tempo] Token rotated via WebSocket');
-        }
-      }
+    case 'pairing_invalidated': {
+      await handleSocketPairingMessage(msg, pairing, () => {
+        phoneSocket.disconnect();
+        chrome.runtime.sendMessage({ type: MessageType.PairingInvalidated }).catch(() => {});
+      }, () => { void phoneSocket.reconnect(); });
       break;
-
-    case 'pairing_invalidated':
-      await storage.removePairing();
-      await storage.clearConnectionHistory();
-      phoneSocket.disconnect();
-      chrome.runtime.sendMessage({ type: MessageType.PairingInvalidated }).catch(() => {});
-      break;
+    }
   }
 }
 
@@ -424,6 +409,12 @@ function validateMessage(message: any): { valid: boolean; error?: string } {
     }
   }
 
+  if (message.type === MessageType.UpdatePairingAddress &&
+      (typeof message.generation !== 'string' || typeof message.authToken !== 'string' ||
+       typeof message.phoneIp !== 'string' || !message.phoneIp || message.phoneIp.length > 255)) {
+    return { valid: false, error: 'Invalid address recovery request' };
+  }
+
   if (message.type === MessageType.SetSettings && message.settings) {
     const s = message.settings;
     if (s.syncIntervalMinutes !== undefined && (typeof s.syncIntervalMinutes !== 'number' || s.syncIntervalMinutes < 1)) {
@@ -548,7 +539,7 @@ async function handleMessage(message: any, sender: chrome.runtime.MessageSender)
 
     case MessageType.SetPairing:
       await removePreviousPairingPermission(message.pairing);
-      await storage.savePairing(message.pairing);
+      await storage.savePairing({ ...message.pairing, generation: crypto.randomUUID() });
       await chrome.alarms.clear(RETRY_ALARM_NAME);
       // All three initializers self-gate on pairing + offline mode, so this
       // is safe for both states.
@@ -559,6 +550,10 @@ async function handleMessage(message: any, sender: chrome.runtime.MessageSender)
         await phoneSocket.reconnect();
       }
       return { ok: true };
+
+    case MessageType.UpdatePairingAddress: {
+      return { pairing: await updateRecoveredAddress(message.generation, message.authToken, message.phoneIp) };
+    }
 
     case MessageType.RemovePairing: {
       const pairing = await storage.getPairing();
@@ -1268,11 +1263,10 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     case HEARTBEAT_ALARM_NAME: {
       // An established WebSocket already proves reachability+auth via its 25s
       // signed pings — skip the redundant HTTP round-trip in that state.
-      const result = await executeHeartbeat(phoneSocket.state === SocketState.Connected);
-      if (result.invalidated) {
+      await executeHeartbeat(phoneSocket.state === SocketState.Connected, () => {
         phoneSocket.disconnect();
         chrome.runtime.sendMessage({ type: MessageType.PairingInvalidated }).catch(() => {});
-      }
+      });
       break;
     }
 

@@ -5,10 +5,10 @@ import kotlin.math.pow
 
 /**
  * Core engine for the gamification system.
- * 
+ *
  * Handles XP calculation, level computation, and badge definitions.
  * All logic is deterministic. XP can always be recomputed from listening history.
- * 
+ *
  * Level formula: xpForLevel(n) = floor(130 * n^1.5)
  * This creates an exponential curve with no cap:
  *   Level 10 = 4,110 XP       Level 50 = 45,961 XP
@@ -17,9 +17,9 @@ import kotlin.math.pow
 object GamificationEngine {
 
     // XP Constants
-    const val XP_FULL_PLAY = 10L    // ≥80% completion
-    const val XP_PARTIAL_PLAY = 3L  // 30-79% completion
-    const val XP_SKIPPED = 0L       // <30% completion
+    const val XP_FULL_PLAY = 10L // ≥80% completion
+    const val XP_PARTIAL_PLAY = 3L // 30-79% completion
+    const val XP_SKIPPED = 0L // <30% completion
 
     // Anti-gaming: max plays of the *same track* per calendar day that contribute XP.
     // Additional plays are still recorded (stats stay accurate) but earn 0 XP.
@@ -27,9 +27,9 @@ object GamificationEngine {
 
     // Discovery
     const val XP_NEW_ARTIST = 20L
-    
+
     // Level Computation
-    
+
     /**
      * Cumulative XP required to reach a given level.
      * Uses formula: floor(130 * level^1.5)
@@ -38,7 +38,7 @@ object GamificationEngine {
         if (level <= 0) return 0
         return floor(130.0 * level.toDouble().pow(1.5)).toLong()
     }
-    
+
     /**
      * Compute the current level for a given total XP.
      * Returns level number (0 = haven't reached level 1 yet).
@@ -51,7 +51,7 @@ object GamificationEngine {
         }
         return level
     }
-    
+
     /**
      * Given total XP, compute full level state.
      */
@@ -66,16 +66,15 @@ object GamificationEngine {
             xpForNextLevel = xpForNext
         )
     }
-    
+
     /**
      * Calculate total XP from play counts and discovery.
      */
-    fun calculateXp(fullPlayCount: Int, partialPlayCount: Int, uniqueArtistCount: Int = 0): Long {
-        return (fullPlayCount * XP_FULL_PLAY) + 
-               (partialPlayCount * XP_PARTIAL_PLAY) +
-               (uniqueArtistCount * XP_NEW_ARTIST)
-    }
-    
+    fun calculateXp(fullPlayCount: Int, partialPlayCount: Int, uniqueArtistCount: Int = 0): Long =
+        (fullPlayCount * XP_FULL_PLAY) +
+            (partialPlayCount * XP_PARTIAL_PLAY) +
+            (uniqueArtistCount * XP_NEW_ARTIST)
+
     /**
      * Calculate the current and longest listening streak from a descending list of local dates
      * (YYYY-MM-DD), as produced by the timezone-aware date queries.
@@ -90,21 +89,25 @@ object GamificationEngine {
      */
     fun calculateStreak(
         dates: List<String>,
-        today: java.time.LocalDate = java.time.LocalDate.now(),
+        today: java.time.LocalDate = java.time.LocalDate.now()
     ): StreakInfo {
         if (dates.isEmpty()) return StreakInfo(0, 0)
-        
-        val parsedDates = dates.mapNotNull { 
-            try { java.time.LocalDate.parse(it) } catch (e: Exception) { null }
+
+        val parsedDates = dates.mapNotNull {
+            try {
+                java.time.LocalDate.parse(it)
+            } catch (e: Exception) {
+                null
+            }
         }.sortedDescending()
-        
+
         if (parsedDates.isEmpty()) return StreakInfo(0, 0)
-        
+
         // Current streak (from today backwards). The anchor is never earlier than the newest
         // recorded day, so a phone clock behind the zone a play was recorded in cannot drop it.
         var currentStreak = 0
         var expectedDate = maxOf(today, parsedDates.first())
-        
+
         for (date in parsedDates) {
             if (date == expectedDate || date == expectedDate.minusDays(1)) {
                 if (date == expectedDate) {
@@ -124,7 +127,7 @@ object GamificationEngine {
             }
             // Skip duplicate dates
         }
-        
+
         // Longest streak ever
         var longestStreak = 0
         var currentRun = 1
@@ -139,26 +142,24 @@ object GamificationEngine {
             // diff == 0 means same day (duplicate), skip
         }
         longestStreak = maxOf(longestStreak, currentRun)
-        
+
         return StreakInfo(
             currentStreak = currentStreak,
             longestStreak = longestStreak
         )
     }
-    
+
     // Titles
-    fun computeTitle(level: Int, uniqueArtists: Int): String {
-        return when {
-            level >= 150 && uniqueArtists >= 2000 -> "Sound God"
-            level >= 100 && uniqueArtists >= 1000 -> "Audiophile"
-            level >= 75 && uniqueArtists >= 750 -> "Music Legend"
-            level >= 50 && uniqueArtists >= 500 -> "Music Connoisseur"
-            level >= 35 && uniqueArtists >= 250 -> "Dedicated Listener"
-            level >= 20 && uniqueArtists >= 100 -> "Music Enthusiast"
-            level >= 10 && uniqueArtists >= 50 -> "Music Fan"
-            level >= 5 && uniqueArtists >= 10 -> "Casual Listener"
-            else -> "Newcomer"
-        }
+    fun computeTitle(level: Int, uniqueArtists: Int): String = when {
+        level >= 150 && uniqueArtists >= 2000 -> "Sound God"
+        level >= 100 && uniqueArtists >= 1000 -> "Audiophile"
+        level >= 75 && uniqueArtists >= 750 -> "Music Legend"
+        level >= 50 && uniqueArtists >= 500 -> "Music Connoisseur"
+        level >= 35 && uniqueArtists >= 250 -> "Dedicated Listener"
+        level >= 20 && uniqueArtists >= 100 -> "Music Enthusiast"
+        level >= 10 && uniqueArtists >= 50 -> "Music Fan"
+        level >= 5 && uniqueArtists >= 10 -> "Casual Listener"
+        else -> "Newcomer"
     }
 
     // Badge Rarity
@@ -172,39 +173,39 @@ object GamificationEngine {
 
     val BADGE_RARITY: Map<String, BadgeRarity> = mapOf(
         // Milestones
-        "first_play"     to BadgeRarity.COMMON,
-        "plays_100"      to BadgeRarity.COMMON,
-        "plays_500"      to BadgeRarity.RARE,
-        "plays_1000"     to BadgeRarity.RARE,
-        "plays_5000"     to BadgeRarity.EPIC,
-        "plays_10000"    to BadgeRarity.LEGENDARY,
+        "first_play" to BadgeRarity.COMMON,
+        "plays_100" to BadgeRarity.COMMON,
+        "plays_500" to BadgeRarity.RARE,
+        "plays_1000" to BadgeRarity.RARE,
+        "plays_5000" to BadgeRarity.EPIC,
+        "plays_10000" to BadgeRarity.LEGENDARY,
         // Time
-        "time_1h"        to BadgeRarity.COMMON,
-        "time_24h"       to BadgeRarity.COMMON,
-        "time_100h"      to BadgeRarity.RARE,
-        "time_500h"      to BadgeRarity.EPIC,
+        "time_1h" to BadgeRarity.COMMON,
+        "time_24h" to BadgeRarity.COMMON,
+        "time_100h" to BadgeRarity.RARE,
+        "time_500h" to BadgeRarity.EPIC,
         // Streaks
-        "streak_7"       to BadgeRarity.COMMON,
-        "streak_30"      to BadgeRarity.RARE,
-        "streak_100"     to BadgeRarity.EPIC,
-        "streak_365"     to BadgeRarity.MYTHIC,
+        "streak_7" to BadgeRarity.COMMON,
+        "streak_30" to BadgeRarity.RARE,
+        "streak_100" to BadgeRarity.EPIC,
+        "streak_365" to BadgeRarity.MYTHIC,
         // Discovery
-        "artists_10"     to BadgeRarity.COMMON,
-        "artists_50"     to BadgeRarity.RARE,
-        "artists_100"    to BadgeRarity.RARE,
-        "genres_10"      to BadgeRarity.COMMON,
-        "genres_25"      to BadgeRarity.RARE,
+        "artists_10" to BadgeRarity.COMMON,
+        "artists_50" to BadgeRarity.RARE,
+        "artists_100" to BadgeRarity.RARE,
+        "genres_10" to BadgeRarity.COMMON,
+        "genres_25" to BadgeRarity.RARE,
         // Engagement
-        "night_owl"      to BadgeRarity.RARE,
-        "early_bird"     to BadgeRarity.RARE,
-        "marathon"       to BadgeRarity.EPIC,
+        "night_owl" to BadgeRarity.RARE,
+        "early_bird" to BadgeRarity.RARE,
+        "marathon" to BadgeRarity.EPIC,
         // Level
-        "level_5"        to BadgeRarity.COMMON,
-        "level_10"       to BadgeRarity.COMMON,
-        "level_25"       to BadgeRarity.RARE,
-        "level_50"       to BadgeRarity.EPIC,
-        "level_75"       to BadgeRarity.EPIC,
-        "level_100"      to BadgeRarity.MYTHIC
+        "level_5" to BadgeRarity.COMMON,
+        "level_10" to BadgeRarity.COMMON,
+        "level_25" to BadgeRarity.RARE,
+        "level_50" to BadgeRarity.EPIC,
+        "level_75" to BadgeRarity.EPIC,
+        "level_100" to BadgeRarity.MYTHIC
     )
 
     fun getRarity(badgeId: String): BadgeRarity = BADGE_RARITY[badgeId] ?: BadgeRarity.COMMON
@@ -225,44 +226,296 @@ object GamificationEngine {
     // without becoming impossible.
     val ALL_BADGE_DEFINITIONS: List<BadgeDefinition> = listOf(
         // Milestones
-        BadgeDefinition("first_play", "First Note", "Your musical journey begins", "music_note", "MILESTONE", 1, 1, BadgeRarity.COMMON),
-        BadgeDefinition("plays_100", "Century", "Play 100 songs", "century", "MILESTONE", 100, 2_000, BadgeRarity.COMMON),
-        BadgeDefinition("plays_500", "Sound Pilgrim", "Journey through 500 tracks", "star_half", "MILESTONE", 500, 6_000, BadgeRarity.RARE),
-        BadgeDefinition("plays_1000", "Grand Maestro", "Master 1,000 tracks", "star", "MILESTONE", 1_000, 12_000, BadgeRarity.RARE),
-        BadgeDefinition("plays_5000", "Virtuoso", "Conquer 5,000 tracks", "diamond", "MILESTONE", 5_000, 25_000, BadgeRarity.EPIC),
-        BadgeDefinition("plays_10000", "Legendary", "Transcend 10,000 tracks", "emoji_events", "MILESTONE", 10_000, 35_000, BadgeRarity.LEGENDARY),
+        BadgeDefinition(
+            "first_play",
+            "First Note",
+            "Your musical journey begins",
+            "music_note",
+            "MILESTONE",
+            1,
+            1,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "plays_100",
+            "Century",
+            "Play 100 songs",
+            "century",
+            "MILESTONE",
+            100,
+            2_000,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "plays_500",
+            "Sound Pilgrim",
+            "Journey through 500 tracks",
+            "star_half",
+            "MILESTONE",
+            500,
+            6_000,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "plays_1000",
+            "Grand Maestro",
+            "Master 1,000 tracks",
+            "star",
+            "MILESTONE",
+            1_000,
+            12_000,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "plays_5000",
+            "Virtuoso",
+            "Conquer 5,000 tracks",
+            "diamond",
+            "MILESTONE",
+            5_000,
+            25_000,
+            BadgeRarity.EPIC
+        ),
+        BadgeDefinition(
+            "plays_10000",
+            "Legendary",
+            "Transcend 10,000 tracks",
+            "emoji_events",
+            "MILESTONE",
+            10_000,
+            35_000,
+            BadgeRarity.LEGENDARY
+        ),
 
         // Time
-        BadgeDefinition("time_1h", "First Hour", "Your first hour of music", "timer", "TIME", 1, 1, BadgeRarity.COMMON),
-        BadgeDefinition("time_24h", "Day Tripper", "A full day's worth of music", "schedule", "TIME", 24, 500, BadgeRarity.COMMON),
-        BadgeDefinition("time_100h", "Centurion", "100 hours of listening", "hourglass_full", "TIME", 100, 1_500, BadgeRarity.RARE),
-        BadgeDefinition("time_500h", "Sound Sage", "500 hours of listening", "headphones", "TIME", 500, 2_500, BadgeRarity.EPIC),
+        BadgeDefinition(
+            "time_1h",
+            "First Hour",
+            "Your first hour of music",
+            "timer",
+            "TIME",
+            1,
+            1,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "time_24h",
+            "Day Tripper",
+            "A full day's worth of music",
+            "schedule",
+            "TIME",
+            24,
+            500,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "time_100h",
+            "Centurion",
+            "100 hours of listening",
+            "hourglass_full",
+            "TIME",
+            100,
+            1_500,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "time_500h",
+            "Sound Sage",
+            "500 hours of listening",
+            "headphones",
+            "TIME",
+            500,
+            2_500,
+            BadgeRarity.EPIC
+        ),
 
         // Streaks
-        BadgeDefinition("streak_7", "Week Warrior", "7-day listening streak", "local_fire_department", "STREAK", 7, 60, BadgeRarity.COMMON),
-        BadgeDefinition("streak_30", "Monthly Maven", "30-day listening streak", "whatshot", "STREAK", 30, 180, BadgeRarity.RARE),
-        BadgeDefinition("streak_100", "Ironclad", "100-day listening streak", "military_tech", "STREAK", 100, 365, BadgeRarity.EPIC),
-        BadgeDefinition("streak_365", "Year-Round", "365-day listening streak", "auto_awesome", "STREAK", 365, 730, BadgeRarity.MYTHIC),
+        BadgeDefinition(
+            "streak_7",
+            "Week Warrior",
+            "7-day listening streak",
+            "local_fire_department",
+            "STREAK",
+            7,
+            60,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "streak_30",
+            "Monthly Maven",
+            "30-day listening streak",
+            "whatshot",
+            "STREAK",
+            30,
+            180,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "streak_100",
+            "Ironclad",
+            "100-day listening streak",
+            "military_tech",
+            "STREAK",
+            100,
+            365,
+            BadgeRarity.EPIC
+        ),
+        BadgeDefinition(
+            "streak_365",
+            "Year-Round",
+            "365-day listening streak",
+            "auto_awesome",
+            "STREAK",
+            365,
+            730,
+            BadgeRarity.MYTHIC
+        ),
 
         // Discovery
-        BadgeDefinition("artists_10", "Explorer", "Discover unique artists", "explore", "DISCOVERY", 10, 100, BadgeRarity.COMMON),
-        BadgeDefinition("artists_50", "Curator", "Discover 50 unique artists", "collections", "DISCOVERY", 50, 300, BadgeRarity.RARE),
-        BadgeDefinition("artists_100", "Connoisseur", "Discover 100 unique artists", "public", "DISCOVERY", 100, 400, BadgeRarity.RARE),
-        BadgeDefinition("genres_10", "Genre Hopper", "Explore different genres", "category", "DISCOVERY", 10, 60, BadgeRarity.COMMON),
-        BadgeDefinition("genres_25", "Eclectic", "Explore 25+ genres", "palette", "DISCOVERY", 25, 100, BadgeRarity.RARE),
+        BadgeDefinition(
+            "artists_10",
+            "Explorer",
+            "Discover unique artists",
+            "explore",
+            "DISCOVERY",
+            10,
+            100,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "artists_50",
+            "Curator",
+            "Discover 50 unique artists",
+            "collections",
+            "DISCOVERY",
+            50,
+            300,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "artists_100",
+            "Connoisseur",
+            "Discover 100 unique artists",
+            "public",
+            "DISCOVERY",
+            100,
+            400,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "genres_10",
+            "Genre Hopper",
+            "Explore different genres",
+            "category",
+            "DISCOVERY",
+            10,
+            60,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "genres_25",
+            "Eclectic",
+            "Explore 25+ genres",
+            "palette",
+            "DISCOVERY",
+            25,
+            100,
+            BadgeRarity.RARE
+        ),
 
         // Engagement
-        BadgeDefinition("night_owl", "Night Owl", "Late-night plays (12–5 AM)", "nightlight", "ENGAGEMENT", 100, 600, BadgeRarity.RARE),
-        BadgeDefinition("early_bird", "Early Bird", "Early morning plays (5–8 AM)", "wb_sunny", "ENGAGEMENT", 100, 600, BadgeRarity.RARE),
-        BadgeDefinition("marathon", "Marathon", "Complete marathon listening sessions (3+ hours each)", "directions_run", "ENGAGEMENT", 5, 40, BadgeRarity.EPIC),
+        BadgeDefinition(
+            "night_owl",
+            "Night Owl",
+            "Late-night plays (12–5 AM)",
+            "nightlight",
+            "ENGAGEMENT",
+            100,
+            600,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "early_bird",
+            "Early Bird",
+            "Early morning plays (5–8 AM)",
+            "wb_sunny",
+            "ENGAGEMENT",
+            100,
+            600,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "marathon",
+            "Marathon",
+            "Complete marathon listening sessions (3+ hours each)",
+            "directions_run",
+            "ENGAGEMENT",
+            5,
+            40,
+            BadgeRarity.EPIC
+        ),
 
         // Level Milestones
-        BadgeDefinition("level_5", "Rising Star", "Reach Level 5", "grade", "LEVEL", 5, 25, BadgeRarity.COMMON),
-        BadgeDefinition("level_10", "Double Digits", "Reach Level 10", "looks_one", "LEVEL", 10, 50, BadgeRarity.COMMON),
-        BadgeDefinition("level_25", "Quarter Century", "Reach Level 25", "military_tech", "LEVEL", 25, 100, BadgeRarity.RARE),
-        BadgeDefinition("level_50", "Halfway There", "Reach Level 50", "workspace_premium", "LEVEL", 50, 150, BadgeRarity.EPIC),
-        BadgeDefinition("level_75", "Elite Listener", "Reach Level 75", "shield", "LEVEL", 75, 200, BadgeRarity.EPIC),
-        BadgeDefinition("level_100", "The Centennial", "Reach Level 100", "emoji_events", "LEVEL", 100, 250, BadgeRarity.MYTHIC)
+        BadgeDefinition(
+            "level_5",
+            "Rising Star",
+            "Reach Level 5",
+            "grade",
+            "LEVEL",
+            5,
+            25,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "level_10",
+            "Double Digits",
+            "Reach Level 10",
+            "looks_one",
+            "LEVEL",
+            10,
+            50,
+            BadgeRarity.COMMON
+        ),
+        BadgeDefinition(
+            "level_25",
+            "Quarter Century",
+            "Reach Level 25",
+            "military_tech",
+            "LEVEL",
+            25,
+            100,
+            BadgeRarity.RARE
+        ),
+        BadgeDefinition(
+            "level_50",
+            "Halfway There",
+            "Reach Level 50",
+            "workspace_premium",
+            "LEVEL",
+            50,
+            150,
+            BadgeRarity.EPIC
+        ),
+        BadgeDefinition(
+            "level_75",
+            "Elite Listener",
+            "Reach Level 75",
+            "shield",
+            "LEVEL",
+            75,
+            200,
+            BadgeRarity.EPIC
+        ),
+        BadgeDefinition(
+            "level_100",
+            "The Centennial",
+            "Reach Level 100",
+            "emoji_events",
+            "LEVEL",
+            100,
+            250,
+            BadgeRarity.MYTHIC
+        )
     )
 
     data class BadgeDefinition(
@@ -320,6 +573,27 @@ object GamificationEngine {
     }
 
     /**
+     * Resolve the least stable level including its own badge rewards.
+     * Starting without level badge XP prevents a previous level from
+     * sustaining itself after listening history is removed.
+     */
+    internal fun resolveLevelBadgeXp(baseXp: Long): LevelState {
+        val levelBadges = ALL_BADGE_DEFINITIONS.filter { it.category == "LEVEL" }
+        var xp = baseXp
+        // Each nonterminal iteration increases at least one badge's star tier.
+        repeat(levelBadges.size * MAX_STARS + 1) {
+            val level = computeLevel(xp)
+            val bonus = levelBadges.sumOf { def ->
+                getBadgeXpContribution(def.badgeId, computeStars(level, def))
+            }
+            val nextXp = baseXp + bonus
+            if (nextXp == xp) return computeLevelState(xp)
+            xp = nextXp
+        }
+        error("Level badge XP failed to converge")
+    }
+
+    /**
      * The threshold for a star tier, `star` being 1-5.
      */
     fun getStarThreshold(def: BadgeDefinition, star: Int): Int {
@@ -357,9 +631,8 @@ object GamificationEngine {
     /**
      * Get star-tier description suffix (e.g., "★★★☆☆").
      */
-    fun starLabel(stars: Int): String {
-        return "★".repeat(stars) + "☆".repeat((MAX_STARS - stars).coerceAtLeast(0))
-    }
+    fun starLabel(stars: Int): String =
+        "★".repeat(stars) + "☆".repeat((MAX_STARS - stars).coerceAtLeast(0))
 
     data class LevelState(
         val level: Int,
@@ -367,9 +640,6 @@ object GamificationEngine {
         val xpForCurrentLevel: Long,
         val xpForNextLevel: Long
     )
-    
-    data class StreakInfo(
-        val currentStreak: Int,
-        val longestStreak: Int
-    )
+
+    data class StreakInfo(val currentStreak: Int, val longestStreak: Int)
 }

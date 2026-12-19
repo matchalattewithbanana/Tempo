@@ -22,12 +22,17 @@ import kotlinx.coroutines.sync.withLock
 internal class ActiveSessionJournal(
     private val persistence: SessionJournalStorage,
     private val scope: CoroutineScope,
-    private val awaitPreviousRun: suspend () -> Unit = {},
+    private val awaitPreviousRun: suspend () -> Unit = {}
 ) {
-    constructor(context: Context, scope: CoroutineScope, awaitPreviousRun: suspend () -> Unit = {}) :
+    constructor(
+        context: Context,
+        scope: CoroutineScope,
+        awaitPreviousRun: suspend () -> Unit = {}
+    ) :
         this(SessionPersistence(context.applicationContext), scope, awaitPreviousRun)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
+
     // Accessed only under checkpointMutex; null means no acknowledged snapshot.
     private var lastCheckpoint: Map<String, SessionState>? = null
 
@@ -70,12 +75,12 @@ internal class ActiveSessionJournal(
         autoSaveJob =
             scope.launch {
                 // First checkpoint is immediate; the interval is only for ongoing progress.
-                checkpoint(sessions())
+                checkpointCurrent(sessions)
                 while (isActive) {
                     delay(AUTO_SAVE_INTERVAL_MS)
                     val snapshot = sessions()
                     if (snapshot.isEmpty()) break
-                    checkpoint(snapshot)
+                    checkpointCurrent(sessions)
                 }
             }
     }
@@ -86,7 +91,7 @@ internal class ActiveSessionJournal(
         val job = autoSaveJob ?: return
         job.cancel()
         autoSaveJob = null
-        scope.launch { checkpoint(sessions()) }
+        scope.launch { checkpointCurrent(sessions) }
     }
 
     fun cancelAutoSave() {
@@ -95,10 +100,14 @@ internal class ActiveSessionJournal(
     }
 
     suspend fun checkpoint(sessions: Collection<PlaybackSession>): Boolean =
+        checkpointCurrent { sessions }
+
+    /** Sample live state only after acquiring the journal lock. */
+    suspend fun checkpointCurrent(sessions: () -> Collection<PlaybackSession>): Boolean =
         checkpointMutex.withLock {
             try {
                 val snapshot =
-                    sessions.associate { session ->
+                    sessions().associate { session ->
                         session.sessionId to session.recoverySnapshot()
                     }
                 checkpointLiveLocked(snapshot)
@@ -139,13 +148,19 @@ internal class ActiveSessionJournal(
         }
     }
 
-    private suspend fun checkpointLiveLocked(snapshot: Map<String, SessionState>, force: Boolean = false) {
+    private suspend fun checkpointLiveLocked(
+        snapshot: Map<String, SessionState>,
+        force: Boolean = false
+    ) {
         val pending = initializeLocked()
         latestLiveSnapshot = snapshot.toMap()
         persistSnapshot(pending + latestLiveSnapshot, force)
     }
 
-    private suspend fun persistSnapshot(snapshot: Map<String, SessionState>, force: Boolean = false) {
+    private suspend fun persistSnapshot(
+        snapshot: Map<String, SessionState>,
+        force: Boolean = false
+    ) {
         if (!force && lastCheckpoint == snapshot) return
         // A failed commit can have modified in-memory SharedPreferences. Do not
         // regard any previous snapshot as durable after an unsuccessful write.

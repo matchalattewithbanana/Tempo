@@ -171,6 +171,7 @@ export interface PairingInfo {
   authToken: string;
   deviceName: string;
   pairedAt: string | null;
+  generation?: string;
 }
 
 /** Sync history record. */
@@ -245,6 +246,7 @@ export enum MessageType {
   /** Popup → Background: get/set pairing info. */
   GetPairing = 'GET_PAIRING',
   SetPairing = 'SET_PAIRING',
+  UpdatePairingAddress = 'UPDATE_PAIRING_ADDRESS',
   RemovePairing = 'REMOVE_PAIRING',
   /** Popup → Background: get/set settings. */
   GetSettings = 'GET_SETTINGS',
@@ -319,6 +321,7 @@ export interface SyncBackoffState {
   lastErrorStatus: number | null;
   consecutiveFailures: number;
   rateLimitedUntil: number | null;
+  pairingGeneration?: string | null;
   nextRetryAt: number | null;
   /** Last sync timestamp/result so the popup status line survives hibernation. */
   lastSyncTime: string | null;

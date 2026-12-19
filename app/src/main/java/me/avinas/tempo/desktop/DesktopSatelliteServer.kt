@@ -9,13 +9,6 @@ import android.util.Base64
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import fi.iki.elonen.NanoHTTPD
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.avinas.tempo.utils.BatteryUtils
-import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -27,6 +20,19 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import me.avinas.tempo.data.local.entities.DesktopPairingSession
+import me.avinas.tempo.utils.BatteryPowerState
+import me.avinas.tempo.utils.BatteryUtils
+import org.json.JSONObject
 
 @Singleton
 class DesktopSatelliteServer @Inject constructor(
@@ -66,82 +72,69 @@ class DesktopSatelliteServer @Inject constructor(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val batteryWakeup = Channel<Unit>(Channel.CONFLATED)
 
     private val pairConfirmAttempts = ConcurrentHashMap<String, LongArray>()
     private val playsAttempts = ConcurrentHashMap<String, LongArray>()
     private val nonceCache = ConcurrentHashMap<String, Long>()
 
-    @Volatile
-    private var cachedBatteryCritical: Boolean = false
-    @Volatile
-    private var batteryCacheTime: Long = 0L
-    private val BATTERY_CACHE_TTL_MS = 15_000L
+    private val batteryCacheTtlMs = 15_000L
 
     @Volatile
     private var totalPlaysReceived: Long = 0L
+
     @Volatile
     private var lastSyncTimestamp: Long = 0L
+
     @Volatile
     private var syncSuccessCount: Long = 0L
+
     @Volatile
     private var syncFailureCount: Long = 0L
 
-    private fun getBatteryThreshold(): Int {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getInt(KEY_BATTERY_THRESHOLD, DEFAULT_BATTERY_THRESHOLD)
-    }
+    fun getBatteryThreshold(): Int = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getInt(KEY_BATTERY_THRESHOLD, DEFAULT_BATTERY_THRESHOLD).coerceIn(5, 50)
 
     fun setBatteryThreshold(threshold: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_BATTERY_THRESHOLD, threshold.coerceIn(5, 50))
             .apply()
+        batteryWakeup.trySend(Unit)
     }
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             val event = intent ?: return
-            val power = BatteryUtils.observeBroadcast(context, event)
-            val wasCritical = cachedBatteryCritical
-            val isCritical = power.isCritical(getBatteryThreshold())
-            cachedBatteryCritical = isCritical
-            batteryCacheTime = System.currentTimeMillis()
-            // Dispatch the (un)registration of the server off the broadcast main thread.
-            // runBlocking here previously blocked the receiver's PendingResult past its
-            // finish deadline, which surfaced as "Broadcast already finished" crashes.
-            scope.launch {
-                if (isCritical && !wasCritical && isRunning) {
-                    Log.i(TAG, "Battery critical (broadcast) — stopping server")
-                    mdnsManager.unregister()
-                    stop()
-                } else if (!isCritical && wasCritical && !isRunning && pairingManager.getActiveSession() != null) {
-                    Log.i(TAG, "Battery recovered (broadcast) — restarting server")
-                    start(DesktopPairingManager.SERVER_PORT)
-                    mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                }
-            }
+            BatteryUtils.observeBroadcast(context, event)
+            // Re-evaluate the shared snapshot on IO instead of acting on a stale
+            // transition captured before a queued coroutine runs.
+            batteryWakeup.trySend(Unit)
         }
     }
 
-    private fun isBatteryCriticalCached(): Boolean {
-        val now = System.currentTimeMillis()
-        if (now - batteryCacheTime < BATTERY_CACHE_TTL_MS) return cachedBatteryCritical
-        val result = BatteryUtils.snapshot(context, forceRefresh = true).isCritical(getBatteryThreshold())
-        cachedBatteryCritical = result
-        batteryCacheTime = now
-        return result
-    }
+    fun batteryState(forceRefresh: Boolean = false): BatteryPowerState =
+        BatteryUtils.snapshot(context, forceRefresh, maxAgeMs = batteryCacheTtlMs)
+
+    fun isBatteryCritical(forceRefresh: Boolean = false): Boolean =
+        batteryState(forceRefresh).isCritical(getBatteryThreshold())
+
+    private fun isBatteryCriticalCached(): Boolean = isBatteryCritical()
 
     @Volatile
     private var httpd: InternalHttpd? = null
 
     val isRunning: Boolean get() = httpd?.isAlive == true
 
+    private val lifecycle = DesktopLifecycleCoordinator()
+
     init {
         startBatteryWatchdog()
     }
 
-    fun start(port: Int = DesktopPairingManager.SERVER_PORT) {
+    @Synchronized
+    private fun start(port: Int = DesktopPairingManager.SERVER_PORT) {
+        if (isBatteryCritical()) return
         if (isRunning) {
             Log.d(TAG, "Server already running on port $port")
             return
@@ -164,24 +157,35 @@ class DesktopSatelliteServer @Inject constructor(
                         Context.RECEIVER_NOT_EXPORTED
                     )
                 } else {
-                    context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
+                    context.registerReceiver(
+                        batteryReceiver,
+                        IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
                             addAction(Intent.ACTION_POWER_CONNECTED)
                             addAction(Intent.ACTION_POWER_DISCONNECTED)
-                        })
+                        }
+                    )
                 }
-            } catch (_: Exception) { /* already registered */ }
+            } catch (_: Exception) {
+                /* already registered */
+            }
             Log.i(TAG, "Desktop satellite server started on port $port")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start satellite server on port $port", e)
         }
     }
 
-    fun stop() {
-        httpd?.stop()
-        httpd = null
+    @Synchronized
+    private fun stop() {
         try {
-            context.unregisterReceiver(batteryReceiver)
-        } catch (_: Exception) { /* not registered */ }
+            httpd?.stop()
+            httpd = null
+        } finally {
+            try {
+                context.unregisterReceiver(batteryReceiver)
+            } catch (_: Exception) {
+                /* not registered */
+            }
+        }
         Log.i(TAG, "Desktop satellite server stopped")
     }
 
@@ -200,30 +204,85 @@ class DesktopSatelliteServer @Inject constructor(
         staleNonces.forEach { nonceCache.remove(it) }
     }
 
-    private fun isCharging(): Boolean = BatteryUtils.isCharging(context)
+    suspend fun unpair() {
+        lifecycle.unpair(pairingManager::deactivate, mdnsManager::unregister, ::stop)
+    }
+
+    suspend fun startPairing(
+        qrData: DesktopQrData,
+        confirm: suspend (DesktopPairingSession) -> Unit
+    ): DesktopPairingSession {
+        var sessionCreated = false
+        return lifecycle.pair(rollback = {
+            if (sessionCreated) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        DesktopLifecycleCoordinator.shutdown(
+                            pairingManager::deactivate,
+                            mdnsManager::unregister,
+                            ::stop
+                        )
+                    }
+                } catch (failure: Throwable) {
+                    Log.w(TAG, "Failed to clean up desktop pairing", failure)
+                    throw failure
+                }
+            }
+        }) {
+            val session = pairingManager.completePairingFromDesktopQr(qrData)
+            sessionCreated = true
+            start()
+            check(isRunning) {
+                "Phone receiver could not start on port 8765. Reopen Desktop Link and retry."
+            }
+            mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            confirm(session)
+            session
+        }
+    }
+
+    suspend fun needsCleanup(): Boolean = lifecycle.needsCleanup()
+
+    suspend fun restoreReceiver() = reconcileBatteryState(registerRunning = true)
+
+    private suspend fun reconcileBatteryState(registerRunning: Boolean = false) {
+        var critical = false
+        lifecycle.reconcile(safety = {
+            critical = isBatteryCritical()
+            if (critical && isRunning) {
+                Log.i(TAG, "Battery critical — stopping server to save power")
+                try {
+                    mdnsManager.unregister()
+                } finally {
+                    stop()
+                }
+            }
+        }) {
+            if (!critical && !isRunning && pairingManager.getActiveSession() != null) {
+                Log.i(TAG, "Battery recovered — restarting server")
+                start(DesktopPairingManager.SERVER_PORT)
+                if (isRunning) mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            } else if (!critical && registerRunning && isRunning) {
+                mdnsManager.register(DesktopPairingManager.SERVER_PORT)
+            }
+        }
+    }
 
     private fun startBatteryWatchdog() {
         scope.launch {
-            while (true) {
-                try {
-                    val isCritical = BatteryUtils.snapshot(context, forceRefresh = true).isCritical(getBatteryThreshold())
-                    cachedBatteryCritical = isCritical
-                    batteryCacheTime = System.currentTimeMillis()
-                    if (isCritical && isRunning) {
-                        Log.i(TAG, "Battery critical — stopping server to save power")
-                        mdnsManager.unregister()
-                        stop()
-                    } else if (!isCritical && !isRunning && pairingManager.getActiveSession() != null) {
-                        Log.i(TAG, "Battery recovered — restarting server")
-                        start(DesktopPairingManager.SERVER_PORT)
-                        mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                    }
+            while (isActive) {
+                val pollInterval = try {
+                    reconcileBatteryState()
                     cleanupRateLimitMaps()
+                    if (batteryState().externallyPowered) 60_000L else 15_000L
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "Battery watchdog error", e)
+                    15_000L
                 }
-                val pollInterval = if (isCharging()) 60_000L else 15_000L
-                delay(pollInterval)
+                // Broadcasts and threshold changes share a single pending wakeup.
+                withTimeoutOrNull(pollInterval) { batteryWakeup.receive() }
             }
         }
     }
@@ -240,14 +299,30 @@ class DesktopSatelliteServer @Inject constructor(
                 }
 
                 val response = when {
-                    session.method == Method.GET && session.uri == "/api/pair/probe" -> handlePairProbe(session)
-                    session.method == Method.GET && session.uri == "/api/ping" -> handlePing(session)
-                    session.method == Method.GET && session.uri == "/api/battery" -> handleBattery(session)
-                    session.method == Method.GET && session.uri == "/api/sync-stats" -> handleSyncStats(session)
-                    session.method == Method.POST && session.uri == "/api/pair/confirm" -> handlePairConfirm(session)
-                    session.method == Method.POST && session.uri == "/api/plays" -> handlePlays(session)
+                    session.method == Method.GET && session.uri == "/api/pair/probe" ->
+                        handlePairProbe(session)
+
+                    session.method == Method.GET && session.uri == "/api/ping" -> handlePing(
+                        session
+                    )
+
+                    session.method == Method.GET && session.uri == "/api/battery" -> handleBattery(
+                        session
+                    )
+
+                    session.method == Method.GET && session.uri == "/api/sync-stats" ->
+                        handleSyncStats(session)
+
+                    session.method == Method.POST && session.uri == "/api/pair/confirm" ->
+                        handlePairConfirm(session)
+
+                    session.method == Method.POST && session.uri == "/api/plays" -> handlePlays(
+                        session
+                    )
+
                     else -> newFixedLengthResponse(
-                        Response.Status.NOT_FOUND, MIME_JSON,
+                        Response.Status.NOT_FOUND,
+                        MIME_JSON,
                         """{"error":"not_found"}"""
                     )
                 }
@@ -255,7 +330,8 @@ class DesktopSatelliteServer @Inject constructor(
             } catch (e: Exception) {
                 Log.e(TAG, "Unhandled error serving ${session.uri}", e)
                 val resp = newFixedLengthResponse(
-                    Response.Status.INTERNAL_ERROR, MIME_JSON,
+                    Response.Status.INTERNAL_ERROR,
+                    MIME_JSON,
                     """{"error":"internal_error"}"""
                 )
                 addSecurityHeaders(resp, session)
@@ -280,19 +356,22 @@ class DesktopSatelliteServer @Inject constructor(
             resp.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             resp.addHeader(
                 "Access-Control-Allow-Headers",
-                "Authorization, Content-Type, X-Tempo-Signature, X-Tempo-Timestamp, X-Tempo-Nonce, X-Tempo-Encrypted, X-Tempo-Compressed"
+                "Authorization, Content-Type, X-Tempo-Signature, X-Tempo-Timestamp, " +
+                    "X-Tempo-Nonce, X-Tempo-Encrypted, X-Tempo-Compressed"
             )
             resp.addHeader("Access-Control-Max-Age", "86400")
             resp.addHeader("Cache-Control", "no-store")
             return resp
         }
 
-        private fun isAllowedOrigin(origin: String): Boolean {
-            return origin.startsWith("chrome-extension://") ||
+        private fun isAllowedOrigin(origin: String): Boolean =
+            origin.startsWith("chrome-extension://") ||
                 origin.startsWith("moz-extension://")
-        }
 
-        private fun addSecurityHeaders(response: Response, session: IHTTPSession? = null): Response {
+        private fun addSecurityHeaders(
+            response: Response,
+            session: IHTTPSession? = null
+        ): Response {
             response.addHeader("X-Content-Type-Options", "nosniff")
             response.addHeader("X-Frame-Options", "DENY")
             response.addHeader("Cache-Control", "no-store")
@@ -323,7 +402,14 @@ class DesktopSatelliteServer @Inject constructor(
 
             // Authenticate BEFORE caching the nonce. Invalid unauthenticated
             // traffic must not fill the replay cache or consume valid nonces.
-            if (!isValidSignature(headerToken, signedMessage.toByteArray(Charsets.UTF_8), signature)) return null
+            if (!isValidSignature(
+                    headerToken,
+                    signedMessage.toByteArray(Charsets.UTF_8),
+                    signature
+                )
+            ) {
+                return null
+            }
             if (!validateNonce(nonce)) return null
             return headerToken
         }
@@ -331,17 +417,26 @@ class DesktopSatelliteServer @Inject constructor(
         private fun handlePairProbe(session: IHTTPSession): Response {
             val nonce = session.headers["x-tempo-probe-nonce"].orEmpty()
             val proof = session.headers["x-tempo-probe-proof"].orEmpty()
-            if (!DesktopDiscoveryProof.validNonce(nonce) || proof.length != 64)
+            if (!DesktopDiscoveryProof.validNonce(nonce) || proof.length != 64) {
                 return errorResponse(Response.Status.BAD_REQUEST, "invalid_probe")
-            if (isRateLimited(session.remoteIpAddress ?: "unknown", pairConfirmAttempts, MAX_PAIR_CONFIRM_PER_MINUTE))
+            }
+            if (isRateLimited(
+                    session.remoteIpAddress ?: "unknown",
+                    pairConfirmAttempts,
+                    MAX_PAIR_CONFIRM_PER_MINUTE
+                )
+            ) {
                 return errorResponse(Response.Status.TOO_MANY_REQUESTS, "rate_limited")
+            }
             val active = pairingManager.getActiveSessionBlocking()
                 ?: return errorResponse(Response.Status.UNAUTHORIZED, "not_paired")
             val token = TokenEncryptor.decrypt(active.authToken) ?: active.authToken
-            if (!DesktopDiscoveryProof.matches(token, nonce, proof))
+            if (!DesktopDiscoveryProof.matches(token, nonce, proof)) {
                 return errorResponse(Response.Status.UNAUTHORIZED, "invalid_proof")
-            if (isBatteryCriticalCached())
+            }
+            if (isBatteryCriticalCached()) {
                 return errorResponse(Response.Status.SERVICE_UNAVAILABLE, "battery_critical")
+            }
             val response = JSONObject().apply {
                 put("ok", true)
                 put("proof", DesktopDiscoveryProof.response(token, nonce))
@@ -354,7 +449,11 @@ class DesktopSatelliteServer @Inject constructor(
             val token = authenticateRequest(session, "{}".toByteArray(Charsets.UTF_8))
             val activeSession = pairingManager.getActiveSessionBlocking()
             if (activeSession != null) {
-                if (token == null) return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                if (token ==
+                    null
+                ) {
+                    return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                }
                 pairingManager.validateTokenBlocking(token)
                     ?: return errorResponse(Response.Status.UNAUTHORIZED, "invalid_token")
             }
@@ -363,44 +462,58 @@ class DesktopSatelliteServer @Inject constructor(
             }
             val deviceName = Build.MODEL
             val response = newFixedLengthResponse(
-                Response.Status.OK, MIME_JSON,
+                Response.Status.OK,
+                MIME_JSON,
                 """{"ok":true,"device_name":${JSONObject.quote(deviceName)}}"""
             )
             return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
                 DesktopEncryptedResponse.wrap(response, token)
-            } else response
+            } else {
+                response
+            }
         }
 
         private fun handleBattery(session: IHTTPSession): Response {
             val token = authenticateRequest(session, "{}".toByteArray(Charsets.UTF_8))
             val activeSession = pairingManager.getActiveSessionBlocking()
             if (activeSession != null) {
-                if (token == null) return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                if (token ==
+                    null
+                ) {
+                    return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                }
                 pairingManager.validateTokenBlocking(token)
                     ?: return errorResponse(Response.Status.UNAUTHORIZED, "invalid_token")
             }
-            val power = BatteryUtils.snapshot(context)
+            val power = batteryState()
             val batteryLevel = power.level
             val isCritical = power.isCritical(getBatteryThreshold())
             val isLow = power.isCritical(BatteryUtils.LOW_BATTERY_LEVEL)
-            
+
             val responseObj = JSONObject().apply {
                 put("level", batteryLevel)
                 put("critical", isCritical)
                 put("low", isLow)
             }
-            
-            val response = newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
+
+            val response =
+                newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
             return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
                 DesktopEncryptedResponse.wrap(response, token)
-            } else response
+            } else {
+                response
+            }
         }
 
         private fun handleSyncStats(session: IHTTPSession): Response {
             val token = authenticateRequest(session, "{}".toByteArray(Charsets.UTF_8))
             val activeSession = pairingManager.getActiveSessionBlocking()
             if (activeSession != null) {
-                if (token == null) return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                if (token ==
+                    null
+                ) {
+                    return errorResponse(Response.Status.UNAUTHORIZED, "unauthorized")
+                }
                 pairingManager.validateTokenBlocking(token)
                     ?: return errorResponse(Response.Status.UNAUTHORIZED, "invalid_token")
             }
@@ -412,10 +525,13 @@ class DesktopSatelliteServer @Inject constructor(
                 put("server_running", isRunning)
                 put("battery_threshold", getBatteryThreshold())
             }
-            val response = newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
+            val response =
+                newFixedLengthResponse(Response.Status.OK, MIME_JSON, responseObj.toString())
             return if (session.headers[ENCRYPTED_HEADER] == "1" && token != null) {
                 DesktopEncryptedResponse.wrap(response, token)
-            } else response
+            } else {
+                response
+            }
         }
 
         private fun handlePairConfirm(session: IHTTPSession): Response {
@@ -435,7 +551,8 @@ class DesktopSatelliteServer @Inject constructor(
             } catch (e: IllegalStateException) {
                 if (e.message == "payload_too_large") {
                     val resp = newFixedLengthResponse(
-                        Response.Status.BAD_REQUEST, MIME_JSON,
+                        Response.Status.BAD_REQUEST,
+                        MIME_JSON,
                         """{"ok":false,"error":"payload_too_large"}"""
                     )
                     resp.status = object : Response.IStatus {
@@ -461,7 +578,14 @@ class DesktopSatelliteServer @Inject constructor(
 
             val decryptedBytes = if (isEncrypted) {
                 try {
-                    if (isCompressed) decryptBodyCompressed(rawBytes, token) else decryptBody(rawBytes, token)
+                    if (isCompressed) {
+                        decryptBodyCompressed(
+                            rawBytes,
+                            token
+                        )
+                    } else {
+                        decryptBody(rawBytes, token)
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to decrypt pair-confirm body", e)
                     return errorResponse(Response.Status.BAD_REQUEST, "decryption_failed")
@@ -504,7 +628,8 @@ class DesktopSatelliteServer @Inject constructor(
             } catch (e: IllegalStateException) {
                 if (e.message == "payload_too_large") {
                     val resp = newFixedLengthResponse(
-                        Response.Status.BAD_REQUEST, MIME_JSON,
+                        Response.Status.BAD_REQUEST,
+                        MIME_JSON,
                         """{"ok":false,"error":"payload_too_large"}"""
                     )
                     resp.status = object : Response.IStatus {
@@ -530,7 +655,14 @@ class DesktopSatelliteServer @Inject constructor(
 
             val decryptedBytes = if (isEncrypted) {
                 try {
-                    if (isCompressed) decryptBodyCompressed(rawBytes, token) else decryptBody(rawBytes, token)
+                    if (isCompressed) {
+                        decryptBodyCompressed(
+                            rawBytes,
+                            token
+                        )
+                    } else {
+                        decryptBody(rawBytes, token)
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to decrypt plays body", e)
                     return errorResponse(Response.Status.BAD_REQUEST, "decryption_failed")
@@ -561,7 +693,8 @@ class DesktopSatelliteServer @Inject constructor(
                     entry.optString("artist").length > MAX_FIELD_LENGTH ||
                     entry.optString("album").length > MAX_FIELD_LENGTH ||
                     entry.optString("source_app").length > MAX_FIELD_LENGTH ||
-                    entry.optString("device_name").length > MAX_FIELD_LENGTH) {
+                    entry.optString("device_name").length > MAX_FIELD_LENGTH
+                ) {
                     return errorResponse(Response.Status.BAD_REQUEST, "field_too_long")
                 }
             }
@@ -579,19 +712,48 @@ class DesktopSatelliteServer @Inject constructor(
                         val result = ingestionService.ingest(token, json)
                         when (result) {
                             is IngestionResult.Success -> {
-                                val nextTokenPart = result.nextToken?.let { """"next_token":${JSONObject.quote(it)},""" } ?: ""
+                                val nextTokenPart =
+                                    result.nextToken?.let {
+                                        """"next_token":${JSONObject.quote(it)},"""
+                                    }
+                                        ?: ""
                                 if (result.nextToken != null) {
-                                    try {
-                                        mdnsManager.register(DesktopPairingManager.SERVER_PORT)
-                                    } catch (_: Exception) { /* non-critical */ }
+                                    scope.launch {
+                                        try {
+                                            lifecycle.reconcile {
+                                                if (isRunning) {
+                                                    mdnsManager.register(
+                                                        DesktopPairingManager.SERVER_PORT
+                                                    )
+                                                }
+                                            }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            Log.w(
+                                                TAG,
+                                                "Failed to refresh mDNS after token rotation",
+                                                failure
+                                            )
+                                        }
+                                    }
                                 }
                                 totalPlaysReceived += result.accepted
                                 lastSyncTimestamp = System.currentTimeMillis()
                                 syncSuccessCount++
-                                IngestOutcome(Response.Status.OK, """{"ok":true,${nextTokenPart}"accepted":${result.accepted},"duplicates":${result.duplicates}}""")
+                                IngestOutcome(
+                                    Response.Status.OK,
+                                    """{"ok":true,$nextTokenPart"accepted":${result.accepted},""" +
+                                        """"duplicates":${result.duplicates}}"""
+                                )
                             }
+
                             is IngestionResult.InvalidToken ->
-                                IngestOutcome(Response.Status.UNAUTHORIZED, """{"ok":false,"error":"invalid_token"}""")
+                                IngestOutcome(
+                                    Response.Status.UNAUTHORIZED,
+                                    """{"ok":false,"error":"invalid_token"}"""
+                                )
+
                             is IngestionResult.Error -> {
                                 val escaped = JSONObject.quote(result.message)
                                 syncFailureCount++
@@ -599,7 +761,9 @@ class DesktopSatelliteServer @Inject constructor(
                                 // as permanent rejection, which would lose failed records.
                                 val status = if (result.message == "partial_failure") {
                                     Response.Status.INTERNAL_ERROR
-                                } else Response.Status.BAD_REQUEST
+                                } else {
+                                    Response.Status.BAD_REQUEST
+                                }
                                 IngestOutcome(status, """{"ok":false,"error":$escaped}""")
                             }
                         }
@@ -623,7 +787,11 @@ class DesktopSatelliteServer @Inject constructor(
 
         private fun errorResponse(status: Response.Status, code: String): Response {
             val escapedCode = JSONObject.quote(code) ?: "\"error\""
-            return newFixedLengthResponse(status, MIME_JSON, """{"ok":false,"error":$escapedCode}""")
+            return newFixedLengthResponse(
+                status,
+                MIME_JSON,
+                """{"ok":false,"error":$escapedCode}"""
+            )
         }
 
         private fun extractBearerToken(session: IHTTPSession): String? {
@@ -635,7 +803,11 @@ class DesktopSatelliteServer @Inject constructor(
             return null
         }
 
-        private fun isRateLimited(clientKey: String, attemptsMap: ConcurrentHashMap<String, LongArray>, maxPerMinute: Int): Boolean {
+        private fun isRateLimited(
+            clientKey: String,
+            attemptsMap: ConcurrentHashMap<String, LongArray>,
+            maxPerMinute: Int
+        ): Boolean {
             val now = System.currentTimeMillis()
             if (attemptsMap.size > MAX_RATE_LIMIT_ENTRIES) {
                 evictStaleRateLimitEntries(attemptsMap)
@@ -645,7 +817,8 @@ class DesktopSatelliteServer @Inject constructor(
                 val cutoff = now - 60_000L
                 val count = window.count { it > cutoff }
                 if (count >= maxPerMinute) return@synchronized true
-                val oldestSlot = window.withIndex().minByOrNull { it.value }?.index ?: return@synchronized true
+                val oldestSlot =
+                    window.withIndex().minByOrNull { it.value }?.index ?: return@synchronized true
                 window[oldestSlot] = now
                 false
             }
@@ -663,13 +836,15 @@ class DesktopSatelliteServer @Inject constructor(
             }
         }
 
-        private fun DesktopPairingManager.validateTokenBlocking(token: String) = kotlinx.coroutines.runBlocking {
-            validateToken(token)
-        }
+        private fun DesktopPairingManager.validateTokenBlocking(token: String) =
+            kotlinx.coroutines.runBlocking {
+                validateToken(token)
+            }
 
-        private fun DesktopPairingManager.getActiveSessionBlocking() = kotlinx.coroutines.runBlocking {
-            getActiveSession()
-        }
+        private fun DesktopPairingManager.getActiveSessionBlocking() =
+            kotlinx.coroutines.runBlocking {
+                getActiveSession()
+            }
 
         /**
          * Read raw body bytes directly from the session input stream.
@@ -695,9 +870,17 @@ class DesktopSatelliteServer @Inject constructor(
             return bytes.copyOf(offset)
         }
 
-        private fun isValidSignature(token: String, bodyBytes: ByteArray, signature: String): Boolean {
-            val isHex = signature.length == 64 && signature.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
-            val isBase64Url = signature.length in 42..44 && signature.all { it.isLetterOrDigit() || it == '-' || it == '_' }
+        private fun isValidSignature(
+            token: String,
+            bodyBytes: ByteArray,
+            signature: String
+        ): Boolean {
+            val isHex =
+                signature.length == 64 &&
+                    signature.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+            val isBase64Url =
+                signature.length in 42..44 &&
+                    signature.all { it.isLetterOrDigit() || it == '-' || it == '_' }
 
             if (!isHex && !isBase64Url) return false
 
@@ -712,7 +895,11 @@ class DesktopSatelliteServer @Inject constructor(
                     signature.lowercase().toByteArray(Charsets.US_ASCII)
                 )
             } else {
-                val expectedB64 = Base64.encodeToString(expected, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                val expectedB64 =
+                    Base64.encodeToString(
+                        expected,
+                        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+                    )
                 MessageDigest.isEqual(
                     expectedB64.toByteArray(Charsets.US_ASCII),
                     signature.toByteArray(Charsets.US_ASCII)
@@ -745,14 +932,23 @@ class DesktopSatelliteServer @Inject constructor(
 
         private fun deriveEncryptionKey(token: String): ByteArray {
             val mac = Mac.getInstance(HMAC_SHA256)
-            mac.init(SecretKeySpec("tempo-body-encrypt-v1".toByteArray(Charsets.UTF_8), HMAC_SHA256))
+            mac.init(
+                SecretKeySpec("tempo-body-encrypt-v1".toByteArray(Charsets.UTF_8), HMAC_SHA256)
+            )
             return mac.doFinal(token.toByteArray(Charsets.UTF_8))
         }
 
         private fun decryptBody(encryptedBytes: ByteArray, token: String): ByteArray {
             val encoded = String(encryptedBytes, Charsets.UTF_8).trim()
-            val combined = Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-            if (combined.size < GCM_IV_LENGTH + 1) throw IllegalStateException("ciphertext too short")
+            val combined = Base64.decode(
+                encoded,
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            )
+            if (combined.size <
+                GCM_IV_LENGTH + 1
+            ) {
+                throw IllegalStateException("ciphertext too short")
+            }
             val iv = combined.copyOfRange(0, GCM_IV_LENGTH)
             val ciphertext = combined.copyOfRange(GCM_IV_LENGTH, combined.size)
             val key = SecretKeySpec(deriveEncryptionKey(token), "AES")
@@ -778,6 +974,5 @@ class DesktopSatelliteServer @Inject constructor(
             val decrypted = decryptBody(encryptedBytes, token)
             return gzipDecompress(decrypted)
         }
-
     }
 }

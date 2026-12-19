@@ -1,11 +1,13 @@
 package me.avinas.tempo.data.analytics
 
 import android.content.Context
+import android.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
-import me.avinas.tempo.BuildConfig
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import me.avinas.tempo.BuildConfig
 
 /**
  * Records fatal crashes as reduced signatures, for the cases Play Console cannot see:
@@ -27,8 +29,7 @@ class CrashSignatureRecorder @Inject constructor(
     private val pendingLock = Any()
     private var recordedThisProcess = false
 
-    private val pendingFile: File
-        get() = File(context.filesDir, FILE_NAME)
+    private val pendingFile by lazy { AtomicFile(File(context.filesDir, FILE_NAME)) }
 
     /**
      * Installs the handler. Call this as early as possible in `Application.onCreate`.
@@ -37,7 +38,12 @@ class CrashSignatureRecorder @Inject constructor(
      * handler of ours at all.
      */
     fun install() {
-        if (!AnalyticsGate.isBuildConfigured(BuildConfig.ANALYTICS_ENDPOINT, BuildConfig.DEBUG, BuildConfig.ANALYTICS_DEBUG_PREVIEW)) {
+        if (!AnalyticsGate.isBuildConfigured(
+                BuildConfig.ANALYTICS_ENDPOINT,
+                BuildConfig.DEBUG,
+                BuildConfig.ANALYTICS_DEBUG_PREVIEW
+            )
+        ) {
             return
         }
 
@@ -54,34 +60,39 @@ class CrashSignatureRecorder @Inject constructor(
 
     /** Reports a crash recorded by a previous run, if any. Safe to call on every start. */
     fun reportPending() {
-        val lines = synchronized(pendingLock) {
-            // A fatal error may race with deferred startup reporting. Never consume a
-            // signature just recorded by this process; it belongs to the next launch.
+        val event = synchronized(pendingLock) {
+            // A new crash belongs to the next process, not this startup task.
             if (recordedThisProcess) return
             val file = pendingFile
-            if (!file.exists()) return
-            val previous = runCatching { file.readLines() }.getOrDefault(emptyList())
+            // AtomicFile may still have a recoverable backup after interrupted writes.
+            val previous = try {
+                file.openRead().use { readPendingCrash(it, BuildConfig.VERSION_NAME) }
+            } catch (_: IOException) {
+                // A temporary read failure is not proof that the record is invalid.
+                // Leave it available for a future startup.
+                return
+            }
             file.delete()
             previous
-        }
+        } ?: return
 
-        if (lines.size < 2) return
-        runCatching {
-            tracker.track(
-                Crash(
-                    exceptionClass = lines[0].trim(),
-                    topFrame = lines[1].trim(),
-                    appVersion = BuildConfig.VERSION_NAME
-                )
-            )
-        }
+        // The tracker retains ownership of consent and event acceptance.
+        runCatching { tracker.track(event) }
     }
 
     private fun persist(error: Throwable) {
         val (className, frame) = CrashSignature.of(error)
         synchronized(pendingLock) {
             recordedThisProcess = true
-            pendingFile.writeText("$className\n$frame\n")
+            val file = pendingFile
+            val output = file.startWrite()
+            try {
+                output.write("$className\n$frame\n".toByteArray(Charsets.UTF_8))
+                file.finishWrite(output)
+            } catch (failure: Throwable) {
+                file.failWrite(output)
+                throw failure
+            }
         }
     }
 

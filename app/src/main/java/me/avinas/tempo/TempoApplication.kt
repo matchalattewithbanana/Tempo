@@ -1,6 +1,7 @@
 package me.avinas.tempo
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Handler
 import android.os.Looper
 import androidx.datastore.preferences.core.edit
@@ -11,6 +12,8 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
+import java.util.concurrent.Executors
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,13 +34,14 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.dao.UserKnownArtistDao
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.repository.AppPreferenceRepository
+import me.avinas.tempo.data.repository.StatsCacheStore
 import me.avinas.tempo.data.repository.StatsRepository
-import me.avinas.tempo.widget.utils.placedWidgets
-import me.avinas.tempo.widget.utils.scheduleWidgetUpdateAfterHistoryChange
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.ui.onboarding.dataStore
 import me.avinas.tempo.utils.ArtistParser
 import me.avinas.tempo.utils.FrameworkRaceGuard
+import me.avinas.tempo.widget.utils.placedWidgets
+import me.avinas.tempo.widget.utils.scheduleWidgetUpdateAfterHistoryChange
 import me.avinas.tempo.worker.AnalyticsFlushWorker
 import me.avinas.tempo.worker.ChallengeWorker
 import me.avinas.tempo.worker.DriveBackupWorker
@@ -48,8 +52,6 @@ import me.avinas.tempo.worker.ServiceHealthWorker
 import me.avinas.tempo.worker.SpotifyPollingWorker
 import me.avinas.tempo.worker.SpotlightUnlockWorker
 import me.avinas.tempo.worker.StatsPrecomputeWorker
-import java.util.concurrent.Executors
-import javax.inject.Inject
 
 @HiltAndroidApp
 class TempoApplication :
@@ -100,6 +102,9 @@ class TempoApplication :
 
     @Inject
     lateinit var statsRepository: Lazy<StatsRepository>
+
+    @Inject
+    lateinit var statsCacheStore: StatsCacheStore
 
     private var widgetRefreshJob: Job? = null
 
@@ -152,7 +157,11 @@ class TempoApplication :
                     try {
                         scheduleWidgetUpdateAfterHistoryChange(this@TempoApplication)
                     } catch (failure: IllegalStateException) {
-                        android.util.Log.w("TempoApplication", "Could not enqueue widget refresh", failure)
+                        android.util.Log.w(
+                            "TempoApplication",
+                            "Could not enqueue widget refresh",
+                            failure
+                        )
                     }
                 }
             }
@@ -222,7 +231,7 @@ class TempoApplication :
                 val lastSeen = dataStore.data.first()[lastSeenDbVersionKey]
                 if (lastSeen != null && lastSeen != AppDatabase.VERSION) {
                     analyticsTracker.track(
-                        DbMigration(fromVersion = lastSeen, toVersion = AppDatabase.VERSION),
+                        DbMigration(fromVersion = lastSeen, toVersion = AppDatabase.VERSION)
                     )
                 }
                 dataStore.edit { it[lastSeenDbVersionKey] = AppDatabase.VERSION }
@@ -250,7 +259,11 @@ class TempoApplication :
                 try {
                     listColumnRepairService.runRepairIfNeeded()
                 } catch (e: Exception) {
-                    android.util.Log.w("TempoApplication", "List column repair invocation failed", e)
+                    android.util.Log.w(
+                        "TempoApplication",
+                        "List column repair invocation failed",
+                        e
+                    )
                 }
             } catch (e: Exception) {
                 android.util.Log.w("TempoApplication", "Failed to load user known artists", e)
@@ -284,7 +297,7 @@ class TempoApplication :
                 if (LocalBackupStorage.hasSelectedDirectory(this@TempoApplication)) {
                     LocalBackupWorker.schedule(
                         this@TempoApplication,
-                        settings.backupInterval.hours,
+                        settings.backupInterval.hours
                     )
                 } else {
                     if (LocalBackupStorage.getSelectedDirectoryUri(this@TempoApplication) != null) {
@@ -297,7 +310,7 @@ class TempoApplication :
                     DriveBackupWorker.schedule(
                         this@TempoApplication,
                         settings.backupInterval.hours,
-                        settings.wifiOnly,
+                        settings.wifiOnly
                     )
                 } else {
                     DriveBackupWorker.cancel(this@TempoApplication)
@@ -308,7 +321,7 @@ class TempoApplication :
                 android.util.Log.w(
                     "TempoApplication",
                     "Failed to reconcile automatic backup schedules",
-                    e,
+                    e
                 )
             }
         }
@@ -378,7 +391,7 @@ class TempoApplication :
         if (!AnalyticsGate.isBuildConfigured(
                 endpoint = BuildConfig.ANALYTICS_ENDPOINT,
                 isDebug = BuildConfig.DEBUG,
-                debugPreview = BuildConfig.ANALYTICS_DEBUG_PREVIEW,
+                debugPreview = BuildConfig.ANALYTICS_DEBUG_PREVIEW
             )
         ) {
             return
@@ -421,6 +434,16 @@ class TempoApplication :
             } catch (e: Exception) {
                 // Ignore - worker will be scheduled when user enables mode
             }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Includes UI-hidden/background and legacy running-low notifications.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW &&
+            ::statsCacheStore.isInitialized
+        ) {
+            statsCacheStore.releaseRetainedResults()
         }
     }
 
