@@ -2,7 +2,11 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.RawArtistStats
+import me.avinas.tempo.data.stats.TopAlbum
+import me.avinas.tempo.data.stats.TopArtist
+import me.avinas.tempo.data.stats.TopGenre
+import me.avinas.tempo.data.stats.TopTrack
 
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsRankingQueries {
@@ -38,13 +42,13 @@ interface StatsRankingQueries {
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         ORDER BY play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByPlayCount(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -77,13 +81,13 @@ interface StatsRankingQueries {
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
         ORDER BY total_time_ms DESC, play_count DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByTime(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     /** 50/50 weighting of normalized play_count and normalized total_time. */
@@ -136,13 +140,13 @@ interface StatsRankingQueries {
         CROSS JOIN max_values
         ORDER BY combined_score DESC, play_count DESC, total_time_ms DESC, track_id ASC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopTracksByCombinedScore(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopTrack>
 
     @Query(
@@ -150,12 +154,9 @@ interface StatsRankingQueries {
         SELECT COUNT(DISTINCT track_id) 
         FROM listening_events 
         WHERE timestamp >= :startTime AND timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getUniqueTracksPlayedCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueTracksPlayedCount(startTime: Long, endTime: Long): Int
 
     // Top Charts - Artists
 
@@ -198,13 +199,13 @@ interface StatsRankingQueries {
         GROUP BY a.id
         ORDER BY play_count DESC, total_time_ms DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopArtistsByPlayCount(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopArtist>
 
     /**
@@ -245,13 +246,13 @@ interface StatsRankingQueries {
         GROUP BY a.id
         ORDER BY total_time_ms DESC, play_count DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopArtistsByTime(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopArtist>
 
     @Query(
@@ -262,12 +263,9 @@ interface StatsRankingQueries {
         INNER JOIN track_artists ta ON ta.track_id = t.id
         INNER JOIN artists a ON ta.artist_id = a.id
         WHERE le.timestamp >= :startTime AND le.timestamp <= :endTime
-    """,
+    """
     )
-    suspend fun getUniqueArtistsPlayedCount(
-        startTime: Long,
-        endTime: Long,
-    ): Int
+    suspend fun getUniqueArtistsPlayedCount(startTime: Long, endTime: Long): Int
 
     @Query(
         """
@@ -282,12 +280,9 @@ interface StatsRankingQueries {
         FROM event_totals et
         INNER JOIN tracks t ON et.track_id = t.id
         GROUP BY t.artist
-    """,
+    """
     )
-    suspend fun getAllArtistStatsRaw(
-        startTime: Long,
-        endTime: Long,
-    ): List<RawArtistStats>
+    suspend fun getAllArtistStatsRaw(startTime: Long, endTime: Long): List<RawArtistStats>
 
     @Query(
         """
@@ -308,13 +303,9 @@ interface StatsRankingQueries {
         WHERE a.id = :artistId
         AND le.timestamp >= :startTime AND le.timestamp <= :endTime
         GROUP BY a.id
-    """,
+    """
     )
-    suspend fun getArtistStatsById(
-        artistId: Long,
-        startTime: Long,
-        endTime: Long,
-    ): TopArtist?
+    suspend fun getArtistStatsById(artistId: Long, startTime: Long, endTime: Long): TopArtist?
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
     @Query(
@@ -340,13 +331,13 @@ interface StatsRankingQueries {
         GROUP BY t.id
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getTracksByArtistId(
         artistId: Long,
         startTime: Long,
         endTime: Long,
-        limit: Int,
+        limit: Int
     ): List<TopTrack>
 
     @Query(
@@ -369,13 +360,13 @@ interface StatsRankingQueries {
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
     suspend fun getAlbumsByArtistId(
         artistId: Long,
         startTime: Long,
         endTime: Long,
-        limit: Int,
+        limit: Int
     ): List<TopAlbum>
 
     // Top Charts - Albums
@@ -402,13 +393,13 @@ interface StatsRankingQueries {
         HAVING COUNT(DISTINCT t.id) > 1
         ORDER BY play_count DESC, total_time_ms DESC
         LIMIT :limit OFFSET :offset
-    """,
+    """
     )
     suspend fun getTopAlbums(
         startTime: Long,
         endTime: Long,
         limit: Int,
-        offset: Int,
+        offset: Int
     ): List<TopAlbum>
 
     // Top Charts - Genres (from MusicBrainz tags)
@@ -438,11 +429,7 @@ interface StatsRankingQueries {
         GROUP BY genre
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopGenresRaw(
-        startTime: Long,
-        endTime: Long,
-        limit: Int,
-    ): List<TopGenre>
+    suspend fun getTopGenresRaw(startTime: Long, endTime: Long, limit: Int): List<TopGenre>
 }

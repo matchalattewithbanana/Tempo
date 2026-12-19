@@ -2,7 +2,6 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
 
 /** Query family inherited by [StatsDao]; split for reviewability without changing the Room API. */
 interface StatsSearchQueries {
@@ -69,7 +68,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopTracksByPlayCount(
         startTime: Long,
@@ -77,7 +76,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopTrack>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -132,7 +131,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopTracksByTime(
         startTime: Long,
@@ -140,7 +139,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopTrack>
 
     /**
@@ -217,7 +216,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopTracksByCombinedScore(
         startTime: Long,
@@ -225,7 +224,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopTrack>
 
     /** Same album eligibility rules as getTopAlbumsFiltered. */
@@ -261,7 +260,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopAlbumsByPlayCount(
         startTime: Long,
@@ -269,7 +268,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopAlbum>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -304,7 +303,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopAlbums(
         startTime: Long,
@@ -312,7 +311,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopAlbum>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -347,7 +346,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopAlbumsByTime(
         startTime: Long,
@@ -355,7 +354,7 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopAlbum>
 
     @SuppressWarnings("RoomWarnings.QUERY_MISMATCH")
@@ -414,7 +413,7 @@ interface StatsSearchQueries {
         FROM top_matches
         ORDER BY global_rank
         LIMIT :limit
-    """,
+    """
     )
     suspend fun searchTopAlbumsByCombinedScore(
         startTime: Long,
@@ -422,6 +421,6 @@ interface StatsSearchQueries {
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         query: String,
-        limit: Int,
+        limit: Int
     ): List<RankedTopAlbum>
 }

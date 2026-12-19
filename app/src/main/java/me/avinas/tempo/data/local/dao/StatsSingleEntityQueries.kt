@@ -2,7 +2,10 @@ package me.avinas.tempo.data.local.dao
 
 import androidx.room.Query
 import me.avinas.tempo.data.local.LocalTimeSql
-import me.avinas.tempo.data.stats.*
+import me.avinas.tempo.data.stats.DailyListening
+import me.avinas.tempo.data.stats.FirstListen
+import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.data.stats.TrackEngagementStats
 
 /** Query family inherited by [StatsDao]; split without changing SQL or repository call sites. */
 interface StatsSingleEntityQueries {
@@ -10,15 +13,16 @@ interface StatsSingleEntityQueries {
 
     // One result snapshot and one Room call. Keep MIN/MAX as scalar subqueries
     // so SQLite can seek the endpoints of the (track_id, timestamp) index.
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) AS playCount,
                COALESCE(SUM(playDuration), 0) AS totalTimeMs,
                (SELECT MIN(timestamp) FROM listening_events WHERE track_id = :trackId) AS firstPlayed,
                (SELECT MAX(timestamp) FROM listening_events WHERE track_id = :trackId) AS lastPlayed
         FROM listening_events WHERE track_id = :trackId
-    """)
+    """
+    )
     suspend fun getTrackListeningSummary(trackId: Long): TrackListeningSummary
-
 
     @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId")
     suspend fun getTrackPlayCount(trackId: Long): Int
@@ -55,20 +59,26 @@ interface StatsSingleEntityQueries {
             COUNT(DISTINCT session_id) as unique_sessions_count
         FROM listening_events 
         WHERE track_id = :trackId
-    """,
+    """
     )
     suspend fun getTrackEngagementStats(trackId: Long): TrackEngagementStats?
 
-    @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND (was_skipped = 1 OR (completionPercentage < 30 AND NOT (completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%'))))")
+    @Query(
+        "SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND (was_skipped = 1 OR (completionPercentage < 30 AND NOT (completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%'))))"
+    )
     suspend fun getTrackSkipCount(trackId: Long): Int
 
     @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND is_replay = 1")
     suspend fun getTrackReplayCount(trackId: Long): Int
 
-    @Query("SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND completionPercentage >= 80")
+    @Query(
+        "SELECT COUNT(*) FROM listening_events WHERE track_id = :trackId AND completionPercentage >= 80"
+    )
     suspend fun getTrackFullPlaysCount(trackId: Long): Int
 
-    @Query("SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE track_id = :trackId")
+    @Query(
+        "SELECT AVG(CASE WHEN completionPercentage = 0 AND was_skipped = 0 AND (source LIKE '%.import%' OR source LIKE 'desktop:%') THEN NULL ELSE completionPercentage END) FROM listening_events WHERE track_id = :trackId"
+    )
     suspend fun getTrackAverageCompletion(trackId: Long): Float?
 
     @Query("SELECT AVG(CAST(pause_count AS FLOAT)) FROM listening_events WHERE track_id = :trackId")
@@ -89,12 +99,12 @@ interface StatsSingleEntityQueries {
         WHERE track_id = :trackId AND timestamp >= :startTime AND timestamp <= :endTime
         GROUP BY date
         ORDER BY date ASC
-    """,
+    """
     )
     suspend fun getTrackListeningHistory(
         trackId: Long,
         startTime: Long,
-        endTime: Long,
+        endTime: Long
     ): List<DailyListening>
 
     @Query(
@@ -103,7 +113,7 @@ interface StatsSingleEntityQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.artist = :artistName
-    """,
+    """
     )
     suspend fun getArtistPlayCount(artistName: String): Int
 
@@ -113,7 +123,7 @@ interface StatsSingleEntityQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.artist = :artistName
-    """,
+    """
     )
     suspend fun getArtistTotalTime(artistName: String): Long
 
@@ -139,12 +149,9 @@ interface StatsSingleEntityQueries {
         GROUP BY t.id
         ORDER BY play_count DESC
         LIMIT :limit
-    """,
+    """
     )
-    suspend fun getTopTracksForArtist(
-        artistName: String,
-        limit: Int,
-    ): List<TopTrack>
+    suspend fun getTopTracksForArtist(artistName: String, limit: Int): List<TopTrack>
 
     @Query(
         """
@@ -155,7 +162,7 @@ interface StatsSingleEntityQueries {
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         WHERE t.artist = :artistName
-    """,
+    """
     )
     suspend fun getArtistFirstListen(artistName: String): FirstListen?
 }
