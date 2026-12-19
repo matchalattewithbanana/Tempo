@@ -2233,4 +2233,14 @@
     <string name="history_desktop_badge">DESK</string>
     <string name="history_search_empty_title">No scrobbles found</string>
     <string name="history_search_empty_message">No matches for \"%1$s\"</string>
+
+    <!-- Extracted by scripts/codemods/extract_strings.py -->
+    <string name="components_tier_progress">Tier progress</string>
+    <string name="components_rank_tier">Rank tier</string>
+    <string name="components_xp_value">XP value</string>
+    <string name="components_achieved">Achieved</string>
+    <string name="components_archive_record">Archive Record</string>
+    <string name="components_level_promotion">Level promotion</string>
+    <string name="components_a_milestone_reached_on_the">A milestone reached on the listening rhythm.</string>
+    <string name="components_apple_music">Apple Music</string>
 </resources>
