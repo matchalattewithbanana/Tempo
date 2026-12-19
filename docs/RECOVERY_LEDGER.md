@@ -2,6 +2,18 @@
 
 Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY REVIEWED**, **COMPILED**, **TESTED**, **DEVICE VERIFIED**, **MERGED**, **SUPERSEDED**, **BLOCKED**, **PENDING**. Missing, skipped, cancelled and failed checks are not passes.
 
+## Current checkpoint — 2026-12-19
+
+| Work | Disposition and evidence |
+| --- | --- |
+| Performance integration [#224](https://github.com/matchalattewithbanana/Tempo/pull/224) | **MERGED** at `73221644`. [Post-merge CI](https://github.com/matchalattewithbanana/Tempo/actions/runs/50447884882) passed after a targeted API 26 retry; the initial API 26 job stopped before instrumentation (`adb` exit 137). The retry reported 186 tests, no failures or errors, and three skipped. API 35 and the CI gate passed. This is emulator evidence, not physical-device validation. |
+| CI gate hardening [#225](https://github.com/matchalattewithbanana/Tempo/pull/225) | **MERGED** at `089dfa31`. The Profile modal quarantine [#159](https://github.com/matchalattewithbanana/Tempo/issues/159) remains separate. |
+| History archive refresh [#223](https://github.com/matchalattewithbanana/Tempo/pull/223) | **SUPERSEDED**, closed without merging. The History refresh and retry behavior and regression coverage landed via #224. The divergent branch was retained. |
+| Architecture baseline maintenance [#226](https://github.com/matchalattewithbanana/Tempo/pull/226), [#227](https://github.com/matchalattewithbanana/Tempo/pull/227) | **MERGED** at `b23bd634` and `156e2e22` after green PR CI. The review-patch workflow was [verified live](https://github.com/matchalattewithbanana/Tempo/actions/runs/50450658417). Compaction removed 161 allowances (718 → 557), with no additions or increases. |
+| Remote branch cleanup | Automatic deletion of merged PR heads is enabled. The 14 refs listed under **Consolidated branch ancestry** below were removed only after verifying their live tips matched the fetched tips, were reachable from `main` at `73221644`, and were not used by any open PR. [Cleanup record](https://github.com/matchalattewithbanana/Tempo/pull/224#issuecomment-7862514678). Local branches and commit history were preserved; broader cleanup is still pending. |
+
+The checkpoints below are historical snapshots, not current PR status.
+
 ## Initial checkpoint — 2026-12-18
 
 Fetched main `748688fa7e1043d78beabfc1919a876d6a94649c` and integration `b43c7b5c5f70561c7d290c6afa9b9fe9f8efe7db`. Integration was 96 commits ahead, zero behind, and changed 55 files with no workflow or exported Room schema changes. Its tip had no recorded checks before opening [draft #224](https://github.com/matchalattewithbanana/Tempo/pull/224). The active CI workflow targets PRs to main, main pushes and merge-group checks; the live main ruleset requires the Actions `CI gate`. Actual merge-queue operation has not been verified.
