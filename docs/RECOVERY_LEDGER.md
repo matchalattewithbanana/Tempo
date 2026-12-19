@@ -14,8 +14,8 @@ Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY 
 
 ### Verified branch cleanup and formatting checkpoint
 
-- Automatic deletion of merged PR heads was verified enabled. The live PR inventory had no open PRs after #230 merged. The live branch count went from 142 to 50 after deleting the 92 exact tips listed below.
-- “Ancestor” means the recorded tip was reachable from main at `6e5b72b67a55913001e1507bf9e891604d50c3be`. A merged PR also qualified when its exact head matched the live branch tip and its merge commit was reachable from that main commit. The ledger records #223 as superseded by #224. The 37 divergent tips were preserved locally as `archive/2026-12-19/<branch>` before remote deletion. The remaining names still need review where disposition is unproven.
+- Automatic deletion of merged PR heads was verified enabled. The live PR inventory had no open PRs after #230 merged. The live branch count went from 142 to 48 after deleting the 94 exact tips listed below, excluding this ledger PR’s temporary branch.
+- “Ancestor” means the recorded tip was reachable from main at `6e5b72b67a55913001e1507bf9e891604d50c3be`. A merged PR also qualified when its exact head matched the live branch tip and its merge commit was reachable from that main commit. The ledger records #223 as superseded by #224. The 39 divergent tips were preserved locally as `archive/2026-12-19/<branch>` before remote deletion. The remaining names still need review where disposition is unproven.
 - The debt allowlists and adoption metrics landed in [#228](https://github.com/matchalattewithbanana/Tempo/pull/228). The first mechanical format batch [#230](https://github.com/matchalattewithbanana/Tempo/pull/230) is **MERGED** at `6e5b72b6`, with the ignored formatting commit `5ba9eaf3` preserved in history. The exact PR head `b38d4802` is **COMPILED** and **TESTED** by [CI 50463325913](https://github.com/matchalattewithbanana/Tempo/actions/runs/50463325913), including API 35 emulator tests. [CodeQL](https://github.com/matchalattewithbanana/Tempo/actions/runs/50463325858) passed on that head. Physical-device validation and full-tree formatting remain outstanding.
 
 <details>
@@ -115,6 +115,9 @@ Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY 
 | `tools/dependency-inventory-diff` | `bfb6ef36f1b061643fceb78f5b3966a1b7124d54` | Ancestor |
 | `validation/schema-59-60` | `ad6ddfcad9f62b1b950ce6292d3f11de3d40df3b` | Ancestor |
 | `verify/settings-shape-evidence` | `2331673715bf29f8c3d37d6144bea0f419ca0bd3` | [Merged #198](https://github.com/matchalattewithbanana/Tempo/pull/198) |
+
+| `adopt/shapes-share-spotlight` | `c679fbc3d17ef87a1471b5239c0a69648ad4afe5` | [#201](https://github.com/matchalattewithbanana/Tempo/pull/201) superseded by the revised P1 rollout |
+| `adopt/shapes-merge-dialogs` | `dfce0f63b926ebe6b03fd9b72188bed571860d09` | [#202](https://github.com/matchalattewithbanana/Tempo/pull/202) superseded by the revised P1 rollout |
 
 </details>
 
