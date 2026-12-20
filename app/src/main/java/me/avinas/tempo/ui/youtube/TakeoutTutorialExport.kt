@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -161,7 +162,7 @@ internal fun ExportScreen(t: Float) {
                     .padding(12.dp)
             ) {
                 Text(
-                    "Export progress",
+                    stringResource(R.string.youtube_export_progress),
                     color = GInk,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold
@@ -240,7 +241,7 @@ internal fun ZipToTempoScreen(t: Float) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Your export", color = GInkDim, fontSize = 9.sp)
+        Text(stringResource(R.string.youtube_your_export), color = GInkDim, fontSize = 9.sp)
         Spacer(Modifier.height(8.dp))
 
         Row(
@@ -270,7 +271,7 @@ internal fun ZipToTempoScreen(t: Float) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "Select this file — don't unzip it",
+                    stringResource(R.string.youtube_select_this_file_don_t),
                     color = GInkFaint,
                     fontSize = 7.5.sp
                 )
@@ -302,13 +303,13 @@ internal fun ZipToTempoScreen(t: Float) {
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "Tempo fills in albums and art",
+            stringResource(R.string.youtube_tempo_fills_in_albums_and),
             color = GInkDim,
             fontSize = 8.sp,
             textAlign = TextAlign.Center
         )
         Text(
-            "automatically in the background.",
+            stringResource(R.string.youtube_automatically_in_the_background),
             color = GInkFaint,
             fontSize = 7.5.sp,
             textAlign = TextAlign.Center

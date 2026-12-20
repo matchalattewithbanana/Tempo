@@ -2334,4 +2334,20 @@
     <string name="onboarding_pick_a_zip_backup_file">Pick a .zip backup file previously exported from Tempo.</string>
     <string name="onboarding_select_backup_file">Select backup file</string>
     <string name="onboarding_you_can_do_this_later">You can do this later from Settings.</string>
+
+    <!-- Youtube -->
+    <string name="youtube_tap_to_replay">Tap to replay</string>
+    <string name="youtube_how_to_get_your_file">How to get your file from Google Takeout</string>
+    <string name="youtube_google_takeout">Google Takeout</string>
+    <string name="youtube_export_progress">Export progress</string>
+    <string name="youtube_your_export">Your export</string>
+    <string name="youtube_select_this_file_don_t">Select this file — don\'t unzip it</string>
+    <string name="youtube_tempo_fills_in_albums_and">Tempo fills in albums and art</string>
+    <string name="youtube_automatically_in_the_background">automatically in the background.</string>
+    <string name="youtube_import_from_youtube_takeout">Import from YouTube Takeout</string>
+    <string name="youtube_large_exports_are_split_into">Large exports are split into several ZIPs — download all of them and select them together.</string>
+    <string name="youtube_only_youtube_music_entries_are">Only YouTube Music entries are imported; regular YouTube videos are filtered out.</string>
+    <string name="youtube_takeout_only_includes_plays_recorded">Takeout only includes plays recorded while Watch history was on, and exports sometimes cut off older data. If a play count looks too low, that\'s why.</string>
+    <string name="youtube_albums_album_art_and_genres">Albums, album art and genres aren\'t in the Takeout file. Tempo fills them in automatically in the background, which can take a few hours for large libraries.</string>
+    <string name="youtube_importing">Importing...</string>
 </resources>
