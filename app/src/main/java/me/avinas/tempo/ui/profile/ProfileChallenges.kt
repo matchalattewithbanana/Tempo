@@ -208,12 +208,12 @@ internal fun EmptyChallengesState(modifier: Modifier = Modifier) {
                 style = TempoEmblemStyle.MEMORY
             )
             Text(
-                text = "Nothing queued yet",
+                text = stringResource(R.string.profile_nothing_queued_yet),
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Pull to refresh or continue listening — new daily quests will appear here.",
+                text = stringResource(R.string.profile_daily_quests_empty_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -432,7 +432,7 @@ private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifi
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = "Completed",
+                            text = stringResource(R.string.profile_completed),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = profileTextColor(TempoSuccessDeep)

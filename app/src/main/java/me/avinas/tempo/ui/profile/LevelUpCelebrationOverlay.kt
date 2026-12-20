@@ -233,7 +233,7 @@ fun LevelUpCelebrationOverlay(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "LEVEL MILESTONE ACHIEVED",
+                    text = stringResource(R.string.profile_level_milestone_achieved).uppercase(),
                     style = KickerSmall,
                     fontWeight = FontWeight.Bold,
                     color = profileTextColor(tierAccent),
@@ -335,7 +335,7 @@ fun LevelUpCelebrationOverlay(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "LEVEL",
+                            text = stringResource(R.string.share_profile_level_label).uppercase(),
                             style = KickerSmall,
                             fontWeight = FontWeight.Black,
                             color = profileTextColor(tierAccent),
@@ -413,8 +413,7 @@ fun LevelUpCelebrationOverlay(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "You've advanced to Level $level. " +
-                            "Your listening rhythm is unmatched.",
+                        text = stringResource(R.string.profile_advanced_level, level),
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.mutedText,
                         textAlign = TextAlign.Center
@@ -435,7 +434,9 @@ fun LevelUpCelebrationOverlay(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "STATUS & PRIVILEGES UNLOCKED",
+                            text = stringResource(
+                                R.string.profile_status_privileges_unlocked
+                            ).uppercase(),
                             style = KickerSmall,
                             fontWeight = FontWeight.Bold,
                             color = palette.mutedText,
@@ -464,13 +465,13 @@ fun LevelUpCelebrationOverlay(
                             }
                             Column {
                                 Text(
-                                    text = "Listener Title: $title",
+                                    text = stringResource(R.string.profile_listener_title, title),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.onSurface
                                 )
                                 Text(
-                                    text = "Permanent profile rank and trophy room showcase",
+                                    text = stringResource(R.string.profile_rank_description),
                                     style = CaptionSmall,
                                     color = palette.mutedText
                                 )
@@ -499,13 +500,13 @@ fun LevelUpCelebrationOverlay(
                             }
                             Column {
                                 Text(
-                                    text = "Profile Radiance & Aura",
+                                    text = stringResource(R.string.profile_radiance_aura),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.onSurface
                                 )
                                 Text(
-                                    text = "Ambient avatar ring matches your listening tier",
+                                    text = stringResource(R.string.profile_avatar_ring_description),
                                     style = CaptionSmall,
                                     color = palette.mutedText
                                 )
@@ -528,7 +529,7 @@ fun LevelUpCelebrationOverlay(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "TOTAL XP",
+                                text = stringResource(R.string.profile_bento_total_xp).uppercase(),
                                 style = KickerSmall,
                                 color = palette.mutedText
                             )
@@ -551,7 +552,7 @@ fun LevelUpCelebrationOverlay(
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "STREAK",
+                                    text = stringResource(R.string.artist_streak_short).uppercase(),
                                     style = KickerSmall,
                                     color = palette.mutedText
                                 )

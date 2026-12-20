@@ -251,7 +251,7 @@ fun BadgeDetailsOverlay(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text(
-                            text = "STAR TIERS",
+                            text = stringResource(R.string.profile_star_tiers).uppercase(),
                             style = KickerSmall,
                             fontWeight = FontWeight.Bold,
                             color = appearancePalette.mutedText,
@@ -261,14 +261,16 @@ fun BadgeDetailsOverlay(
                         if (isBeginner) {
                             if (badge.isEarned) {
                                 Text(
-                                    text = "UNLOCKED",
+                                    text = stringResource(R.string.profile_unlocked).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = profileTextColor(intrinsicColor),
                                     letterSpacing = 1.sp
                                 )
                                 Text(
-                                    text = "A participation badge — yours from the first moment.",
+                                    text = stringResource(
+                                        R.string.profile_participation_badge_description
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = appearancePalette.mutedText
                                 )
@@ -318,7 +320,10 @@ fun BadgeDetailsOverlay(
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Star $tier",
+                                                text = stringResource(
+                                                    R.string.profile_star_number,
+                                                    tier
+                                                ),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = if (achieved || isNext) {
@@ -415,7 +420,7 @@ fun BadgeDetailsOverlay(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "Share Trophy",
+                        text = stringResource(R.string.profile_share_trophy),
                         style = CaptionSmall,
                         color = appearancePalette.onSurface,
                         fontWeight = FontWeight.Bold
