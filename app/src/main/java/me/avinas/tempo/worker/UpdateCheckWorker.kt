@@ -26,7 +26,7 @@ import me.avinas.tempo.data.update.UpdateRepository
 class UpdateCheckWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted params: WorkerParameters,
-    private val updates: UpdateRepository,
+    private val updates: UpdateRepository
 ) : CoroutineWorker(context, params) {
     companion object {
         const val WORK_NAME = "tempo_update_check"
@@ -37,8 +37,12 @@ class UpdateCheckWorker @AssistedInject constructor(
                 .setAction("${context.packageName}.update_center")
                 .putExtra("navigate_to", "update_center")
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            return PendingIntent.getActivity(context, 7162, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            return PendingIntent.getActivity(
+                context,
+                7162,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
     }
 
@@ -51,17 +55,30 @@ class UpdateCheckWorker @AssistedInject constructor(
                 updates.automaticChecks
             ) {
                 val canNotify = Build.VERSION.SDK_INT < 33 ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED
                 if (canNotify) {
-                    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    manager.createNotificationChannel(NotificationChannel(
-                        CHANNEL_ID, context.getString(R.string.update_center_title),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    ).apply { description = context.getString(R.string.update_notifications_desc) })
+                    val manager = context.getSystemService(
+                        Context.NOTIFICATION_SERVICE
+                    ) as NotificationManager
+                    manager.createNotificationChannel(
+                        NotificationChannel(
+                            CHANNEL_ID,
+                            context.getString(R.string.update_center_title),
+                            NotificationManager.IMPORTANCE_DEFAULT
+                        ).apply {
+                            description =
+                                context.getString(R.string.update_notifications_desc)
+                        }
+                    )
                     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_notification)
-                        .setContentTitle(context.getString(R.string.update_notification_title, latest.tag))
+                        .setContentTitle(
+                            context.getString(R.string.update_notification_title, latest.tag)
+                        )
                         .setContentText(context.getString(R.string.update_notification_body))
                         .setContentIntent(updateIntent(context))
                         .setAutoCancel(true)
