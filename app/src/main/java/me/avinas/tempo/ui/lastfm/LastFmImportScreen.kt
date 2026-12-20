@@ -44,7 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,8 +95,8 @@ fun LastFmImportScreen(
     modifier: Modifier = Modifier,
     viewModel: LastFmViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val importProgress by viewModel.importProgress.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
 
     androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
         Scaffold(

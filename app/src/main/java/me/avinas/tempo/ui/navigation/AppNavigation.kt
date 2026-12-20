@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -301,7 +301,7 @@ fun AppNavigation(
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
                                 SCROLL_TO_TOP_KEY,
                                 false
-                            ).collectAsState()
+                            ).collectAsStateWithLifecycle()
                             me.avinas.tempo.ui.home.HomeScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
@@ -373,11 +373,11 @@ fun AppNavigation(
                                 hiltViewModel()
 
                             val widgetPeriod by entry.savedStateHandle
-                                .getStateFlow<String?>(WIDGET_PERIOD_KEY, null).collectAsState()
+                                .getStateFlow<String?>(WIDGET_PERIOD_KEY, null).collectAsStateWithLifecycle()
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
                                 SCROLL_TO_TOP_KEY,
                                 false
-                            ).collectAsState()
+                            ).collectAsStateWithLifecycle()
                             me.avinas.tempo.ui.stats.StatsScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
@@ -454,7 +454,7 @@ fun AppNavigation(
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
                                 SCROLL_TO_TOP_KEY,
                                 false
-                            ).collectAsState()
+                            ).collectAsStateWithLifecycle()
                             me.avinas.tempo.ui.history.HistoryScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
@@ -762,7 +762,7 @@ fun AppNavigation(
                                     "shareCardSnapshot",
                                     null
                                 )
-                                .collectAsState()
+                                .collectAsStateWithLifecycle()
                             me.avinas.tempo.ui.spotlight.canvas.ShareCanvasScreen(
                                 snapshot = snapshot,
                                 onClose = { navController.popBackStack() }

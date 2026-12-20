@@ -86,7 +86,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -183,10 +183,10 @@ fun SongDetailsScreen(
     spotifyViewModel: SpotifyViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
-    val uiState by viewModel.uiState.collectAsState()
-    val isPlayingPreview by viewModel.isPlayingPreview.collectAsState()
-    val previewProgress by viewModel.previewProgress.collectAsState()
-    val previewPositionMs by viewModel.previewPositionMs.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPlayingPreview by viewModel.isPlayingPreview.collectAsStateWithLifecycle()
+    val previewProgress by viewModel.previewProgress.collectAsStateWithLifecycle()
+    val previewPositionMs by viewModel.previewPositionMs.collectAsStateWithLifecycle()
     val trackDetails = uiState.trackDetails
 
     // Clean up preview on back navigation

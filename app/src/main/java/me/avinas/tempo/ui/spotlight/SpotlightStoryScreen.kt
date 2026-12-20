@@ -59,7 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -151,7 +151,7 @@ fun SpotlightStoryScreen(
     val audioController = remember {
         SpotlightAudioController(context = context, scope = coroutineScope)
     }
-    val isMuted by audioController.isMuted.collectAsState()
+    val isMuted by audioController.isMuted.collectAsStateWithLifecycle()
 
     DisposableEffect(audioController) {
         onDispose { audioController.release() }

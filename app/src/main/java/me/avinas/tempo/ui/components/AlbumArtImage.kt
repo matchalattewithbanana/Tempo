@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -133,7 +133,7 @@ fun AlbumArtImage(
 
         // Coil exposes a StateFlow, not Compose snapshot state. Collect the flow
         // directly so fallback, errors and success callbacks receive real changes.
-        val painterState by painter.state.collectAsState()
+        val painterState by painter.state.collectAsStateWithLifecycle()
         val latestLoaded by rememberUpdatedState(onImageLoaded)
         val latestError by rememberUpdatedState(onImageError)
         val latestHotlink by rememberUpdatedState(onHotlinkSuccess)

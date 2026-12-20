@@ -11,7 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -150,7 +150,7 @@ fun CachedAsyncImage(
     )
 
     val painterState = if (placeholder != null || error != null || showLoadingIndicator) {
-        painter.state.collectAsState().value
+        painter.state.collectAsStateWithLifecycle().value
     } else {
         null
     }

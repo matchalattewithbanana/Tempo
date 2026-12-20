@@ -42,7 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,7 +98,7 @@ fun ShareCanvasScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
 
-        val generatedCards by viewModel.allCards.collectAsState()
+        val generatedCards by viewModel.allCards.collectAsStateWithLifecycle()
         val allCards = remember(generatedCards, snapshot) {
             if (snapshot == null) {
                 generatedCards
@@ -106,7 +106,7 @@ fun ShareCanvasScreen(
                 listOf(snapshot) + generatedCards.filterNot { it.id == snapshot.id }
             }
         }
-        val isLoading by viewModel.isLoading.collectAsState()
+        val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
         val screenWidth = maxWidth
         val screenHeight = maxHeight

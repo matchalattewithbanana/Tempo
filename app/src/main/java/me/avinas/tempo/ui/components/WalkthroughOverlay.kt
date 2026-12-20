@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -170,8 +170,8 @@ class WalkthroughController @Inject constructor(
 
 @Composable
 fun WalkthroughOverlay(controller: WalkthroughController, content: @Composable () -> Unit) {
-    val currentStep by controller.currentStep.collectAsState()
-    val targetRect by controller.targetRect.collectAsState()
+    val currentStep by controller.currentStep.collectAsStateWithLifecycle()
+    val targetRect by controller.targetRect.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     // Provide the controller to children
