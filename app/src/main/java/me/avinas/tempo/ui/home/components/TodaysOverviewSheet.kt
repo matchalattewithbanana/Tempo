@@ -645,7 +645,7 @@ private fun TodaysAnthemHeroCard(track: TopTrack, accent: Color, onTrackClick: (
                             .background(accent)
                     )
                     Text(
-                        text = "TODAY'S ANTHEM",
+                        text = stringResource(R.string.home_today_s_anthem).uppercase(),
                         style = KickerSmall,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
@@ -748,7 +748,7 @@ private fun HeroListeningCard(
                                 .background(accent)
                         )
                         Text(
-                            text = "TOTAL LISTENING TIME",
+                            text = stringResource(R.string.home_total_listening_time).uppercase(),
                             style = KickerSmall,
                             color = todayMutedText()
                         )

@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +88,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -143,7 +146,7 @@ internal fun TopTracksSection(
                 )
 
                 Text(
-                    text = "${tracks.size} ${if (tracks.size == 1) "track" else "tracks"}",
+                    text = pluralStringResource(R.plurals.home_tracks, tracks.size, tracks.size),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.sp,
                     color = todayMutedText()
@@ -303,7 +306,7 @@ internal fun TopArtistsSection(
                 )
 
                 Text(
-                    text = "${artists.size} ${if (artists.size == 1) "artist" else "artists"}",
+                    text = pluralStringResource(R.plurals.home_artists, artists.size, artists.size),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.sp,
                     color = todayMutedText()
@@ -395,8 +398,11 @@ internal fun ArtistRankRow(rank: Int, artist: TopArtist, accent: Color, onClick:
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${artist.uniqueTracks} " +
-                    "${if (artist.uniqueTracks == 1) "track" else "tracks"} today",
+                text = pluralStringResource(
+                    R.plurals.home_tracks_today,
+                    artist.uniqueTracks,
+                    artist.uniqueTracks
+                ),
                 style = CaptionSmall,
                 fontSize = 11.5.sp,
                 color = todayMutedText(),
@@ -418,7 +424,11 @@ internal fun ArtistRankRow(rank: Int, artist: TopArtist, accent: Color, onClick:
                 color = if (rank == 1) accent else LocalTempoPalette.current.onSurface
             )
             Text(
-                text = "${artist.playCount} PLAYS",
+                text = pluralStringResource(
+                    R.plurals.widget_play_count,
+                    artist.playCount,
+                    artist.playCount
+                ).uppercase(),
                 style = CaptionSmall,
                 fontSize = 9.sp,
                 letterSpacing = 0.5.sp,
@@ -494,7 +504,7 @@ internal fun FooterActions(accent: Color, onClose: () -> Unit, onViewAllStats: (
                 .premiumClickable(onClick = onViewAllStats)
         ) {
             Text(
-                text = "Full stats hub",
+                text = stringResource(R.string.home_full_stats_hub),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
@@ -528,7 +538,7 @@ internal fun FooterActions(accent: Color, onClose: () -> Unit, onViewAllStats: (
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = "Close",
+                text = stringResource(R.string.insight_close),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
@@ -552,7 +562,7 @@ internal fun TodaysOverviewFooter() {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "TEMPO · TODAY'S OVERVIEW",
+            text = stringResource(R.string.home_tempo_today_s_overview).uppercase(),
             style = KickerSmall,
             color = todayMutedText(),
             letterSpacing = 2.sp

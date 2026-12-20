@@ -2243,4 +2243,37 @@
     <string name="components_level_promotion">Level promotion</string>
     <string name="components_a_milestone_reached_on_the">A milestone reached on the listening rhythm.</string>
     <string name="components_apple_music">Apple Music</string>
+
+    <!-- Home listening overview -->
+    <string name="home_primary_sound_profile">Primary sound profile</string>
+    <string name="home_heavy_rotation">Heavy rotation</string>
+    <string name="home_even">even</string>
+    <string name="home_now">Now</string>
+    <string name="home_most_played">Most played</string>
+    <string name="home_lead_track">Lead track</string>
+    <string name="home_recap">Recap</string>
+    <string name="home_full_stats_hub">Full stats hub</string>
+    <string name="home_tempo_today_s_overview">Tempo · today\'s overview</string>
+    <string name="home_today_s_anthem">Today\'s anthem</string>
+    <string name="home_total_listening_time">Total listening time</string>
+    <plurals name="home_plays_today">
+        <item quantity="one">%1$d play today</item>
+        <item quantity="other">%1$d plays today</item>
+    </plurals>
+    <plurals name="home_tracks">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="home_artists">
+        <item quantity="one">%1$d artist</item>
+        <item quantity="other">%1$d artists</item>
+    </plurals>
+    <plurals name="home_tracks_today">
+        <item quantity="one">%1$d track today</item>
+        <item quantity="other">%1$d tracks today</item>
+    </plurals>
+    <plurals name="home_hour_plays">
+        <item quantity="one">%2$s · %1$d play</item>
+        <item quantity="other">%2$s · %1$d plays</item>
+    </plurals>
 </resources>
