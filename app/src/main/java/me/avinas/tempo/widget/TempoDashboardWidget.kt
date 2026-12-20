@@ -46,24 +46,28 @@ class TempoDashboardWidget : GlanceAppWidget() {
             val plays = prefs[stringPreferencesKey(WidgetHub.PREF_TODAY_PLAYS)]?.toIntOrNull()
             val songs = prefs[stringPreferencesKey(WidgetHub.PREF_TODAY_TRACKS)]?.toIntOrNull()
 
-            ListeningWidgetCard(context, context.getString(R.string.widget_today_listening), today = true) {
+            ListeningWidgetCard(
+                context,
+                context.getString(R.string.widget_today_listening),
+                today = true
+            ) {
                 WidgetMetric(
                     prefs[stringPreferencesKey(WidgetHub.PREF_TODAY_TIME_LABEL)]
-                ?: millis?.let { widgetListeningTime(context, it) } ?: "—",
+                        ?: millis?.let { widgetListeningTime(context, it) } ?: "—",
                     context.getString(R.string.stats_period_listening_time),
                     GlanceModifier.defaultWeight(),
-                    highlighted = true,
+                    highlighted = true
                 )
                 WidgetMetric(
                     plays?.let { context.getString(R.string.stats_period_number, it) } ?: "—",
                     context.getString(R.string.stats_period_plays),
-                    GlanceModifier.defaultWeight(),
+                    GlanceModifier.defaultWeight()
                 )
                 if (LocalSize.current.width >= 280.dp) {
                     WidgetMetric(
                         songs?.let { context.getString(R.string.stats_period_number, it) } ?: "—",
                         context.getString(R.string.stats_period_unique_songs),
-                        GlanceModifier.defaultWeight(),
+                        GlanceModifier.defaultWeight()
                     )
                 }
             }
@@ -76,7 +80,7 @@ internal fun ListeningWidgetCard(
     context: Context,
     title: String,
     today: Boolean = false,
-    metrics: @Composable androidx.glance.layout.RowScope.() -> Unit,
+    metrics: @Composable androidx.glance.layout.RowScope.() -> Unit
 ) {
     TempoWidgetTheme {
         val compact = LocalSize.current.height < 105.dp
@@ -85,12 +89,16 @@ internal fun ListeningWidgetCard(
                 .background(GlanceTheme.colors.surface)
                 .clickable(WidgetNavigation.openStats(context, today))
                 .padding(if (compact) 10.dp else 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 title,
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                maxLines = 1,
+                style = TextStyle(
+                    color = GlanceTheme.colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                maxLines = 1
             )
             Spacer(GlanceModifier.height(if (compact) 4.dp else 8.dp))
             Row(modifier = GlanceModifier.fillMaxWidth(), content = metrics)
@@ -99,18 +107,27 @@ internal fun ListeningWidgetCard(
 }
 
 @Composable
-internal fun WidgetMetric(value: String, label: String, modifier: GlanceModifier, highlighted: Boolean = false) {
+internal fun WidgetMetric(
+    value: String,
+    label: String,
+    modifier: GlanceModifier,
+    highlighted: Boolean = false
+) {
     Column(modifier = modifier.padding(end = 6.dp)) {
         Text(
             value,
             style = TextStyle(
                 color = if (highlighted) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface,
                 fontSize = if (LocalSize.current.height < 105.dp) 18.sp else 22.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             ),
-            maxLines = 1,
+            maxLines = 1
         )
-        Text(label, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 2)
+        Text(
+            label,
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+            maxLines = 2
+        )
     }
 }
 

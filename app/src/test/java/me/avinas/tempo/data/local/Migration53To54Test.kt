@@ -2,18 +2,18 @@ package me.avinas.tempo.data.local
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.sql.Statement
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 /**
  * Verifies MIGRATION_53_54 (challenge dedupe + banked_challenge_xp) compatibility and ordering.
@@ -71,7 +71,9 @@ class Migration53To54Test {
             stmt.execute("PRAGMA foreign_keys = OFF")
             stmt.execute(dailyChallenges53CreateSql)
             stmt.execute(userLevel53CreateSql)
-            stmt.execute("INSERT INTO user_level VALUES (1, 500, 3, 400, 600, 0, 2, 5, '2026-09-01')")
+            stmt.execute(
+                "INSERT INTO user_level VALUES (1, 500, 3, 400, 600, 0, 2, 5, '2026-09-01')"
+            )
         }
     }
 
@@ -84,13 +86,14 @@ class Migration53To54Test {
 
     @Test
     fun `migration SQL contains no window functions`() {
-        val windowFunctionTokens = listOf("over (", "row_number", "rank(", "dense_rank", "ntile", "lag(", "lead(")
+        val windowFunctionTokens =
+            listOf("over (", "row_number", "rank(", "dense_rank", "ntile", "lag(", "lead(")
         val sql = migrationSqlText()
         windowFunctionTokens.forEach { token ->
             assertFalse(
                 "MIGRATION_53_54 must not use window functions ('$token'): minSdk-26 devices " +
                     "ship SQLite 3.18-3.22, which cannot parse them",
-                sql.lowercase().contains(token),
+                sql.lowercase().contains(token)
             )
         }
     }
@@ -99,8 +102,20 @@ class Migration53To54Test {
 
     @Test
     fun `dedupe keeps the completed row over an uncompleted one`() {
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 9, completed = 0, id = 1)
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 2, completed = 1, id = 2)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 9,
+            completed = 0,
+            id = 1
+        )
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 2,
+            completed = 1,
+            id = 2
+        )
 
         runRealMigration()
 
@@ -109,8 +124,20 @@ class Migration53To54Test {
 
     @Test
     fun `dedupe breaks ties on progress when completion is equal`() {
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 3, completed = 0, id = 1)
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 7, completed = 0, id = 2)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 3,
+            completed = 0,
+            id = 1
+        )
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 7,
+            completed = 0,
+            id = 2
+        )
 
         runRealMigration()
 
@@ -119,8 +146,20 @@ class Migration53To54Test {
 
     @Test
     fun `dedupe breaks full ties on the highest id`() {
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 5, completed = 1, id = 1)
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 5, completed = 1, id = 2)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 5,
+            completed = 1,
+            id = 1
+        )
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 5,
+            completed = 1,
+            id = 2
+        )
 
         runRealMigration()
 
@@ -130,12 +169,36 @@ class Migration53To54Test {
     @Test
     fun `dedupe never merges rows from different challenges or dates`() {
         // Same date, different challenge
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 1, completed = 0, id = 1)
-        insertChallenge(challengeId = "listen_20", date = "2026-09-20", progress = 1, completed = 0, id = 2)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 1,
+            completed = 0,
+            id = 1
+        )
+        insertChallenge(
+            challengeId = "listen_20",
+            date = "2026-09-20",
+            progress = 1,
+            completed = 0,
+            id = 2
+        )
         // Same challenge, different date
-        insertChallenge(challengeId = "listen_10", date = "2026-09-21", progress = 1, completed = 0, id = 3)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-21",
+            progress = 1,
+            completed = 0,
+            id = 3
+        )
         // A duplicate of the first group that must lose
-        insertChallenge(challengeId = "listen_10", date = "2026-09-20", progress = 1, completed = 0, id = 4)
+        insertChallenge(
+            challengeId = "listen_10",
+            date = "2026-09-20",
+            progress = 1,
+            completed = 0,
+            id = 4
+        )
 
         runRealMigration()
 
@@ -144,7 +207,13 @@ class Migration53To54Test {
 
     @Test
     fun `a single row per challenge survives untouched`() {
-        insertChallenge(challengeId = "only_one", date = "2026-09-20", progress = 4, completed = 1, id = 1)
+        insertChallenge(
+            challengeId = "only_one",
+            date = "2026-09-20",
+            progress = 4,
+            completed = 1,
+            id = 1
+        )
 
         runRealMigration()
 
@@ -183,7 +252,7 @@ class Migration53To54Test {
         }
         assertTrue(
             "Expected unique index on daily_challenges(challenge_id, date), got $uniqueIndexes",
-            uniqueIndexes.contains("index_daily_challenges_challenge_id_date"),
+            uniqueIndexes.contains("index_daily_challenges_challenge_id_date")
         )
     }
 
@@ -197,7 +266,7 @@ class Migration53To54Test {
         connection
             .createStatement()
             .executeQuery(
-                "SELECT total_xp, current_level, banked_challenge_xp FROM user_level WHERE id = 1",
+                "SELECT total_xp, current_level, banked_challenge_xp FROM user_level WHERE id = 1"
             ).use { rs ->
                 assertTrue(rs.next())
                 assertEquals(500L, rs.getLong("total_xp"))
@@ -213,7 +282,13 @@ class Migration53To54Test {
 
         val threw =
             try {
-                insertChallenge(challengeId = "a", date = "2026-09-20", progress = 9, completed = 1, id = 2)
+                insertChallenge(
+                    challengeId = "a",
+                    date = "2026-09-20",
+                    progress = 9,
+                    completed = 1,
+                    id = 2
+                )
                 false
             } catch (e: java.sql.SQLException) {
                 true
@@ -232,14 +307,14 @@ class Migration53To54Test {
         date: String,
         progress: Int,
         completed: Int,
-        id: Long,
+        id: Long
     ) {
         connection
             .prepareStatement(
                 "INSERT INTO daily_challenges " +
                     "(id, challenge_id, date, title, description, xp_reward, target_value, " +
                     "current_progress, is_completed, completed_at, category, difficulty, target_metadata) " +
-                    "VALUES (?, ?, ?, 't', 'd', 10, 10, ?, ?, 0, 'TIME', 'EASY', NULL)",
+                    "VALUES (?, ?, ?, 't', 'd', 10, 10, ?, ?, 0, 'TIME', 'EASY', NULL)"
             ).use { ps ->
                 ps.setLong(1, id)
                 ps.setString(2, challengeId)
@@ -252,7 +327,9 @@ class Migration53To54Test {
 
     private fun survivingIds(): List<Long> {
         val ids = mutableListOf<Long>()
-        connection.createStatement().executeQuery("SELECT id FROM daily_challenges ORDER BY id").use { rs ->
+        connection.createStatement().executeQuery(
+            "SELECT id FROM daily_challenges ORDER BY id"
+        ).use { rs ->
             while (rs.next()) ids.add(rs.getLong(1))
         }
         return ids
@@ -312,7 +389,7 @@ class Migration53To54Test {
 
                     else -> {
                         throw UnsupportedOperationException(
-                            "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'",
+                            "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'"
                         )
                     }
                 }
@@ -320,7 +397,7 @@ class Migration53To54Test {
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(SupportSQLiteDatabase::class.java),
-            handler,
+            handler
         ) as SupportSQLiteDatabase
     }
 
@@ -357,7 +434,7 @@ class Migration53To54Test {
 
                     else -> {
                         throw UnsupportedOperationException(
-                            "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'",
+                            "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'"
                         )
                     }
                 }
@@ -365,14 +442,11 @@ class Migration53To54Test {
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(SupportSQLiteDatabase::class.java),
-            handler,
+            handler
         ) as SupportSQLiteDatabase
     }
 
-    private fun cursorProxy(
-        stmt: Statement,
-        rs: ResultSet,
-    ): Cursor {
+    private fun cursorProxy(stmt: Statement, rs: ResultSet): Cursor {
         val handler =
             InvocationHandler { _, method, args ->
                 when (method.name) {
@@ -410,7 +484,7 @@ class Migration53To54Test {
 
                     else -> {
                         throw UnsupportedOperationException(
-                            "Test adapter: unexpected Cursor call '${method.name}'",
+                            "Test adapter: unexpected Cursor call '${method.name}'"
                         )
                     }
                 }
@@ -418,7 +492,7 @@ class Migration53To54Test {
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(Cursor::class.java),
-            handler,
+            handler
         ) as Cursor
     }
 }

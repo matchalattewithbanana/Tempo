@@ -22,10 +22,7 @@ import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.TempoWarning
 
 @Composable
-fun XiaomiGuidancePopup(
-    onDismiss: () -> Unit,
-    onConfigure: () -> Unit
-) {
+fun XiaomiGuidancePopup(onDismiss: () -> Unit, onConfigure: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -68,7 +65,7 @@ fun XiaomiGuidancePopup(
                         )
                     ) + fadeIn(animationSpec = tween(250)),
                     exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
-                            fadeOut(animationSpec = tween(180))
+                        fadeOut(animationSpec = tween(180))
                 ) {
                     Box(
                         modifier = Modifier

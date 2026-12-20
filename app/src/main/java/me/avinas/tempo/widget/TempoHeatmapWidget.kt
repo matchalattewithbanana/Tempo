@@ -32,13 +32,13 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.theme.TempoWidgetColors
+import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetNavigation
 import me.avinas.tempo.widget.utils.appWidgetBackground
-import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.cancelPeriodicWidgetUpdateIfUnused
+import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.schedulePeriodicWidgetUpdate
 
 class TempoHeatmapWidget : GlanceAppWidget() {
@@ -49,11 +49,11 @@ class TempoHeatmapWidget : GlanceAppWidget() {
             TempoWidgetTheme {
                 val prefs = currentState<Preferences>()
                 val genreJson = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_GENRES_JSON)] ?: "[]"
-                
+
                 // Parse JSON: [{"genre":"Rock","count":15,"percent":42},...]
                 val topGenres = mutableListOf<Pair<String, Int>>()
                 val genrePercents = mutableListOf<Int>()
-                
+
                 if (genreJson != "[]") {
                     genreJson
                         .removeSurrounding("[", "]")
@@ -79,13 +79,13 @@ class TempoHeatmapWidget : GlanceAppWidget() {
                             } catch (_: Exception) {}
                         }
                 }
-                
+
                 // Get widget size
                 val size = LocalSize.current
                 val pixels = me.avinas.tempo.widget.utils.getPixelSize(context, size)
                 val widthPx = pixels.width
                 val heightPx = pixels.height
-                
+
                 val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateHeatmapSynth(
                     context,
                     widthPx.coerceAtLeast(100),
@@ -100,9 +100,13 @@ class TempoHeatmapWidget : GlanceAppWidget() {
                         .clickable(WidgetNavigation.openStats(context)),
                     contentAlignment = Alignment.Center
                 ) {
-                     Image(
+                    Image(
                         provider = ImageProvider(generatedArt),
-                        contentDescription = topGenres.mapIndexed { index, genre -> "${genre.first} ${genrePercents[index]}%" }.joinToString().ifEmpty { context.getString(me.avinas.tempo.R.string.widget_no_listening) },
+                        contentDescription = topGenres.mapIndexed { index, genre ->
+                            "${genre.first} ${genrePercents[index]}%"
+                        }.joinToString().ifEmpty {
+                            context.getString(me.avinas.tempo.R.string.widget_no_listening)
+                        },
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.FillBounds
                     )
@@ -110,7 +114,6 @@ class TempoHeatmapWidget : GlanceAppWidget() {
             }
         }
     }
-
 }
 
 class TempoHeatmapWidgetReceiver : GlanceAppWidgetReceiver() {

@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.home
 
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -44,6 +43,7 @@ import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoPrimary
 
 /**
@@ -56,9 +56,7 @@ import me.avinas.tempo.ui.theme.TempoPrimary
  * acknowledgement so the dialog cannot trap the user.
  */
 @Composable
-fun AnalyticsDisclosureDialog(
-    viewModel: AnalyticsDisclosureViewModel = hiltViewModel(),
-) {
+fun AnalyticsDisclosureDialog(viewModel: AnalyticsDisclosureViewModel = hiltViewModel()) {
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
     if (!uiState.shouldShow) return
@@ -87,9 +85,9 @@ fun AnalyticsDisclosureDialog(
             .background(Color.Black.copy(alpha = 0.35f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = null
             ) { /* consume taps so the feed behind stays untouched */ },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
             visible = visible,
@@ -97,43 +95,43 @@ fun AnalyticsDisclosureDialog(
                 initialScale = 0.92f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
+                    stiffness = Spring.StiffnessMedium
+                )
             ) + fadeIn(tween(250)),
-            exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) + fadeOut(tween(180)),
+            exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) + fadeOut(tween(180))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
             ) {
                 TempoDialogSurface {
                     TempoDialogIcon(
                         icon = Icons.Default.Info,
                         tint = appearancePalette.accent,
-                        size = 56,
+                        size = 56
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     TempoDialogTitle(
-                        text = stringResource(R.string.analytics_disclosure_title),
+                        text = stringResource(R.string.analytics_disclosure_title)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TempoDialogBody(
-                        text = stringResource(R.string.analytics_disclosure_body),
+                        text = stringResource(R.string.analytics_disclosure_body)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TempoDialogBody(
-                        text = stringResource(R.string.analytics_disclosure_settings_hint),
+                        text = stringResource(R.string.analytics_disclosure_settings_hint)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     TempoDialogPrimaryButton(
                         text = stringResource(R.string.analytics_disclosure_got_it),
-                        onClick = { dismissAnimated(viewModel::onAcknowledge) },
+                        onClick = { dismissAnimated(viewModel::onAcknowledge) }
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     TempoDialogSecondaryButton(
                         text = stringResource(R.string.analytics_disclosure_turn_off),
-                        onClick = { dismissAnimated(viewModel::onTurnOff) },
+                        onClick = { dismissAnimated(viewModel::onTurnOff) }
                     )
                 }
             }

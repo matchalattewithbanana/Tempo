@@ -2,10 +2,10 @@
 
 package me.avinas.tempo.ui.components
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,18 +13,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import me.avinas.tempo.ui.appearance.AppearanceDensity
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /**
  * Tempo's own music-first tonal tiles, not a copied visual asset from another app.
@@ -39,7 +39,7 @@ data class TempoTileSwatch(
     val container: Color,
     val iconContainer: Color,
     val foreground: Color,
-    val shape: Shape,
+    val shape: Shape
 )
 
 /** Text/icons must remain readable even after a custom palette changes a tile's base. */
@@ -50,7 +50,8 @@ internal fun tileForegroundFor(container: Color, iconContainer: Color, preferred
         return (light + 0.05f) / (dark + 0.05f)
     }
     fun weakest(color: Color) = minOf(
-        contrast(color, container), contrast(color, iconContainer),
+        contrast(color, container),
+        contrast(color, iconContainer)
     )
     if (weakest(preferred) >= 4.5f) return preferred
     // Very light/dark custom surfaces may make the normal text role unsuitable.
@@ -80,9 +81,10 @@ fun tempoTileSwatch(tone: TempoTileTone): TempoTileSwatch {
     val container = lerp(base, seed, if (dark) 0.21f else 0.32f)
     val iconContainer = lerp(container, seed, if (dark) 0.24f else 0.36f)
     return TempoTileSwatch(
-        container, iconContainer,
+        container,
+        iconContainer,
         tileForegroundFor(container, iconContainer, scheme.onSurface),
-        shape,
+        shape
     )
 }
 
@@ -96,7 +98,7 @@ fun TempoMetricTile(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     minimumHeight: Dp = 144.dp,
-    onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val swatch = tempoTileSwatch(tone)
     val dense = LocalTempoAppearance.current.density == AppearanceDensity.COMPACT
@@ -107,7 +109,7 @@ fun TempoMetricTile(
             modifier = surfaceModifier,
             shape = MaterialTheme.shapes.extraLarge,
             color = swatch.container,
-            contentColor = swatch.foreground,
+            contentColor = swatch.foreground
         ) {
             TempoMetricTileBody(value, label, icon, supportingText, swatch, dense)
         }
@@ -121,7 +123,7 @@ fun TempoMetricTile(
         val scale by animateFloatAsState(
             targetValue = if (allowMotion && pressed) 0.97f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "metricTilePressScale",
+            label = "metricTilePressScale"
         )
         Surface(
             onClick = onClick,
@@ -132,7 +134,7 @@ fun TempoMetricTile(
             interactionSource = interactions,
             shape = MaterialTheme.shapes.extraLarge,
             color = swatch.container,
-            contentColor = swatch.foreground,
+            contentColor = swatch.foreground
         ) {
             TempoMetricTileBody(value, label, icon, supportingText, swatch, dense)
         }
@@ -146,18 +148,18 @@ private fun TempoMetricTileBody(
     icon: ImageVector,
     supportingText: String?,
     swatch: TempoTileSwatch,
-    dense: Boolean,
+    dense: Boolean
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(if (dense) 12.dp else 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Polygon shapes belong on decorative symbols, not behind text.
         Surface(
             modifier = Modifier.size(if (dense) 40.dp else 48.dp),
             shape = swatch.shape,
             color = swatch.iconContainer,
-            contentColor = swatch.foreground,
+            contentColor = swatch.foreground
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -168,20 +170,20 @@ private fun TempoMetricTileBody(
             style = MaterialTheme.typography.titleLargeEmphasized,
             color = swatch.foreground,
             maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = swatch.foreground,
-            maxLines = 2,
+            maxLines = 2
         )
         if (!supportingText.isNullOrBlank()) {
             Text(
                 text = supportingText,
                 style = MaterialTheme.typography.labelSmall,
                 color = swatch.foreground,
-                maxLines = 3,
+                maxLines = 3
             )
         }
     }

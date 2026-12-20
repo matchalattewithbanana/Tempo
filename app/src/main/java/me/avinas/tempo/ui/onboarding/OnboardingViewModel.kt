@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,6 @@ import me.avinas.tempo.data.analytics.OnboardingAction
 import me.avinas.tempo.data.analytics.OnboardingCompleted
 import me.avinas.tempo.data.analytics.OnboardingStep
 import me.avinas.tempo.data.analytics.OnboardingStepName
-import javax.inject.Inject
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
@@ -42,14 +42,14 @@ class OnboardingViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             // Load completion status from DataStore
-            val onboardingCompleted = context.dataStore.data.map { 
-                it[ONBOARDING_COMPLETED_KEY] ?: false 
+            val onboardingCompleted = context.dataStore.data.map {
+                it[ONBOARDING_COMPLETED_KEY] ?: false
             }.first()
 
             val xiaomiGuidanceShown = context.dataStore.data.map {
                 it[XIAOMI_GUIDANCE_SHOWN_KEY] ?: false
             }.first()
-            
+
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 isOnboardingCompleted = onboardingCompleted,

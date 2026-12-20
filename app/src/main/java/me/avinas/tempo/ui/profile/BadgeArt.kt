@@ -79,15 +79,48 @@ object BadgeArt {
                 is PathNode.VerticalTo -> verticalLineTo(node.y)
                 is PathNode.RelativeVerticalTo -> verticalLineToRelative(node.dy)
                 is PathNode.CurveTo -> curveTo(node.x1, node.y1, node.x2, node.y2, node.x3, node.y3)
-                is PathNode.RelativeCurveTo -> curveToRelative(node.dx1, node.dy1, node.dx2, node.dy2, node.dx3, node.dy3)
-                is PathNode.ReflectiveCurveTo -> reflectiveCurveTo(node.x1, node.y1, node.x2, node.y2)
-                is PathNode.RelativeReflectiveCurveTo -> reflectiveCurveToRelative(node.dx1, node.dy1, node.dx2, node.dy2)
+                is PathNode.RelativeCurveTo -> curveToRelative(
+                    node.dx1,
+                    node.dy1,
+                    node.dx2,
+                    node.dy2,
+                    node.dx3,
+                    node.dy3
+                )
+                is PathNode.ReflectiveCurveTo -> reflectiveCurveTo(
+                    node.x1,
+                    node.y1,
+                    node.x2,
+                    node.y2
+                )
+                is PathNode.RelativeReflectiveCurveTo -> reflectiveCurveToRelative(
+                    node.dx1,
+                    node.dy1,
+                    node.dx2,
+                    node.dy2
+                )
                 is PathNode.QuadTo -> quadTo(node.x1, node.y1, node.x2, node.y2)
                 is PathNode.RelativeQuadTo -> quadToRelative(node.dx1, node.dy1, node.dx2, node.dy2)
                 is PathNode.ReflectiveQuadTo -> reflectiveQuadTo(node.x, node.y)
                 is PathNode.RelativeReflectiveQuadTo -> reflectiveQuadToRelative(node.dx, node.dy)
-                is PathNode.ArcTo -> arcTo(node.horizontalEllipseRadius, node.verticalEllipseRadius, node.theta, node.isMoreThanHalf, node.isPositiveArc, node.arcStartX, node.arcStartY)
-                is PathNode.RelativeArcTo -> arcToRelative(node.horizontalEllipseRadius, node.verticalEllipseRadius, node.theta, node.isMoreThanHalf, node.isPositiveArc, node.arcStartDx, node.arcStartDy)
+                is PathNode.ArcTo -> arcTo(
+                    node.horizontalEllipseRadius,
+                    node.verticalEllipseRadius,
+                    node.theta,
+                    node.isMoreThanHalf,
+                    node.isPositiveArc,
+                    node.arcStartX,
+                    node.arcStartY
+                )
+                is PathNode.RelativeArcTo -> arcToRelative(
+                    node.horizontalEllipseRadius,
+                    node.verticalEllipseRadius,
+                    node.theta,
+                    node.isMoreThanHalf,
+                    node.isPositiveArc,
+                    node.arcStartDx,
+                    node.arcStartDy
+                )
                 is PathNode.Close -> close()
             }
         }
@@ -104,7 +137,9 @@ object BadgeArt {
             svg("M12.5,4.2 h1.6 v13.4 h-1.6 z")
         }
         path(fill = SolidColor(Color.White)) {
-            svg("M14.1,4.2 c3.1,1.2 5.1,3.3 5.1,6.9 c0,0.7 -0.6,1.1 -1.2,0.9 c-1.2,-0.4 -2.5,-1.2 -3.9,-1.7 v-2.1 c0.9,0.4 1.7,0.9 2.4,1.5 c-0.3,-2.1 -1.3,-3.4 -2.4,-4 z")
+            svg(
+                "M14.1,4.2 c3.1,1.2 5.1,3.3 5.1,6.9 c0,0.7 -0.6,1.1 -1.2,0.9 c-1.2,-0.4 -2.5,-1.2 -3.9,-1.7 v-2.1 c0.9,0.4 1.7,0.9 2.4,1.5 c-0.3,-2.1 -1.3,-3.4 -2.4,-4 z"
+            )
         }
     }
 

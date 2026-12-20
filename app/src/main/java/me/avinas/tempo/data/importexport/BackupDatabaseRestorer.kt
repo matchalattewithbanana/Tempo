@@ -3,11 +3,10 @@ package me.avinas.tempo.data.importexport
 import android.util.Log
 import androidx.room.withTransaction
 import me.avinas.tempo.data.local.AppDatabase
-import me.avinas.tempo.data.local.EventFingerprint
-import me.avinas.tempo.data.local.ListeningImportPolicy
-import me.avinas.tempo.data.local.ListeningEventReconciliation
-import me.avinas.tempo.data.local.entities.ListeningObservation
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
+import me.avinas.tempo.data.local.EventFingerprint
+import me.avinas.tempo.data.local.ListeningEventReconciliation
+import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.ReconciliationTrackScope
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.mirrorManualAlbumsForArchives
@@ -16,6 +15,7 @@ import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
+import me.avinas.tempo.data.local.entities.ListeningObservation
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.local.entities.Track
 
@@ -28,26 +28,23 @@ import me.avinas.tempo.data.local.entities.Track
  */
 internal class BackupDatabaseRestorer(
     private val database: AppDatabase,
-    private val onProgress: (ImportExportProgress) -> Unit,
+    private val onProgress: (ImportExportProgress) -> Unit
 ) {
     data class Result(
         val artistsAdded: Int,
         val albumsAdded: Int,
         val tracksAdded: Int,
-        val events: ListeningEventDao.InsertResult,
+        val events: ListeningEventDao.InsertResult
     )
 
-    private data class EntityIds(
-        val ids: MutableMap<Long, Long>,
-        val added: Int,
-    )
+    private data class EntityIds(val ids: MutableMap<Long, Long>, val added: Int)
 
     suspend fun restore(
         data: TempoExportData,
         pathMapping: Map<String, String>,
         stagingStore: RestoreStagingStore,
         conflictStrategy: ImportConflictStrategy,
-        artworkStaging: RestoreArtworkStaging,
+        artworkStaging: RestoreArtworkStaging
     ): Result = database.withTransaction {
         onProgress(ImportExportProgress("Importing artists...", 15, 100))
         val artists = restoreArtists(data, pathMapping, conflictStrategy)
@@ -57,7 +54,7 @@ internal class BackupDatabaseRestorer(
             data = data,
             pathMapping = pathMapping,
             artistIds = artists.ids,
-            conflictStrategy = conflictStrategy,
+            conflictStrategy = conflictStrategy
         )
 
         restoreAlbumAliases(data, artists.ids, albums.ids)
@@ -67,7 +64,7 @@ internal class BackupDatabaseRestorer(
             data = data,
             pathMapping = pathMapping,
             artistIds = artists.ids,
-            conflictStrategy = conflictStrategy,
+            conflictStrategy = conflictStrategy
         )
 
         onProgress(ImportExportProgress("Importing track-artist links...", 55, 100))
@@ -78,12 +75,12 @@ internal class BackupDatabaseRestorer(
             stagingStore = stagingStore,
             trackIdMap = tracks.ids,
             conflictStrategy = conflictStrategy,
-            preserveSnapshotRows = data.version >= 12,
+            preserveSnapshotRows = data.version >= 12
         )
         Log.i(
             TAG,
             "Restored listening events: ${events.newlyAdded} new, " +
-                "${events.replaced} replaced, ${events.skipped} skipped",
+                "${events.replaced} replaced, ${events.skipped} skipped"
         )
 
         onProgress(ImportExportProgress("Importing metadata...", 80, 100))
@@ -97,7 +94,7 @@ internal class BackupDatabaseRestorer(
         Log.i(
             TAG,
             "Imported scrobble archive: ${archiveStats.first} new, " +
-                "${archiveStats.second} merged/skipped",
+                "${archiveStats.second} merged/skipped"
         )
         restoreLastFmImportMetadata(data, conflictStrategy)
 
@@ -110,14 +107,14 @@ internal class BackupDatabaseRestorer(
             artistsAdded = artists.added,
             albumsAdded = albums.added,
             tracksAdded = tracks.added,
-            events = events,
+            events = events
         )
     }
 
     private suspend fun restoreArtists(
         data: TempoExportData,
         pathMapping: Map<String, String>,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ): EntityIds {
         val ids = mutableMapOf<Long, Long>()
         var added = 0
@@ -130,18 +127,26 @@ internal class BackupDatabaseRestorer(
                         musicbrainzId = remapped.musicbrainzId?.let { mbid ->
                             val holder = database.artistDao().getArtistByMusicBrainzId(mbid)
                             if (holder == null || holder.id == existing.id) mbid else null
-                        },
+                        }
                     )
-                    database.artistDao().updateWithExplicitMetadata(mergeRestoredArtistMetadata(existing, safe.copy(id = existing.id)))
+                    database.artistDao().updateWithExplicitMetadata(
+                        mergeRestoredArtistMetadata(existing, safe.copy(id = existing.id))
+                    )
                 } else {
-                    val merged = mergeRestoredArtistMetadata(existing, existing.copy(
-                        genres = if (remapped.genresManuallySet) remapped.genres else existing.genres,
-                        country = if (remapped.countryManuallySet) remapped.country else existing.country,
-                        artistType = if (remapped.artistTypeManuallySet) remapped.artistType else existing.artistType,
-                        genresManuallySet = existing.genresManuallySet || remapped.genresManuallySet,
-                        countryManuallySet = existing.countryManuallySet || remapped.countryManuallySet,
-                        artistTypeManuallySet = existing.artistTypeManuallySet || remapped.artistTypeManuallySet,
-                    ))
+                    val merged = mergeRestoredArtistMetadata(
+                        existing,
+                        existing.copy(
+                            genres = if (remapped.genresManuallySet) remapped.genres else existing.genres,
+                            country = if (remapped.countryManuallySet) remapped.country else existing.country,
+                            artistType = if (remapped.artistTypeManuallySet) remapped.artistType else existing.artistType,
+                            genresManuallySet =
+                            existing.genresManuallySet || remapped.genresManuallySet,
+                            countryManuallySet =
+                            existing.countryManuallySet || remapped.countryManuallySet,
+                            artistTypeManuallySet =
+                            existing.artistTypeManuallySet || remapped.artistTypeManuallySet
+                        )
+                    )
                     if (merged != existing) database.artistDao().updateWithExplicitMetadata(merged)
                 }
                 ids[artist.id] = existing.id
@@ -164,7 +169,7 @@ internal class BackupDatabaseRestorer(
         data: TempoExportData,
         pathMapping: Map<String, String>,
         artistIds: Map<Long, Long>,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ): EntityIds {
         val ids = mutableMapOf<Long, Long>()
         var added = 0
@@ -175,15 +180,24 @@ internal class BackupDatabaseRestorer(
             val newArtistId = artistIds[album.artistId] ?: continue
             val artistName = artistNameById[album.artistId]
             if (artistName == null) {
-                Log.w(TAG, "Skipping album '${album.title}': artist ID ${album.artistId} not found in export")
+                Log.w(
+                    TAG,
+                    "Skipping album '${album.title}': artist ID ${album.artistId} not found in export"
+                )
                 continue
             }
 
             val remapped = remapImagePath(album, pathMapping).copy(artistId = newArtistId)
-            val existing = database.albumDao().resolveAlbumIdentity(newArtistId, album.title, album.musicbrainzId)
+            val existing = database.albumDao().resolveAlbumIdentity(
+                newArtistId,
+                album.title,
+                album.musicbrainzId
+            )
             // An explicit local alias is an identity correction, not a request to
             // replace the canonical album title or its release metadata.
-            if (existing != null && (existing.title != album.title || existing.artistId != newArtistId)) {
+            if (existing != null &&
+                (existing.title != album.title || existing.artistId != newArtistId)
+            ) {
                 ids[album.id] = existing.id
                 continue
             }
@@ -193,17 +207,25 @@ internal class BackupDatabaseRestorer(
                         musicbrainzId = remapped.musicbrainzId?.let { mbid ->
                             val holder = database.albumDao().getAlbumByMusicBrainzId(mbid)
                             if (holder == null || holder.id == existing.id) mbid else null
-                        },
+                        }
                     )
-                    database.albumDao().updateWithExplicitMetadata(mergeRestoredAlbumMetadata(existing, safe.copy(id = existing.id)))
+                    database.albumDao().updateWithExplicitMetadata(
+                        mergeRestoredAlbumMetadata(existing, safe.copy(id = existing.id))
+                    )
                 } else if ((!existing.releaseYearManuallySet && remapped.releaseYearManuallySet) ||
-                    (!existing.releaseTypeManuallySet && remapped.releaseTypeManuallySet)) {
-                    database.albumDao().updateWithExplicitMetadata(mergeRestoredAlbumMetadata(existing, existing.copy(
-                        releaseYear = if (remapped.releaseYearManuallySet) remapped.releaseYear else existing.releaseYear,
-                        releaseType = if (remapped.releaseTypeManuallySet) remapped.releaseType else existing.releaseType,
-                        releaseYearManuallySet = remapped.releaseYearManuallySet,
-                        releaseTypeManuallySet = remapped.releaseTypeManuallySet,
-                    )))
+                    (!existing.releaseTypeManuallySet && remapped.releaseTypeManuallySet)
+                ) {
+                    database.albumDao().updateWithExplicitMetadata(
+                        mergeRestoredAlbumMetadata(
+                            existing,
+                            existing.copy(
+                                releaseYear = if (remapped.releaseYearManuallySet) remapped.releaseYear else existing.releaseYear,
+                                releaseType = if (remapped.releaseTypeManuallySet) remapped.releaseType else existing.releaseType,
+                                releaseYearManuallySet = remapped.releaseYearManuallySet,
+                                releaseTypeManuallySet = remapped.releaseTypeManuallySet
+                            )
+                        )
+                    )
                 }
                 ids[album.id] = existing.id
                 continue
@@ -214,7 +236,11 @@ internal class BackupDatabaseRestorer(
                 ids[album.id] = newId
                 added++
             } else {
-                database.albumDao().resolveAlbumIdentity(newArtistId, album.title, album.musicbrainzId)
+                database.albumDao().resolveAlbumIdentity(
+                    newArtistId,
+                    album.title,
+                    album.musicbrainzId
+                )
                     ?.let { ids[album.id] = it.id }
             }
         }
@@ -223,22 +249,42 @@ internal class BackupDatabaseRestorer(
 
     /** Remap both foreign keys and retain an existing local correction. A
      * conflicting alias aborts instead of silently overwriting either identity. */
-    private suspend fun restoreAlbumAliases(data: TempoExportData, artistIds: Map<Long, Long>, albumIds: Map<Long, Long>) {
+    private suspend fun restoreAlbumAliases(
+        data: TempoExportData,
+        artistIds: Map<Long, Long>,
+        albumIds: Map<Long, Long>
+    ) {
         val dao = database.albumDao()
         for (alias in data.albumAliases) {
             val artistId = checkNotNull(artistIds[alias.artistId]) { "Unmapped album alias artist" }
-            val albumId = checkNotNull(albumIds[alias.targetAlbumId]) { "Unmapped album alias target" }
+            val albumId =
+                checkNotNull(albumIds[alias.targetAlbumId]) { "Unmapped album alias target" }
             require(alias.originalTitle.isNotBlank()) { "Invalid album alias title" }
-            check(dao.getCanonicalAlbumCandidates(artistId, alias.originalTitle).all { it.id == albumId }) {
+            check(
+                dao.getCanonicalAlbumCandidates(artistId, alias.originalTitle).all {
+                    it.id ==
+                        albumId
+                }
+            ) {
                 "Album alias conflicts with a local canonical album"
             }
             val existing = dao.findAlbumAlias(artistId, alias.originalTitle)
-            check(existing == null || (existing.targetAlbumId == albumId &&
-                (existing.originalReleaseId == null || alias.originalReleaseId == null ||
-                    existing.originalReleaseId == alias.originalReleaseId))) {
+            check(
+                existing == null || (
+                    existing.targetAlbumId == albumId &&
+                        (
+                            existing.originalReleaseId == null || alias.originalReleaseId == null ||
+                                existing.originalReleaseId == alias.originalReleaseId
+                            )
+                    )
+            ) {
                 "Album alias conflicts with an existing local correction"
             }
-            if (existing == null) dao.insertAlbumAlias(alias.copy(artistId = artistId, targetAlbumId = albumId))
+            if (existing ==
+                null
+            ) {
+                dao.insertAlbumAlias(alias.copy(artistId = artistId, targetAlbumId = albumId))
+            }
         }
     }
 
@@ -246,13 +292,13 @@ internal class BackupDatabaseRestorer(
         data: TempoExportData,
         pathMapping: Map<String, String>,
         artistIds: Map<Long, Long>,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ): EntityIds {
         val ids = mutableMapOf<Long, Long>()
         var added = 0
         for (track in data.tracks) {
             val remapped = remapImagePath(track, pathMapping).copy(
-                primaryArtistId = track.primaryArtistId?.let(artistIds::get),
+                primaryArtistId = track.primaryArtistId?.let(artistIds::get)
             )
             val existing = track.spotifyId?.takeIf(String::isNotBlank)
                 ?.let { database.trackDao().findBySpotifyId(it) }
@@ -261,8 +307,15 @@ internal class BackupDatabaseRestorer(
                 ?: database.trackDao().findByTitleAndArtist(track.title, track.artist)
 
             if (existing != null) {
-                val localArtSource = database.enrichedMetadataDao().getArtworkSourceForRestore(existing.id)
-                val restoredMirror = chooseRestoredTrackMirror(existing.albumArtUrl, remapped.albumArtUrl, localArtSource)
+                val localArtSource = database.enrichedMetadataDao().getArtworkSourceForRestore(
+                    existing.id
+                )
+                val restoredMirror =
+                    chooseRestoredTrackMirror(
+                        existing.albumArtUrl,
+                        remapped.albumArtUrl,
+                        localArtSource
+                    )
                 if (conflictStrategy == ImportConflictStrategy.REPLACE) {
                     val safe = remapped.copy(
                         albumArtUrl = restoredMirror,
@@ -273,7 +326,7 @@ internal class BackupDatabaseRestorer(
                         youtubeId = remapped.youtubeId?.let { yid ->
                             val holder = database.trackDao().findByYoutubeId(yid)
                             if (holder == null || holder.id == existing.id) yid else null
-                        },
+                        }
                     )
                     database.trackDao().update(safe.copy(id = existing.id))
                 } else {
@@ -286,9 +339,12 @@ internal class BackupDatabaseRestorer(
                             if (database.trackDao().findByYoutubeId(yid) == null) yid else null
                         },
                         album = existing.album ?: remapped.album,
-                        albumArtUrl = if (localArtSource == AlbumArtSource.USER_RESET) null
-                            else existing.albumArtUrl?.takeIf { it.isNotBlank() } ?: restoredMirror,
-                        duration = existing.duration ?: remapped.duration,
+                        albumArtUrl = if (localArtSource == AlbumArtSource.USER_RESET) {
+                            null
+                        } else {
+                            existing.albumArtUrl?.takeIf { it.isNotBlank() } ?: restoredMirror
+                        },
+                        duration = existing.duration ?: remapped.duration
                     )
                     if (backfilled != existing) database.trackDao().update(backfilled)
                 }
@@ -298,7 +354,14 @@ internal class BackupDatabaseRestorer(
                     database.trackDao().setTrackAlbum(existing.id, remapped.album)
                 }
                 if (!existing.durationManuallySet && remapped.durationManuallySet) {
-                    check(database.trackDao().setDurationOverride(existing.id, remapped.duration, true) == 1)
+                    check(
+                        database.trackDao().setDurationOverride(
+                            existing.id,
+                            remapped.duration,
+                            true
+                        ) ==
+                            1
+                    )
                 }
                 ids[track.id] = existing.id
                 continue
@@ -323,7 +386,7 @@ internal class BackupDatabaseRestorer(
     private suspend fun restoreTrackArtists(
         data: TempoExportData,
         trackIds: Map<Long, Long>,
-        artistIds: Map<Long, Long>,
+        artistIds: Map<Long, Long>
     ) {
         val remapped = data.trackArtists.mapNotNull { link ->
             val trackId = trackIds[link.trackId] ?: return@mapNotNull null
@@ -337,7 +400,7 @@ internal class BackupDatabaseRestorer(
         data: TempoExportData,
         pathMapping: Map<String, String>,
         trackIds: Map<Long, Long>,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ) {
         val incomingTracks = data.tracks.associateBy { it.id }
         for (meta in data.enrichedMetadata) {
@@ -346,10 +409,21 @@ internal class BackupDatabaseRestorer(
             val existing = database.enrichedMetadataDao().forTrackSync(trackId)
             // A selected cover may be carried by the Track mirror in older backups.
             // Never use a different device's current automatic cover as that fallback.
-            val incomingMirror = remapRestoredImageUrl(incomingTracks[meta.trackId]?.albumArtUrl, pathMapping)
-            val localMirror = if (existing?.albumArtSource == AlbumArtSource.USER_SELECTED)
-                database.trackDao().getTrackById(trackId)?.albumArtUrl else null
-            val resolved = mergeRestoredArtwork(existing, remapped, localMirror, incomingMirror, conflictStrategy)
+            val incomingMirror =
+                remapRestoredImageUrl(incomingTracks[meta.trackId]?.albumArtUrl, pathMapping)
+            val localMirror = if (existing?.albumArtSource == AlbumArtSource.USER_SELECTED) {
+                database.trackDao().getTrackById(trackId)?.albumArtUrl
+            } else {
+                null
+            }
+            val resolved =
+                mergeRestoredArtwork(
+                    existing,
+                    remapped,
+                    localMirror,
+                    incomingMirror,
+                    conflictStrategy
+                )
             if (existing == null) {
                 database.enrichedMetadataDao().upsert(resolved.copy(id = 0))
             } else if (resolved != existing) {
@@ -369,7 +443,7 @@ internal class BackupDatabaseRestorer(
                 val artwork = resolveRestoredTrackArtwork(
                     albumArtSource = metadata?.albumArtSource,
                     metadataArtUrl = metadata?.albumArtUrl,
-                    trackArtUrl = track.albumArtUrl,
+                    trackArtUrl = track.albumArtUrl
                 )
                 if (artwork != track.albumArtUrl) {
                     database.trackDao().updateAlbumArtUrl(track.id, artwork)
@@ -380,7 +454,7 @@ internal class BackupDatabaseRestorer(
 
     private suspend fun restorePreferencesAndGamification(
         data: TempoExportData,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ) {
         if (conflictStrategy == ImportConflictStrategy.REPLACE) {
             data.userPreferences?.let { prefs ->
@@ -389,8 +463,8 @@ internal class BackupDatabaseRestorer(
                         spotifyLinked = false,
                         spotifyApiOnlyMode = false,
                         spotifyImportCursor = null,
-                        lastSpotifyImportTimestamp = null,
-                    ),
+                        lastSpotifyImportTimestamp = null
+                    )
                 )
             }
         }
@@ -426,7 +500,9 @@ internal class BackupDatabaseRestorer(
             val existingKeys = database.gamificationDao().getAllCompletedChallenges()
                 .map { it.date to it.challengeId }
                 .toSet()
-            val incoming = data.dailyChallenges.filter { it.date to it.challengeId !in existingKeys }
+            val incoming = data.dailyChallenges.filter {
+                it.date to it.challengeId !in existingKeys
+            }
             if (incoming.isNotEmpty()) {
                 database.gamificationDao().upsertChallenges(incoming.map { it.copy(id = 0) })
             }
@@ -434,7 +510,7 @@ internal class BackupDatabaseRestorer(
             Log.i(
                 TAG,
                 "Imported ${incoming.size} daily challenges ($completed completed, " +
-                    "${data.dailyChallenges.size - incoming.size} skipped as duplicates)",
+                    "${data.dailyChallenges.size - incoming.size} skipped as duplicates)"
             )
         }
     }
@@ -443,7 +519,7 @@ internal class BackupDatabaseRestorer(
         data: TempoExportData,
         artistIds: Map<Long, Long>,
         trackIds: Map<Long, Long>,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ) {
         var artistAliasesAdded = 0
         for (alias in data.artistAliases) {
@@ -458,7 +534,9 @@ internal class BackupDatabaseRestorer(
         var trackAliasesAdded = 0
         for (alias in data.trackAliases) {
             val targetId = trackIds[alias.targetTrackId] ?: continue
-            if (database.trackAliasDao().findAlias(alias.originalTitle, alias.originalArtist) == null) {
+            if (database.trackAliasDao().findAlias(alias.originalTitle, alias.originalArtist) ==
+                null
+            ) {
                 database.trackAliasDao().insertAlias(alias.copy(id = 0, targetTrackId = targetId))
                 trackAliasesAdded++
             }
@@ -471,7 +549,7 @@ internal class BackupDatabaseRestorer(
             val remapped = mark.copy(id = 0, targetTrackId = trackId)
             val existing = database.manualContentMarkDao().findMatchingMark(
                 remapped.originalTitle,
-                remapped.originalArtist,
+                remapped.originalArtist
             )
             if (existing == null) {
                 database.manualContentMarkDao().insertMark(remapped)
@@ -488,14 +566,14 @@ internal class BackupDatabaseRestorer(
             }
             Log.i(
                 TAG,
-                "Imported ${data.appPreferences.size} app preferences using $conflictStrategy",
+                "Imported ${data.appPreferences.size} app preferences using $conflictStrategy"
             )
         }
     }
 
     private suspend fun restoreLastFmImportMetadata(
         data: TempoExportData,
-        conflictStrategy: ImportConflictStrategy,
+        conflictStrategy: ImportConflictStrategy
     ) {
         for (metadata in data.lastFmImportMetadata) {
             val incoming = metadata.copy(id = 0)
@@ -510,7 +588,7 @@ internal class BackupDatabaseRestorer(
         if (data.lastFmImportMetadata.isNotEmpty()) {
             Log.i(
                 TAG,
-                "Imported ${data.lastFmImportMetadata.size} Last.fm import metadata records",
+                "Imported ${data.lastFmImportMetadata.size} Last.fm import metadata records"
             )
         }
     }
@@ -519,7 +597,7 @@ internal class BackupDatabaseRestorer(
         stagingStore: RestoreStagingStore,
         trackIdMap: Map<Long, Long>,
         conflictStrategy: ImportConflictStrategy,
-        preserveSnapshotRows: Boolean,
+        preserveSnapshotRows: Boolean
     ): ListeningEventDao.InsertResult {
         var inserted = 0
         var skipped = 0
@@ -534,7 +612,7 @@ internal class BackupDatabaseRestorer(
             val result = database.listeningEventDao().insertAllBatchedWithDedup(
                 chunk,
                 replaceExistingOnMatch = conflictStrategy == ImportConflictStrategy.REPLACE,
-                trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES,
+                trackScope = ReconciliationTrackScope.COMPATIBLE_ALIASES
             )
             inserted += result.inserted
             skipped += result.skipped
@@ -559,17 +637,30 @@ internal class BackupDatabaseRestorer(
                     val observationTrack = checkNotNull(trackIdMap[row.trackId]) {
                         "Unmapped observation track"
                     }
-                    ListeningEventReconciliation.observationKey(observationTrack,
-                        ListeningImportPolicy.Play(row.timestamp, row.endTimestamp,
-                            row.duration, row.source, row.sessionId))
+                    ListeningEventReconciliation.observationKey(
+                        observationTrack,
+                        ListeningImportPolicy.Play(
+                            row.timestamp,
+                            row.endTimestamp,
+                            row.duration,
+                            row.source,
+                            row.sessionId
+                        )
+                    )
                 }.toSet()
-                val canonical = remapped.copy(contentFingerprint = EventFingerprint.compute(remapped))
+                val canonical = remapped.copy(
+                    contentFingerprint = EventFingerprint.compute(remapped)
+                )
                 // A full snapshot represents counted rows, not raw observations.
                 // Never fuzzy-merge them, including rows without source claims.
                 // One local owner per incoming row; newly inserted rows cannot
                 // consume another row from the same snapshot.
-                val candidates = dao.getExactRestoreCandidates(trackId, canonical.timestamp,
-                    canonical.source, preexistingMaxId).filter {
+                val candidates = dao.getExactRestoreCandidates(
+                    trackId,
+                    canonical.timestamp,
+                    canonical.source,
+                    preexistingMaxId
+                ).filter {
                     !stagingStore.isOwnerClaimed(it.id) &&
                         ListeningImportPolicy.Play(it) == ListeningImportPolicy.Play(canonical)
                 }
@@ -588,11 +679,16 @@ internal class BackupDatabaseRestorer(
                 } else {
                     check(stagingStore.claimOwner(match.id))
                     if (conflictStrategy == ImportConflictStrategy.REPLACE &&
-                        match != canonical.copy(id = match.id)) {
-                        check(dao.updateExistingForRestore(listOf(canonical.copy(id = match.id))) == 1)
+                        match != canonical.copy(id = match.id)
+                    ) {
+                        check(
+                            dao.updateExistingForRestore(listOf(canonical.copy(id = match.id))) == 1
+                        )
                         replaced++
                         updated++
-                    } else skipped++
+                    } else {
+                        skipped++
+                    }
                     match.id
                 }
                 dao.insertObservations(claims.map { ListeningObservation.from(owner, it) })
@@ -605,7 +701,7 @@ internal class BackupDatabaseRestorer(
     private suspend fun replayStagedArchive(
         stagingStore: RestoreStagingStore,
         conflictStrategy: ImportConflictStrategy,
-        pathMapping: Map<String, String>,
+        pathMapping: Map<String, String>
     ): Pair<Int, Int> {
         var newRows = 0
         var mergedOrSkipped = 0
@@ -626,11 +722,15 @@ internal class BackupDatabaseRestorer(
                         val (id, _) = database.scrobbleArchiveDao().upsertWithMerge(
                             row.copy(id = 0),
                             ArchiveTimestampCodec::decompress,
-                            ArchiveTimestampCodec::compress,
+                            ArchiveTimestampCodec::compress
                         )
                         if (id > 0) newRows++ else mergedOrSkipped++
                         row.albumArtUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                            database.scrobbleArchiveDao().fillMissingArtwork(row.trackHash, url, System.currentTimeMillis())
+                            database.scrobbleArchiveDao().fillMissingArtwork(
+                                row.trackHash,
+                                url,
+                                System.currentTimeMillis()
+                            )
                         }
                     }
                 }
@@ -660,17 +760,28 @@ internal class BackupDatabaseRestorer(
 
     private fun remapImagePath(
         metadata: EnrichedMetadata,
-        pathMapping: Map<String, String>,
-    ): EnrichedMetadata =
-        metadata.copy(
-            albumArtUrl = remapRestoredImageUrl(metadata.albumArtUrl, pathMapping),
-            albumArtUrlSmall = remapRestoredImageUrl(metadata.albumArtUrlSmall, pathMapping),
-            albumArtUrlLarge = remapRestoredImageUrl(metadata.albumArtUrlLarge, pathMapping),
-            spotifyArtistImageUrl = remapRestoredImageUrl(metadata.spotifyArtistImageUrl, pathMapping),
-            iTunesArtistImageUrl = remapRestoredImageUrl(metadata.iTunesArtistImageUrl, pathMapping),
-            deezerArtistImageUrl = remapRestoredImageUrl(metadata.deezerArtistImageUrl, pathMapping),
-            lastFmArtistImageUrl = remapRestoredImageUrl(metadata.lastFmArtistImageUrl, pathMapping),
+        pathMapping: Map<String, String>
+    ): EnrichedMetadata = metadata.copy(
+        albumArtUrl = remapRestoredImageUrl(metadata.albumArtUrl, pathMapping),
+        albumArtUrlSmall = remapRestoredImageUrl(metadata.albumArtUrlSmall, pathMapping),
+        albumArtUrlLarge = remapRestoredImageUrl(metadata.albumArtUrlLarge, pathMapping),
+        spotifyArtistImageUrl = remapRestoredImageUrl(
+            metadata.spotifyArtistImageUrl,
+            pathMapping
+        ),
+        iTunesArtistImageUrl = remapRestoredImageUrl(
+            metadata.iTunesArtistImageUrl,
+            pathMapping
+        ),
+        deezerArtistImageUrl = remapRestoredImageUrl(
+            metadata.deezerArtistImageUrl,
+            pathMapping
+        ),
+        lastFmArtistImageUrl = remapRestoredImageUrl(
+            metadata.lastFmArtistImageUrl,
+            pathMapping
         )
+    )
 
     private companion object {
         const val TAG = "BackupDatabaseRestore"
@@ -684,7 +795,7 @@ internal fun mergeRestoredAlbumMetadata(local: Album, incoming: Album): Album = 
     releaseYear = if (local.releaseYearManuallySet) local.releaseYear else incoming.releaseYear,
     releaseType = if (local.releaseTypeManuallySet) local.releaseType else incoming.releaseType,
     releaseYearManuallySet = local.releaseYearManuallySet || incoming.releaseYearManuallySet,
-    releaseTypeManuallySet = local.releaseTypeManuallySet || incoming.releaseTypeManuallySet,
+    releaseTypeManuallySet = local.releaseTypeManuallySet || incoming.releaseTypeManuallySet
 )
 
 /** Local explicit artist choices win; an incoming lock transfers only to an automatic field. */
@@ -694,5 +805,5 @@ internal fun mergeRestoredArtistMetadata(local: Artist, incoming: Artist): Artis
     artistType = if (local.artistTypeManuallySet) local.artistType else incoming.artistType,
     genresManuallySet = local.genresManuallySet || incoming.genresManuallySet,
     countryManuallySet = local.countryManuallySet || incoming.countryManuallySet,
-    artistTypeManuallySet = local.artistTypeManuallySet || incoming.artistTypeManuallySet,
+    artistTypeManuallySet = local.artistTypeManuallySet || incoming.artistTypeManuallySet
 )

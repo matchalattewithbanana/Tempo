@@ -4,8 +4,8 @@ package me.avinas.tempo.ui.settings
 
 import android.app.Activity
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -33,34 +33,34 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
-import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
-import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.*
+import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
-import me.avinas.tempo.data.importexport.BackupAppearanceStatus
+import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoSnackbar
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.components.SettingsSwitch
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
+import me.avinas.tempo.ui.components.TempoSnackbar
+import me.avinas.tempo.ui.theme.*
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 
 /** A narrow phone or large accessibility text gets a full-width action button. */
 internal fun backupActionsStack(widthDp: Float, fontScale: Float): Boolean =
@@ -74,14 +74,14 @@ internal fun LocalBackupSection(
     onToggleLocalImages: (Boolean) -> Unit,
     onChooseAutoBackupFolder: () -> Unit,
     onExport: () -> Unit,
-    onImport: () -> Unit,
+    onImport: () -> Unit
 ) {
     SettingsSectionHeader(stringResource(R.string.backup_restore_local_backup_header))
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column {
             LocalBackupActionRow(
@@ -90,7 +90,7 @@ internal fun LocalBackupSection(
                 buttonLabel = stringResource(R.string.backup_restore_choose_folder),
                 icon = Icons.Default.FolderOpen,
                 primary = false,
-                onClick = onChooseAutoBackupFolder,
+                onClick = onChooseAutoBackupFolder
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SettingsSwitch(
@@ -98,23 +98,26 @@ internal fun LocalBackupSection(
                 subtitle = if (uiState.localImageCount > 0) {
                     stringResource(
                         R.string.backup_restore_local_images_desc,
-                        uiState.localImageCount, uiState.localImageSizeFormatted,
+                        uiState.localImageCount,
+                        uiState.localImageSizeFormatted
                     )
                 } else {
                     stringResource(R.string.backup_restore_no_local_images)
                 },
                 checked = uiState.includeLocalImages,
-                onCheckedChange = onToggleLocalImages,
+                onCheckedChange = onToggleLocalImages
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LocalBackupActionRow(
                 title = stringResource(R.string.backup_restore_export_device),
-                supporting = stringResource(R.string.backup_restore_estimated_size,
-                    uiState.estimatedExportSizeFormatted),
+                supporting = stringResource(
+                    R.string.backup_restore_estimated_size,
+                    uiState.estimatedExportSizeFormatted
+                ),
                 buttonLabel = stringResource(R.string.backup_restore_export_button),
                 icon = Icons.Default.Save,
                 primary = true,
-                onClick = onExport,
+                onClick = onExport
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LocalBackupActionRow(
@@ -123,7 +126,7 @@ internal fun LocalBackupSection(
                 buttonLabel = stringResource(R.string.backup_restore_import_button),
                 icon = Icons.Default.FolderOpen,
                 primary = false,
-                onClick = onImport,
+                onClick = onImport
             )
         }
     }
@@ -140,14 +143,18 @@ private fun LocalBackupActionRow(
     buttonLabel: String,
     icon: ImageVector,
     primary: Boolean,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stacked = backupActionsStack(maxWidth.value, androidx.compose.ui.platform.LocalDensity.current.fontScale)
+        val stacked =
+            backupActionsStack(
+                maxWidth.value,
+                androidx.compose.ui.platform.LocalDensity.current.fontScale
+            )
         if (stacked) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 LocalBackupActionDescription(title, supporting)
                 LocalBackupActionButton(buttonLabel, icon, primary, true, onClick)
@@ -156,7 +163,7 @@ private fun LocalBackupActionRow(
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(Modifier.weight(1f)) {
                     LocalBackupActionDescription(title, supporting)
@@ -174,7 +181,7 @@ private fun LocalBackupActionDescription(title: String, supporting: String) {
     Text(
         supporting,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -184,7 +191,7 @@ private fun LocalBackupActionButton(
     icon: ImageVector,
     primary: Boolean,
     fullWidth: Boolean,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val modifier = Modifier.heightIn(min = 48.dp)
         .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
@@ -210,30 +217,33 @@ internal fun BackupTipsCard() {
         modifier = Modifier.fillMaxWidth(),
         color = scheme.secondaryContainer,
         contentColor = scheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLarge
     ) {
         Column(
             Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     modifier = Modifier.size(40.dp),
                     shape = MaterialShapes.Cookie6Sided.toShape(),
                     color = scheme.secondary,
-                    contentColor = scheme.onSecondary,
+                    contentColor = scheme.onSecondary
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Lightbulb, contentDescription = null,
-                            modifier = Modifier.size(22.dp))
+                        Icon(
+                            Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
                 Text(
                     stringResource(R.string.backup_restore_tips_title),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMediumEmphasized
                 )
             }
             Text(
@@ -243,26 +253,30 @@ internal fun BackupTipsCard() {
                     "• Local album art is only included if toggled on",
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSecondaryContainer,
-                lineHeight = MaterialTheme.typography.bodySmall.lineHeight * 1.3,
+                lineHeight = MaterialTheme.typography.bodySmall.lineHeight * 1.3
             )
         }
     }
 }
 
 @Composable
-internal fun DataStatItem(
-    icon: ImageVector,
-    count: Int,
-    label: String
-) {
+internal fun DataStatItem(icon: ImageVector, count: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)),
+                .background(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(12.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -279,9 +293,7 @@ internal fun DataStatItem(
     }
 }
 
-private fun formatCount(count: Int): String {
-    return when {
-        count >= 1000 -> String.format(java.util.Locale.US, "%.1fK", count / 1000.0)
-        else -> count.toString()
-    }
+private fun formatCount(count: Int): String = when {
+    count >= 1000 -> String.format(java.util.Locale.US, "%.1fK", count / 1000.0)
+    else -> count.toString()
 }

@@ -5,9 +5,9 @@ import me.avinas.tempo.data.local.entities.*
 
 /**
  * Complete export data model for Tempo backup.
- * 
+ *
  * Includes all entity types and metadata for a complete backup/restore.
- * 
+ *
  * Version history:
  * - v1: Initial format
  * - v2: Added image bundling (deprecated)
@@ -44,10 +44,10 @@ data class TempoExportData(
     val listeningEvents: List<ListeningEvent> = emptyList(),
     val enrichedMetadata: List<EnrichedMetadata> = emptyList(),
     val userPreferences: UserPreferences? = null,
-    
+
     // v6: Gamification data (level, XP, streaks)
     val userLevel: UserLevel? = null,
-    
+
     // v6: Badges (earned and locked)
     val badges: List<Badge> = emptyList(),
 
@@ -56,32 +56,32 @@ data class TempoExportData(
 
     // v8: Daily challenge history (completed challenges feed XP into UserLevel)
     val dailyChallenges: List<DailyChallenge> = emptyList(),
-    
+
     // Artist merge aliases (v5)
     val artistAliases: List<ArtistAlias> = emptyList(),
     val albumAliases: List<AlbumAlias> = emptyList(),
-    
+
     // v5: Track merge aliases
     val trackAliases: List<TrackAlias> = emptyList(),
-    
+
     // v5: Manual content marks (podcast/audiobook filtering)
     val manualContentMarks: List<ManualContentMark> = emptyList(),
-    
+
     // v5: App tracking preferences
     val appPreferences: List<AppPreference> = emptyList(),
-    
+
     // v5: Compressed scrobble archive (Last.fm history)
     val scrobbleArchive: List<ScrobbleArchive> = emptyList(),
-    
+
     // v5: Last.fm import session metadata
     val lastFmImportMetadata: List<LastFmImportMetadata> = emptyList(),
-    
+
     // v4: Local images bundled in ZIP (bundledFilename -> originalFilePath)
     val localImageManifest: Map<String, String> = emptyMap(),
-    
+
     // v4: Hotlinked URLs to pre-cache after restore
     val hotlinkedUrls: List<String> = emptyList(),
-    
+
     // Deprecated: kept for backward compatibility with v2 exports
     @Deprecated("Replaced by localImageManifest in v4")
     val imageManifest: Map<String, String> = emptyMap()
@@ -96,8 +96,8 @@ data class TempoExportData(
  * Conflict resolution strategy for imports.
  */
 enum class ImportConflictStrategy {
-    SKIP,    // Preserve local listening rows and skip equivalent incoming records
-    REPLACE  // Refresh matching same-source plays; never downgrade a more reliable observation
+    SKIP, // Preserve local listening rows and skip equivalent incoming records
+    REPLACE // Refresh matching same-source plays; never downgrade a more reliable observation
 }
 
 /**
@@ -113,15 +113,12 @@ sealed class ImportExportResult {
         val eventsReplaced: Int = 0,
         val imagesCount: Int = 0,
         val appearanceStatus: BackupAppearanceStatus? = null,
-        val warnings: List<BackupRestoreWarning> = emptyList(),
+        val warnings: List<BackupRestoreWarning> = emptyList()
     ) : ImportExportResult() {
         val totalRecords: Int get() = tracksCount + artistsCount + albumsCount + eventsCount
     }
-    
-    data class Error(
-        val message: String,
-        val cause: Throwable? = null
-    ) : ImportExportResult()
+
+    data class Error(val message: String, val cause: Throwable? = null) : ImportExportResult()
 }
 
 enum class BackupExportFormat {
@@ -139,7 +136,7 @@ enum class BackupAppearanceStatus { INCLUDED, RESTORED, UNCHANGED }
 enum class BackupRestoreWarning {
     PROFILE_IDENTITY,
     APPEARANCE,
-    IMAGE_CACHE,
+    IMAGE_CACHE
 }
 
 /**

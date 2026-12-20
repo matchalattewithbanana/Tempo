@@ -4,11 +4,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,14 +17,13 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.repository.TrackAliasRepository
 import me.avinas.tempo.data.repository.TrackRepository
-import javax.inject.Inject
 
 data class MergeTrackUiState(
     val query: String = "",
     val searchResults: List<Track> = emptyList(),
     val isSearching: Boolean = false,
     val mergeStatus: MergeStatus = MergeStatus.Idle,
-    val pendingMergeTarget: Track? = null  // For confirmation before merge
+    val pendingMergeTarget: Track? = null // For confirmation before merge
 )
 
 sealed class MergeStatus {
@@ -45,7 +45,7 @@ class MergeTrackViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(MergeTrackUiState())
     val uiState: StateFlow<MergeTrackUiState> = _uiState.asStateFlow()
-    
+
     // Store the source track ID
     private var sourceTrackId: Long = -1
     private var searchJob: Job? = null
@@ -72,14 +72,16 @@ class MergeTrackViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             query = query,
             searchResults = emptyList(),
-            isSearching = eligible,
+            isSearching = eligible
         )
         if (!eligible) return
         val sourceId = sourceTrackId
         searchJob = viewModelScope.launch {
             try {
                 delay(200)
-                val results = trackRepository.searchTracks(query).filter { it.id != sourceId }.take(20)
+                val results = trackRepository.searchTracks(query).filter {
+                    it.id != sourceId
+                }.take(20)
                 currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
             } catch (cancelled: CancellationException) {
@@ -89,7 +91,7 @@ class MergeTrackViewModel @Inject constructor(
                 Log.e(TAG, "Search failed: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
-                    mergeStatus = MergeStatus.Error(e.message ?: "Search failed"),
+                    mergeStatus = MergeStatus.Error(e.message ?: "Search failed")
                 )
             }
         }
@@ -146,7 +148,7 @@ class MergeTrackViewModel @Inject constructor(
             )
             try {
                 val success = trackAliasRepository.mergeTracks(sourceTrackId, targetTrack.id)
-                
+
                 if (success) {
                     _uiState.value = _uiState.value.copy(mergeStatus = MergeStatus.Success)
                 } else {

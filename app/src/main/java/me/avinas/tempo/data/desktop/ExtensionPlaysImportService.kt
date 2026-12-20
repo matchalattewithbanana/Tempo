@@ -5,6 +5,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -20,12 +26,6 @@ import me.avinas.tempo.data.repository.ArtistLinkingService
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import me.avinas.tempo.data.repository.TrackResolver
 import me.avinas.tempo.worker.EnrichmentWorker
-import java.io.FilterInputStream
-import java.io.IOException
-import java.io.InputStream
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
 
 /**
  * Imports plays from a JSON file exported by the Tempo Stats browser extension.
@@ -40,7 +40,7 @@ class ExtensionPlaysImportService @Inject constructor(
     private val trackResolver: TrackResolver,
     private val listeningEventDao: ListeningEventDao,
     private val artistLinkingService: ArtistLinkingService,
-    private val refreshCoordinator: RefreshCoordinator,
+    private val refreshCoordinator: RefreshCoordinator
 ) {
     companion object {
         private const val TAG = "ExtensionPlaysImport"
@@ -75,16 +75,10 @@ class ExtensionPlaysImportService @Inject constructor(
     sealed class ImportState {
         data object Idle : ImportState()
 
-        data class Parsing(
-            val fileName: String,
-            val fileIndex: Int,
-            val fileCount: Int,
-        ) : ImportState()
+        data class Parsing(val fileName: String, val fileIndex: Int, val fileCount: Int) :
+            ImportState()
 
-        data class Importing(
-            val processed: Int,
-            val imported: Int,
-        ) : ImportState()
+        data class Importing(val processed: Int, val imported: Int) : ImportState()
 
         data class Completed(val result: ImportResult) : ImportState()
 
@@ -101,7 +95,7 @@ class ExtensionPlaysImportService @Inject constructor(
         val filesProcessed: Int,
         val filesSeen: Int,
         val truncated: Boolean,
-        val errors: List<String>,
+        val errors: List<String>
     ) {
         /** True when the document was understood — a file that is all duplicates still counts. */
         val isSuccess: Boolean get() = recordsRead > 0
@@ -143,7 +137,7 @@ class ExtensionPlaysImportService @Inject constructor(
         if (uris.size > MAX_FILES_PER_IMPORT) {
             addCappedError(
                 errors,
-                "Too many files selected (${uris.size}); reading the first $MAX_FILES_PER_IMPORT",
+                "Too many files selected (${uris.size}); reading the first $MAX_FILES_PER_IMPORT"
             )
         }
         val selected = uris.take(MAX_FILES_PER_IMPORT)
@@ -167,23 +161,23 @@ class ExtensionPlaysImportService @Inject constructor(
         val trackCache = HashMap<String, Long>(1024)
         val parser = ExtensionPlaysJsonParser()
 
-            suspend fun flush(final: Boolean = false) {
-                val batch = pendingBuffer.swap()
-                if (batch.isEmpty()) return
-                try {
-                    val inserted = listeningEventDao.insertAllBatchedWithDedup(batch)
-                    eventsImported += inserted.newlyAdded
-                    eventsReconciled += inserted.replaced
-                    duplicates += inserted.skipped
-                } catch (e: CancellationException) {
-                    // Re-queue unflushed events on cancellation unless running the terminal flush.
-                    if (!final) pendingBuffer.prepend(batch)
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Batch insert failed (${batch.size} events)", e)
-                    addCappedError(errors, "Some plays could not be saved")
-                }
+        suspend fun flush(final: Boolean = false) {
+            val batch = pendingBuffer.swap()
+            if (batch.isEmpty()) return
+            try {
+                val inserted = listeningEventDao.insertAllBatchedWithDedup(batch)
+                eventsImported += inserted.newlyAdded
+                eventsReconciled += inserted.replaced
+                duplicates += inserted.skipped
+            } catch (e: CancellationException) {
+                // Re-queue unflushed events on cancellation unless running the terminal flush.
+                if (!final) pendingBuffer.prepend(batch)
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Batch insert failed (${batch.size} events)", e)
+                addCappedError(errors, "Some plays could not be saved")
             }
+        }
 
         for ((index, uri) in selected.withIndex()) {
             coroutineContext.ensureActive()
@@ -210,14 +204,16 @@ class ExtensionPlaysImportService @Inject constructor(
                             recordsRead++
                             if (recordsRead % PROGRESS_STEP == 0) {
                                 coroutineContext.ensureActive()
-                                _importState.value = ImportState.Importing(recordsRead, eventsImported)
+                                _importState.value =
+                                    ImportState.Importing(recordsRead, eventsImported)
                             }
 
                             val effectiveDuration = maxOf(record.durationMs, record.listenedMs)
                             if (effectiveDuration < MIN_LISTEN_MS) {
                                 tooShort++
                             } else {
-                                val resolved = resolveEvent(record, trackCache, newTrackIds, newTracks)
+                                val resolved =
+                                    resolveEvent(record, trackCache, newTrackIds, newTracks)
                                 if (resolved == null) {
                                     unresolved++
                                 } else {
@@ -268,7 +264,7 @@ class ExtensionPlaysImportService @Inject constructor(
             filesProcessed = filesProcessed,
             filesSeen = selected.size,
             truncated = truncated,
-            errors = errors.toList(),
+            errors = errors.toList()
         )
         _importState.value =
             if (result.isSuccess) {
@@ -279,7 +275,7 @@ class ExtensionPlaysImportService @Inject constructor(
         Log.i(
             TAG,
             "Import finished: $eventsImported events, $tracksCreated tracks, $duplicates duplicates, " +
-                "$tooShort short, $malformed malformed from $filesProcessed/${selected.size} files",
+                "$tooShort short, $malformed malformed from $filesProcessed/${selected.size} files"
         )
         return result
     }
@@ -292,11 +288,13 @@ class ExtensionPlaysImportService @Inject constructor(
         record: ExtensionPlaysJsonParser.Record,
         trackCache: MutableMap<String, Long>,
         newTrackIds: MutableSet<Long>,
-        newTracks: MutableMap<Long, Track>,
+        newTracks: MutableMap<Long, Track>
     ): ResolvedEvent? {
         val cacheKey = trackCacheKey(record)
 
-        trackCache[cacheKey]?.let { return ResolvedEvent(buildEvent(it, record), isNewTrack = false) }
+        trackCache[cacheKey]?.let {
+            return ResolvedEvent(buildEvent(it, record), isNewTrack = false)
+        }
 
         val resolution = try {
             trackResolver.resolve(
@@ -304,9 +302,9 @@ class ExtensionPlaysImportService @Inject constructor(
                     title = record.title,
                     artist = record.artist,
                     album = record.album,
-                    duration = record.durationMs.takeIf { it > 0L },
+                    duration = record.durationMs.takeIf { it > 0L }
                 ),
-                contentType = record.contentType ?: DEFAULT_CONTENT_TYPE,
+                contentType = record.contentType ?: DEFAULT_CONTENT_TYPE
             )
         } catch (e: Exception) {
             Log.e(TAG, "Could not resolve a track for an imported play", e)
@@ -321,7 +319,10 @@ class ExtensionPlaysImportService @Inject constructor(
             newTracks.putIfAbsent(resolution.trackId, resolution.track)
         }
 
-        return ResolvedEvent(buildEvent(resolution.trackId, record), isNewTrack = resolution.isNewTrack)
+        return ResolvedEvent(
+            buildEvent(resolution.trackId, record),
+            isNewTrack = resolution.isNewTrack
+        )
     }
 
     /**
@@ -345,7 +346,10 @@ class ExtensionPlaysImportService @Inject constructor(
         val completion =
             record.completionPercentage
                 ?: if (record.durationMs > 0L) {
-                    ((record.listenedMs.toDouble() / record.durationMs) * 100).toInt().coerceIn(0, 100)
+                    ((record.listenedMs.toDouble() / record.durationMs) * 100).toInt().coerceIn(
+                        0,
+                        100
+                    )
                 } else {
                     DEFAULT_COMPLETION_PERCENT
                 }
@@ -365,7 +369,7 @@ class ExtensionPlaysImportService @Inject constructor(
             seekCount = record.seekCount,
             positionUpdatesCount = record.positionUpdatesCount,
             // 0 indicates muted playback (0 volume), null indicates unmuted or unspecified.
-            volumeLevel = if (record.isMuted) 0 else null,
+            volumeLevel = if (record.isMuted) 0 else null
         )
     }
 
@@ -404,7 +408,10 @@ class ExtensionPlaysImportService @Inject constructor(
                 if (newTrackIds.size <= INLINE_ENRICH_LIMIT) {
                     newTrackIds.forEach { EnrichmentWorker.enqueueImmediate(context, it) }
                 } else {
-                    EnrichmentWorker.schedulePostImportEnrichment(context, newTrackIds.size.toLong())
+                    EnrichmentWorker.schedulePostImportEnrichment(
+                        context,
+                        newTrackIds.size.toLong()
+                    )
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not queue enrichment for imported tracks", e)
@@ -419,8 +426,11 @@ class ExtensionPlaysImportService @Inject constructor(
 
     private fun addCappedError(errors: MutableList<String>, message: String) {
         // Cap reported errors to prevent unbounded list growth.
-        if (errors.size < MAX_ERRORS) errors.add(message)
-        else if (errors.size == MAX_ERRORS) errors.add("…and more (capped at $MAX_ERRORS)")
+        if (errors.size < MAX_ERRORS) {
+            errors.add(message)
+        } else if (errors.size == MAX_ERRORS) {
+            errors.add("…and more (capped at $MAX_ERRORS)")
+        }
     }
 
     private fun emptyResult(filesSeen: Int, error: String) = ImportResult(
@@ -433,7 +443,7 @@ class ExtensionPlaysImportService @Inject constructor(
         filesProcessed = 0,
         filesSeen = filesSeen,
         truncated = false,
-        errors = listOf(error),
+        errors = listOf(error)
     )
 
     /**
@@ -443,14 +453,26 @@ class ExtensionPlaysImportService @Inject constructor(
         val fallback = "file_${fallbackIndex + 1}" to null
         return try {
             context.contentResolver
-                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                .query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                    null,
+                    null,
+                    null
+                )
                 ?.use { cursor ->
                     if (!cursor.moveToFirst()) return fallback
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
                     val name = if (nameIndex >= 0) cursor.getString(nameIndex) else null
                     val size =
-                        if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
+                        if (sizeIndex >= 0 &&
+                            !cursor.isNull(sizeIndex)
+                        ) {
+                            cursor.getLong(sizeIndex)
+                        } else {
+                            null
+                        }
                     (name?.take(MAX_DISPLAY_NAME_CHARS) ?: fallback.first) to size
                 } ?: fallback
         } catch (e: Exception) {
@@ -467,12 +489,18 @@ class ExtensionPlaysImportService @Inject constructor(
         private fun count(read: Int) {
             if (read <= 0) return
             bytesRead += read
-            if (bytesRead > maxBytes) throw IOException("File exceeds ${maxBytes / 1_048_576}MB limit")
+            if (bytesRead >
+                maxBytes
+            ) {
+                throw IOException("File exceeds ${maxBytes / 1_048_576}MB limit")
+            }
         }
 
         override fun read(): Int = super.read().also { if (it >= 0) count(1) }
 
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { count(it) }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
+            count(it)
+        }
     }
 
     private data class ResolvedEvent(val event: ListeningEvent, val isNewTrack: Boolean)
@@ -502,7 +530,3 @@ class ExtensionPlaysImportService @Inject constructor(
         }
     }
 }
-
-
-
-

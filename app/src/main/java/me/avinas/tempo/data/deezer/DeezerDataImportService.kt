@@ -4,6 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -18,9 +24,9 @@ import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.TrackArtistDao
+import me.avinas.tempo.data.local.entities.ArtistRole
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
-import me.avinas.tempo.data.local.entities.ArtistRole
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackArtist
@@ -31,12 +37,6 @@ import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.data.repository.TrackResolver
 import me.avinas.tempo.utils.ArtistParser
 import me.avinas.tempo.worker.EnrichmentWorker
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
 
 @Singleton
 class DeezerDataImportService @Inject constructor(
@@ -46,7 +46,7 @@ class DeezerDataImportService @Inject constructor(
     private val artistLinkingService: ArtistLinkingService,
     private val enrichedMetadataDao: EnrichedMetadataDao,
     private val trackRepository: TrackRepository,
-    private val statsRepository: StatsRepository,
+    private val statsRepository: StatsRepository
 ) {
     companion object {
         private const val TAG = "DeezerDataImport"
@@ -82,7 +82,7 @@ class DeezerDataImportService @Inject constructor(
             return firstWord in setOf(
                 "the", "le", "la", "les", "el", "los", "las",
                 "der", "die", "das", "de", "het",
-                "jr", "sr", "ii", "iii", "iv",
+                "jr", "sr", "ii", "iii", "iv"
             )
         }
 
@@ -112,7 +112,7 @@ class DeezerDataImportService @Inject constructor(
             candidate: String,
             normalizedParts: List<String>,
             start: Int,
-            endExclusive: Int,
+            endExclusive: Int
         ): Boolean {
             if (ArtistParser.isKnownBand(candidate)) return true
             for (i in start until endExclusive) {
@@ -170,7 +170,12 @@ class DeezerDataImportService @Inject constructor(
                     val heuristicMatch =
                         endExclusive == index + 2 && looksLikeCommaBearingArtistEntity(candidate)
                     val parserMatch =
-                        couldBeSingleCreditEntity(candidate, normalizedParts, index, endExclusive) &&
+                        couldBeSingleCreditEntity(
+                            candidate,
+                            normalizedParts,
+                            index,
+                            endExclusive
+                        ) &&
                             isSingleDeezerArtistEntity(candidate)
                     if (heuristicMatch || parserMatch) {
                         protectedArtist = candidate
@@ -193,22 +198,20 @@ class DeezerDataImportService @Inject constructor(
 
         internal fun albumsCompatibleForIsrcCandidate(
             existingAlbum: String?,
-            incomingAlbum: String?,
+            incomingAlbum: String?
         ): Boolean {
             val existing = existingAlbum?.trim()?.takeIf { it.isNotEmpty() }
             val incoming = incomingAlbum?.trim()?.takeIf { it.isNotEmpty() }
-            return existing == null || incoming == null || existing.equals(incoming, ignoreCase = true)
+            return existing == null || incoming == null ||
+                existing.equals(incoming, ignoreCase = true)
         }
 
         internal fun shouldImportDeezerPlay(
             msPlayed: Long,
-            minimumPlayDurationMs: Long = TrackingRulesPreferences.DEFAULT_MIN_PLAY_DURATION_MS,
+            minimumPlayDurationMs: Long = TrackingRulesPreferences.DEFAULT_MIN_PLAY_DURATION_MS
         ): Boolean = msPlayed >= minimumPlayDurationMs
 
-        internal fun isDeezerSkip(
-            msPlayed: Long,
-            completionPercentage: Int,
-        ): Boolean =
+        internal fun isDeezerSkip(msPlayed: Long, completionPercentage: Int): Boolean =
             msPlayed < SKIP_PLAY_DURATION_MS || completionPercentage < 30
 
         internal fun titlesCompatibleForIsrc(title1: String, title2: String): Boolean {
@@ -224,7 +227,7 @@ class DeezerDataImportService @Inject constructor(
         internal fun findIncomingAmbiguousIsrcs(
             entries: List<DeezerXlsxParser.Entry>,
             minimumPlayDurationMs: Long = TrackingRulesPreferences.DEFAULT_MIN_PLAY_DURATION_MS,
-            cancellationCheck: (() -> Unit)? = null,
+            cancellationCheck: (() -> Unit)? = null
         ): Set<String> {
             val knownArtists = HashMap<String, MutableList<String>>()
             val knownTitles = HashMap<String, String>()
@@ -288,12 +291,11 @@ class DeezerDataImportService @Inject constructor(
             return ambiguous
         }
 
-        internal fun sanitizeDisplayName(value: String): String =
-            value
-                .replace(Regex("[\\r\\n\\t\\u0000-\\u001F\\u007F]+"), " ")
-                .trim()
-                .take(MAX_DISPLAY_NAME_LENGTH)
-                .ifBlank { "deezer-data.xlsx" }
+        internal fun sanitizeDisplayName(value: String): String = value
+            .replace(Regex("[\\r\\n\\t\\u0000-\\u001F\\u007F]+"), " ")
+            .trim()
+            .take(MAX_DISPLAY_NAME_LENGTH)
+            .ifBlank { "deezer-data.xlsx" }
 
         /**
          * Any fatal exit can interrupt [importEntries] after a track row was created but
@@ -304,26 +306,25 @@ class DeezerDataImportService @Inject constructor(
         internal suspend fun <T> runWithOrphanCleanupOnAbort(
             createdTrackIds: Set<Long>,
             cleanup: suspend (Set<Long>) -> Unit,
-            block: suspend () -> T,
-        ): T =
+            block: suspend () -> T
+        ): T = try {
+            block()
+        } catch (failure: Throwable) {
             try {
-                block()
-            } catch (failure: Throwable) {
-                try {
-                    withContext(NonCancellable) {
-                        cleanup(createdTrackIds)
-                    }
-                } catch (cleanupFailure: Throwable) {
-                    if (cleanupFailure !== failure) {
-                        runCatching { failure.addSuppressed(cleanupFailure) }
-                    }
+                withContext(NonCancellable) {
+                    cleanup(createdTrackIds)
                 }
-                throw failure
+            } catch (cleanupFailure: Throwable) {
+                if (cleanupFailure !== failure) {
+                    runCatching { failure.addSuppressed(cleanupFailure) }
+                }
             }
+            throw failure
+        }
 
         internal fun orphanedCreatedTrackIds(
             createdTrackIds: Set<Long>,
-            trackIdsWithEvents: Set<Long>,
+            trackIdsWithEvents: Set<Long>
         ): Set<Long> = createdTrackIds.filterTo(LinkedHashSet()) { it !in trackIdsWithEvents }
 
         internal fun userFacingError(error: Exception): String {
@@ -331,7 +332,10 @@ class DeezerDataImportService @Inject constructor(
             return when {
                 message.contains("listening-history columns were not found", ignoreCase = true) ->
                     "The Deezer listening-history columns in this export are not supported"
-                message.contains("does not contain Deezer's 10_listeningHistory", ignoreCase = true) ||
+                message.contains(
+                    "does not contain Deezer's 10_listeningHistory",
+                    ignoreCase = true
+                ) ||
                     message.contains("listening-history worksheet is missing", ignoreCase = true) ->
                     "This file does not contain Deezer listening history (10_listeningHistory)"
                 message.contains("No valid Deezer listening history entries", ignoreCase = true) ->
@@ -355,7 +359,7 @@ class DeezerDataImportService @Inject constructor(
             val current: Int,
             val total: Int,
             val tracksImported: Int,
-            val eventsCreated: Int,
+            val eventsCreated: Int
         ) : ImportState()
         data class Completed(val result: ImportResult) : ImportState()
         data class Error(val message: String) : ImportState()
@@ -368,7 +372,7 @@ class DeezerDataImportService @Inject constructor(
         val shortPlaysSkipped: Int,
         val malformedRows: Int,
         val totalEntries: Int,
-        val errors: List<String>,
+        val errors: List<String>
     ) {
         val isSuccess: Boolean
             get() = when {
@@ -390,32 +394,25 @@ class DeezerDataImportService @Inject constructor(
      * persistable-URI support: the worker can restart after process death and still
      * read the exact file the user selected.
      */
-    suspend fun stageImportFile(
-        context: Context,
-        uri: Uri,
-    ): File =
-        withContext(Dispatchers.IO) {
-            val appContext = context.applicationContext
-            val directory = File(appContext.filesDir, STAGED_IMPORT_DIR)
-            if (!directory.exists() && !directory.mkdirs()) {
-                throw IOException("Could not prepare Deezer import storage")
-            }
-            cleanupStaleStagedFiles(directory)
-
-            val staged = File.createTempFile(STAGED_IMPORT_PREFIX, ".xlsx", directory)
-            try {
-                copyUriWithLimit(appContext, uri, staged)
-                staged
-            } catch (failure: Throwable) {
-                runCatching { staged.delete() }
-                throw failure
-            }
+    suspend fun stageImportFile(context: Context, uri: Uri): File = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val directory = File(appContext.filesDir, STAGED_IMPORT_DIR)
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw IOException("Could not prepare Deezer import storage")
         }
+        cleanupStaleStagedFiles(directory)
 
-    fun deleteStagedImportFile(
-        context: Context,
-        filePath: String?,
-    ) {
+        val staged = File.createTempFile(STAGED_IMPORT_PREFIX, ".xlsx", directory)
+        try {
+            copyUriWithLimit(appContext, uri, staged)
+            staged
+        } catch (failure: Throwable) {
+            runCatching { staged.delete() }
+            throw failure
+        }
+    }
+
+    fun deleteStagedImportFile(context: Context, filePath: String?) {
         if (filePath.isNullOrBlank()) return
         val directory = File(context.applicationContext.filesDir, STAGED_IMPORT_DIR)
         val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return
@@ -430,98 +427,102 @@ class DeezerDataImportService @Inject constructor(
         }
     }
 
-    suspend fun importFromUri(
-        context: Context,
-        uri: Uri,
-    ): ImportResult =
-        importMutex.withLock {
-            withContext(Dispatchers.IO) {
-                val appContext = context.applicationContext
-                cleanupStaleTempFiles(appContext.cacheDir)
+    suspend fun importFromUri(context: Context, uri: Uri): ImportResult = importMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val appContext = context.applicationContext
+            cleanupStaleTempFiles(appContext.cacheDir)
 
-                val fileName = sanitizeDisplayName(getFileName(appContext, uri) ?: "deezer-data.xlsx")
-                _importState.value = ImportState.Parsing(fileName)
+            val fileName =
+                sanitizeDisplayName(getFileName(appContext, uri) ?: "deezer-data.xlsx")
+            _importState.value = ImportState.Parsing(fileName)
 
-                val errors = mutableListOf<String>()
-                val declaredSize = getFileSize(appContext, uri)
-                if (declaredSize != null && declaredSize > MAX_FILE_SIZE_BYTES) {
-                    val result =
-                        ImportResult(
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            listOf("This Deezer export is too large to import safely on this device"),
+            val errors = mutableListOf<String>()
+            val declaredSize = getFileSize(appContext, uri)
+            if (declaredSize != null && declaredSize > MAX_FILE_SIZE_BYTES) {
+                val result =
+                    ImportResult(
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        listOf(
+                            "This Deezer export is too large to import safely on this device"
                         )
-                    _importState.value = ImportState.Error(result.errors.first())
-                    return@withContext result
+                    )
+                _importState.value = ImportState.Error(result.errors.first())
+                return@withContext result
+            }
+
+            var tempFile: File? = null
+            var importStarted = false
+            try {
+                tempFile = File.createTempFile(TEMP_FILE_PREFIX, ".xlsx", appContext.cacheDir)
+                copyUriWithLimit(appContext, uri, tempFile)
+                val parsed =
+                    DeezerXlsxParser.parse(tempFile) {
+                        coroutineContext.ensureActive()
+                    }
+                if (parsed.entries.isEmpty()) {
+                    throw IllegalArgumentException(
+                        "No valid Deezer listening history entries found"
+                    )
                 }
 
-                var tempFile: File? = null
-                var importStarted = false
-                try {
-                    tempFile = File.createTempFile(TEMP_FILE_PREFIX, ".xlsx", appContext.cacheDir)
-                    copyUriWithLimit(appContext, uri, tempFile)
-                    val parsed =
-                        DeezerXlsxParser.parse(tempFile) {
-                            coroutineContext.ensureActive()
-                        }
-                    if (parsed.entries.isEmpty()) {
-                        throw IllegalArgumentException("No valid Deezer listening history entries found")
+                importStarted = true
+                val minimumPlayDurationMs =
+                    TrackingRulesPreferences(appContext).minimumPlayDurationMs
+                val result = importEntries(parsed, errors, minimumPlayDurationMs)
+
+                if (result.tracksImported > 0 || result.eventsCreated > 0 ||
+                    result.duplicatesSkipped > 0
+                ) {
+                    try {
+                        EnrichmentWorker.schedulePostImportEnrichment(
+                            appContext,
+                            result.tracksImported.toLong()
+                        )
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to schedule post-import enrichment", e)
                     }
+                }
 
-                    importStarted = true
-                    val minimumPlayDurationMs =
-                        TrackingRulesPreferences(appContext).minimumPlayDurationMs
-                    val result = importEntries(parsed, errors, minimumPlayDurationMs)
-
-                    if (result.tracksImported > 0 || result.eventsCreated > 0 || result.duplicatesSkipped > 0) {
-                        try {
-                            EnrichmentWorker.schedulePostImportEnrichment(
-                                appContext,
-                                result.tracksImported.toLong(),
-                            )
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Failed to schedule post-import enrichment", e)
-                        }
+                _importState.value = ImportState.Completed(result)
+                result
+            } catch (e: CancellationException) {
+                _importState.value = ImportState.Idle
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Deezer import failed", e)
+                addCappedError(errors, userFacingError(e))
+                val result = ImportResult(0, 0, 0, 0, 0, 0, errors.toList())
+                _importState.value =
+                    ImportState.Error(errors.firstOrNull() ?: "Deezer import failed")
+                result
+            } finally {
+                if (importStarted) {
+                    try {
+                        // A cancelled/partially-failed import may already have committed batches.
+                        statsRepository.invalidateCache()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to invalidate stats after Deezer import", e)
                     }
+                }
 
-                    _importState.value = ImportState.Completed(result)
-                    result
-                } catch (e: CancellationException) {
-                    _importState.value = ImportState.Idle
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Deezer import failed", e)
-                    addCappedError(errors, userFacingError(e))
-                    val result = ImportResult(0, 0, 0, 0, 0, 0, errors.toList())
-                    _importState.value = ImportState.Error(errors.firstOrNull() ?: "Deezer import failed")
-                    result
-                } finally {
-                    if (importStarted) {
-                        try {
-                            // A cancelled/partially-failed import may already have committed batches.
-                            statsRepository.invalidateCache()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Failed to invalidate stats after Deezer import", e)
-                        }
-                    }
-
-                    tempFile?.let { file ->
-                        if (file.exists() && !file.delete()) {
-                            Log.w(TAG, "Could not delete temporary Deezer import file")
-                        }
+                tempFile?.let { file ->
+                    if (file.exists() && !file.delete()) {
+                        Log.w(TAG, "Could not delete temporary Deezer import file")
                     }
                 }
             }
         }
+    }
 
     internal suspend fun importEntries(
         parsed: DeezerXlsxParser.ParseResult,
         errors: MutableList<String>,
-        minimumPlayDurationMs: Long,
+        minimumPlayDurationMs: Long
     ): ImportResult {
         val trackCache = HashMap<String, TrackResolver.Resolution>()
         val metadataPrepared = HashMap<Long, PreparedMetadata>()
@@ -532,7 +533,7 @@ class DeezerDataImportService @Inject constructor(
         val ambiguousIsrcs =
             findIncomingAmbiguousIsrcs(
                 parsed.entries,
-                minimumPlayDurationMs = minimumPlayDurationMs,
+                minimumPlayDurationMs = minimumPlayDurationMs
             ) {
                 importContext.ensureActive()
             }.toHashSet()
@@ -574,13 +575,19 @@ class DeezerDataImportService @Inject constructor(
                         // reconciliation guarantees as the normal batch path.
                         // Retrying one event at a time isolates a bad row without
                         // degrading cross-source deduplication semantics.
-                        val singleResult = listeningEventDao.insertAllBatchedWithDedup(listOf(event))
+                        val singleResult = listeningEventDao.insertAllBatchedWithDedup(
+                            listOf(event)
+                        )
                         eventsCreated += singleResult.newlyAdded
                         duplicatesSkipped += singleResult.skipped
                     } catch (ce: CancellationException) {
                         throw ce
                     } catch (e2: Exception) {
-                        Log.e(TAG, "Failed to insert individual event for track ${event.track_id}", e2)
+                        Log.e(
+                            TAG,
+                            "Failed to insert individual event for track ${event.track_id}",
+                            e2
+                        )
                         addCappedError(errors, "A listening event could not be imported")
                     }
                 }
@@ -591,7 +598,7 @@ class DeezerDataImportService @Inject constructor(
 
         runWithOrphanCleanupOnAbort(
             createdTrackIds = createdTrackIds,
-            cleanup = { ids -> cleanupOrphanedCreatedTracks(ids) },
+            cleanup = { ids -> cleanupOrphanedCreatedTracks(ids) }
         ) {
             parsed.entries.forEachIndexed { index, entry ->
                 if (index % 100 == 0) {
@@ -600,15 +607,15 @@ class DeezerDataImportService @Inject constructor(
                         current = index,
                         total = parsed.entries.size,
                         tracksImported = tracksImported,
-                        eventsCreated = eventsCreated,
+                        eventsCreated = eventsCreated
                     )
                 }
-    
+
                 if (!shouldImportDeezerPlay(entry.msPlayed, minimumPlayDurationMs)) {
                     shortPlaysSkipped++
                     return@forEachIndexed
                 }
-    
+
                 try {
                     val resolution = resolveTrack(entry, trackCache, isrcIndex, ambiguousIsrcs)
                     if (resolution.isNewTrack) {
@@ -619,17 +626,24 @@ class DeezerDataImportService @Inject constructor(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.w(TAG, "Failed to link artists for Deezer track " + resolution.trackId, e)
+                            Log.w(
+                                TAG,
+                                "Failed to link artists for Deezer track " + resolution.trackId,
+                                e
+                            )
                         }
                     }
-    
+
                     try {
-                        deezerArtistCredits(entry.artistName).forEachIndexed { creditIndex, creditedArtist ->
+                        deezerArtistCredits(entry.artistName).forEachIndexed {
+                                creditIndex,
+                                creditedArtist
+                            ->
                             preserveAdditionalDeezerArtistCredit(
                                 resolution.trackId,
                                 creditedArtist,
                                 isPrimaryCredit = creditIndex == 0,
-                                artistCreditsPrepared,
+                                artistCreditsPrepared
                             )
                         }
                     } catch (e: CancellationException) {
@@ -638,7 +652,7 @@ class DeezerDataImportService @Inject constructor(
                         Log.w(TAG, "Failed to preserve an additional Deezer artist credit", e)
                         addCappedError(errors, "An additional artist credit could not be saved")
                     }
-    
+
                     val prepared = metadataPrepared[resolution.trackId]
                     val hasNewIsrc = prepared?.isrc == null && entry.isrc != null
                     val hasNewAlbum = prepared?.album == null && entry.albumName != null
@@ -647,7 +661,7 @@ class DeezerDataImportService @Inject constructor(
                             preserveDeezerMetadata(resolution.trackId, entry)
                             metadataPrepared[resolution.trackId] = PreparedMetadata(
                                 isrc = prepared?.isrc ?: entry.isrc,
-                                album = prepared?.album ?: entry.albumName,
+                                album = prepared?.album ?: entry.albumName
                             )
                             entry.isrc
                                 ?.takeIf { it !in ambiguousIsrcs }
@@ -657,11 +671,15 @@ class DeezerDataImportService @Inject constructor(
                         } catch (e: Exception) {
                             // Metadata enrichment is secondary: never lose a valid listening
                             // event solely because ISRC/album persistence failed.
-                            Log.w(TAG, "Failed to preserve Deezer metadata for track " + resolution.trackId, e)
+                            Log.w(
+                                TAG,
+                                "Failed to preserve Deezer metadata for track " + resolution.trackId,
+                                e
+                            )
                             addCappedError(errors, "Metadata for a Deezer track could not be saved")
                         }
                     }
-    
+
                     val endTimestamp = entry.listenedAtMillis
                     val startTimestamp = (endTimestamp - entry.msPlayed).coerceAtLeast(0L)
                     val knownDurationMs = resolution.track.duration?.takeIf { it > 0L }
@@ -683,8 +701,8 @@ class DeezerDataImportService @Inject constructor(
                             estimatedDurationMs = knownDurationMs,
                             pauseCount = 0,
                             sessionId = null,
-                            endTimestamp = endTimestamp,
-                        ),
+                            endTimestamp = endTimestamp
+                        )
                     )
                     if (metadataPrepared.size > MAX_CACHE_SIZE) metadataPrepared.clear()
                     if (pendingEvents.size >= FLUSH_BATCH_SIZE) flush()
@@ -707,7 +725,7 @@ class DeezerDataImportService @Inject constructor(
             current = parsed.entries.size,
             total = parsed.entries.size,
             tracksImported = tracksImported,
-            eventsCreated = eventsCreated,
+            eventsCreated = eventsCreated
         )
 
         return ImportResult(
@@ -717,7 +735,7 @@ class DeezerDataImportService @Inject constructor(
             shortPlaysSkipped = shortPlaysSkipped,
             malformedRows = parsed.malformedRows,
             totalEntries = parsed.entries.size + parsed.malformedRows,
-            errors = errors.toList(),
+            errors = errors.toList()
         )
     }
 
@@ -725,14 +743,14 @@ class DeezerDataImportService @Inject constructor(
         entry: DeezerXlsxParser.Entry,
         trackCache: MutableMap<String, TrackResolver.Resolution>,
         isrcIndex: MutableMap<String, Long>,
-        ambiguousIsrcs: Set<String>,
+        ambiguousIsrcs: Set<String>
     ): TrackResolver.Resolution {
         val cacheKey =
             entry.isrc
                 ?.takeIf { it !in ambiguousIsrcs }
                 ?.let { "isrc:" + it }
                 ?: "meta:" + entry.trackName.lowercase() + "|" + entry.artistName.lowercase() + "|" +
-                    entry.albumName.orEmpty().lowercase()
+                entry.albumName.orEmpty().lowercase()
 
         trackCache[cacheKey]?.let { return it }
 
@@ -744,12 +762,13 @@ class DeezerDataImportService @Inject constructor(
                 ?.let { trackId ->
                     trackRepository.getById(trackId).first()?.let { existingTrack ->
                         if (titlesCompatibleForIsrc(existingTrack.title, entry.trackName)) {
-                            var track = promoteUnknownArtistFromDeezer(existingTrack, entry.artistName)
+                            var track =
+                                promoteUnknownArtistFromDeezer(existingTrack, entry.artistName)
                             track = fillMissingAlbumFromDeezer(track, entry.albumName)
                             val resolution = TrackResolver.Resolution(
                                 trackId = track.id,
                                 isNewTrack = false,
-                                track = track,
+                                track = track
                             )
                             cacheTrackResolution(cacheKey, resolution, trackCache)
                             return resolution
@@ -802,7 +821,7 @@ class DeezerDataImportService @Inject constructor(
                 val resolution = TrackResolver.Resolution(
                     trackId = track.id,
                     isNewTrack = false,
-                    track = track,
+                    track = track
                 )
                 cacheTrackResolution(cacheKey, resolution, trackCache)
                 return resolution
@@ -823,7 +842,7 @@ class DeezerDataImportService @Inject constructor(
                 val resolution = TrackResolver.Resolution(
                     trackId = track.id,
                     isNewTrack = false,
-                    track = track,
+                    track = track
                 )
                 cacheTrackResolution(cacheKey, resolution, trackCache)
                 return resolution
@@ -846,7 +865,7 @@ class DeezerDataImportService @Inject constructor(
                 val resolution = TrackResolver.Resolution(
                     trackId = track.id,
                     isNewTrack = false,
-                    track = track,
+                    track = track
                 )
                 cacheTrackResolution(cacheKey, resolution, trackCache)
                 return resolution
@@ -864,17 +883,15 @@ class DeezerDataImportService @Inject constructor(
             TrackResolver.Query(
                 title = entry.trackName,
                 artist = entry.artistName,
-                album = entry.albumName,
-            ),
+                album = entry.albumName
+            )
         )
 
         cacheTrackResolution(cacheKey, resolution, trackCache)
         return resolution
     }
 
-    private suspend fun cleanupOrphanedCreatedTracks(
-        createdTrackIds: Set<Long>,
-    ): Int {
+    private suspend fun cleanupOrphanedCreatedTracks(createdTrackIds: Set<Long>): Int {
         if (createdTrackIds.isEmpty()) return 0
 
         val trackIdsWithEvents = HashSet<Long>()
@@ -895,13 +912,12 @@ class DeezerDataImportService @Inject constructor(
         return removed
     }
 
-    private fun comparableArtistCredits(value: String): List<String> =
-        buildList {
-            val cleaned = value.trim()
-            if (cleaned.isNotEmpty()) add(cleaned)
-            addAll(deezerArtistCredits(value))
-            addAll(ArtistParser.getAllArtists(value))
-        }.distinctBy { ArtistParser.normalizeForSearch(it) }
+    private fun comparableArtistCredits(value: String): List<String> = buildList {
+        val cleaned = value.trim()
+        if (cleaned.isNotEmpty()) add(cleaned)
+        addAll(deezerArtistCredits(value))
+        addAll(ArtistParser.getAllArtists(value))
+    }.distinctBy { ArtistParser.normalizeForSearch(it) }
 
     private suspend fun linkDeezerArtistsForTrack(track: Track): Track {
         val artists =
@@ -925,8 +941,8 @@ class DeezerDataImportService @Inject constructor(
                     trackId = track.id,
                     artistId = artist.id,
                     role = if (index == 0) ArtistRole.PRIMARY else ArtistRole.PERFORMER,
-                    creditOrder = index,
-                ),
+                    creditOrder = index
+                )
             )
         }
 
@@ -935,10 +951,7 @@ class DeezerDataImportService @Inject constructor(
         return updated
     }
 
-    private suspend fun fillMissingAlbumFromDeezer(
-        track: Track,
-        deezerAlbum: String?,
-    ): Track {
+    private suspend fun fillMissingAlbumFromDeezer(track: Track, deezerAlbum: String?): Track {
         val album = deezerAlbum?.trim()?.takeIf { it.isNotEmpty() } ?: return track
         if (!track.album.isNullOrBlank()) return track
 
@@ -955,10 +968,7 @@ class DeezerDataImportService @Inject constructor(
         }
     }
 
-    private suspend fun promoteUnknownArtistFromDeezer(
-        track: Track,
-        deezerArtist: String,
-    ): Track {
+    private suspend fun promoteUnknownArtistFromDeezer(track: Track, deezerArtist: String): Track {
         val existingIsPlaceholder =
             ArtistParser.isUnknownArtist(track.artist) ||
                 ArtistParser.isPlaceholderArtistName(track.artist)
@@ -972,7 +982,7 @@ class DeezerDataImportService @Inject constructor(
 
         val candidate = track.copy(
             artist = deezerArtist.trim(),
-            primaryArtistId = null,
+            primaryArtistId = null
         )
 
         try {
@@ -999,15 +1009,13 @@ class DeezerDataImportService @Inject constructor(
     private fun cacheTrackResolution(
         cacheKey: String,
         resolution: TrackResolver.Resolution,
-        trackCache: MutableMap<String, TrackResolver.Resolution>,
+        trackCache: MutableMap<String, TrackResolver.Resolution>
     ) {
         trackCache[cacheKey] = resolution.copy(isNewTrack = false)
         if (trackCache.size > MAX_CACHE_SIZE) trackCache.clear()
     }
 
-    private suspend fun createDeezerTrack(
-        entry: DeezerXlsxParser.Entry,
-    ): TrackResolver.Resolution {
+    private suspend fun createDeezerTrack(entry: DeezerXlsxParser.Entry): TrackResolver.Resolution {
         val track = Track(
             title = entry.trackName,
             artist = entry.artistName,
@@ -1018,13 +1026,13 @@ class DeezerDataImportService @Inject constructor(
             youtubeId = null,
             musicbrainzId = null,
             primaryArtistId = null,
-            contentType = "MUSIC",
+            contentType = "MUSIC"
         )
         val id = trackRepository.insert(track)
         return TrackResolver.Resolution(
             trackId = id,
             isNewTrack = true,
-            track = track.copy(id = id),
+            track = track.copy(id = id)
         )
     }
 
@@ -1032,7 +1040,7 @@ class DeezerDataImportService @Inject constructor(
         trackId: Long,
         creditedArtistName: String,
         isPrimaryCredit: Boolean,
-        preparedCredits: MutableSet<String>,
+        preparedCredits: MutableSet<String>
     ) {
         val credited = creditedArtistName.trim()
         if (
@@ -1049,14 +1057,18 @@ class DeezerDataImportService @Inject constructor(
         val artist = artistLinkingService.getOrCreateArtist(credited)
         if (!trackArtistDao.hasRelationship(trackId, artist.id)) {
             val nextOrder =
-                (trackArtistDao.getRelationshipsForTrack(trackId).maxOfOrNull { it.creditOrder } ?: -1) + 1
+                (
+                    trackArtistDao.getRelationshipsForTrack(trackId).maxOfOrNull { it.creditOrder }
+                        ?: -1
+                    ) +
+                    1
             trackArtistDao.insert(
                 TrackArtist(
                     trackId = trackId,
                     artistId = artist.id,
                     role = if (isPrimaryCredit) ArtistRole.PRIMARY else ArtistRole.PERFORMER,
-                    creditOrder = nextOrder,
-                ),
+                    creditOrder = nextOrder
+                )
             )
         }
 
@@ -1073,15 +1085,9 @@ class DeezerDataImportService @Inject constructor(
         if (preparedCredits.size > MAX_CACHE_SIZE) preparedCredits.clear()
     }
 
-    private data class PreparedMetadata(
-        val isrc: String?,
-        val album: String?,
-    )
+    private data class PreparedMetadata(val isrc: String?, val album: String?)
 
-    private suspend fun preserveDeezerMetadata(
-        trackId: Long,
-        entry: DeezerXlsxParser.Entry,
-    ) {
+    private suspend fun preserveDeezerMetadata(trackId: Long, entry: DeezerXlsxParser.Entry) {
         val existing = enrichedMetadataDao.forTrackSync(trackId)
         if (existing == null) {
             enrichedMetadataDao.upsert(
@@ -1091,8 +1097,8 @@ class DeezerDataImportService @Inject constructor(
                     artistName = entry.artistName,
                     isrc = entry.isrc,
                     enrichmentStatus = EnrichmentStatus.PENDING,
-                    cacheTimestamp = System.currentTimeMillis(),
-                ),
+                    cacheTimestamp = System.currentTimeMillis()
+                )
             )
             return
         }
@@ -1133,7 +1139,9 @@ class DeezerDataImportService @Inject constructor(
                     if (count < 0) break
                     total += count
                     if (total > MAX_FILE_SIZE_BYTES) {
-                        throw IOException("This Deezer export is too large to import safely on this device")
+                        throw IOException(
+                            "This Deezer export is too large to import safely on this device"
+                        )
                     }
                     output.write(buffer, 0, count)
                 }
@@ -1174,7 +1182,13 @@ class DeezerDataImportService @Inject constructor(
     }
 
     private fun getFileSize(context: Context, uri: Uri): Long? = try {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val index = cursor.getColumnIndex(OpenableColumns.SIZE)
             if (index >= 0 && !cursor.isNull(index)) cursor.getLong(index) else null
@@ -1185,7 +1199,13 @@ class DeezerDataImportService @Inject constructor(
     }
 
     private fun getFileName(context: Context, uri: Uri): String? = try {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (index >= 0) cursor.getString(index) else null
@@ -1196,8 +1216,11 @@ class DeezerDataImportService @Inject constructor(
     }
 
     private fun addCappedError(errors: MutableList<String>, message: String) {
-        if (errors.size < MAX_ERRORS) errors.add(message)
-        else if (errors.size == MAX_ERRORS) errors.add("…and more errors")
+        if (errors.size < MAX_ERRORS) {
+            errors.add(message)
+        } else if (errors.size == MAX_ERRORS) {
+            errors.add("…and more errors")
+        }
     }
 
     fun resetState() {

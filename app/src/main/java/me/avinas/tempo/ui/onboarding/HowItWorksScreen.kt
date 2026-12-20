@@ -2,70 +2,67 @@
 
 package me.avinas.tempo.ui.onboarding
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.theme.TempoDarkBackground
-import me.avinas.tempo.ui.theme.TempoRed
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.utils.adaptiveSize
-import me.avinas.tempo.ui.utils.adaptiveTextUnit
-import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
-import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
-import me.avinas.tempo.ui.utils.isSmallScreen
-import me.avinas.tempo.ui.utils.isCompactScreen
-import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
-import me.avinas.tempo.ui.utils.scaledSize
-import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
-import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.clay.ClayTokens
-import kotlinx.coroutines.launch
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.TempoRed
+import me.avinas.tempo.ui.theme.TextOnAccent
+import me.avinas.tempo.ui.utils.adaptiveSize
+import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
+import me.avinas.tempo.ui.utils.adaptiveTextUnit
+import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
+import me.avinas.tempo.ui.utils.isCompactScreen
+import me.avinas.tempo.ui.utils.isSmallScreen
+import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
+import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
+import me.avinas.tempo.ui.utils.scaledSize
 
 /**
  * Educational screen explaining how Tempo's notification-based tracking works.
  * Shows a visual flow: Music App → Notification → Tempo → Local Stats
  */
 @Composable
-fun HowItWorksScreen(
-    onNext: () -> Unit,
-    onSkip: () -> Unit
-) {
+fun HowItWorksScreen(onNext: () -> Unit, onSkip: () -> Unit) {
     // Flow cue: continuous dash loop. Phase wraps on multiples of
     // the dash period so Restart never snaps; the arrow bobs on a sine for
     // the same reason (old linear 1.0→1.12 scale visibly jumped each cycle).
@@ -77,7 +74,9 @@ fun HowItWorksScreen(
         if (reducedMotion) {
             remember { mutableFloatStateOf(0.5f) }
         } else {
-            me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "flow").animateFloat(
+            me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+                label = "flow"
+            ).animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -96,7 +95,9 @@ fun HowItWorksScreen(
     val step3 = remember { Animatable(if (reducedMotion) 1f else 0f) }
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) {
-            step1.snapTo(1f); step2.snapTo(1f); step3.snapTo(1f)
+            step1.snapTo(1f)
+            step2.snapTo(1f)
+            step3.snapTo(1f)
         } else {
             // No forced multi-step stagger before the instructions are usable.
             launch { step1.animateTo(1f, entryEffectsSpec) }
@@ -186,7 +187,9 @@ fun HowItWorksScreen(
                 // Visual Flow: Three connected steps
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(rememberScreenHeightPercentage(0.018f))
+                    verticalArrangement = Arrangement.spacedBy(
+                        rememberScreenHeightPercentage(0.018f)
+                    )
 
                 ) {
                     // Step 1: Music App
@@ -236,9 +239,21 @@ fun HowItWorksScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    InfoBadge(kind = ClayKind.Apps, iconTint = ClayTokens.Lavender, text = stringResource(R.string.how_it_works_badge_apps))
-                    InfoBadge(kind = ClayKind.Lock, iconTint = ClayTokens.Mint, text = stringResource(R.string.how_it_works_badge_local))
-                    InfoBadge(kind = ClayKind.Bolt, iconTint = ClayTokens.Lemon, text = stringResource(R.string.how_it_works_badge_auto))
+                    InfoBadge(
+                        kind = ClayKind.Apps,
+                        iconTint = ClayTokens.Lavender,
+                        text = stringResource(R.string.how_it_works_badge_apps)
+                    )
+                    InfoBadge(
+                        kind = ClayKind.Lock,
+                        iconTint = ClayTokens.Mint,
+                        text = stringResource(R.string.how_it_works_badge_local)
+                    )
+                    InfoBadge(
+                        kind = ClayKind.Bolt,
+                        iconTint = ClayTokens.Lemon,
+                        text = stringResource(R.string.how_it_works_badge_auto)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -263,13 +278,16 @@ private fun FlowStep(
 ) {
     // Card height clamped to 70–90dp across screen sizes
     val cardHeight = rememberClampedHeightPercentage(0.095f, 70.dp, 90.dp)
-    
+
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .height(cardHeight),
         backgroundColor = iconColor.copy(alpha = 0.08f),
-        contentPadding = PaddingValues(horizontal = adaptiveSizeByCategory(18.dp, 14.dp, 12.dp), vertical = adaptiveSizeByCategory(14.dp, 10.dp, 8.dp))
+        contentPadding = PaddingValues(
+            horizontal = adaptiveSizeByCategory(18.dp, 14.dp, 12.dp),
+            vertical = adaptiveSizeByCategory(14.dp, 10.dp, 8.dp)
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -309,10 +327,7 @@ private fun FlowStep(
 }
 
 @Composable
-private fun FlowConnector(
-    progress: State<Float>,
-    alpha: Float
-) {
+private fun FlowConnector(progress: State<Float>, alpha: Float) {
     // Clamped connector height
     val connectorHeight = rememberClampedHeightPercentage(0.024f, 16.dp, 24.dp)
     // This leaf alone subscribes to the loop — the screen body stays settled.
@@ -327,7 +342,7 @@ private fun FlowConnector(
         Canvas(modifier = Modifier.size(24.dp)) {
             val dashWidth = 4.dp.toPx()
             val gapWidth = 4.dp.toPx()
-            
+
             // Draw animated dashed line
             drawLine(
                 color = connectorColor,
@@ -340,7 +355,7 @@ private fun FlowConnector(
                 )
             )
         }
-        
+
         // Arrow icon — sine bob so the Restart wrap never snaps
         Icon(
             imageVector = Icons.Default.KeyboardArrowDown,
@@ -354,11 +369,7 @@ private fun FlowConnector(
 }
 
 @Composable
-private fun InfoBadge(
-    kind: ClayKind,
-    iconTint: Color,
-    text: String
-) {
+private fun InfoBadge(kind: ClayKind, iconTint: Color, text: String) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

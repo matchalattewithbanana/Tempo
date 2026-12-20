@@ -21,31 +21,28 @@ package me.avinas.tempo.data.analytics
 
 /** Bucketing helpers. Raw counts and durations are never transmitted. */
 object AnalyticsBucket {
-    fun count(value: Int): String =
-        when {
-            value <= 0 -> "0"
-            value <= 5 -> "1-5"
-            value <= 25 -> "6-25"
-            value <= 100 -> "26-100"
-            else -> "100+"
-        }
+    fun count(value: Int): String = when {
+        value <= 0 -> "0"
+        value <= 5 -> "1-5"
+        value <= 25 -> "6-25"
+        value <= 100 -> "26-100"
+        else -> "100+"
+    }
 
-    fun duration(millis: Long): String =
-        when {
-            millis < 1_000L -> "<1s"
-            millis < 5_000L -> "1-5s"
-            millis < 30_000L -> "5-30s"
-            else -> "30s+"
-        }
+    fun duration(millis: Long): String = when {
+        millis < 1_000L -> "<1s"
+        millis < 5_000L -> "1-5s"
+        millis < 30_000L -> "5-30s"
+        else -> "30s+"
+    }
 
-    fun bytes(value: Long): String =
-        when {
-            value <= 0L -> "0"
-            value < 1L shl 20 -> "<1MB"
-            value < 10L shl 20 -> "1-10MB"
-            value < 100L shl 20 -> "10-100MB"
-            else -> "100MB+"
-        }
+    fun bytes(value: Long): String = when {
+        value <= 0L -> "0"
+        value < 1L shl 20 -> "<1MB"
+        value < 10L shl 20 -> "1-10MB"
+        value < 100L shl 20 -> "10-100MB"
+        else -> "100MB+"
+    }
 
     /**
      * How long music detection was dead, bucketed for the range gaps actually occur in.
@@ -56,15 +53,14 @@ object AnalyticsBucket {
      * blip and a three-day silence were indistinguishable, which is precisely the distinction
      * the metric exists to draw.
      */
-    fun gap(gapMillis: Long?): TrackingGapSeverity =
-        when {
-            gapMillis == null -> TrackingGapSeverity.UNKNOWN
-            gapMillis < 30L * 60L * 1000L -> TrackingGapSeverity.UNDER_30M
-            gapMillis < 2L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_2H
-            gapMillis < 6L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_6H
-            gapMillis < 24L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_24H
-            else -> TrackingGapSeverity.OVER_24H
-        }
+    fun gap(gapMillis: Long?): TrackingGapSeverity = when {
+        gapMillis == null -> TrackingGapSeverity.UNKNOWN
+        gapMillis < 30L * 60L * 1000L -> TrackingGapSeverity.UNDER_30M
+        gapMillis < 2L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_2H
+        gapMillis < 6L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_6H
+        gapMillis < 24L * 60L * 60L * 1000L -> TrackingGapSeverity.UNDER_24H
+        else -> TrackingGapSeverity.OVER_24H
+    }
 }
 
 /** Discrete, user-invocable capabilities. Powers the "which features are unused" question. */
@@ -98,7 +94,7 @@ enum class TempoFeature {
      * Previously reported as [HISTORY_FILTER] as well, so that figure counted two unrelated
      * actions and could not be interpreted either way.
      */
-    HISTORY_VIEW_MODE,
+    HISTORY_VIEW_MODE
 }
 
 enum class OnboardingStepName { WELCOME, HOW_IT_WORKS, PRIVACY, PERMISSION, BATTERY, RESTORE }
@@ -174,9 +170,7 @@ sealed interface AnalyticsEvent {
  * `listener_ready`, the one genuinely live signal the old event carried, moved to
  * [DailyActivity] where it is reported once a day instead of once a launch.
  */
-data class StartupSlow(
-    val startupMillis: Long,
-) : AnalyticsEvent {
+data class StartupSlow(val startupMillis: Long) : AnalyticsEvent {
     override val name = "startup_slow"
     override val props: Map<String, Any> =
         mapOf("startup" to AnalyticsBucket.duration(startupMillis))
@@ -199,9 +193,7 @@ data class StartupSlow(
  * the reporting layer rather than at the twenty-odd call sites, because only the reporting
  * layer knows whether this is the first time.
  */
-data class FeatureFirstUsed(
-    val feature: TempoFeature,
-) : AnalyticsEvent {
+data class FeatureFirstUsed(val feature: TempoFeature) : AnalyticsEvent {
     override val name = "feature_first_used"
     override val props: Map<String, Any> = mapOf("feature" to feature.name)
 }
@@ -209,39 +201,32 @@ data class FeatureFirstUsed(
 data class OnboardingStep(
     val step: OnboardingStepName,
     val action: OnboardingAction,
-    val stepMillis: Long,
+    val stepMillis: Long
 ) : AnalyticsEvent {
     override val name = "onboarding_step"
     override val props: Map<String, Any> =
         mapOf(
             "step" to step.name,
             "action" to action.name,
-            "dur" to AnalyticsBucket.duration(stepMillis),
+            "dur" to AnalyticsBucket.duration(stepMillis)
         )
 }
 
-data class OnboardingCompleted(
-    val skippedCount: Int,
-    val totalMillis: Long,
-) : AnalyticsEvent {
+data class OnboardingCompleted(val skippedCount: Int, val totalMillis: Long) : AnalyticsEvent {
     override val name = "onboarding_completed"
     override val props: Map<String, Any> =
         mapOf(
             "skipped" to AnalyticsBucket.count(skippedCount),
-            "total_dur" to AnalyticsBucket.duration(totalMillis),
+            "total_dur" to AnalyticsBucket.duration(totalMillis)
         )
 }
 
-data class NotifAccessResult(
-    val result: AccessResult,
-) : AnalyticsEvent {
+data class NotifAccessResult(val result: AccessResult) : AnalyticsEvent {
     override val name = "notif_access"
     override val props: Map<String, Any> = mapOf("result" to result.name)
 }
 
-data class BatteryExemptionResult(
-    val result: ExemptionResult,
-) : AnalyticsEvent {
+data class BatteryExemptionResult(val result: ExemptionResult) : AnalyticsEvent {
     override val name = "battery_exemption"
     override val props: Map<String, Any> = mapOf("result" to result.name)
 }
@@ -268,14 +253,14 @@ data class BatteryExemptionResult(
 data class TrackingHealth(
     val severity: TrackingGapSeverity,
     val by: RevivedBy,
-    val recovery: RecoveryAction,
+    val recovery: RecoveryAction
 ) : AnalyticsEvent {
     override val name = "tracking_health"
     override val props: Map<String, Any> =
         mapOf(
             "severity" to severity.name,
             "by" to by.name,
-            "recovery" to recovery.name,
+            "recovery" to recovery.name
         )
 }
 
@@ -287,17 +272,14 @@ data class TrackingHealth(
  * than whatever was true at the moment the app happened to be opened. This event answers
  * "how much was Tempo used"; [DailyActivity] answers "was it used at all".
  */
-data class ListeningActivity(
-    val listens: Int,
-    val distinctApps: Int,
-    val uiOpened: Boolean,
-) : AnalyticsEvent {
+data class ListeningActivity(val listens: Int, val distinctApps: Int, val uiOpened: Boolean) :
+    AnalyticsEvent {
     override val name = "listening_activity"
     override val props: Map<String, Any> =
         mapOf(
             "listens" to AnalyticsBucket.count(listens),
             "apps" to AnalyticsBucket.count(distinctApps),
-            "ui_opened" to if (uiOpened) 1 else 0,
+            "ui_opened" to if (uiOpened) 1 else 0
         )
 }
 
@@ -317,23 +299,18 @@ data class ListeningActivity(
  *
  * At most one is sent per calendar day; see `AnalyticsDailyLedger`.
  */
-data class DailyActivity(
-    val listenerDown: Boolean,
-) : AnalyticsEvent {
+data class DailyActivity(val listenerDown: Boolean) : AnalyticsEvent {
     override val name = "daily_activity"
     override val props: Map<String, Any> =
         mapOf("listener_down" to if (listenerDown) 1 else 0)
 }
 
-data class DbMigration(
-    val fromVersion: Int,
-    val toVersion: Int,
-) : AnalyticsEvent {
+data class DbMigration(val fromVersion: Int, val toVersion: Int) : AnalyticsEvent {
     override val name = "db_migration"
     override val props: Map<String, Any> =
         mapOf(
             "from_v" to fromVersion,
-            "to_v" to toVersion,
+            "to_v" to toVersion
         )
 }
 
@@ -342,7 +319,7 @@ data class ImportRun(
     val phase: RunPhase,
     val records: Int,
     val failure: FailureClass?,
-    val durationMillis: Long,
+    val durationMillis: Long
 ) : AnalyticsEvent {
     override val name = "import_run"
     override val props: Map<String, Any> =
@@ -379,7 +356,7 @@ data class EnrichmentRun(
     val backlog: Int,
     val cleared: Int,
     val durationMillis: Long,
-    val failure: FailureClass?,
+    val failure: FailureClass?
 ) : AnalyticsEvent {
     override val name = "enrichment_run"
     override val props: Map<String, Any> =
@@ -397,7 +374,7 @@ data class BackupRun(
     val target: BackupTarget,
     val success: Boolean,
     val sizeBytes: Long,
-    val durationMillis: Long,
+    val durationMillis: Long
 ) : AnalyticsEvent {
     override val name = "backup_run"
     override val props: Map<String, Any> =
@@ -405,7 +382,7 @@ data class BackupRun(
             "target" to target.name,
             "ok" to if (success) 1 else 0,
             "size" to AnalyticsBucket.bytes(sizeBytes),
-            "dur" to AnalyticsBucket.duration(durationMillis),
+            "dur" to AnalyticsBucket.duration(durationMillis)
         )
 }
 
@@ -420,11 +397,8 @@ data class BackupRun(
  * The `require` guards make it structurally impossible to smuggle arbitrary text
  * (e.g. a song title) through this event.
  */
-data class Crash(
-    val exceptionClass: String,
-    val topFrame: String,
-    val appVersion: String,
-) : AnalyticsEvent {
+data class Crash(val exceptionClass: String, val topFrame: String, val appVersion: String) :
+    AnalyticsEvent {
     init {
         require(SAFE_CLASS.matches(exceptionClass)) {
             "exceptionClass must be a plain obfuscated class name"
@@ -440,12 +414,13 @@ data class Crash(
         mapOf(
             "crash_class" to exceptionClass,
             "top_frame" to topFrame,
-            "app_version" to appVersion,
+            "app_version" to appVersion
         )
 
     companion object {
         const val MAX_CLASS_CHARS = 64
         private val SAFE_CLASS = Regex("^[A-Za-z0-9_.$]{1,$MAX_CLASS_CHARS}$")
-        private val SAFE_FRAME = Regex("^[A-Za-z0-9_.$<>]{1,64}\\([A-Za-z0-9_.$]{0,32}:\\d{1,7}\\)$")
+        private val SAFE_FRAME =
+            Regex("^[A-Za-z0-9_.$<>]{1,64}\\([A-Za-z0-9_.$]{0,32}:\\d{1,7}\\)$")
     }
 }

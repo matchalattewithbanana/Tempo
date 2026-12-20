@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.repository
 
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import me.avinas.tempo.data.local.dao.TrackAliasDao
@@ -11,7 +12,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.lang.reflect.Proxy
 
 /**
  * A rename or merge records the abandoned title in `track_aliases`. Imports used to skip
@@ -23,32 +23,27 @@ class TrackResolverAliasTest {
 
     private inline fun <reified T : Any> createProxy(
         crossinline handler: (methodName: String, args: Array<Any?>?) -> Any?
-    ): T {
-        return Proxy.newProxyInstance(
-            T::class.java.classLoader,
-            arrayOf(T::class.java)
-        ) { _, method, args ->
-            val result = handler(method.name, args)
-            if (result != null) {
-                result
-            } else if (method.returnType == List::class.java) {
-                emptyList<Any>()
-            } else if (method.returnType == java.lang.Boolean.TYPE) {
-                false
-            } else if (method.returnType == java.lang.Integer.TYPE) {
-                0
-            } else if (method.returnType == java.lang.Long.TYPE) {
-                0L
-            } else {
-                null
-            }
-        } as T
-    }
+    ): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { _, method, args ->
+        val result = handler(method.name, args)
+        if (result != null) {
+            result
+        } else if (method.returnType == List::class.java) {
+            emptyList<Any>()
+        } else if (method.returnType == java.lang.Boolean.TYPE) {
+            false
+        } else if (method.returnType == java.lang.Integer.TYPE) {
+            0
+        } else if (method.returnType == java.lang.Long.TYPE) {
+            0L
+        } else {
+            null
+        }
+    } as T
 
-    private class Harness(
-        val resolver: TrackResolver,
-        val inserted: () -> List<Track>,
-    )
+    private class Harness(val resolver: TrackResolver, val inserted: () -> List<Track>)
 
     /**
      * @param exactTitleMatch what `findByTitleAndArtist` answers, i.e. a row that
@@ -61,7 +56,7 @@ class TrackResolverAliasTest {
         aliasTarget: Track? = null,
         fuzzyCandidate: Track? = null,
         exactCandidates: List<Track> = emptyList(),
-        persistedCorrection: (Track) -> Track = { it },
+        persistedCorrection: (Track) -> Track = { it }
     ): Harness {
         val inserted = mutableListOf<Track>()
 
@@ -70,11 +65,16 @@ class TrackResolverAliasTest {
                 "findByTitleAndArtist" -> exactTitleMatch
                 "findCandidatesByTitle" -> exactCandidates
                 "findByTitleAndArtistFuzzy" -> fuzzyCandidate
-                "getById" -> flowOf(inserted.lastOrNull()?.takeIf { args?.get(0) == NEW_TRACK_ID }
-                    ?.let { persistedCorrection(it.copy(id = NEW_TRACK_ID)) })
+                "getById" -> flowOf(
+                    inserted.lastOrNull()?.takeIf { args?.get(0) == NEW_TRACK_ID }
+                        ?.let { persistedCorrection(it.copy(id = NEW_TRACK_ID)) }
+                )
                 "backfillMissingMetadata" -> {
                     val id = args!![0] as Long
-                    val current = (listOfNotNull(exactTitleMatch, aliasTarget, fuzzyCandidate) + exactCandidates)
+                    val current = (
+                        listOfNotNull(exactTitleMatch, aliasTarget, fuzzyCandidate) +
+                            exactCandidates
+                        )
                         .first { it.id == id }
                     (args[1] as TrackMetadataPatch).applyTo(current)
                 }
@@ -100,23 +100,27 @@ class TrackResolverAliasTest {
         duration = null,
         albumArtUrl = null,
         spotifyId = null,
-        musicbrainzId = null,
+        musicbrainzId = null
     )
 
     private fun query(title: String, artist: String = "A.R. Rahman") =
         TrackResolver.Query(title = title, artist = artist)
 
     @Test
-    fun `an old title resolves to the track that absorbed it instead of creating a duplicate`() = runTest {
-        val surviving = track(id = 7L, title = "Mayiliragae")
-        val h = harness(aliasTarget = surviving)
+    fun `an old title resolves to the track that absorbed it instead of creating a duplicate`() =
+        runTest {
+            val surviving = track(id = 7L, title = "Mayiliragae")
+            val h = harness(aliasTarget = surviving)
 
-        val resolution = h.resolver.resolve(query("Mayiliragae song from Anbe aaruyire..."))
+            val resolution = h.resolver.resolve(query("Mayiliragae song from Anbe aaruyire..."))
 
-        assertEquals(7L, resolution.trackId)
-        assertFalse("An aliased title is an existing track, not a new one", resolution.isNewTrack)
-        assertTrue("No second track may be created for a renamed title", h.inserted().isEmpty())
-    }
+            assertEquals(7L, resolution.trackId)
+            assertFalse(
+                "An aliased title is an existing track, not a new one",
+                resolution.isNewTrack
+            )
+            assertTrue("No second track may be created for a renamed title", h.inserted().isEmpty())
+        }
 
     @Test
     fun `a title with no alias still becomes a new track`() = runTest {
@@ -157,23 +161,26 @@ class TrackResolverAliasTest {
     }
 
     @Test
-    fun `compatible alternate track prevents duplication when first title result has different ID`() = runTest {
-        val differentRemaster = track(id = 21L, title = "Hush", artist = "The Marías")
-            .copy(spotifyId = "old-recording")
-        val anonymousAlternate = track(id = 22L, title = "Hush", artist = "The Marías")
-        val h = harness(
-            exactTitleMatch = differentRemaster,
-            exactCandidates = listOf(differentRemaster, anonymousAlternate),
-        )
-        val resolution = h.resolver.resolve(
-            TrackResolver.Query(
-                title = "Hush", artist = "The Marías", spotifyId = "new-recording",
+    fun `compatible alternate track prevents duplication when first title result has different ID`() =
+        runTest {
+            val differentRemaster = track(id = 21L, title = "Hush", artist = "The Marías")
+                .copy(spotifyId = "old-recording")
+            val anonymousAlternate = track(id = 22L, title = "Hush", artist = "The Marías")
+            val h = harness(
+                exactTitleMatch = differentRemaster,
+                exactCandidates = listOf(differentRemaster, anonymousAlternate)
             )
-        )
-        assertEquals(22L, resolution.trackId)
-        assertFalse(resolution.isNewTrack)
-        assertTrue(h.inserted().isEmpty())
-    }
+            val resolution = h.resolver.resolve(
+                TrackResolver.Query(
+                    title = "Hush",
+                    artist = "The Marías",
+                    spotifyId = "new-recording"
+                )
+            )
+            assertEquals(22L, resolution.trackId)
+            assertFalse(resolution.isNewTrack)
+            assertTrue(h.inserted().isEmpty())
+        }
 
     @Test
     fun `a substring of an unrelated artist credit does not merge tracks`() = runTest {
@@ -216,7 +223,7 @@ class TrackResolverAliasTest {
             TrackResolver.Query(
                 title = "Mayiliragae",
                 artist = "A.R. Rahman",
-                spotifyId = "spotify-123",
+                spotifyId = "spotify-123"
             )
         )
 
@@ -240,9 +247,13 @@ class TrackResolverAliasTest {
     @Test
     fun `blank provider identifiers are never inserted`() = runTest {
         val h = harness()
-        val resolution = h.resolver.resolve(query("No provider IDs").copy(
-            spotifyId = "", musicbrainzId = "  ", youtubeId = "\t\n",
-        ))
+        val resolution = h.resolver.resolve(
+            query("No provider IDs").copy(
+                spotifyId = "",
+                musicbrainzId = "  ",
+                youtubeId = "\t\n"
+            )
+        )
         assertTrue(resolution.isNewTrack)
         val saved = h.inserted().single()
         assertNull(saved.spotifyId)
@@ -254,9 +265,13 @@ class TrackResolverAliasTest {
     @Test
     fun `nonblank identifiers retain their exact value`() = runTest {
         val h = harness()
-        h.resolver.resolve(query("Known recording").copy(
-            spotifyId = "SpotifyID", musicbrainzId = "MusicBrainzID", youtubeId = "YouTubeID",
-        ))
+        h.resolver.resolve(
+            query("Known recording").copy(
+                spotifyId = "SpotifyID",
+                musicbrainzId = "MusicBrainzID",
+                youtubeId = "YouTubeID"
+            )
+        )
         val saved = h.inserted().single()
         assertEquals("SpotifyID", saved.spotifyId)
         assertEquals("MusicBrainzID", saved.musicbrainzId)
@@ -266,7 +281,6 @@ class TrackResolverAliasTest {
     private companion object {
         const val NEW_TRACK_ID = 99L
     }
-
 
     @Test
     fun `Spotify imports do not merge distinct recordings with conflicting IDs`() = runTest {

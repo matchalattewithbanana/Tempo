@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 
 /**
  * User behavior and engagement metrics.
- * 
+ *
  * Since Spotify's audio-features API is deprecated, we derive engagement
  * insights from user behavior patterns instead:
  * - Completion rate: How much of each song is listened to
@@ -12,24 +12,24 @@ import androidx.room.ColumnInfo
  * - Replay behavior: Immediate replays indicate high engagement
  * - Time-of-day preferences: When user listens to certain genres/moods
  * - Pause patterns: Frequent pauses may indicate distraction or less engagement
- * 
+ *
  * These metrics often provide MORE valuable insights than audio features
  * because they reflect actual user preferences rather than song characteristics.
  */
 
 // Engagement Thresholds
 object EngagementThresholds {
-    const val FULL_PLAY_PERCENT = 80       // >80% = full play
-    const val PARTIAL_PLAY_MIN = 30        // 30-80% = partial play
-    const val SKIP_THRESHOLD = 30          // <30% = skip
-    const val REPLAY_WINDOW_MS = 5 * 60 * 1000L  // 5 minutes for replay detection
-    
+    const val FULL_PLAY_PERCENT = 80 // >80% = full play
+    const val PARTIAL_PLAY_MIN = 30 // 30-80% = partial play
+    const val SKIP_THRESHOLD = 30 // <30% = skip
+    const val REPLAY_WINDOW_MS = 5 * 60 * 1000L // 5 minutes for replay detection
+
     // Engagement score weights (must sum to 100)
-    const val COMPLETION_WEIGHT = 35       // Completion rate importance
-    const val FULL_PLAY_WEIGHT = 25        // Full plays ratio importance
-    const val REPLAY_WEIGHT = 20           // Replay behavior importance
-    const val ANTI_SKIP_WEIGHT = 15        // Low skip rate importance
-    const val CONSISTENCY_WEIGHT = 5       // Consistent listening importance
+    const val COMPLETION_WEIGHT = 35 // Completion rate importance
+    const val FULL_PLAY_WEIGHT = 25 // Full plays ratio importance
+    const val REPLAY_WEIGHT = 20 // Replay behavior importance
+    const val ANTI_SKIP_WEIGHT = 15 // Low skip rate importance
+    const val CONSISTENCY_WEIGHT = 5 // Consistent listening importance
 }
 
 /**
@@ -42,23 +42,23 @@ data class TrackEngagement(
     val playCount: Int,
     val totalListeningTimeMs: Long,
     val averageCompletionPercent: Float,
-    val fullPlaysCount: Int,      // Plays with >80% completion
-    val partialPlaysCount: Int,   // Plays with 30-80% completion  
-    val skipsCount: Int,          // Plays with <30% completion
-    val replayCount: Int,         // Back-to-back plays within 5 minutes
+    val fullPlaysCount: Int, // Plays with >80% completion
+    val partialPlaysCount: Int, // Plays with 30-80% completion
+    val skipsCount: Int, // Plays with <30% completion
+    val replayCount: Int, // Back-to-back plays within 5 minutes
     val lastPlayedTimestamp: Long,
     // Enhanced metrics
-    val averagePauseCount: Float = 0f,    // Average pauses per play
-    val totalPauseCount: Int = 0,         // Total pauses across all plays
-    val longestPlayDurationMs: Long = 0,  // Longest single play duration
+    val averagePauseCount: Float = 0f, // Average pauses per play
+    val totalPauseCount: Int = 0, // Total pauses across all plays
+    val longestPlayDurationMs: Long = 0, // Longest single play duration
     val shortestPlayDurationMs: Long = 0, // Shortest single play duration (non-skip)
-    val firstPlayedTimestamp: Long = 0,   // When the track was first played
-    val uniqueSessionsCount: Int = 0      // Number of unique listening sessions
+    val firstPlayedTimestamp: Long = 0, // When the track was first played
+    val uniqueSessionsCount: Int = 0 // Number of unique listening sessions
 ) {
     /**
      * Engagement score from 0-100 based on behavior patterns.
      * High score = user really enjoys this track.
-     * 
+     *
      * Improved algorithm:
      * - Completion rate (35%): How much of the track is typically listened to
      * - Full plays ratio (25%): Percentage of plays that complete
@@ -70,7 +70,10 @@ data class TrackEngagement(
         if (playCount == 0) return 0
 
         // 1. Completion rate (35% weight) - normalized to 0-35
-        val completionScore = (averageCompletionPercent / 100f * EngagementThresholds.COMPLETION_WEIGHT).toInt()
+        val completionScore = (
+            averageCompletionPercent / 100f *
+                EngagementThresholds.COMPLETION_WEIGHT
+            ).toInt()
 
         // 2. Full plays ratio (25% weight) - normalized to 0-25
         val fullPlayRatio = fullPlaysCount.toFloat() / playCount
@@ -88,29 +91,30 @@ data class TrackEngagement(
         val avgPauses = if (playCount > 0) totalPauseCount.toFloat() / playCount else 0f
         val consistencyScore = when {
             avgPauses <= 0.5f -> EngagementThresholds.CONSISTENCY_WEIGHT // Very focused
-            avgPauses <= 1.5f -> 3  // Somewhat focused
-            avgPauses <= 3f -> 1    // Distracted
-            else -> 0               // Very distracted
+            avgPauses <= 1.5f -> 3 // Somewhat focused
+            avgPauses <= 3f -> 1 // Distracted
+            else -> 0 // Very distracted
         }
 
-        val qualityScore = completionScore + fullPlayScore + replayScore + antiSkipScore + consistencyScore
+        val qualityScore =
+            completionScore + fullPlayScore + replayScore + antiSkipScore + consistencyScore
 
         // Volume cap: high tiers require sustained repeated listening, not a few full plays.
         // ponytail: imported scrobbles default completion to 80-100, so per-play quality
         // alone made every 1-play track score ~80 ("Personal Favorite"). Cap by play count
         // so each tag reflects genuine, repeated commitment to the track.
         val volumeCap = when {
-            playCount >= 200 -> 100  // Ultimate Obsession reachable
-            playCount >= 100 -> 90   // Personal Favorite reachable
+            playCount >= 200 -> 100 // Ultimate Obsession reachable
+            playCount >= 100 -> 90 // Personal Favorite reachable
             playCount >= 50 -> 80
-            playCount >= 30 -> 70    // Heavy Rotation reachable
-            playCount >= 15 -> 55    // Regular Jam reachable
-            playCount >= 5 -> 40     // Casual Favorite reachable
-            else -> 25               // 2-4 plays: Occasional Play at best
+            playCount >= 30 -> 70 // Heavy Rotation reachable
+            playCount >= 15 -> 55 // Regular Jam reachable
+            playCount >= 5 -> 40 // Casual Favorite reachable
+            else -> 25 // 2-4 plays: Occasional Play at best
         }
         return minOf(volumeCap, qualityScore)
     }
-    
+
     /**
      * Engagement level with more granular categories.
      */
@@ -161,7 +165,7 @@ data class TrackEngagement(
             else -> "because you've played it $playCount times so far"
         }
     }
-    
+
     /**
      * Completion pattern description with more detail.
      */
@@ -173,7 +177,7 @@ data class TrackEngagement(
         averageCompletionPercent >= 30 -> "Often skips early"
         else -> "Usually skips quickly"
     }
-    
+
     /**
      * Listening behavior description based on patterns.
      */
@@ -185,7 +189,7 @@ data class TrackEngagement(
         partialPlaysCount >= playCount * 0.5 -> "Partial listener"
         else -> "Regular listener"
     }
-    
+
     /**
      * Calculate days since first play.
      */
@@ -194,7 +198,7 @@ data class TrackEngagement(
         val now = System.currentTimeMillis()
         return ((now - firstPlayedTimestamp) / (24 * 60 * 60 * 1000)).toInt()
     }
-    
+
     /**
      * Average plays per day since discovery.
      */
@@ -215,52 +219,55 @@ data class EngagementOverview(
     val totalFullPlays: Int,
     val totalSkips: Int,
     val totalReplays: Int,
-    val skipRate: Float,           // Percentage of plays that were skips
-    val completionRate: Float,     // Percentage of plays that were full completions
-    val mostEngagedHour: Int?,     // Hour with highest engagement scores
-    val mostSkippedHour: Int?,     // Hour with most skips
-    val bingeSessionsCount: Int,   // Sessions with 3+ tracks in a row from same artist
+    val skipRate: Float, // Percentage of plays that were skips
+    val completionRate: Float, // Percentage of plays that were full completions
+    val mostEngagedHour: Int?, // Hour with highest engagement scores
+    val mostSkippedHour: Int?, // Hour with most skips
+    val bingeSessionsCount: Int, // Sessions with 3+ tracks in a row from same artist
     // Enhanced metrics
-    val totalPartialPlays: Int = 0,          // Plays with 30-80% completion
-    val averageSessionLengthMs: Long = 0,    // Average continuous listening session
-    val longestSessionMs: Long = 0,          // Longest continuous listening session
-    val uniqueTracksPlayed: Int = 0,         // Number of unique tracks in period
-    val newTracksDiscovered: Int = 0,        // Tracks played for the first time
-    val repeatListenRate: Float = 0f,        // Percentage of plays that were repeats
-    val averagePauseCount: Float = 0f,       // Average pauses per play
-    val uniqueSessionsCount: Int = 0         // Number of unique listening sessions
+    val totalPartialPlays: Int = 0, // Plays with 30-80% completion
+    val averageSessionLengthMs: Long = 0, // Average continuous listening session
+    val longestSessionMs: Long = 0, // Longest continuous listening session
+    val uniqueTracksPlayed: Int = 0, // Number of unique tracks in period
+    val newTracksDiscovered: Int = 0, // Tracks played for the first time
+    val repeatListenRate: Float = 0f, // Percentage of plays that were repeats
+    val averagePauseCount: Float = 0f, // Average pauses per play
+    val uniqueSessionsCount: Int = 0 // Number of unique listening sessions
 ) {
     /**
      * Overall engagement score with improved algorithm.
      */
     val overallEngagementScore: Int get() {
         if (totalPlays == 0) return 0
-        
+
         // Completion contribution (40%)
         val completionScore = (averageCompletionPercent / 100f * 40).toInt()
-        
+
         // Full play ratio contribution (25%)
         val fullPlayRatio = totalFullPlays.toFloat() / totalPlays
         val fullPlayScore = (fullPlayRatio * 25).toInt()
-        
+
         // Replay engagement contribution (15%) - indicates high engagement
         val replayRatio = totalReplays.toFloat() / totalPlays
         val replayScore = minOf(15, (replayRatio * 30).toInt())
-        
+
         // Anti-skip contribution (15%)
         val antiSkipScore = ((1 - skipRate) * 15).toInt()
-        
+
         // Discovery bonus (5%) - balanced between exploration and loyalty
         val discoveryRatio = if (totalPlays > 0) newTracksDiscovered.toFloat() / totalPlays else 0f
         val discoveryScore = when {
-            discoveryRatio in 0.1f..0.4f -> 5  // Healthy discovery rate
+            discoveryRatio in 0.1f..0.4f -> 5 // Healthy discovery rate
             discoveryRatio in 0.05f..0.5f -> 3 // Acceptable
             else -> 1
         }
-        
-        return minOf(100, completionScore + fullPlayScore + replayScore + antiSkipScore + discoveryScore)
+
+        return minOf(
+            100,
+            completionScore + fullPlayScore + replayScore + antiSkipScore + discoveryScore
+        )
     }
-    
+
     /**
      * Enhanced listening pattern detection.
      */
@@ -276,7 +283,7 @@ data class EngagementOverview(
         averageSessionLengthMs >= 60 * 60 * 1000 -> "Marathon Listener"
         else -> "Casual Listener"
     }
-    
+
     val patternEmoji: String get() = when (listeningPattern) {
         "Dedicated Listener" -> "🎯"
         "Focused Listener" -> "🎧"
@@ -289,7 +296,7 @@ data class EngagementOverview(
         "Marathon Listener" -> "⏱️"
         else -> "🎵"
     }
-    
+
     /**
      * Get formatted listening time string.
      */
@@ -302,7 +309,7 @@ data class EngagementOverview(
             else -> "<1m"
         }
     }
-    
+
     /**
      * Engagement trend indicator.
      */
@@ -327,10 +334,10 @@ data class ListeningSession(
     val averageCompletion: Float,
     val dominantGenre: String?,
     val dominantMood: TagBasedMoodAnalyzer.MoodCategory?,
-    val isBingeSession: Boolean    // 3+ tracks from same artist
+    val isBingeSession: Boolean // 3+ tracks from same artist
 ) {
     val durationMinutes: Int get() = (totalDurationMs / 60_000).toInt()
-    
+
     val sessionType: String get() = when {
         isBingeSession -> "Artist Deep Dive"
         uniqueArtists == trackCount -> "Discovery Session"
@@ -371,7 +378,7 @@ data class HourlyEngagement(
         hour == 12 -> "12 PM"
         else -> "${hour - 12} PM"
     }
-    
+
     val engagementScore: Int get() {
         if (playCount == 0) return 0
         val skipRate = skipCount.toFloat() / playCount

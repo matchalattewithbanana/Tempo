@@ -36,14 +36,14 @@ internal fun TrackingSettingsSection(
     isXiaomiDevice: Boolean,
     autostartState: OemBackgroundHelper.AutostartState,
     onNavigate: (SettingsDestination) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     SettingsSectionList(
         state = state,
         tone = SettingsSection.TRACKING.tone,
-        modifier = modifier,
+        modifier = modifier
     ) {
         item(key = SettingsGroup.TRACKING_SOURCE.itemKey) {
             val trackingHealth = trackingHeartbeat?.let { heartbeat ->
@@ -53,7 +53,7 @@ internal fun TrackingSettingsSection(
                     lastHeartbeatAtMs = heartbeat.lastServiceAliveAt,
                     lastNotificationCallbackAtMs = heartbeat.lastNotificationCallbackAt,
                     lastMediaSessionCallbackAtMs = heartbeat.lastMediaSessionCallbackAt,
-                    nowMs = trackingStatusCheckedAt,
+                    nowMs = trackingStatusCheckedAt
                 )
             }
             val listenerStatus = stringResource(
@@ -63,7 +63,7 @@ internal fun TrackingSettingsSection(
                     TrackingListenerState.WAITING -> R.string.settings_health_waiting
                     TrackingListenerState.STALE -> R.string.settings_health_stale
                     TrackingListenerState.CONNECTED -> R.string.settings_health_connected
-                },
+                }
             )
 
             SettingsSectionHeader(stringResource(R.string.settings_tracking_access_status))
@@ -72,20 +72,26 @@ internal fun TrackingSettingsSection(
                     SettingsOption(
                         title = stringResource(R.string.settings_health_listener),
                         subtitle = listenerStatus,
-                        showArrow = false,
+                        showArrow = false
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(R.string.settings_health_last_signal),
                         subtitle = trackingHealth?.lastPlayerSignalAgeMs?.let { ageMs ->
                             val minutes = ageMs / 60_000L
-                            if (minutes < 1L) stringResource(R.string.settings_health_just_now)
-                            else stringResource(R.string.settings_health_minutes_ago, minutes)
+                            if (minutes < 1L) {
+                                stringResource(R.string.settings_health_just_now)
+                            } else {
+                                stringResource(R.string.settings_health_minutes_ago, minutes)
+                            }
                         } ?: stringResource(
-                            if (trackingHealth == null) R.string.ui_loading
-                            else R.string.settings_health_no_signal,
+                            if (trackingHealth == null) {
+                                R.string.ui_loading
+                            } else {
+                                R.string.settings_health_no_signal
+                            }
                         ),
-                        showArrow = false,
+                        showArrow = false
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
@@ -96,7 +102,7 @@ internal fun TrackingSettingsSection(
                                     R.string.settings_tracking_access_granted
                                 } else {
                                     R.string.settings_tracking_access_missing
-                                },
+                                }
                             ),
                         onClick = {
                             try {
@@ -106,28 +112,33 @@ internal fun TrackingSettingsSection(
                             } catch (_: ActivityNotFoundException) {
                                 Toast.makeText(
                                     context,
-                                    resources.getString(R.string.settings_notification_settings_error),
-                                    Toast.LENGTH_SHORT,
+                                    resources.getString(
+                                        R.string.settings_notification_settings_error
+                                    ),
+                                    Toast.LENGTH_SHORT
                                 ).show()
                             }
-                        },
+                        }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(R.string.settings_manage_apps),
                         subtitle = stringResource(R.string.settings_manage_apps_desc),
-                        onClick = { onNavigate(SettingsDestination.SUPPORTED_APPS) },
+                        onClick = { onNavigate(SettingsDestination.SUPPORTED_APPS) }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitch(
                         title = stringResource(R.string.settings_pause_tracking_low_battery),
                         subtitle = if (uiState.pauseTrackingOnLowBattery) {
-                            stringResource(R.string.settings_pause_tracking_power_aware_desc, batteryLevel)
+                            stringResource(
+                                R.string.settings_pause_tracking_power_aware_desc,
+                                batteryLevel
+                            )
                         } else {
                             stringResource(R.string.settings_pause_tracking_off_desc)
                         },
                         checked = uiState.pauseTrackingOnLowBattery,
-                        onCheckedChange = viewModel::togglePauseTrackingOnLowBattery,
+                        onCheckedChange = viewModel::togglePauseTrackingOnLowBattery
                     )
                 }
             }
@@ -143,7 +154,7 @@ internal fun TrackingSettingsSection(
                             stringResource(R.string.settings_xiaomi_settings)
                         },
                         subtitle = stringResource(R.string.settings_prevent_killed),
-                        onClick = { onNavigate(SettingsDestination.BACKGROUND_PROTECTION) },
+                        onClick = { onNavigate(SettingsDestination.BACKGROUND_PROTECTION) }
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
@@ -158,14 +169,14 @@ internal fun TrackingSettingsSection(
                         title = stringResource(R.string.settings_filter_podcasts),
                         subtitle = stringResource(R.string.settings_filter_podcasts_desc),
                         checked = uiState.filterPodcasts,
-                        onCheckedChange = viewModel::toggleFilterPodcasts,
+                        onCheckedChange = viewModel::toggleFilterPodcasts
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitch(
                         title = stringResource(R.string.settings_filter_audiobooks),
                         subtitle = stringResource(R.string.settings_filter_audiobooks_desc),
                         checked = uiState.filterAudiobooks,
-                        onCheckedChange = viewModel::toggleFilterAudiobooks,
+                        onCheckedChange = viewModel::toggleFilterAudiobooks
                     )
                 }
             }
@@ -179,7 +190,7 @@ internal fun TrackingSettingsSection(
                     title = stringResource(R.string.settings_extended_audio),
                     subtitle = stringResource(R.string.settings_extended_audio_desc),
                     checked = uiState.extendedAudioAnalysisEnabled,
-                    onCheckedChange = viewModel::toggleExtendedAudioAnalysis,
+                    onCheckedChange = viewModel::toggleExtendedAudioAnalysis
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))

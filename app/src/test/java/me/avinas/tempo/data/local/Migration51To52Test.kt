@@ -2,6 +2,12 @@ package me.avinas.tempo.data.local
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.sql.Statement
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,12 +15,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.lang.reflect.InvocationHandler
-import java.lang.reflect.Proxy
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.ResultSet
-import java.sql.Statement
 
 /**
  * Verifies that MIGRATION_51_52 correctly reconciles the two divergent
@@ -73,6 +73,7 @@ class Migration51To52Test {
 
     /** The one column the two 51-lineages differ on (public side). */
     private val publicOnlyColumn = "lastViewedSpotlightPeriod"
+
     /** The one column the two 51-lineages differ on (canonical side). */
     private val canonicalColumn = "lastSpotlightStoryViewed"
 
@@ -293,7 +294,11 @@ class Migration51To52Test {
                 "getString" -> rs.getString((args[0] as Int) + 1)
                 "getColumnIndex" -> 1
                 "getColumnCount" -> rs.metaData.columnCount
-                "close" -> { rs.close(); stmt.close(); null }
+                "close" -> {
+                    rs.close()
+                    stmt.close()
+                    null
+                }
                 "isAfterLast" -> rs.isAfterLast
                 "isClosed" -> rs.isClosed
                 else -> throw UnsupportedOperationException(
@@ -326,36 +331,67 @@ class Migration51To52Test {
     }
 
     private fun insertPublic51Row(
-        id: Int, theme: String = "dark", notifications: Int = 1,
-        spotifyLinked: Int = 0, extendedAudioAnalysis: Int = 0,
-        mergeAlternateVersions: Int = 0, filterPodcasts: Int = 1,
-        filterAudiobooks: Int = 1, hasSeenHistoryCoachMark: Int = 0,
-        hasSeenSpotlightTutorial: Int = 0, hasSeenStatsSortTutorial: Int = 0,
+        id: Int,
+        theme: String = "dark",
+        notifications: Int = 1,
+        spotifyLinked: Int = 0,
+        extendedAudioAnalysis: Int = 0,
+        mergeAlternateVersions: Int = 0,
+        filterPodcasts: Int = 1,
+        filterAudiobooks: Int = 1,
+        hasSeenHistoryCoachMark: Int = 0,
+        hasSeenSpotlightTutorial: Int = 0,
+        hasSeenStatsSortTutorial: Int = 0,
         hasSeenStatsItemClickTutorial: Int = 0,
-        lastWeeklyReminderShown: String? = null, lastMonthlyReminderShown: String? = null,
-        lastYearlyReminderShown: String? = null, lastAllTimeReminderShown: String? = null,
-        lastViewedSpotlightPeriod: String? = null, spotifyApiOnlyMode: Int = 0,
-        spotifyImportCursor: String? = null, lastSpotifyImportTimestamp: Long? = null,
-        lastfmUsername: String? = null, lastfmConnected: Int = 0,
-        lastfmSyncFrequency: String = "NONE", smartChallengeNotifHour: Int? = null,
-        smartChallengeNotifCalcTime: Long? = null, isGamificationEnabled: Int = 1,
+        lastWeeklyReminderShown: String? = null,
+        lastMonthlyReminderShown: String? = null,
+        lastYearlyReminderShown: String? = null,
+        lastAllTimeReminderShown: String? = null,
+        lastViewedSpotlightPeriod: String? = null,
+        spotifyApiOnlyMode: Int = 0,
+        spotifyImportCursor: String? = null,
+        lastSpotifyImportTimestamp: Long? = null,
+        lastfmUsername: String? = null,
+        lastfmConnected: Int = 0,
+        lastfmSyncFrequency: String = "NONE",
+        smartChallengeNotifHour: Int? = null,
+        smartChallengeNotifCalcTime: Long? = null,
+        isGamificationEnabled: Int = 1,
         pauseTrackingOnLowBattery: Int = 1
     ) {
         connection.prepareStatement(
             "INSERT INTO user_preferences VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).use { ps ->
             var i = 0
-            fun set(v: Any?) { ps.setObject(++i, v) }
-            set(id); set(theme); set(notifications); set(spotifyLinked)
-            set(extendedAudioAnalysis); set(mergeAlternateVersions); set(filterPodcasts)
-            set(filterAudiobooks); set(hasSeenHistoryCoachMark); set(hasSeenSpotlightTutorial)
-            set(hasSeenStatsSortTutorial); set(hasSeenStatsItemClickTutorial)
-            set(lastWeeklyReminderShown); set(lastMonthlyReminderShown)
-            set(lastYearlyReminderShown); set(lastAllTimeReminderShown)
-            set(lastViewedSpotlightPeriod); set(spotifyApiOnlyMode); set(spotifyImportCursor)
-            set(lastSpotifyImportTimestamp); set(lastfmUsername); set(lastfmConnected)
-            set(lastfmSyncFrequency); set(smartChallengeNotifHour)
-            set(smartChallengeNotifCalcTime); set(isGamificationEnabled)
+            fun set(v: Any?) {
+                ps.setObject(++i, v)
+            }
+            set(id)
+            set(theme)
+            set(notifications)
+            set(spotifyLinked)
+            set(extendedAudioAnalysis)
+            set(mergeAlternateVersions)
+            set(filterPodcasts)
+            set(filterAudiobooks)
+            set(hasSeenHistoryCoachMark)
+            set(hasSeenSpotlightTutorial)
+            set(hasSeenStatsSortTutorial)
+            set(hasSeenStatsItemClickTutorial)
+            set(lastWeeklyReminderShown)
+            set(lastMonthlyReminderShown)
+            set(lastYearlyReminderShown)
+            set(lastAllTimeReminderShown)
+            set(lastViewedSpotlightPeriod)
+            set(spotifyApiOnlyMode)
+            set(spotifyImportCursor)
+            set(lastSpotifyImportTimestamp)
+            set(lastfmUsername)
+            set(lastfmConnected)
+            set(lastfmSyncFrequency)
+            set(smartChallengeNotifHour)
+            set(smartChallengeNotifCalcTime)
+            set(isGamificationEnabled)
             set(pauseTrackingOnLowBattery)
             assertEquals("All 27 columns bound", 27, i)
             ps.executeUpdate()
@@ -389,6 +425,7 @@ class Migration51To52Test {
 
     private fun rowCount(table: String): Int =
         connection.createStatement().executeQuery("SELECT COUNT(*) FROM $table").use { rs ->
-            rs.next(); rs.getInt(1)
+            rs.next()
+            rs.getInt(1)
         }
 }

@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -13,10 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.data.reset.AppResetState
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -25,8 +23,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.data.reset.AppResetState
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.util.observableLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +34,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigate: (SettingsDestination) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
-    profileOnly: Boolean = false,
+    profileOnly: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val historyQuality by viewModel.historyQuality.collectAsStateWithLifecycle()
@@ -57,7 +57,7 @@ fun SettingsScreen(
             // Search targets semantic groups; compute their index only once
             // the current visibility policy is known.
             settingsScrollState.scrollToItem(
-                group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0,
+                group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0
             )
             requestedSettingGroup = null
         }
@@ -77,7 +77,10 @@ fun SettingsScreen(
             else -> onNavigateBack()
         }
     }
-    BackHandler(enabled = settingsSection != null || settingsSearch.isNotEmpty(), onBack = clearOrClose)
+    BackHandler(
+        enabled = settingsSection != null || settingsSearch.isNotEmpty(),
+        onBack = clearOrClose
+    )
     LaunchedEffect(settingsSection, lifecycleOwner, viewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (!profileOnly) viewModel.observeRuntimeStatus(settingsSection)
@@ -85,7 +88,8 @@ fun SettingsScreen(
     }
     val versionName = me.avinas.tempo.BuildConfig.VERSION_NAME
     val resetState by viewModel.resetState.collectAsStateWithLifecycle()
-    val resetInProgress = resetState == AppResetState.Requesting || resetState == AppResetState.Requested
+    val resetInProgress =
+        resetState == AppResetState.Requesting || resetState == AppResetState.Requested
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Import/Export states
@@ -100,7 +104,7 @@ fun SettingsScreen(
             null to stringResource(R.string.settings_cover_source_automatic),
             AlbumArtSource.MUSICBRAINZ to "MusicBrainz",
             AlbumArtSource.ITUNES to "Apple Music / iTunes",
-            AlbumArtSource.DEEZER to "Deezer",
+            AlbumArtSource.DEEZER to "Deezer"
         )
     val selectedCoverSourceName =
         coverSourceOptions.firstOrNull { it.first == uiState.preferredCoverSource }?.second
@@ -113,7 +117,7 @@ fun SettingsScreen(
             "de" to stringResource(R.string.settings_language_german),
             "hu" to stringResource(R.string.settings_language_hungarian),
             "pt" to stringResource(R.string.settings_language_portuguese),
-            "ru" to stringResource(R.string.settings_language_russian),
+            "ru" to stringResource(R.string.settings_language_russian)
         )
     val currentLanguageSubtitle =
         languages.firstOrNull { it.first == currentLocale }?.second
@@ -121,7 +125,7 @@ fun SettingsScreen(
 
     val profileImageLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.GetContent(),
+            contract = ActivityResultContracts.GetContent()
         ) { uri: Uri? ->
             uri?.let(viewModel::updateProfileImage)
         }
@@ -133,7 +137,13 @@ fun SettingsScreen(
                 is ImportExportResult.Success -> {
                     val successMessage =
                         buildString {
-                            append(resources.getString(R.string.settings_import_success, result.totalRecords, result.imagesCount))
+                            append(
+                                resources.getString(
+                                    R.string.settings_import_success,
+                                    result.totalRecords,
+                                    result.imagesCount
+                                )
+                            )
                             if (result.warnings.isNotEmpty()) {
                                 append("\n")
                                 append(
@@ -146,9 +156,9 @@ fun SettingsScreen(
                                                     R.string.backup_restore_warning_appearance
                                                 me.avinas.tempo.data.importexport.BackupRestoreWarning.IMAGE_CACHE ->
                                                     R.string.backup_restore_warning_image_cache
-                                            },
+                                            }
                                         )
-                                    },
+                                    }
                                 )
                             }
                         }
@@ -157,7 +167,7 @@ fun SettingsScreen(
 
                 is ImportExportResult.Error -> {
                     snackbarHostState.showSnackbar(
-                        result.message,
+                        result.message
                     )
                 }
             }
@@ -195,10 +205,13 @@ fun SettingsScreen(
                 title = {
                     Text(
                         style = MaterialTheme.typography.titleLargeEmphasized,
-                        text = if (profileOnly) stringResource(R.string.profile_edit_identity)
-                            else settingsSection?.let { stringResource(it.titleRes) }
-                                ?: stringResource(R.string.settings_title),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = if (profileOnly) {
+                            stringResource(R.string.profile_edit_identity)
+                        } else {
+                            settingsSection?.let { stringResource(it.titleRes) }
+                                ?: stringResource(R.string.settings_title)
+                        },
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 navigationIcon = {
@@ -206,19 +219,19 @@ fun SettingsScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.settings_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
                 colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) { TempoSnackbar(it) } },
+        snackbarHost = { SnackbarHost(snackbarHostState) { TempoSnackbar(it) } }
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -241,7 +254,7 @@ fun SettingsScreen(
                         spotifyConnected = runtimeStatus.spotifyConnected,
                         spotifyAccountLoaded = runtimeStatus.spotifyAccountLoaded,
                         isXiaomiDevice = runtimeStatus.isXiaomiDevice,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 } else {
                     when (settingsSection) {
@@ -254,7 +267,7 @@ fun SettingsScreen(
                             onPickProfileImage = { profileImageLauncher.launch("image/*") },
                             onSelectLanguage = { activeDialog = SettingsDialog.LANGUAGE },
                             profileOnly = profileOnly,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         SettingsSection.TRACKING -> TrackingSettingsSection(
                             state = settingsScrollState,
@@ -267,7 +280,7 @@ fun SettingsScreen(
                             isXiaomiDevice = runtimeStatus.isXiaomiDevice,
                             autostartState = runtimeStatus.autostartState,
                             onNavigate = onNavigate,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         SettingsSection.CONNECTIONS -> ConnectionsSettingsSection(
                             state = settingsScrollState,
@@ -284,7 +297,7 @@ fun SettingsScreen(
                             isBatteryCritical = runtimeStatus.isBatteryCritical,
                             isLowBattery = runtimeStatus.isLowBattery,
                             onNavigate = onNavigate,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         SettingsSection.DATA -> DataSettingsSection(
                             state = settingsScrollState,
@@ -299,13 +312,13 @@ fun SettingsScreen(
                             },
                             onSelectCoverSource = { activeDialog = SettingsDialog.COVER_SOURCE },
                             onClearData = { activeDialog = SettingsDialog.CLEAR_DATA },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         SettingsSection.ABOUT -> AboutSettingsSection(
                             state = settingsScrollState,
                             versionName = versionName,
                             onNavigate = onNavigate,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         null -> Unit
                     }
@@ -325,7 +338,6 @@ fun SettingsScreen(
         importExportProgress = importExportProgress,
         conflictDialogUri = conflictDialogUri,
         resetInProgress = resetInProgress,
-        viewModel = viewModel,
+        viewModel = viewModel
     )
-
 }

@@ -5,7 +5,7 @@ import com.squareup.moshi.JsonClass
 
 /**
  * Last.fm API response models.
- * 
+ *
  * Last.fm returns data in a specific nested structure that differs
  * from most modern APIs. These models handle the quirks of the Last.fm API.
  */
@@ -35,16 +35,12 @@ data class LastFmTrackInfo(
     /**
      * Get duration as Long, handling Last.fm's string format.
      */
-    fun getDurationMs(): Long? {
-        return duration?.toLongOrNull()
-    }
-    
+    fun getDurationMs(): Long? = duration?.toLongOrNull()
+
     /**
      * Get tags as a list of strings.
      */
-    fun getTagNames(): List<String> {
-        return toptags?.tag?.mapNotNull { it.name } ?: emptyList()
-    }
+    fun getTagNames(): List<String> = toptags?.tag?.mapNotNull { it.name } ?: emptyList()
 }
 
 @JsonClass(generateAdapter = true)
@@ -76,20 +72,20 @@ data class LastFmAlbumBasic(
         }
         return images?.lastOrNull()?.url?.takeIf { it.isNotBlank() }
     }
-    
+
     /**
      * Get small album art URL for thumbnails.
      */
-    fun getSmallImageUrl(): String? {
-        return images?.find { it.size == "medium" || it.size == "small" }?.url?.takeIf { it.isNotBlank() }
-    }
-    
+    fun getSmallImageUrl(): String? = images?.find {
+        it.size == "medium" || it.size == "small"
+    }?.url?.takeIf { it.isNotBlank() }
+
     /**
      * Get large album art URL.
      */
-    fun getLargeImageUrl(): String? {
-        return images?.find { it.size == "mega" || it.size == "extralarge" }?.url?.takeIf { it.isNotBlank() }
-    }
+    fun getLargeImageUrl(): String? = images?.find {
+        it.size == "mega" || it.size == "extralarge"
+    }?.url?.takeIf { it.isNotBlank() }
 }
 
 @JsonClass(generateAdapter = true)
@@ -138,32 +134,25 @@ data class LastFmArtist(
         }
         return image?.lastOrNull()?.url?.takeIf { it.isNotBlank() }
     }
-    
+
     /**
      * Get tags as a list of strings.
      */
-    fun getTagNames(): List<String> {
-        return tags?.tag?.mapNotNull { it.name } ?: emptyList()
-    }
-    
+    fun getTagNames(): List<String> = tags?.tag?.mapNotNull { it.name } ?: emptyList()
+
     /**
      * Get similar artist names.
      */
-    fun getSimilarArtistNames(): List<String> {
-        return similar?.artist?.mapNotNull { it.name } ?: emptyList()
-    }
+    fun getSimilarArtistNames(): List<String> = similar?.artist?.mapNotNull {
+        it.name
+    } ?: emptyList()
 }
 
 @JsonClass(generateAdapter = true)
-data class LastFmArtistStats(
-    val listeners: String? = null,
-    val playcount: String? = null
-)
+data class LastFmArtistStats(val listeners: String? = null, val playcount: String? = null)
 
 @JsonClass(generateAdapter = true)
-data class LastFmSimilarArtists(
-    val artist: List<LastFmSimilarArtist>? = null
-)
+data class LastFmSimilarArtists(val artist: List<LastFmSimilarArtist>? = null)
 
 @JsonClass(generateAdapter = true)
 data class LastFmSimilarArtist(
@@ -195,18 +184,12 @@ data class LastFmTag(
 )
 
 @JsonClass(generateAdapter = true)
-data class LastFmAttr(
-    val artist: String? = null,
-    val track: String? = null
-)
+data class LastFmAttr(val artist: String? = null, val track: String? = null)
 
 // Error Response
 
 @JsonClass(generateAdapter = true)
-data class LastFmError(
-    val error: Int,
-    val message: String
-) {
+data class LastFmError(val error: Int, val message: String) {
     companion object {
         // Common Last.fm error codes
         const val INVALID_SERVICE = 2
@@ -257,12 +240,12 @@ data class LastFmUser(
      * Get total play count as Long.
      */
     fun getPlayCountLong(): Long? = playcount?.toLongOrNull()
-    
+
     /**
      * Get registration timestamp in milliseconds.
      */
     fun getRegisteredTimestampMs(): Long? = registered?.unixtime?.toLongOrNull()?.times(1000)
-    
+
     /**
      * Get best quality profile image.
      */
@@ -317,17 +300,17 @@ data class LastFmScrobble(
      * Get timestamp in milliseconds.
      */
     fun getTimestampMs(): Long? = date?.uts?.toLongOrNull()?.times(1000)
-    
+
     /**
      * Check if this track is currently playing.
      */
     fun isNowPlaying(): Boolean = attr?.nowplaying == "true"
-    
+
     /**
      * Check if this track is loved.
      */
     fun isLoved(): Boolean = loved == "1"
-    
+
     /**
      * Get best quality album art URL.
      */
@@ -339,7 +322,7 @@ data class LastFmScrobble(
         }
         return image?.lastOrNull()?.url?.takeIf { it.isNotBlank() }
     }
-    
+
     /**
      * Get a normalized track key for deduplication.
      * Format: lowercase(artist_name|track_name)
@@ -364,7 +347,7 @@ data class LastFmScrobbleArtist(
      * Get artist name from either field.
      */
     fun getArtistName(): String? = name ?: text
-    
+
     /**
      * Get best quality artist image URL.
      */
@@ -441,17 +424,17 @@ data class LastFmTopTrack(
      * Get play count as Int.
      */
     fun getPlayCountInt(): Int = playcount?.toIntOrNull() ?: 0
-    
+
     /**
      * Get duration in milliseconds.
      */
     fun getDurationMs(): Long? = duration?.toLongOrNull()?.times(1000)
-    
+
     /**
      * Get rank from attributes.
      */
     fun getRank(): Int = attr?.rank?.toIntOrNull() ?: 0
-    
+
     /**
      * Get normalized track key for matching.
      */
@@ -463,9 +446,7 @@ data class LastFmTopTrack(
 }
 
 @JsonClass(generateAdapter = true)
-data class LastFmRankAttr(
-    val rank: String? = null
-)
+data class LastFmRankAttr(val rank: String? = null)
 
 // Loved Tracks Response
 
@@ -529,12 +510,12 @@ data class LastFmTopArtist(
      * Get play count as Int.
      */
     fun getPlayCountInt(): Int = playcount?.toIntOrNull() ?: 0
-    
+
     /**
      * Get rank from attributes.
      */
     fun getRank(): Int = attr?.rank?.toIntOrNull() ?: 0
-    
+
     /**
      * Get best quality artist image.
      */

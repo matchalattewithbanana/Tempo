@@ -22,7 +22,7 @@ import me.avinas.tempo.ui.theme.rememberReducedMotion
 fun AnimatedOpacity(
     @Suppress("UNUSED_PARAMETER") delay: Int,
     visible: Boolean,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     val reduceMotion = rememberReducedMotion()
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -30,17 +30,17 @@ fun AnimatedOpacity(
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = if (reduceMotion) snap() else effects,
-        label = "onboardingAlpha",
+        label = "onboardingAlpha"
     )
     val arrival by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = if (reduceMotion) snap() else spatial,
-        label = "onboardingArrival",
+        label = "onboardingArrival"
     )
     Box(
         modifier = Modifier
             .alpha(alpha)
-            .graphicsLayer { translationY = if (reduceMotion) 0f else (1f - arrival) * 18f },
+            .graphicsLayer { translationY = if (reduceMotion) 0f else (1f - arrival) * 18f }
     ) {
         content()
     }

@@ -1,13 +1,13 @@
 package me.avinas.tempo.ui.home
 
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 class HomeTelemetryTest {
 
@@ -58,7 +58,8 @@ class HomeTelemetryTest {
 
         // Earliest timestamp 100 days ago
         val earliestDate = today.minusDays(99)
-        val allTimeElapsed = java.time.temporal.ChronoUnit.DAYS.between(earliestDate, today).toInt() + 1
+        val allTimeElapsed =
+            java.time.temporal.ChronoUnit.DAYS.between(earliestDate, today).toInt() + 1
         assertEquals(100, allTimeElapsed)
     }
 

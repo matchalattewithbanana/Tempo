@@ -29,7 +29,7 @@ class DeezerXlsxParserTest {
             assertEquals(213_000L, entry.msPlayed)
             assertEquals(
                 Instant.parse("2024-10-24T23:00:00Z").toEpochMilli(),
-                entry.listenedAtMillis,
+                entry.listenedAtMillis
             )
         } finally {
             file.delete()
@@ -51,7 +51,7 @@ class DeezerXlsxParserTest {
     fun acceptsRenumberedListeningHistorySheet() {
         val file = createWorkbook(
             includeHistory = true,
-            historySheetName = "11_listeningHistory",
+            historySheetName = "11_listeningHistory"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -65,7 +65,7 @@ class DeezerXlsxParserTest {
     fun rejectsSheetThatOnlyContainsListeningHistoryInItsName() {
         val file = createWorkbook(
             includeHistory = true,
-            historySheetName = "10_listeningHistory_backup",
+            historySheetName = "10_listeningHistory_backup"
         )
         try {
             val error = runCatching { DeezerXlsxParser.parse(file) }.exceptionOrNull()
@@ -80,7 +80,7 @@ class DeezerXlsxParserTest {
     fun acceptsFrenchListeningHistoryHeaders() {
         val file = createWorkbook(
             includeHistory = true,
-            frenchHeaders = true,
+            frenchHeaders = true
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -97,7 +97,7 @@ class DeezerXlsxParserTest {
             includeHistory = true,
             inlineStrings = true,
             absoluteWorksheetTargets = true,
-            officialLayout = true,
+            officialLayout = true
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -119,7 +119,7 @@ class DeezerXlsxParserTest {
             inlineStrings = true,
             absoluteWorksheetTargets = true,
             officialLayout = true,
-            listeningTime = "-1",
+            listeningTime = "-1"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -136,7 +136,7 @@ class DeezerXlsxParserTest {
         val file = createWorkbook(
             includeHistory = true,
             frenchHeaders = true,
-            unaccentedHeaders = true,
+            unaccentedHeaders = true
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -153,7 +153,7 @@ class DeezerXlsxParserTest {
         val file = createWorkbook(
             includeHistory = true,
             inlineStrings = true,
-            listeningTime = "03:33,5",
+            listeningTime = "03:33,5"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -177,12 +177,15 @@ class DeezerXlsxParserTest {
     @Test
     fun parsesExcel1900NumericSerialDate() {
         val expected = Instant.parse("2024-10-24T23:00:00Z").toEpochMilli()
-        assertEquals(expected, DeezerXlsxParser.parseDate("45589.958333333336", is1904DateSystem = false))
+        assertEquals(
+            expected,
+            DeezerXlsxParser.parseDate("45589.958333333336", is1904DateSystem = false)
+        )
 
         val file = createWorkbook(
             includeHistory = true,
             inlineStrings = true,
-            dateValue = "45589.958333333336",
+            dateValue = "45589.958333333336"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -196,13 +199,16 @@ class DeezerXlsxParserTest {
     @Test
     fun parsesExcel1904NumericSerialDate() {
         val expected = Instant.parse("2024-10-24T23:00:00Z").toEpochMilli()
-        assertEquals(expected, DeezerXlsxParser.parseDate("44127.958333333336", is1904DateSystem = true))
+        assertEquals(
+            expected,
+            DeezerXlsxParser.parseDate("44127.958333333336", is1904DateSystem = true)
+        )
 
         val file = createWorkbook(
             includeHistory = true,
             inlineStrings = true,
             date1904 = true,
-            dateValue = "44127.958333333336",
+            dateValue = "44127.958333333336"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -218,7 +224,7 @@ class DeezerXlsxParserTest {
         val file = createWorkbook(
             includeHistory = true,
             inlineStrings = true,
-            includeEmptyRow = true,
+            includeEmptyRow = true
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -301,7 +307,7 @@ class DeezerXlsxParserTest {
         val file = createWorkbook(
             includeHistory = true,
             inlineStrings = true,
-            dateValue = "1e300",
+            dateValue = "1e300"
         )
         try {
             val result = DeezerXlsxParser.parse(file)
@@ -324,7 +330,7 @@ class DeezerXlsxParserTest {
         listeningTime: String = "213",
         includeEmptyRow: Boolean = false,
         date1904: Boolean = false,
-        dateValue: String = "2024-10-24 23:00:00",
+        dateValue: String = "2024-10-24 23:00:00"
     ): File {
         val file = kotlin.io.path.createTempFile("deezer-test-", ".xlsx").toFile()
 
@@ -344,7 +350,7 @@ class DeezerXlsxParserTest {
                     "11_playlistCreated",
                     "12_businessData",
                     "13_navigationData",
-                    "14_tracking",
+                    "14_tracking"
                 ).mapIndexed { index, name -> name to "rId" + (index + 1) }
             } else if (includeHistory && putHistorySecond) {
                 listOf("00_userProfile" to "rId1", historySheetName to "rId2")
@@ -355,12 +361,15 @@ class DeezerXlsxParserTest {
             }
 
         val workbookSheets = sheets.mapIndexed { index, pair ->
-            "<sheet name=\"" + pair.first + "\" sheetId=\"" + (index + 1) + "\" r:id=\"" + pair.second + "\"/>"
+            "<sheet name=\"" + pair.first + "\" sheetId=\"" + (index + 1) + "\" r:id=\"" +
+                pair.second +
+                "\"/>"
         }.joinToString("")
 
         val relationships = sheets.mapIndexed { index, pair ->
             val targetPrefix = if (absoluteWorksheetTargets) "/xl/worksheets/" else "worksheets/"
-            "<Relationship Id=\"" + pair.second + "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"" +
+            "<Relationship Id=\"" + pair.second +
+                "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"" +
                 targetPrefix + "sheet" + (index + 1) + ".xml\"/>"
         }.joinToString("")
 
@@ -375,7 +384,7 @@ class DeezerXlsxParserTest {
                     $workbookPr
                     <sheets>""" + workbookSheets + """</sheets>
                 </workbook>
-                """.trimIndent(),
+                """.trimIndent()
             )
             writeEntry(
                 zip,
@@ -384,7 +393,7 @@ class DeezerXlsxParserTest {
                 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                     """ + relationships + """
                 </Relationships>
-                """.trimIndent(),
+                """.trimIndent()
             )
 
             val headers =
@@ -398,7 +407,7 @@ class DeezerXlsxParserTest {
                         "Duree d'ecoute",
                         "Plateforme",
                         "Modele",
-                        "Date d'ecoute",
+                        "Date d'ecoute"
                     )
                 } else if (frenchHeaders) {
                     listOf(
@@ -410,7 +419,7 @@ class DeezerXlsxParserTest {
                         "Durée d'écoute",
                         "Plateforme",
                         "Modèle",
-                        "Date d'écoute",
+                        "Date d'écoute"
                     )
                 } else {
                     listOf(
@@ -422,7 +431,7 @@ class DeezerXlsxParserTest {
                         "Listening Time",
                         "Platform Name",
                         "Platform Model",
-                        "Date",
+                        "Date"
                     )
                 }
             val shared = headers + listOf(
@@ -430,7 +439,7 @@ class DeezerXlsxParserTest {
                 "Rick Astley",
                 "GBAYE8800243",
                 "Whenever You Need Somebody",
-                "2024-10-24 23:00:00",
+                "2024-10-24 23:00:00"
             )
             if (!inlineStrings) {
                 writeEntry(
@@ -438,14 +447,16 @@ class DeezerXlsxParserTest {
                     "xl/sharedStrings.xml",
                     buildString {
                         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-                        append("<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+                        append(
+                            "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                        )
                         shared.forEach { value ->
                             append("<si><t>")
                             append(value)
                             append("</t></si>")
                         }
                         append("</sst>")
-                    },
+                    }
                 )
             }
 

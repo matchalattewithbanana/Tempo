@@ -1,29 +1,29 @@
 package me.avinas.tempo.data.repository
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** Explicit, resumable-by-rerun maintenance. Never changes the archived plays themselves. */
 @Singleton
 class ArchiveSummaryMaintenance @Inject constructor(
     private val archive: ScrobbleArchiveDao,
     private val transactions: DatabaseTransactionRunner,
-    private val stats: StatsRepository,
+    private val stats: StatsRepository
 ) {
     data class Result(
         val checked: Int,
         val repaired: Int,
         val unreadable: Int,
-        val concurrentChanges: Int,
+        val concurrentChanges: Int
     )
 
     private val mutex = Mutex()
@@ -40,7 +40,7 @@ class ArchiveSummaryMaintenance @Inject constructor(
 
 /** A fixed high-water mark and small write transactions keep maintenance bounded. */
 internal suspend fun ScrobbleArchiveDao.repairSummaries(
-    transactions: DatabaseTransactionRunner,
+    transactions: DatabaseTransactionRunner
 ): ArchiveSummaryMaintenance.Result = withContext(Dispatchers.IO) {
     val maxId = getMaxArchiveId()
     var afterId = 0L
@@ -63,7 +63,9 @@ internal suspend fun ScrobbleArchiveDao.repairSummaries(
                 row.lastScrobble != timestamps.last()
             ) {
                 Triple(row, timestamps.size, timestamps.first() to timestamps.last())
-            } else null
+            } else {
+                null
+            }
         }
         if (changes.isNotEmpty()) {
             val affected = transactions.run {
@@ -71,7 +73,7 @@ internal suspend fun ScrobbleArchiveDao.repairSummaries(
                     currentCoroutineContext().ensureActive()
                     repairArchiveSummary(
                         row.id, row.timestampsBlob, row.playCount, row.firstScrobble, row.lastScrobble,
-                        count, bounds.first, bounds.second, System.currentTimeMillis(),
+                        count, bounds.first, bounds.second, System.currentTimeMillis()
                     )
                 }
             }

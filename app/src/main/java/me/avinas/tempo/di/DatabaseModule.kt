@@ -7,29 +7,30 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-import me.avinas.tempo.data.local.AppDatabase
-import me.avinas.tempo.data.local.DatabaseTransactionRunner
-import me.avinas.tempo.data.local.MigrationSafetyNet
-import me.avinas.tempo.data.local.RoomDatabaseTransactionRunner
-import me.avinas.tempo.data.local.dao.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import me.avinas.tempo.data.local.AppDatabase
+import me.avinas.tempo.data.local.DatabaseTransactionRunner
+import me.avinas.tempo.data.local.MigrationSafetyNet
+import me.avinas.tempo.data.local.RoomDatabaseTransactionRunner
+import me.avinas.tempo.data.local.dao.*
 
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    
+
     /**
      * Migration from version 1 to 2: Enhanced EnrichedMetadata table
      */
     private val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Create new enriched_metadata table with all new columns
-            db.execSQL("""
+            db.execSQL(
+                """
                 CREATE TABLE IF NOT EXISTS enriched_metadata_new (
                     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                     track_id INTEGER NOT NULL,
@@ -62,40 +63,51 @@ object DatabaseModule {
                     cache_version INTEGER NOT NULL DEFAULT 1,
                     FOREIGN KEY(track_id) REFERENCES tracks(id) ON DELETE CASCADE
                 )
-            """)
-            
+            """
+            )
+
             // Copy data from old table if it exists
-            db.execSQL("""
+            db.execSQL(
+                """
                 INSERT INTO enriched_metadata_new (id, track_id, tags, audio_features_json, cache_timestamp)
                 SELECT id, track_id, tags, audio_features_json, cache_timestamp 
                 FROM enriched_metadata
-            """)
-            
+            """
+            )
+
             // Drop old table
             db.execSQL("DROP TABLE enriched_metadata")
-            
+
             // Rename new table
             db.execSQL("ALTER TABLE enriched_metadata_new RENAME TO enriched_metadata")
-            
+
             // Create indices
-            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_enriched_metadata_track_id ON enriched_metadata(track_id)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_enriched_metadata_musicbrainz_recording_id ON enriched_metadata(musicbrainz_recording_id)")
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_enriched_metadata_enrichment_status ON enriched_metadata(enrichment_status)")
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_enriched_metadata_track_id ON enriched_metadata(track_id)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_enriched_metadata_musicbrainz_recording_id ON enriched_metadata(musicbrainz_recording_id)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_enriched_metadata_enrichment_status ON enriched_metadata(enrichment_status)"
+            )
         }
     }
-    
+
     /**
      * Migration from version 2 to 3: Add Spotify enrichment status columns
      */
     private val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Add Spotify enrichment status columns
-            db.execSQL("ALTER TABLE enriched_metadata ADD COLUMN spotify_enrichment_status TEXT NOT NULL DEFAULT 'NOT_ATTEMPTED'")
+            db.execSQL(
+                "ALTER TABLE enriched_metadata ADD COLUMN spotify_enrichment_status TEXT NOT NULL DEFAULT 'NOT_ATTEMPTED'"
+            )
             db.execSQL("ALTER TABLE enriched_metadata ADD COLUMN spotify_enrichment_error TEXT")
             db.execSQL("ALTER TABLE enriched_metadata ADD COLUMN spotify_last_attempt INTEGER")
         }
     }
-    
+
     /**
      * Migration from version 3 to 4: Add MusicBrainz ID and release type to albums
      */
@@ -106,10 +118,12 @@ object DatabaseModule {
             // Add release_type column to albums table
             db.execSQL("ALTER TABLE albums ADD COLUMN release_type TEXT")
             // Create index for faster lookups by MusicBrainz ID
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_albums_musicbrainz_id ON albums(musicbrainz_id)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_albums_musicbrainz_id ON albums(musicbrainz_id)"
+            )
         }
     }
-    
+
     /**
      * Migration from version 4 to 5: Add Spotify artist ID and image URL columns
      */
@@ -121,7 +135,7 @@ object DatabaseModule {
             db.execSQL("ALTER TABLE enriched_metadata ADD COLUMN spotify_artist_image_url TEXT")
         }
     }
-    
+
     /**
      * Migration from version 5 to 6: Add Spotify artist IDs and verified artist name
      */
@@ -133,7 +147,7 @@ object DatabaseModule {
             db.execSQL("ALTER TABLE enriched_metadata ADD COLUMN spotify_verified_artist TEXT")
         }
     }
-    
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
@@ -162,10 +176,10 @@ object DatabaseModule {
                 }
             }
             .addMigrations(
-                MIGRATION_1_2, 
-                MIGRATION_2_3, 
-                MIGRATION_3_4, 
-                MIGRATION_4_5, 
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
                 MIGRATION_5_6,
                 *AppDatabase.ALL_MIGRATIONS
             )
@@ -183,7 +197,11 @@ object DatabaseModule {
                         db.query("PRAGMA busy_timeout = 30000").close()
                         db.query("PRAGMA wal_autocheckpoint = 1000").close()
                     } catch (e: Exception) {
-                        android.util.Log.w("DatabaseModule", "Failed to apply PRAGMA optimizations", e)
+                        android.util.Log.w(
+                            "DatabaseModule",
+                            "Failed to apply PRAGMA optimizations",
+                            e
+                        )
                     }
                     ensureTrackLookupIndex(db)
                 }
@@ -204,7 +222,7 @@ object DatabaseModule {
     private fun ensureTrackLookupIndex(db: SupportSQLiteDatabase) {
         try {
             db.execSQL(
-                "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)",
+                "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)"
             )
         } catch (e: Exception) {
             // A missing optimisation index must never stop the database from opening; the
@@ -239,31 +257,31 @@ object DatabaseModule {
 
     @Provides
     fun provideStatsDao(db: AppDatabase) = db.statsDao()
-    
+
     @Provides
     fun provideTrackArtistDao(db: AppDatabase) = db.trackArtistDao()
-    
+
     @Provides
     fun provideTrackAliasDao(db: AppDatabase) = db.trackAliasDao()
-    
+
     @Provides
     fun provideManualContentMarkDao(db: AppDatabase) = db.manualContentMarkDao()
-    
+
     @Provides
     fun provideArtistAliasDao(db: AppDatabase) = db.artistAliasDao()
-    
+
     @Provides
     fun provideAppPreferenceDao(db: AppDatabase) = db.appPreferenceDao()
-    
+
     @Provides
     fun provideLastFmImportMetadataDao(db: AppDatabase) = db.lastFmImportMetadataDao()
-    
+
     @Provides
     fun provideScrobbleArchiveDao(db: AppDatabase) = db.scrobbleArchiveDao()
-    
+
     @Provides
     fun provideGamificationDao(db: AppDatabase) = db.gamificationDao()
-    
+
     @Provides
     fun provideUserKnownArtistDao(db: AppDatabase) = db.userKnownArtistDao()
 

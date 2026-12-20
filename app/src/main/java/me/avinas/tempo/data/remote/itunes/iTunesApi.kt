@@ -14,7 +14,7 @@ interface iTunesApi {
 
     companion object {
         const val BASE_URL = "https://itunes.apple.com/"
-        
+
         const val RATE_LIMIT_MS = 3000L
     }
 
@@ -30,13 +30,13 @@ interface iTunesApi {
         @Query("country") country: String = "in", // India store for regional artist coverage
         @Query("media") media: String = "music"
     ): Response<iTunesSearchResponse>
-    
+
     @GET("lookup")
     suspend fun lookupArtist(
         @Query("id") artistId: Long,
         @Query("entity") entity: String? = null
     ): Response<iTunesSearchResponse>
-    
+
     /**
      * Lookup that also returns song/album results, which carry the `artworkUrl` fields.
      */

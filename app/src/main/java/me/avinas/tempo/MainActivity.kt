@@ -5,12 +5,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,29 +22,29 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import me.avinas.tempo.data.analytics.AccessResult
 import me.avinas.tempo.data.analytics.ExemptionResult
 import me.avinas.tempo.data.analytics.OnboardingAction
 import me.avinas.tempo.data.analytics.OnboardingStepName
+import me.avinas.tempo.data.local.dao.UserPreferencesDao
+import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.navigation.AppNavigation
 import me.avinas.tempo.ui.navigation.StreakVisibilityViewModel
-import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.onboarding.BatteryOptimizationScreen
 import me.avinas.tempo.ui.onboarding.HowItWorksScreen
-import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
-import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 import me.avinas.tempo.ui.onboarding.OnboardingViewModel
 import me.avinas.tempo.ui.onboarding.PrivacyExplainerScreen
 import me.avinas.tempo.ui.onboarding.WelcomeScreen
+import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
 import me.avinas.tempo.ui.permissions.PermissionScreen
+import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 import me.avinas.tempo.ui.theme.TempoTheme
 import me.avinas.tempo.utils.OemBackgroundHelper
 import me.avinas.tempo.worker.ServiceHealthWorker
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
-import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.worker.SpotifyPollingWorker
 
 @AndroidEntryPoint
@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     @javax.inject.Inject
     lateinit var analyticsDailyReporter: me.avinas.tempo.data.analytics.AnalyticsDailyReporter
-    
+
     @javax.inject.Inject
     lateinit var spotifyAuthManager: SpotifyAuthManager
 
@@ -67,7 +67,8 @@ class MainActivity : AppCompatActivity() {
     lateinit var userPreferencesDao: UserPreferencesDao
 
     @javax.inject.Inject
-    lateinit var appearancePreferences: me.avinas.tempo.ui.appearance.AppearancePreferencesRepository
+    lateinit var appearancePreferences:
+        me.avinas.tempo.ui.appearance.AppearancePreferencesRepository
 
     private val navigationTrigger = mutableStateOf<String?>(null)
 
@@ -156,7 +157,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-    
+
     /**
      * Records that the user brought Tempo's UI to the foreground today.
      *
@@ -182,7 +183,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         checkNavigationIntent(intent)
     }
-    
+
     private fun checkNavigationIntent(intent: Intent?) {
         if (intent?.hasExtra("navigate_to") == true) {
             val dest = intent.getStringExtra("navigate_to")
@@ -195,7 +196,13 @@ class MainActivity : AppCompatActivity() {
 }
 
 enum class OnboardingStep {
-    WELCOME, HOW_IT_WORKS, PRIVACY, PERMISSION, BATTERY, RESTORE, COMPLETED
+    WELCOME,
+    HOW_IT_WORKS,
+    PRIVACY,
+    PERMISSION,
+    BATTERY,
+    RESTORE,
+    COMPLETED
 }
 
 /**
@@ -223,7 +230,7 @@ fun TempoApp(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    
+
     // Wait for onboarding status to be loaded before deciding the initial step
     val initialStep = remember(uiState.isLoading, uiState.isOnboardingCompleted) {
         when {
@@ -232,9 +239,9 @@ fun TempoApp(
             else -> OnboardingStep.WELCOME
         }
     }
-    
-    var currentStep by remember(initialStep) { 
-        mutableStateOf(initialStep ?: OnboardingStep.WELCOME) 
+
+    var currentStep by remember(initialStep) {
+        mutableStateOf(initialStep ?: OnboardingStep.WELCOME)
     }
 
     // Onboarding funnel reporting state. The step machine lives in composition rather than in
@@ -272,7 +279,7 @@ fun TempoApp(
             onSetupComplete()
         }
     }
-    
+
     // Show nothing while loading to prevent welcome screen flash
     if (uiState.isLoading) {
         return
@@ -291,7 +298,9 @@ fun TempoApp(
 
     // Show Xiaomi guidance popup after onboarding completes for first-time Xiaomi users
     LaunchedEffect(uiState.isOnboardingCompleted, uiState.xiaomiGuidanceShown) {
-        if (uiState.isOnboardingCompleted && isXiaomiDevice && !uiState.xiaomiGuidanceShown && !xiaomiGuidanceDismissed) {
+        if (uiState.isOnboardingCompleted && isXiaomiDevice && !uiState.xiaomiGuidanceShown &&
+            !xiaomiGuidanceDismissed
+        ) {
             showXiaomiGuidance = true
         }
     }
@@ -309,15 +318,23 @@ fun TempoApp(
                         initialState == OnboardingStep.COMPLETED ->
                         EnterTransition.None togetherWith ExitTransition.None
                     targetState.ordinal > initialState.ordinal ->
-                        (slideInHorizontally(animationSpec = spatialSpec) { it / 12 } +
-                            fadeIn(animationSpec = effectsSpec)) togetherWith
-                            (slideOutHorizontally(animationSpec = spatialSpec) { -it / 14 } +
-                                fadeOut(animationSpec = effectsSpec))
+                        (
+                            slideInHorizontally(animationSpec = spatialSpec) { it / 12 } +
+                                fadeIn(animationSpec = effectsSpec)
+                            ) togetherWith
+                            (
+                                slideOutHorizontally(animationSpec = spatialSpec) { -it / 14 } +
+                                    fadeOut(animationSpec = effectsSpec)
+                                )
                     else ->
-                        (slideInHorizontally(animationSpec = spatialSpec) { -it / 12 } +
-                            fadeIn(animationSpec = effectsSpec)) togetherWith
-                            (slideOutHorizontally(animationSpec = spatialSpec) { it / 14 } +
-                                fadeOut(animationSpec = effectsSpec))
+                        (
+                            slideInHorizontally(animationSpec = spatialSpec) { -it / 12 } +
+                                fadeIn(animationSpec = effectsSpec)
+                            ) togetherWith
+                            (
+                                slideOutHorizontally(animationSpec = spatialSpec) { it / 14 } +
+                                    fadeOut(animationSpec = effectsSpec)
+                                )
                 }
             },
             label = "onboarding_step_transition"
@@ -400,8 +417,12 @@ fun TempoApp(
                             // provisioned — land on the nearest step that stays put
                             goTo(
                                 when {
-                                    !isBatteryOptimizationDisabled(context) -> OnboardingStep.BATTERY
-                                    !isNotificationListenerEnabled(context) -> OnboardingStep.PERMISSION
+                                    !isBatteryOptimizationDisabled(
+                                        context
+                                    ) -> OnboardingStep.BATTERY
+                                    !isNotificationListenerEnabled(
+                                        context
+                                    ) -> OnboardingStep.PERMISSION
                                     else -> OnboardingStep.PRIVACY
                                 },
                                 OnboardingAction.BACK

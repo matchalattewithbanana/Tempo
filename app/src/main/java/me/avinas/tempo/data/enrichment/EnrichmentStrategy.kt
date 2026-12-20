@@ -1,15 +1,15 @@
 package me.avinas.tempo.data.enrichment
 
 import android.util.Log
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.firstOrNull
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlinx.coroutines.flow.firstOrNull
 import me.avinas.tempo.ui.onboarding.dataStore
+import me.avinas.tempo.utils.ArtistParser
 
 /**
  * Represents a gap in metadata that needs to be filled.
@@ -21,7 +21,9 @@ data class EnrichmentGap(
     val missingArtistImage: Boolean = false,
     val missingPreviewUrl: Boolean = false
 ) {
-    fun isEmpty(): Boolean = !missingAlbumArt && !missingGenres && !missingAudioFeatures && !missingArtistImage && !missingPreviewUrl
+    fun isEmpty(): Boolean =
+        !missingAlbumArt && !missingGenres && !missingAudioFeatures && !missingArtistImage &&
+            !missingPreviewUrl
 }
 
 /**
@@ -44,8 +46,6 @@ interface EnrichmentSource {
     suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata?
 }
 
-
-
 @Singleton
 class SpotifyEnrichmentSource @Inject constructor(
     private val spotifyService: SpotifyEnrichmentService,
@@ -58,50 +58,60 @@ class SpotifyEnrichmentSource @Inject constructor(
     override fun canProvide(gap: EnrichmentGap): Boolean {
         // Spotify is the best source for everything EXCEPT genres (MusicBrainz is better)
         // providing we have a connection
-        return spotifyService.isAvailable() && (gap.missingAlbumArt || gap.missingAudioFeatures || gap.missingArtistImage || gap.missingPreviewUrl)
+        return spotifyService.isAvailable() &&
+            (
+                gap.missingAlbumArt || gap.missingAudioFeatures || gap.missingArtistImage ||
+                    gap.missingPreviewUrl
+                )
     }
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         Log.d("EnrichmentSource", "Attempting Spotify enrichment for ${track.title}")
-        
+
         // Step 1: Enrich basic metadata and audio features
         val result = spotifyService.enrichTrack(track, currentMetadata)
-        
+
         if (result !is SpotifyEnrichmentService.SpotifyEnrichmentResult.Success) {
             return null
         }
-        
+
         // The service updates the DB internally, so we re-fetch the updated metadata
         var metadata = enrichedMetadataDao.forTrackSync(track.id)
-        
+
         if (metadata == null) return null // Should not happen if success
-        
+
         // Step 2: Fetch artist image if missing and we have a Spotify Artist ID
         if (metadata.spotifyArtistImageUrl == null && metadata.spotifyArtistId != null) {
-            Log.d("EnrichmentSource", "Fetching missing artist image for ${metadata.spotifyArtistId}")
+            Log.d(
+                "EnrichmentSource",
+                "Fetching missing artist image for ${metadata.spotifyArtistId}"
+            )
             val artistImageUrl = spotifyService.fetchAndCacheArtistImage(metadata.spotifyArtistId)
-            
+
             if (artistImageUrl != null) {
                 metadata = metadata.copy(spotifyArtistImageUrl = artistImageUrl)
             }
         }
-        
+
         return metadata
     }
-    
+
     fun isAvailable(): Boolean = spotifyService.isAvailable()
 }
 
 /**
  * Pre-enrichment source that fetches MusicBrainz IDs from Last.fm.
- * 
+ *
  * This runs BEFORE MusicBrainz to improve accuracy of MB lookups.
  * When Last.fm has MBIDs (common for popular tracks and users with linked accounts),
  * MusicBrainz can fetch directly by ID instead of searching, which is:
  * - Faster (no search required)
  * - More accurate (no fuzzy matching issues)
  * - More reliable (exact ID match)
- * 
+ *
  * Priority 2 means it runs after Spotify (which might already have accurate data)
  * but before MusicBrainz (which benefits from MBIDs).
  */
@@ -118,14 +128,17 @@ class LastFmMbidPreEnrichmentSource @Inject constructor(
         return lastFmService.isAvailable() && (gap.missingGenres || gap.missingAlbumArt)
     }
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         if (currentMetadata == null) return null
-        
+
         // Skip if we already have MBIDs
         if (currentMetadata.musicbrainzRecordingId != null) {
             return null
         }
-        
+
         // Try to get MBIDs from Last.fm
         return lastFmService.preEnrichWithMbids(track, currentMetadata)
     }
@@ -134,7 +147,7 @@ class LastFmMbidPreEnrichmentSource @Inject constructor(
 @Singleton
 class MusicBrainzEnrichmentSource @Inject constructor(
     private val musicBrainzService: MusicBrainzEnrichmentService,
-    private val coverArtSourcePreference: CoverArtSourcePreference,
+    private val coverArtSourcePreference: CoverArtSourcePreference
 ) : EnrichmentSource {
     override val name = "MusicBrainz"
     override val priority = 3
@@ -145,15 +158,20 @@ class MusicBrainzEnrichmentSource @Inject constructor(
         return gap.missingGenres || gap.missingAlbumArt || gap.missingArtistImage
     }
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         // MusicBrainz logic typically creates new metadata if none exists, or supplements
         // In this modular flow, we might need to handle both.
         // The service's enrichTrack handles both creation and update/supplement.
         // A cached metadata hit must not prevent choosing MusicBrainz artwork.
         val refreshPreferredArt =
             coverArtSourcePreference.getPreferredSource() == AlbumArtSource.MUSICBRAINZ &&
-                (currentMetadata?.albumArtSource != AlbumArtSource.MUSICBRAINZ ||
-                    currentMetadata?.albumArtUrl.isNullOrBlank())
+                (
+                    currentMetadata?.albumArtSource != AlbumArtSource.MUSICBRAINZ ||
+                        currentMetadata?.albumArtUrl.isNullOrBlank()
+                    )
         val result = musicBrainzService.enrichTrack(track, forceRefresh = refreshPreferredArt)
         return if (result is MusicBrainzEnrichmentService.EnrichmentResult.Success) {
             result.metadata
@@ -173,13 +191,15 @@ class LastFmEnrichmentSource @Inject constructor(
     override val name = "Last.fm"
     override val priority = 4
 
-    override fun canProvide(gap: EnrichmentGap): Boolean {
-        return lastFmService.isAvailable() && (gap.missingGenres || gap.missingArtistImage)
-    }
+    override fun canProvide(gap: EnrichmentGap): Boolean =
+        lastFmService.isAvailable() && (gap.missingGenres || gap.missingArtistImage)
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         if (currentMetadata == null) return null // Last.fm usually supplements existing data
-        
+
         val result = lastFmService.supplementMetadata(track, currentMetadata)
         return if (result is LastFmEnrichmentService.LastFmResult.Success) {
             currentMetadata
@@ -195,7 +215,7 @@ class ITunesEnrichmentSource @Inject constructor(
     private val metadataDao: me.avinas.tempo.data.local.dao.EnrichedMetadataDao,
     private val artistDao: me.avinas.tempo.data.local.dao.ArtistDao,
     private val artistAliasDao: me.avinas.tempo.data.local.dao.ArtistAliasDao,
-    private val coverArtSourcePreference: CoverArtSourcePreference,
+    private val coverArtSourcePreference: CoverArtSourcePreference
 ) : EnrichmentSource {
     override val name = "iTunes"
     override val priority = 5
@@ -203,13 +223,17 @@ class ITunesEnrichmentSource @Inject constructor(
 
     override fun canProvide(gap: EnrichmentGap): Boolean {
         // iTunes is great for cover art, genres, and artist images
-        return gap.missingAlbumArt || gap.missingGenres || gap.missingArtistImage || gap.missingPreviewUrl
+        return gap.missingAlbumArt || gap.missingGenres || gap.missingArtistImage ||
+            gap.missingPreviewUrl
     }
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         // iTunes enrichment requires basic metadata to search effectively
         // If currentMetadata is null, we can still search by track/artist
-        
+
         val result = iTunesService.searchAlbumArt(
             artist = track.artist,
             album = track.album,
@@ -218,20 +242,48 @@ class ITunesEnrichmentSource @Inject constructor(
 
         return if (result is ITunesEnrichmentService.iTunesResult.Success) {
             val base = currentMetadata ?: EnrichedMetadata(trackId = track.id)
-            
+
             // Check if we should update album art based on source priority
             // iTunes (priority 4) can replace LOCAL (priority 2) and DEEZER (priority 3)
             val shouldUpdateArt = base.albumArtUrl.isNullOrBlank() ||
                 coverArtSourcePreference.shouldReplace(base.albumArtSource, AlbumArtSource.ITUNES)
-            
+
             // Merge logic with source-aware album art handling
             val updated = base.copy(
-                albumArtUrl = if (shouldUpdateArt && result.albumArtUrl.isNotBlank()) result.albumArtUrl else base.albumArtUrl,
-                albumArtUrlSmall = if (shouldUpdateArt) result.albumArtUrlSmall ?: base.albumArtUrlSmall else base.albumArtUrlSmall,
-                albumArtUrlLarge = if (shouldUpdateArt) result.albumArtUrlLarge ?: base.albumArtUrlLarge else base.albumArtUrlLarge,
-                albumArtSource = if (shouldUpdateArt && result.albumArtUrl.isNotBlank()) AlbumArtSource.ITUNES else base.albumArtSource,
+                albumArtUrl = if (shouldUpdateArt &&
+                    result.albumArtUrl.isNotBlank()
+                ) {
+                    result.albumArtUrl
+                } else {
+                    base.albumArtUrl
+                },
+                albumArtUrlSmall = if (shouldUpdateArt) {
+                    result.albumArtUrlSmall
+                        ?: base.albumArtUrlSmall
+                } else {
+                    base.albumArtUrlSmall
+                },
+                albumArtUrlLarge = if (shouldUpdateArt) {
+                    result.albumArtUrlLarge
+                        ?: base.albumArtUrlLarge
+                } else {
+                    base.albumArtUrlLarge
+                },
+                albumArtSource = if (shouldUpdateArt &&
+                    result.albumArtUrl.isNotBlank()
+                ) {
+                    AlbumArtSource.ITUNES
+                } else {
+                    base.albumArtSource
+                },
                 albumTitle = base.albumTitle ?: result.albumTitle,
-                genres = if (base.genres.isEmpty() && result.genre != null) listOf(result.genre) else base.genres,
+                genres = if (base.genres.isEmpty() &&
+                    result.genre != null
+                ) {
+                    listOf(result.genre)
+                } else {
+                    base.genres
+                },
                 releaseYear = base.releaseYear ?: result.releaseYear,
                 releaseDateFull = base.releaseDateFull ?: result.releaseDateFull,
                 trackDurationMs = base.trackDurationMs ?: result.durationMs,
@@ -241,30 +293,34 @@ class ITunesEnrichmentSource @Inject constructor(
                 cacheTimestamp = System.currentTimeMillis(),
                 lastEnrichmentAttempt = System.currentTimeMillis()
             )
-            
+
             if (shouldUpdateArt && result.albumArtUrl.isNotBlank()) {
-                Log.d("EnrichmentSource", "iTunes: Replacing ${base.albumArtSource} album art with ITUNES source")
+                Log.d(
+                    "EnrichmentSource",
+                    "iTunes: Replacing ${base.albumArtSource} album art with ITUNES source"
+                )
             }
-            
+
             // Enrich and persist image URLs for primary and featured artists
-            val primaryArtistImageUrl = enrichAndPersistAllArtists(track.artist, result, track.title)
-            
+            val primaryArtistImageUrl =
+                enrichAndPersistAllArtists(track.artist, result, track.title)
+
             // Use the primary artist image for the track metadata if we don't have one yet
             var finalMetadata = updated
             if (base.iTunesArtistImageUrl == null && primaryArtistImageUrl != null) {
                 finalMetadata = updated.copy(iTunesArtistImageUrl = primaryArtistImageUrl)
             }
-            
+
             metadataDao.upsertFromAutomaticEnrichment(
                 metadata = finalMetadata,
-                preferred = coverArtSourcePreference.getPreferredSource(),
+                preferred = coverArtSourcePreference.getPreferredSource()
             )
             finalMetadata
         } else {
             null
         }
     }
-    
+
     /**
      * Persist artist images for ALL artists on the track to the artists table.
      * Returns the primary artist's image URL (if found) to avoid duplicate fetches.
@@ -299,16 +355,23 @@ class ITunesEnrichmentSource @Inject constructor(
                 val resolvedArtistName = existingArtist?.name ?: artistName
 
                 if (existingArtist != null && !existingArtist.imageUrl.isNullOrBlank()) {
-                    Log.d("EnrichmentSource", "Artist '$resolvedArtistName' (resolved from '$artistName') already has image, skipping.")
+                    Log.d(
+                        "EnrichmentSource",
+                        "Artist '$resolvedArtistName' (resolved from '$artistName') already has image, skipping."
+                    )
                     // Still capture the primary artist's image for reuse
-                    if (ArtistParser.isSameArtist(resolvedArtistName, primaryArtist) || ArtistParser.isSameArtist(artistName, primaryArtist)) {
+                    if (ArtistParser.isSameArtist(resolvedArtistName, primaryArtist) ||
+                        ArtistParser.isSameArtist(artistName, primaryArtist)
+                    ) {
                         primaryArtistImageUrl = existingArtist.imageUrl
                     }
                     continue
                 }
 
                 // If this is the primary artist and we already have the ID from the main search result
-                val isPrimary = ArtistParser.isSameArtist(resolvedArtistName, primaryArtist) || ArtistParser.isSameArtist(artistName, primaryArtist)
+                val isPrimary =
+                    ArtistParser.isSameArtist(resolvedArtistName, primaryArtist) ||
+                        ArtistParser.isSameArtist(artistName, primaryArtist)
                 if (isPrimary && result.artistId != null) {
                     val imageUrl = iTunesService.fetchArtistImage(result.artistId)
                     if (imageUrl != null) {
@@ -330,19 +393,21 @@ class ITunesEnrichmentSource @Inject constructor(
                     persistImage(resolvedArtistName, imageUrl, null)
                     if (isPrimary) primaryArtistImageUrl = imageUrl
                 }
-
             } catch (e: Exception) {
-                Log.w("EnrichmentSource", "Failed to enrich image for artist '$artistName': ${e.message}")
+                Log.w(
+                    "EnrichmentSource",
+                    "Failed to enrich image for artist '$artistName': ${e.message}"
+                )
             }
         }
-        
+
         return primaryArtistImageUrl
     }
 
     private suspend fun persistImage(name: String, imageUrl: String, artistId: String?) {
         try {
             val artist = artistDao.getOrCreate(name, imageUrl)
-            
+
             // Update if needed
             if (artist.imageUrl.isNullOrBlank() || artist.imageUrl != imageUrl) {
                 artistDao.updateImageUrl(artist.id, imageUrl)
@@ -358,7 +423,7 @@ class ITunesEnrichmentSource @Inject constructor(
 class DeezerEnrichmentSource @Inject constructor(
     private val deezerService: DeezerEnrichmentService,
     private val metadataDao: me.avinas.tempo.data.local.dao.EnrichedMetadataDao,
-    private val coverArtSourcePreference: CoverArtSourcePreference,
+    private val coverArtSourcePreference: CoverArtSourcePreference
 ) : EnrichmentSource {
     override val name = "Deezer"
     override val priority = 6
@@ -367,14 +432,22 @@ class DeezerEnrichmentSource @Inject constructor(
     override fun canProvide(gap: EnrichmentGap): Boolean =
         gap.missingPreviewUrl || gap.missingAlbumArt || gap.missingArtistImage
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         val result = deezerService.getAudioPreview(track.artist, track.title, track.album)
         if (result !is DeezerEnrichmentService.DeezerResult.Success) return null
 
         val base = currentMetadata ?: EnrichedMetadata(trackId = track.id)
         val shouldUpdateArt = !result.albumArtUrl.isNullOrBlank() &&
-            (base.albumArtUrl.isNullOrBlank() ||
-                coverArtSourcePreference.shouldReplace(base.albumArtSource, AlbumArtSource.DEEZER))
+            (
+                base.albumArtUrl.isNullOrBlank() ||
+                    coverArtSourcePreference.shouldReplace(
+                        base.albumArtSource,
+                        AlbumArtSource.DEEZER
+                    )
+                )
 
         val updated = base.copy(
             previewUrl = base.previewUrl ?: result.previewUrl,
@@ -383,16 +456,19 @@ class DeezerEnrichmentSource @Inject constructor(
             albumArtUrlLarge = if (shouldUpdateArt) result.albumArtUrlLarge ?: base.albumArtUrlLarge else base.albumArtUrlLarge,
             albumArtSource = if (shouldUpdateArt) AlbumArtSource.DEEZER else base.albumArtSource,
             deezerArtistImageUrl = base.deezerArtistImageUrl ?: result.artistImageUrl,
-            cacheTimestamp = System.currentTimeMillis(),
+            cacheTimestamp = System.currentTimeMillis()
         )
 
         if (shouldUpdateArt) {
-            Log.d("EnrichmentSource", "Deezer: Replacing ${base.albumArtSource} album art with DEEZER source")
+            Log.d(
+                "EnrichmentSource",
+                "Deezer: Replacing ${base.albumArtSource} album art with DEEZER source"
+            )
         }
 
         metadataDao.upsertFromAutomaticEnrichment(
             metadata = updated,
-            preferred = coverArtSourcePreference.getPreferredSource(),
+            preferred = coverArtSourcePreference.getPreferredSource()
         )
         return updated
     }
@@ -402,60 +478,75 @@ class DeezerEnrichmentSource @Inject constructor(
 class ReccoBeatsEnrichmentSource @Inject constructor(
     private val reccoBeatsService: ReccoBeatsEnrichmentService,
     private val enrichedMetadataDao: me.avinas.tempo.data.local.dao.EnrichedMetadataDao,
-    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context:
+    android.content.Context
 ) : EnrichmentSource {
     override val name = "ReccoBeats"
     override val priority = 8 // Run LAST - requires preview URLs from earlier sources (Deezer/iTunes)
 
-    override fun canProvide(gap: EnrichmentGap): Boolean {
-        return gap.missingAudioFeatures
-    }
+    override fun canProvide(gap: EnrichmentGap): Boolean = gap.missingAudioFeatures
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
-        return try {
-            Log.d("EnrichmentSource", "ReccoBeats: Starting enrichment for track ${track.id}")
-            
-            // Check if extended analysis is enabled
-            val extendedAnalysisEnabled = try {
-                val key = androidx.datastore.preferences.core.booleanPreferencesKey("extended_audio_analysis")
-                val prefs = context.dataStore.data.firstOrNull()
-                prefs?.get(key) ?: false
-            } catch (e: Exception) {
-                Log.w("EnrichmentSource", "ReccoBeats: Failed to check extended analysis setting, defaulting to false", e)
-                false
-            }
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? = try {
+        Log.d("EnrichmentSource", "ReccoBeats: Starting enrichment for track ${track.id}")
 
-            // Only pass previewUrl if extended analysis is enabled. 
-            // ReccoBeatsService uses this to trigger the expensive audio analysis fallback.
-            val previewUrl = if (extendedAnalysisEnabled) currentMetadata?.previewUrl else null
-            
-            if (extendedAnalysisEnabled && previewUrl != null) {
-                Log.d("EnrichmentSource", "ReccoBeats: Extended analysis enabled with preview URL")
-            } else if (extendedAnalysisEnabled && previewUrl == null) {
-                Log.d("EnrichmentSource", "ReccoBeats: Extended analysis enabled but no preview URL available yet")
-            }
-            
-            val result = reccoBeatsService.enrichTrack(track, currentMetadata, previewUrl)
-             
-            when (result) {
-                is ReccoBeatsEnrichmentService.ReccoBeatsResult.Success -> {
-                    Log.d("EnrichmentSource", "ReccoBeats: Successfully enriched track ${track.id}")
-                    // The service updates the DB internally, so we re-fetch the updated metadata
-                    enrichedMetadataDao.forTrackSync(track.id)
-                }
-                is ReccoBeatsEnrichmentService.ReccoBeatsResult.Error -> {
-                    Log.w("EnrichmentSource", "ReccoBeats: Failed to enrich track ${track.id}: ${result.message}")
-                    null
-                }
-                else -> {
-                    Log.d("EnrichmentSource", "ReccoBeats: Track ${track.id} not found or no audio features available")
-                    null
-                }
-            }
+        // Check if extended analysis is enabled
+        val extendedAnalysisEnabled = try {
+            val key = androidx.datastore.preferences.core.booleanPreferencesKey(
+                "extended_audio_analysis"
+            )
+            val prefs = context.dataStore.data.firstOrNull()
+            prefs?.get(key) ?: false
         } catch (e: Exception) {
-            Log.e("EnrichmentSource", "ReccoBeats: Error enriching track ${track.id}", e)
-            null
+            Log.w(
+                "EnrichmentSource",
+                "ReccoBeats: Failed to check extended analysis setting, defaulting to false",
+                e
+            )
+            false
         }
+
+        // Only pass previewUrl if extended analysis is enabled.
+        // ReccoBeatsService uses this to trigger the expensive audio analysis fallback.
+        val previewUrl = if (extendedAnalysisEnabled) currentMetadata?.previewUrl else null
+
+        if (extendedAnalysisEnabled && previewUrl != null) {
+            Log.d("EnrichmentSource", "ReccoBeats: Extended analysis enabled with preview URL")
+        } else if (extendedAnalysisEnabled && previewUrl == null) {
+            Log.d(
+                "EnrichmentSource",
+                "ReccoBeats: Extended analysis enabled but no preview URL available yet"
+            )
+        }
+
+        val result = reccoBeatsService.enrichTrack(track, currentMetadata, previewUrl)
+
+        when (result) {
+            is ReccoBeatsEnrichmentService.ReccoBeatsResult.Success -> {
+                Log.d("EnrichmentSource", "ReccoBeats: Successfully enriched track ${track.id}")
+                // The service updates the DB internally, so we re-fetch the updated metadata
+                enrichedMetadataDao.forTrackSync(track.id)
+            }
+            is ReccoBeatsEnrichmentService.ReccoBeatsResult.Error -> {
+                Log.w(
+                    "EnrichmentSource",
+                    "ReccoBeats: Failed to enrich track ${track.id}: ${result.message}"
+                )
+                null
+            }
+            else -> {
+                Log.d(
+                    "EnrichmentSource",
+                    "ReccoBeats: Track ${track.id} not found or no audio features available"
+                )
+                null
+            }
+        }
+    } catch (e: Exception) {
+        Log.e("EnrichmentSource", "ReccoBeats: Error enriching track ${track.id}", e)
+        null
     }
 }
 
@@ -472,7 +563,10 @@ class SpotifyArtistFeaturesSource @Inject constructor(
         return gap.missingAudioFeatures && spotifyService.isAvailable()
     }
 
-    override suspend fun enrich(track: Track, currentMetadata: EnrichedMetadata?): EnrichedMetadata? {
+    override suspend fun enrich(
+        track: Track,
+        currentMetadata: EnrichedMetadata?
+    ): EnrichedMetadata? {
         // Need Spotify artist ID to look up artist's features
         val spotifyArtistId = currentMetadata?.spotifyArtistId
         if (spotifyArtistId.isNullOrBlank()) {
@@ -480,15 +574,15 @@ class SpotifyArtistFeaturesSource @Inject constructor(
         }
 
         val result = spotifyService.deriveAudioFeaturesFromArtist(spotifyArtistId)
-        
+
         return if (result is SpotifyEnrichmentService.ArtistDerivedFeaturesResult.Success) {
-             val updated = currentMetadata.copy(
-                 audioFeaturesJson = result.audioFeaturesJson,
-                 audioFeaturesSource = me.avinas.tempo.data.local.entities.AudioFeaturesSource.SPOTIFY_ARTIST_DERIVED,
-                 cacheTimestamp = System.currentTimeMillis()
-             )
-             enrichedMetadataDao.upsertFromAutomaticEnrichment(updated)
-             updated
+            val updated = currentMetadata.copy(
+                audioFeaturesJson = result.audioFeaturesJson,
+                audioFeaturesSource = me.avinas.tempo.data.local.entities.AudioFeaturesSource.SPOTIFY_ARTIST_DERIVED,
+                cacheTimestamp = System.currentTimeMillis()
+            )
+            enrichedMetadataDao.upsertFromAutomaticEnrichment(updated)
+            updated
         } else {
             null
         }

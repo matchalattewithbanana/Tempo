@@ -34,17 +34,17 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.text.TextAlign
+import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import me.avinas.tempo.R
-import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.theme.TempoWidgetColors
+import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetNavigation
 import me.avinas.tempo.widget.utils.appWidgetBackground
-import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.cancelPeriodicWidgetUpdateIfUnused
+import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.schedulePeriodicWidgetUpdate
 
 class TempoMilestoneWidget : GlanceAppWidget() {
@@ -54,19 +54,29 @@ class TempoMilestoneWidget : GlanceAppWidget() {
         provideContent {
             TempoWidgetTheme {
                 val prefs = currentState<Preferences>()
-                val trackName = prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_TRACK_NAME)] ?: context.getString(R.string.widget_no_listening)
-                val artistName = prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_ARTIST_NAME)] ?: ""
-                val plays = prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_PLAY_COUNT)]?.toIntOrNull()
-                val badge = plays?.let { context.resources.getQuantityString(R.plurals.widget_play_count, it, it) }
-                    ?: context.getString(R.string.stats_share_period_this_week)
+                val trackName =
+                    prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_TRACK_NAME)]
+                        ?: context.getString(R.string.widget_no_listening)
+                val artistName =
+                    prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_ARTIST_NAME)] ?: ""
+                val plays = prefs[
+                    stringPreferencesKey(
+                        WidgetHub.PREF_MILESTONE_PLAY_COUNT
+                    )
+                ]?.toIntOrNull()
+                val badge =
+                    plays?.let {
+                        context.resources.getQuantityString(R.plurals.widget_play_count, it, it)
+                    }
+                        ?: context.getString(R.string.stats_share_period_this_week)
                 val imagePath = prefs[stringPreferencesKey(WidgetHub.PREF_MILESTONE_IMAGE)]
-                
+
                 // Get widget size
                 val size = LocalSize.current
                 val pixelSize = me.avinas.tempo.widget.utils.getPixelSize(context, size)
                 val widthPx = pixelSize.width
                 val heightPx = pixelSize.height
-                
+
                 val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateMilestoneCard(
                     context,
                     widthPx.coerceAtLeast(100),
@@ -83,7 +93,7 @@ class TempoMilestoneWidget : GlanceAppWidget() {
                         .clickable(WidgetNavigation.openStats(context)),
                     contentAlignment = Alignment.Center
                 ) {
-                     Image(
+                    Image(
                         provider = ImageProvider(generatedArt),
                         contentDescription = "$trackName, $artistName, $badge",
                         modifier = GlanceModifier.fillMaxSize(),

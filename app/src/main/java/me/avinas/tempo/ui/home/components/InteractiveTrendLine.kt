@@ -1,12 +1,12 @@
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -15,10 +15,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * Interactive trend line chart with drag/tap scrubbing.
@@ -40,7 +40,7 @@ fun InteractiveTrendLine(
     onValueSelected: ((Float, String) -> Unit)? = null,
     onSelectionCleared: (() -> Unit)? = null,
     onIndexSelected: ((Int) -> Unit)? = null,
-    inspectedIndex: Int? = null,
+    inspectedIndex: Int? = null
 ) {
     if (dataPoints.isEmpty()) return
 
@@ -70,7 +70,9 @@ fun InteractiveTrendLine(
     }
 
     LaunchedEffect(labels, dataPoints) {
-        selectedIndex?.let { index -> currentOnValueSelected?.invoke(dataPoints[index], labels[index]) }
+        selectedIndex?.let { index ->
+            currentOnValueSelected?.invoke(dataPoints[index], labels[index])
+        }
     }
 
     DisposableEffect(labels) {
@@ -178,19 +180,35 @@ fun InteractiveTrendLine(
                             } else {
                                 val prevIndex = index - 1
                                 val prevX = (prevIndex.toFloat() / (dataPoints.size - 1)) * width
-                                val prevY = height - ((dataPoints[prevIndex] - minVal) / range * height)
+                                val prevY =
+                                    height - ((dataPoints[prevIndex] - minVal) / range * height)
 
                                 val controlPoint1X = prevX + (x - prevX) / 2
                                 val controlPoint1Y = prevY
                                 val controlPoint2X = prevX + (x - prevX) / 2
                                 val controlPoint2Y = y
 
-                                path.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
-                                fillPath.cubicTo(controlPoint1X, controlPoint1Y, controlPoint2X, controlPoint2Y, x, y)
+                                path.cubicTo(
+                                    controlPoint1X,
+                                    controlPoint1Y,
+                                    controlPoint2X,
+                                    controlPoint2Y,
+                                    x,
+                                    y
+                                )
+                                fillPath.cubicTo(
+                                    controlPoint1X,
+                                    controlPoint1Y,
+                                    controlPoint2X,
+                                    controlPoint2Y,
+                                    x,
+                                    y
+                                )
                             }
                         }
 
-                        val lastX = ((dataPoints.size - 1).toFloat() / (dataPoints.size - 1)) * width
+                        val lastX =
+                            ((dataPoints.size - 1).toFloat() / (dataPoints.size - 1)) * width
                         fillPath.lineTo(lastX, height)
                         fillPath.close()
                     }
@@ -200,7 +218,7 @@ fun InteractiveTrendLine(
                     val fillBrush = Brush.verticalGradient(
                         colors = listOf(fillColor, Color.Transparent),
                         startY = 0f,
-                        endY = height.coerceAtLeast(1f),
+                        endY = height.coerceAtLeast(1f)
                     )
                     val lineStroke = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
                     onDrawBehind {
@@ -209,7 +227,10 @@ fun InteractiveTrendLine(
                             drawCircle(
                                 color = lineColor,
                                 radius = lineStroke.width,
-                                center = Offset(width / 2f, height - (dataPoints[0] / range * height)),
+                                center = Offset(
+                                    width / 2f,
+                                    height - (dataPoints[0] / range * height)
+                                )
                             )
                         } else {
                             drawPath(path = path, color = lineColor, style = lineStroke)
@@ -231,7 +252,9 @@ fun InteractiveTrendLine(
                             )
                         }
 
-                        (inspectedIndex ?: selectedIndex)?.takeIf { it in dataPoints.indices }?.let { index ->
+                        (inspectedIndex ?: selectedIndex)?.takeIf {
+                            it in dataPoints.indices
+                        }?.let { index ->
                             val x = if (dataPoints.size > 1) {
                                 (index.toFloat() / (dataPoints.size - 1)) * width
                             } else {

@@ -2,12 +2,10 @@
 
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
-import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import android.app.Activity
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -35,34 +33,36 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
-import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
-import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import me.avinas.tempo.ui.components.CachedAsyncImage
+import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.*
+import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
-import me.avinas.tempo.data.importexport.BackupAppearanceStatus
+import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoSnackbar
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.components.SettingsSwitch
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
+import me.avinas.tempo.ui.components.TempoSnackbar
+import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
+import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 
 /**
  * Dedicated Backup & Restore screen with Google Drive integration.
@@ -83,14 +83,14 @@ internal fun GoogleDriveSection(
     onRefreshBackups: () -> Unit
 ) {
     SettingsSectionHeader(stringResource(R.string.backup_restore_google_drive_title))
-    
+
     // Static tonal container: Drive state and backup history should not pay
     // for repeated glass compositing on every scroll or theme transition.
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column {
             if (!isSignedIn) {
@@ -118,9 +118,9 @@ internal fun GoogleDriveSection(
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.width(16.dp))
-                    
+
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Connect Google Account",
@@ -133,7 +133,7 @@ internal fun GoogleDriveSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    
+
                     Icon(
                         Icons.Default.ChevronRight,
                         contentDescription = null,
@@ -162,7 +162,10 @@ internal fun GoogleDriveSection(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    CircleShape
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -172,9 +175,9 @@ internal fun GoogleDriveSection(
                             )
                         }
                     }
-                    
+
                     Spacer(modifier = Modifier.width(16.dp))
-                    
+
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = googleAccount?.displayName ?: "Google Account",
@@ -189,34 +192,37 @@ internal fun GoogleDriveSection(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    
+
                     TextButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text("Sign Out", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                
+
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                
+
                 // The primary action belongs beneath its status text. Keeping
                 // them in one narrow Row squeezed the backup description down
                 // to a few characters per line on compact phones.
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = "Backup to Drive",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (backupSettings.lastBackupTime != null) {
                         Text(
                             text = stringResource(
                                 R.string.settings_backup_overview_last_success,
-                                displayRelativeTimestamp(backupSettings.lastBackupTime, includeTime = true),
+                                displayRelativeTimestamp(
+                                    backupSettings.lastBackupTime,
+                                    includeTime = true
+                                )
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
@@ -231,24 +237,26 @@ internal fun GoogleDriveSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (backupSettings.lastBackupStatus == BackupStatus.FAILED) {
                             MaterialTheme.colorScheme.error
-                        } else MaterialTheme.colorScheme.onSurfaceVariant,
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                     Text(
                         text = stringResource(R.string.settings_backup_status_shared_destination),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Button(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         onClick = onBackupNow,
                         enabled = driveOperation == DriveOperationState.Idle &&
                             backupSettings.isGoogleDriveEnabled,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(
                             Icons.Default.CloudUpload,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.backup_restore_backup_now))
@@ -258,7 +266,7 @@ internal fun GoogleDriveSection(
                 // Backup history
                 if (driveBackups.isNotEmpty()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -267,11 +275,14 @@ internal fun GoogleDriveSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringResource(R.string.backup_restore_drive_history_count, driveBackups.size),
+                            text = stringResource(
+                                R.string.backup_restore_drive_history_count,
+                                driveBackups.size
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        
+
                         IconButton(onClick = onRefreshBackups, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 Icons.Default.Refresh,
@@ -281,7 +292,7 @@ internal fun GoogleDriveSection(
                             )
                         }
                     }
-                    
+
                     driveBackups.forEach { backup ->
                         DriveBackupItem(
                             backup = backup,
@@ -309,7 +320,7 @@ internal fun AutomaticBackupSection(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column {
             var intervalExpanded by remember { mutableStateOf(false) }
@@ -370,11 +381,7 @@ internal fun AutomaticBackupSection(
 }
 
 @Composable
-private fun DriveBackupItem(
-    backup: DriveBackupInfo,
-    onRestore: () -> Unit,
-    onDelete: () -> Unit
-) {
+private fun DriveBackupItem(backup: DriveBackupInfo, onRestore: () -> Unit, onDelete: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -404,7 +411,7 @@ private fun DriveBackupItem(
                 }
             }
         }
-        
+
         Row {
             IconButton(onClick = onRestore) {
                 Icon(
@@ -423,4 +430,3 @@ private fun DriveBackupItem(
         }
     }
 }
-

@@ -62,7 +62,11 @@ object FrameworkRaceGuard {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             if (isDeferredBroadcastFinishRace(error)) {
                 // Suppress the duplicate finish on the QueuedWork thread to prevent process death.
-                Log.e(TAG, "Suppressed deferred broadcast-finish race on thread '${thread.name}'", error)
+                Log.e(
+                    TAG,
+                    "Suppressed deferred broadcast-finish race on thread '${thread.name}'",
+                    error
+                )
                 if (isMainThread(thread)) {
                     // This variant escapes `Looper.loop()`, so the main thread is already unwinding
                     // and the process can never dispatch another message — it would linger as an
@@ -77,7 +81,11 @@ object FrameworkRaceGuard {
             } else if (previous != null) {
                 previous.uncaughtException(thread, error)
             } else {
-                Log.e(TAG, "Unhandled exception on thread '${thread.name}' with no delegate handler", error)
+                Log.e(
+                    TAG,
+                    "Unhandled exception on thread '${thread.name}' with no delegate handler",
+                    error
+                )
                 Process.killProcess(Process.myPid())
                 kotlin.system.exitProcess(10)
             }
@@ -90,8 +98,9 @@ object FrameworkRaceGuard {
      * Falls back to the thread name because this runs inside an uncaught-exception handler, where
      * throwing would lose the original crash.
      */
-    private fun isMainThread(thread: Thread): Boolean =
-        runCatching { Looper.getMainLooper()?.thread === thread }.getOrDefault(thread.name == "main")
+    private fun isMainThread(thread: Thread): Boolean = runCatching {
+        Looper.getMainLooper()?.thread === thread
+    }.getOrDefault(thread.name == "main")
 
     /**
      * True only for the deferred `PendingResult.sendFinished` double-finish race.
@@ -131,7 +140,8 @@ object FrameworkRaceGuard {
 
         // Must originate from QueuedWork deferral. Direct finish() calls from app code are not filtered.
         return frames.any { frame ->
-            frame.className.startsWith(QUEUED_WORK_CLASS) || frame.className == PENDING_RESULT_FINISHER
+            frame.className.startsWith(QUEUED_WORK_CLASS) ||
+                frame.className == PENDING_RESULT_FINISHER
         }
     }
 }

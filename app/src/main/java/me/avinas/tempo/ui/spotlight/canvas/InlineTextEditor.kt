@@ -1,16 +1,18 @@
 package me.avinas.tempo.ui.spotlight.canvas
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,8 +20,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
 import androidx.compose.material.icons.filled.*
@@ -33,7 +33,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /**
  * Instagram-style inline text editor overlay.
@@ -80,7 +80,7 @@ fun InlineTextEditor(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -101,7 +101,7 @@ fun InlineTextEditor(
                 .clickable(onClick = finishEditing)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         )
-        
+
         // Centered text input
         Box(
             modifier = Modifier
@@ -117,10 +117,12 @@ fun InlineTextEditor(
             } else {
                 Modifier
             }
-            
+
             BasicTextField(
                 value = localText,
-                onValueChange = { onTextChanged(textItem.copy(text = it.take(MAX_CANVAS_TEXT_LENGTH))) },
+                onValueChange = {
+                    onTextChanged(textItem.copy(text = it.take(MAX_CANVAS_TEXT_LENGTH)))
+                },
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = localStyle.fontPreset.fontFamily,
                     fontSize = localStyle.fontSize.sp,
@@ -128,11 +130,15 @@ fun InlineTextEditor(
                     fontStyle = if (localStyle.isItalic) FontStyle.Italic else FontStyle.Normal,
                     color = localStyle.color,
                     textAlign = TextAlign.Center,
-                    shadow = if (localStyle.hasShadow) Shadow(
-                        color = Color.Black.copy(alpha = 0.6f),
-                        offset = Offset(2f, 2f),
-                        blurRadius = 4f
-                    ) else null
+                    shadow = if (localStyle.hasShadow) {
+                        Shadow(
+                            color = Color.Black.copy(alpha = 0.6f),
+                            offset = Offset(2f, 2f),
+                            blurRadius = 4f
+                        )
+                    } else {
+                        null
+                    }
                 ),
                 cursorBrush = SolidColor(palette.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -160,7 +166,7 @@ fun InlineTextEditor(
                 }
             )
         }
-        
+
         // Bottom toolbar area
         Column(
             modifier = Modifier
@@ -169,17 +175,16 @@ fun InlineTextEditor(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            
             // Color picker (Always visible if not showing font list, or separate mode)
             // Let's keep it simple: Color dots -> Tools -> Fonts
-            
+
             // 1. Color Palette (Compact)
             AnimatedVisibility(
                 visible = showColorPicker,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
-                 LazyRow(
+                LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
@@ -193,14 +198,14 @@ fun InlineTextEditor(
                         ColorDot(
                             color = color,
                             isSelected = localStyle.color == color,
-                            onClick = { 
+                            onClick = {
                                 updateStyle(localStyle.copy(color = color))
                             }
                         )
                     }
                 }
             }
-            
+
             // 2. Main Formatting Toolbar (Glassy Dock)
             GlassCard(
                 modifier = Modifier
@@ -218,15 +223,17 @@ fun InlineTextEditor(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Font Selection Toggle
-                    IconButton(onClick = { /* Toggle font list visibility if we had a mode for it */ }) {
-                         Text(
+                    IconButton(onClick = {
+                        /* Toggle font list visibility if we had a mode for it */
+                    }) {
+                        Text(
                             "Aa",
                             color = palette.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
                     }
-                    
+
                     VerticalDivider()
 
                     // Color Toggle
@@ -239,8 +246,8 @@ fun InlineTextEditor(
                                 .border(2.dp, Color.White, CircleShape)
                         )
                     }
-                    
-                     VerticalDivider()
+
+                    VerticalDivider()
 
                     // Alignment
                     IconButton(onClick = {
@@ -252,7 +259,7 @@ fun InlineTextEditor(
                         updateStyle(localStyle.copy(alignment = newAlign))
                     }) {
                         Icon(
-                            imageVector = when(localStyle.alignment) {
+                            imageVector = when (localStyle.alignment) {
                                 TextAlign.Left -> Icons.AutoMirrored.Outlined.FormatAlignLeft
                                 TextAlign.Right -> Icons.AutoMirrored.Outlined.FormatAlignRight
                                 else -> Icons.Default.FormatAlignCenter
@@ -261,54 +268,76 @@ fun InlineTextEditor(
                             tint = palette.onSurface
                         )
                     }
-                    
+
                     VerticalDivider()
 
                     // Background/Style Toggle (Cyclic)
-                     IconButton(onClick = {
+                    IconButton(onClick = {
                         // Cycle: None -> Outline -> Filled -> Filled (Inverted)
                         if (!localStyle.hasBackground && !localStyle.hasOutline) {
                             // -> Outline
                             updateStyle(localStyle.copy(hasOutline = true))
                         } else if (localStyle.hasOutline) {
                             // -> Filled
-                            updateStyle(localStyle.copy(hasOutline = false, hasBackground = true, backgroundColor = Color.Black))
-                        } else if (localStyle.hasBackground && localStyle.backgroundColor == Color.Black) {
-                             // -> Filled (White/Inverted)
-                             updateStyle(localStyle.copy(backgroundColor = Color.White, color = Color.Black))
+                            updateStyle(
+                                localStyle.copy(
+                                    hasOutline = false,
+                                    hasBackground = true,
+                                    backgroundColor = Color.Black
+                                )
+                            )
+                        } else if (localStyle.hasBackground &&
+                            localStyle.backgroundColor == Color.Black
+                        ) {
+                            // -> Filled (White/Inverted)
+                            updateStyle(
+                                localStyle.copy(backgroundColor = Color.White, color = Color.Black)
+                            )
                         } else {
                             // -> None
-                            updateStyle(localStyle.copy(hasBackground = false, hasOutline = false, color = Color.White)) // Reset color to white for safety
+                            updateStyle(
+                                localStyle.copy(
+                                    hasBackground = false,
+                                    hasOutline = false,
+                                    color = Color.White
+                                )
+                            ) // Reset color to white for safety
                         }
                     }) {
                         Icon(
                             imageVector = if (localStyle.hasBackground) Icons.Default.AutoAwesome else Icons.Outlined.AutoAwesome,
                             contentDescription = "Style",
-                            tint = if (localStyle.hasBackground || localStyle.hasOutline) Color(0xFFFDE047) else Color.White
+                            tint = if (localStyle.hasBackground ||
+                                localStyle.hasOutline
+                            ) {
+                                Color(0xFFFDE047)
+                            } else {
+                                Color.White
+                            }
                         )
                     }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // 3. Font Presets (Horizontal Scroll)
-             LazyRow(
+            LazyRow(
                 contentPadding = PaddingValues(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                 items(FontPreset.values(), key = { preset -> preset.name }) { preset ->
+                items(FontPreset.values(), key = { preset -> preset.name }) { preset ->
                     FontStyleChip(
                         name = preset.displayName,
                         isSelected = localStyle.fontPreset == preset,
                         onClick = { updateStyle(localStyle.copy(fontPreset = preset)) }
                     )
-                 }
+                }
             }
         }
     }
 }
- 
+
 @Composable
 private fun VerticalDivider() {
     val palette = LocalTempoPalette.current
@@ -321,11 +350,7 @@ private fun VerticalDivider() {
 }
 
 @Composable
-private fun FontStyleChip(
-    name: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
+private fun FontStyleChip(name: String, isSelected: Boolean, onClick: () -> Unit) {
     val palette = LocalTempoPalette.current
     GlassCard(
         modifier = Modifier.clickable(onClick = onClick),
@@ -376,10 +401,7 @@ private fun QuickActionButton(
 }
 
 @Composable
-private fun ColorWheelButton(
-    currentColor: Color,
-    onClick: () -> Unit
-) {
+private fun ColorWheelButton(currentColor: Color, onClick: () -> Unit) {
     val palette = LocalTempoPalette.current
     Box(
         modifier = Modifier
@@ -414,11 +436,7 @@ private fun ColorWheelButton(
 }
 
 @Composable
-private fun ColorDot(
-    color: Color,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
+private fun ColorDot(color: Color, isSelected: Boolean, onClick: () -> Unit) {
     val palette = LocalTempoPalette.current
     Box(
         modifier = Modifier
@@ -437,7 +455,13 @@ private fun ColorDot(
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
-                tint = if (color == Color.White || color == Color(0xFFFEF08A)) Color.Black else Color.White,
+                tint = if (color == Color.White ||
+                    color == Color(0xFFFEF08A)
+                ) {
+                    Color.Black
+                } else {
+                    Color.White
+                },
                 modifier = Modifier.size(18.dp)
             )
         }

@@ -2,8 +2,6 @@
 
 package me.avinas.tempo.ui.history
 
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,27 +14,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.LocalWalkthroughController
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.WalkthroughStep
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -45,6 +42,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.*
+import me.avinas.tempo.ui.components.LocalWalkthroughController
+import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
+import me.avinas.tempo.ui.components.WalkthroughStep
 import me.avinas.tempo.ui.theme.*
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -53,7 +53,7 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel(),
     onNavigateToTrack: (Long) -> Unit,
     scrollToTop: Boolean = false,
-    onScrollToTopHandled: () -> Unit = {},
+    onScrollToTopHandled: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -67,16 +67,19 @@ fun HistoryScreen(
         SnapshotShareDialog(
             snapshot = ShareSnapshot(
                 title = stringResource(R.string.share_history_title),
-                rows = shareHistory,
+                rows = shareHistory
             ),
-            onDismiss = { shareHistory = emptyList() },
+            onDismiss = { shareHistory = emptyList() }
         )
     }
     // New search = new list: reset scroll synchronously via state recreation
     // (parent remember includes searchQuery). No manual scroll-to-item here:
     // issuing a scroll request mid-fling fights the fling's own remeasure and
     // was itself a trigger for the subcompose IllegalArgumentException.
-    val listState = remember(uiState.viewMode, uiState.rangeDays, uiState.showSkips, uiState.searchQuery) { LazyListState() }
+    val listState =
+        remember(uiState.viewMode, uiState.rangeDays, uiState.showSkips, uiState.searchQuery) {
+            LazyListState()
+        }
     LaunchedEffect(scrollToTop, listState) {
         if (scrollToTop) {
             listState.scrollToItem(0)
@@ -161,13 +164,16 @@ fun HistoryScreen(
         val loading = stringResource(R.string.ui_loading)
         Dialog(
             onDismissRequest = {},
-            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            )
         ) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Box(Modifier.padding(22.dp), contentAlignment = Alignment.Center) {
                     TempoCircularLoadingIndicator(
                         modifier = Modifier.size(36.dp).semantics { contentDescription = loading },
-                        strokeWidth = 3.dp,
+                        strokeWidth = 3.dp
                     )
                 }
             }
@@ -181,7 +187,8 @@ fun HistoryScreen(
                 // Top Bar with scroll-aware elevation and studio glass styling
                 val isScrolled by remember(listState) {
                     derivedStateOf {
-                        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                        listState.firstVisibleItemIndex > 0 ||
+                            listState.firstVisibleItemScrollOffset > 0
                     }
                 }
                 val headerColor by androidx.compose.animation.animateColorAsState(
@@ -191,7 +198,7 @@ fun HistoryScreen(
                         Color.Transparent
                     },
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "historyHeaderColor",
+                    label = "historyHeaderColor"
                 )
 
                 Surface(
@@ -203,7 +210,7 @@ fun HistoryScreen(
                         Text(
                             text = stringResource(R.string.nav_history),
                             modifier = Modifier.padding(start = 16.dp, top = 10.dp),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Box(
                             modifier = Modifier
@@ -229,11 +236,14 @@ fun HistoryScreen(
                                             text = stringResource(R.string.history_search_hint),
                                             style = MaterialTheme.typography.bodyLarge,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(painterResource(R.drawable.material_symbol_search), contentDescription = null)
+                                        Icon(
+                                            painterResource(R.drawable.material_symbol_search),
+                                            contentDescription = null
+                                        )
                                     },
                                     trailingIcon = {
                                         if (uiState.searchQuery.isNotEmpty()) {
@@ -242,46 +252,75 @@ fun HistoryScreen(
                                             ) {
                                                 Icon(
                                                     Icons.Default.Close,
-                                                    contentDescription = stringResource(R.string.stats_search_clear),
+                                                    contentDescription = stringResource(
+                                                        R.string.stats_search_clear
+                                                    )
                                                 )
                                             }
                                         }
                                     },
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                                    keyboardActions = KeyboardActions(onSearch = {
+                                        focusManager.clearFocus()
+                                    }),
                                     colors = TextFieldDefaults.colors(
                                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         focusedIndicatorColor = Color.Transparent,
-                                        unfocusedIndicatorColor = Color.Transparent,
-                                    ),
+                                        unfocusedIndicatorColor = Color.Transparent
+                                    )
                                 )
 
                                 IconButton(
-                                    enabled = !uiState.isLoading && !uiState.isRefreshing && !uiState.isMarking &&
+                                    enabled =
+                                    !uiState.isLoading && !uiState.isRefreshing &&
+                                        !uiState.isMarking &&
                                         !uiState.searchPending && !uiState.loadFailed &&
-                                        (uiState.rawItems.isNotEmpty() || uiState.lastFmItems.isNotEmpty() || uiState.archiveItems.isNotEmpty()),
+                                        (
+                                            uiState.rawItems.isNotEmpty() ||
+                                                uiState.lastFmItems.isNotEmpty() ||
+                                                uiState.archiveItems.isNotEmpty()
+                                            ),
                                     onClick = {
-                                        val events = (uiState.rawItems.take(5) + uiState.lastFmItems.take(5))
-                                            .distinctBy { it.id }.map { it.timestamp to (it.title to it.artist) }
+                                        val events = (
+                                            uiState.rawItems.take(5) +
+                                                uiState.lastFmItems.take(5)
+                                            )
+                                            .distinctBy { it.id }.map {
+                                                it.timestamp to
+                                                    (it.title to it.artist)
+                                            }
                                         val archived = uiState.archiveItems.take(5)
-                                            .map { it.timestamp to (it.trackTitle to it.artistName) }
-                                        shareHistory = (events + archived).sortedByDescending { it.first }.take(5).map { it.second }
-                                    },
+                                            .map {
+                                                it.timestamp to (it.trackTitle to it.artistName)
+                                            }
+                                        shareHistory =
+                                            (events + archived).sortedByDescending {
+                                                it.first
+                                            }.take(5).map { it.second }
+                                    }
                                 ) {
-                                    Icon(painterResource(R.drawable.material_symbol_share), contentDescription = stringResource(R.string.share_history))
+                                    Icon(
+                                        painterResource(R.drawable.material_symbol_share),
+                                        contentDescription = stringResource(R.string.share_history)
+                                    )
                                 }
 
                                 // Filter Button
                                 val isFilterActive = uiState.rangeDays != null || !uiState.showSkips
                                 val filterState = stringResource(
-                                    if (isFilterActive) R.string.history_filters_active
-                                    else R.string.history_filters_inactive,
+                                    if (isFilterActive) {
+                                        R.string.history_filters_active
+                                    } else {
+                                        R.string.history_filters_inactive
+                                    }
                                 )
 
                                 IconButton(
                                     onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        haptics.performHapticFeedback(
+                                            HapticFeedbackType.TextHandleMove
+                                        )
                                         if (walkthroughStep == WalkthroughStep.HISTORY_FILTER) {
                                             walkthrough.dismiss()
                                         }
@@ -291,9 +330,14 @@ fun HistoryScreen(
                                         .then(
                                             if (walkthroughStep == WalkthroughStep.HISTORY_FILTER) {
                                                 Modifier.onGloballyPositioned {
-                                                    walkthrough.registerTarget(WalkthroughStep.HISTORY_FILTER, it)
+                                                    walkthrough.registerTarget(
+                                                        WalkthroughStep.HISTORY_FILTER,
+                                                        it
+                                                    )
                                                 }
-                                            } else Modifier,
+                                            } else {
+                                                Modifier
+                                            }
                                         )
                                         .semantics { stateDescription = filterState },
                                     colors = IconButtonDefaults.iconButtonColors(
@@ -306,18 +350,21 @@ fun HistoryScreen(
                                             MaterialTheme.colorScheme.onSecondaryContainer
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    ),
+                                        }
+                                    )
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.material_symbol_filter_list),
-                                        contentDescription = stringResource(R.string.history_filter_title),
-                                        modifier = Modifier.size(20.dp),
+                                        painter = painterResource(
+                                            R.drawable.material_symbol_filter_list
+                                        ),
+                                        contentDescription = stringResource(
+                                            R.string.history_filter_title
+                                        ),
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                         }
-
                     }
                 }
                 PullToRefreshBox(
@@ -370,10 +417,8 @@ fun HistoryScreen(
                             TempoSnackbar(snackbarData)
                         }
                     )
-
                 } // end PullToRefreshBox
             } // Column: header and scrollable content
-
         }
     }
 }

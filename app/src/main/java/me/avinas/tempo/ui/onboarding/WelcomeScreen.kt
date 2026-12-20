@@ -39,10 +39,7 @@ import me.avinas.tempo.ui.utils.scaledSize
  * remains stable, and reduced-motion settings skip the transition entirely.
  */
 @Composable
-fun WelcomeScreen(
-    onGetStarted: () -> Unit,
-    onSkip: () -> Unit,
-) {
+fun WelcomeScreen(onGetStarted: () -> Unit, onSkip: () -> Unit) {
     val reducedMotion = rememberReducedMotion()
     val haptic = LocalHapticFeedback.current
 
@@ -66,7 +63,7 @@ fun WelcomeScreen(
 
     // Full-bleed: the art owns the whole screen, copy sits on top.
     DeepOceanBackground(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
     ) {
         // Backdrop remains stable; only the foreground content performs the
         // first-run hero transition.
@@ -76,25 +73,25 @@ fun WelcomeScreen(
         // Gentle bottom blend so the copy melts into the artwork.
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush =
-                            Brush.verticalGradient(
-                                0.55f to Color.Transparent,
-                                1f to Color(0xFF0A0E0E).copy(alpha = 0.72f),
-                            ),
-                    ),
+            Modifier
+                .fillMaxSize()
+                .background(
+                    brush =
+                    Brush.verticalGradient(
+                        0.55f to Color.Transparent,
+                        1f to Color(0xFF0A0E0E).copy(alpha = 0.72f)
+                    )
+                )
         )
         Column(
             modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp))
-                    .padding(bottom = rememberScreenHeightPercentage(0.03f)),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp))
+                .padding(bottom = rememberScreenHeightPercentage(0.03f)),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val headlineSize = adaptiveTextUnitByCategory(32.sp, 29.sp, 26.sp)
             Column(
@@ -110,18 +107,18 @@ fun WelcomeScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = headlineSize,
                     textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp),
+                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
                 )
                 Text(
                     text = stringResource(R.string.welcome_headline_2),
                     style =
-                        MaterialTheme.typography.headlineMedium.copy(
-                            brush = Brush.linearGradient(listOf(Color.White, TempoPrimary)),
-                        ),
+                    MaterialTheme.typography.headlineMedium.copy(
+                        brush = Brush.linearGradient(listOf(Color.White, TempoPrimary))
+                    ),
                     fontWeight = FontWeight.Bold,
                     fontSize = headlineSize,
                     textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp),
+                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
                 )
             }
 
@@ -133,24 +130,24 @@ fun WelcomeScreen(
                     onGetStarted()
                 },
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            alpha = contentEffects.value
-                            translationY = (1f - contentSpatial.value) * 18f
-                        }
-                        .height(scaledSize(54.dp, 0.85f, 1.1f)),
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = contentEffects.value
+                        translationY = (1f - contentSpatial.value) * 18f
+                    }
+                    .height(scaledSize(54.dp, 0.85f, 1.1f)),
                 colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = TempoPrimary,
-                        contentColor = TextOnAccent,
-                    ),
-                shape = MaterialTheme.shapes.extraLarge,
+                ButtonDefaults.buttonColors(
+                    containerColor = TempoPrimary,
+                    contentColor = TextOnAccent
+                ),
+                shape = MaterialTheme.shapes.extraLarge
             ) {
                 Text(
                     text = stringResource(R.string.welcome_get_started),
                     fontSize = adaptiveTextUnitByCategory(18.sp, 17.sp, 16.sp),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -162,15 +159,15 @@ fun WelcomeScreen(
                 onSkip()
             },
             modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp)),
+            Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp))
         ) {
             Text(
                 text = stringResource(R.string.welcome_skip),
                 color = Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }

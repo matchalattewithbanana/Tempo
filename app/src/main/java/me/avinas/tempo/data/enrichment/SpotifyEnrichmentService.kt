@@ -2,6 +2,11 @@ package me.avinas.tempo.data.enrichment
 
 import android.util.Log
 import com.squareup.moshi.Moshi
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.entities.Artist
@@ -14,11 +19,6 @@ import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.data.remote.spotify.SpotifyFullArtist
 import me.avinas.tempo.data.remote.spotify.SpotifyTrack
 import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Enriches track metadata, album art, and artist details via Spotify Web API.
@@ -31,7 +31,7 @@ class SpotifyEnrichmentService @Inject constructor(
     private val artistDao: me.avinas.tempo.data.local.dao.ArtistDao,
     private val artistAliasDao: ArtistAliasDao,
     private val moshi: Moshi,
-    private val coverArtSourcePreference: CoverArtSourcePreference,
+    private val coverArtSourcePreference: CoverArtSourcePreference
 ) {
     companion object {
         private const val TAG = "SpotifyEnrichment"
@@ -43,13 +43,12 @@ class SpotifyEnrichmentService @Inject constructor(
      * Result of Spotify enrichment attempt.
      */
     sealed class SpotifyEnrichmentResult {
-        data class Success(
-            val spotifyId: String
-        ) : SpotifyEnrichmentResult()
-        
+        data class Success(val spotifyId: String) : SpotifyEnrichmentResult()
+
         object NotConnected : SpotifyEnrichmentResult()
         object TrackNotFound : SpotifyEnrichmentResult()
-        data class Error(val message: String, val retryable: Boolean = true) : SpotifyEnrichmentResult()
+        data class Error(val message: String, val retryable: Boolean = true) :
+            SpotifyEnrichmentResult()
     }
 
     fun isAvailable(): Boolean {
@@ -76,9 +75,11 @@ class SpotifyEnrichmentService @Inject constructor(
             val preferredArtworkNeedsRefresh =
                 coverArtSourcePreference.getPreferredSource() ==
                     me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY &&
-                    (existingMetadata.albumArtSource !=
-                        me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY ||
-                        existingMetadata.albumArtUrl.isNullOrBlank())
+                    (
+                        existingMetadata.albumArtSource !=
+                            me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY ||
+                            existingMetadata.albumArtUrl.isNullOrBlank()
+                        )
             if (!preferredArtworkNeedsRefresh) {
                 Log.d(TAG, "Track ${track.id} already has Spotify data")
                 return SpotifyEnrichmentResult.Success(existingMetadata.spotifyId)
@@ -88,7 +89,10 @@ class SpotifyEnrichmentService @Inject constructor(
         // Skip enrichment if artist is unknown - waiting for metadata to settle
         // MediaSession often sends metadata in multiple callbacks, artist may arrive later
         if (me.avinas.tempo.utils.ArtistParser.isUnknownArtist(track.artist)) {
-            Log.d(TAG, "Skipping Spotify enrichment for track ${track.id}: artist is unknown, waiting for metadata update")
+            Log.d(
+                TAG,
+                "Skipping Spotify enrichment for track ${track.id}: artist is unknown, waiting for metadata update"
+            )
             return SpotifyEnrichmentResult.TrackNotFound
         }
 
@@ -146,25 +150,31 @@ class SpotifyEnrichmentService @Inject constructor(
 
             val searchResponse = response.body()
             val tracks = searchResponse?.tracks?.items
-            
+
             if (!tracks.isNullOrEmpty()) {
                 // Find best match
                 val bestMatch = findBestMatch(title, artist, tracks)
                 if (bestMatch != null) {
-                    Log.d(TAG, "Found match: '${bestMatch.name}' by '${bestMatch.primaryArtistName}' (${bestMatch.id})")
+                    Log.d(
+                        TAG,
+                        "Found match: '${bestMatch.name}' by '${bestMatch.primaryArtistName}' (${bestMatch.id})"
+                    )
                     return bestMatch
                 }
             }
-            
+
             // Strategy 2: Try title-only search as fallback
             // This helps when artist name is slightly different (e.g., "The Beatles" vs "Beatles")
             Log.d(TAG, "No match with artist filter, trying title-only search for '$title'")
             val titleOnlyResult = searchByTitleOnly(title, artist, authHeader)
             if (titleOnlyResult != null) {
-                Log.d(TAG, "Found match via title-only search: '${titleOnlyResult.name}' by '${titleOnlyResult.primaryArtistName}'")
+                Log.d(
+                    TAG,
+                    "Found match via title-only search: '${titleOnlyResult.name}' by '${titleOnlyResult.primaryArtistName}'"
+                )
                 return titleOnlyResult
             }
-            
+
             Log.d(TAG, "No tracks found for '$title' by '$artist'")
             return null
         } catch (e: Exception) {
@@ -172,7 +182,7 @@ class SpotifyEnrichmentService @Inject constructor(
             return null
         }
     }
-    
+
     /** Title-only search with artist verification, for when the artist name is spelled differently. */
     private suspend fun searchByTitleOnly(
         title: String,
@@ -182,19 +192,19 @@ class SpotifyEnrichmentService @Inject constructor(
         try {
             val cleanTitle = cleanTrackTitle(title)
             val query = "track:\"$cleanTitle\""
-            
+
             delay(RATE_LIMIT_DELAY_MS) // Be nice to the API
-            
+
             val response = spotifyApi.searchTracks(
                 authorization = authHeader,
                 query = query,
                 limit = 10 // Get more results for better matching
             )
-            
+
             if (!response.isSuccessful) return null
-            
+
             val tracks = response.body()?.tracks?.items ?: return null
-            
+
             // Find best match - title should be very similar, artist should have some overlap
             return findBestMatchWithRelaxedArtist(title, artist, tracks)
         } catch (e: Exception) {
@@ -202,7 +212,7 @@ class SpotifyEnrichmentService @Inject constructor(
             return null
         }
     }
-    
+
     /**
      * Best match from a title-only search: high title similarity required, partial artist overlap
      * accepted.
@@ -218,22 +228,23 @@ class SpotifyEnrichmentService @Inject constructor(
 
         return tracks
             .map { track ->
-                val titleSimilarity = calculateSimilarity(normalizedTitle, normalizeString(track.name))
-                
+                val titleSimilarity =
+                    calculateSimilarity(normalizedTitle, normalizeString(track.name))
+
                 // For relaxed matching, we need high title similarity
                 if (titleSimilarity < 0.85) {
                     return@map track to 0.0
                 }
-                
+
                 // Check for any artist word overlap
                 val spotifyArtists = track.allArtistNames.split(", ").map { normalizeString(it) }
                 val artistSimilarity = calculateBestArtistMatch(searchArtists, spotifyArtists)
-                
+
                 // Lower threshold for artist in relaxed mode
                 if (artistSimilarity < 0.3) {
                     return@map track to 0.0
                 }
-                
+
                 // Weight title more heavily for title-only search fallback
                 val combinedScore = (titleSimilarity * 0.75) + (artistSimilarity * 0.25)
                 track to combinedScore
@@ -247,13 +258,12 @@ class SpotifyEnrichmentService @Inject constructor(
         // Clean up title (remove featuring, remixes, etc. for better matching)
         val cleanTitle = cleanTrackTitle(title)
         val cleanArtist = cleanArtistName(artist)
-        
+
         return "track:\"$cleanTitle\" artist:\"$cleanArtist\""
     }
 
-    private fun cleanTrackTitle(title: String): String {
-        return me.avinas.tempo.utils.ArtistParser.cleanTrackTitle(title)
-    }
+    private fun cleanTrackTitle(title: String): String =
+        me.avinas.tempo.utils.ArtistParser.cleanTrackTitle(title)
 
     /** Primary artist, with stylizations that break search normalized. */
     private fun cleanArtistName(artist: String): String {
@@ -276,13 +286,14 @@ class SpotifyEnrichmentService @Inject constructor(
 
         return tracks
             .map { track ->
-                val titleSimilarity = calculateSimilarity(normalizedTitle, normalizeString(track.name))
-                
+                val titleSimilarity =
+                    calculateSimilarity(normalizedTitle, normalizeString(track.name))
+
                 // Check similarity against all artists in the search string
                 // and all artists on the Spotify track
                 val spotifyArtists = track.allArtistNames.split(", ").map { normalizeString(it) }
                 val artistSimilarity = calculateBestArtistMatch(searchArtists, spotifyArtists)
-                
+
                 val combinedScore = (titleSimilarity * 0.6) + (artistSimilarity * 0.4)
                 track to combinedScore
             }
@@ -296,7 +307,7 @@ class SpotifyEnrichmentService @Inject constructor(
         trackArtists: List<String>
     ): Double {
         if (searchArtists.isEmpty() || trackArtists.isEmpty()) return 0.0
-        
+
         // Find the best matching pair
         var bestScore = 0.0
         for (searchArtist in searchArtists) {
@@ -305,7 +316,7 @@ class SpotifyEnrichmentService @Inject constructor(
                 if (score > bestScore) bestScore = score
             }
         }
-        
+
         // Bonus if multiple artists match
         var matchCount = 0
         for (searchArtist in searchArtists) {
@@ -316,7 +327,7 @@ class SpotifyEnrichmentService @Inject constructor(
                 }
             }
         }
-        
+
         // Add small bonus for matching multiple artists
         val multiMatchBonus = if (matchCount > 1) 0.1 else 0.0
         return (bestScore + multiMatchBonus).coerceAtMost(1.0)
@@ -326,9 +337,7 @@ class SpotifyEnrichmentService @Inject constructor(
      * Delegates to the shared Unicode-aware normalizer so non-ASCII (e.g. Japanese) names are
      * preserved instead of being stripped to "".
      */
-    private fun normalizeString(str: String): String {
-        return ArtistParser.normalizeForSearch(str)
-    }
+    private fun normalizeString(str: String): String = ArtistParser.normalizeForSearch(str)
 
     /** 1.0 when identical, 0.9 when one contains the other, else Jaccard word overlap. */
     private fun calculateSimilarity(s1: String, s2: String): Double {
@@ -343,12 +352,10 @@ class SpotifyEnrichmentService @Inject constructor(
         val words2 = s2.split(" ").toSet()
         val intersection = words1.intersect(words2).size
         val union = words1.union(words2).size
-        
+
         return if (union > 0) intersection.toDouble() / union else 0.0
     }
 
-
-    
     /**
      * Genres for one artist. Spotify's track search does not include genres, so this costs an
      * extra call to the artist endpoint.
@@ -356,38 +363,39 @@ class SpotifyEnrichmentService @Inject constructor(
     private suspend fun fetchArtistGenres(
         spotifyArtistId: String,
         authHeader: String
-    ): List<String> {
-        return try {
-            val response = spotifyApi.getArtist(authHeader, spotifyArtistId)
-            if (response.isSuccessful) {
-                val artist = response.body()
-                val genres = artist?.genres ?: emptyList()
-                
-                // Also update the Artist table with genres if we can find it
-                if (genres.isNotEmpty()) {
-                    try {
-                        val existingArtist = artistDao.getArtistBySpotifyId(spotifyArtistId)
-                        if (existingArtist != null && existingArtist.genres.isEmpty()) {
-                            artistDao.updateGenres(existingArtist.id, genres)
-                            Log.d(TAG, "Updated artist '${existingArtist.name}' with ${genres.size} genres")
-                        }
-                    } catch (e: Exception) {
-                        // Non-critical, just log
-                        Log.w(TAG, "Could not update artist genres in database", e)
+    ): List<String> = try {
+        val response = spotifyApi.getArtist(authHeader, spotifyArtistId)
+        if (response.isSuccessful) {
+            val artist = response.body()
+            val genres = artist?.genres ?: emptyList()
+
+            // Also update the Artist table with genres if we can find it
+            if (genres.isNotEmpty()) {
+                try {
+                    val existingArtist = artistDao.getArtistBySpotifyId(spotifyArtistId)
+                    if (existingArtist != null && existingArtist.genres.isEmpty()) {
+                        artistDao.updateGenres(existingArtist.id, genres)
+                        Log.d(
+                            TAG,
+                            "Updated artist '${existingArtist.name}' with ${genres.size} genres"
+                        )
                     }
+                } catch (e: Exception) {
+                    // Non-critical, just log
+                    Log.w(TAG, "Could not update artist genres in database", e)
                 }
-                
-                genres
-            } else {
-                Log.w(TAG, "Failed to fetch artist genres: ${response.code()}")
-                emptyList()
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error fetching artist genres", e)
+
+            genres
+        } else {
+            Log.w(TAG, "Failed to fetch artist genres: ${response.code()}")
             emptyList()
         }
+    } catch (e: Exception) {
+        Log.e(TAG, "Error fetching artist genres", e)
+        emptyList()
     }
-    
+
     /**
      * Genres for many artists in one call, chunked at the API's 50-id limit. Cheaper than calling
      * [fetchArtistGenres] once per artist.
@@ -397,15 +405,15 @@ class SpotifyEnrichmentService @Inject constructor(
         authHeader: String
     ): Map<String, List<String>> {
         if (artistIds.isEmpty()) return emptyMap()
-        
+
         return try {
             // Batch into chunks of 50 (API limit)
             val results = mutableMapOf<String, List<String>>()
-            
+
             artistIds.chunked(50).forEach { chunk ->
                 val idsParam = chunk.joinToString(",")
                 val response = spotifyApi.getMultipleArtists(authHeader, idsParam)
-                
+
                 if (response.isSuccessful) {
                     response.body()?.artists?.forEach { artist ->
                         if (artist != null) {
@@ -416,7 +424,7 @@ class SpotifyEnrichmentService @Inject constructor(
                     Log.w(TAG, "Failed to fetch multiple artists: ${response.code()}")
                 }
             }
-            
+
             Log.d(TAG, "Batch fetched genres for ${results.size}/${artistIds.size} artists")
             results
         } catch (e: Exception) {
@@ -424,16 +432,16 @@ class SpotifyEnrichmentService @Inject constructor(
             emptyMap()
         }
     }
-    
+
     /** Merged genres for a collab, primary artist's first, so pass their ids in that order. */
     suspend fun fetchCombinedArtistGenres(
         artistIds: List<String>,
         authHeader: String
     ): List<String> {
         if (artistIds.isEmpty()) return emptyList()
-        
+
         val genresMap = fetchMultipleArtistGenres(artistIds, authHeader)
-        
+
         // Combine genres, keeping primary artist's genres first
         val combinedGenres = mutableListOf<String>()
         artistIds.forEach { artistId ->
@@ -443,7 +451,7 @@ class SpotifyEnrichmentService @Inject constructor(
                 }
             }
         }
-        
+
         return combinedGenres
     }
 
@@ -453,13 +461,20 @@ class SpotifyEnrichmentService @Inject constructor(
         spotifyTrack: SpotifyTrack
     ) {
         val primaryArtistId = spotifyTrack.artists.firstOrNull()?.id
-        
+
         // Check if we should update album art based on source priority
         // Spotify (priority 6) can replace any lower priority source
-        val currentSource = existingMetadata?.albumArtSource ?: me.avinas.tempo.data.local.entities.AlbumArtSource.NONE
+        val currentSource =
+            existingMetadata?.albumArtSource
+                ?: me.avinas.tempo.data.local.entities.AlbumArtSource.NONE
         val hasSpotifyArt = spotifyTrack.album.mediumImageUrl != null
-        val shouldUpdateArt = hasSpotifyArt && (existingMetadata?.albumArtUrl.isNullOrBlank() || 
-            coverArtSourcePreference.shouldReplace(currentSource, me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY))
+        val shouldUpdateArt = hasSpotifyArt && (
+            existingMetadata?.albumArtUrl.isNullOrBlank() ||
+                coverArtSourcePreference.shouldReplace(
+                    currentSource,
+                    me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY
+                )
+            )
 
         val updated = existingMetadata?.copy(
             spotifyId = spotifyTrack.id,
@@ -471,8 +486,18 @@ class SpotifyEnrichmentService @Inject constructor(
             previewUrl = existingMetadata.previewUrl ?: spotifyTrack.previewUrl,
             // Update album art if Spotify has higher priority
             albumArtUrl = if (shouldUpdateArt) spotifyTrack.album.mediumImageUrl else existingMetadata.albumArtUrl,
-            albumArtUrlSmall = if (shouldUpdateArt) spotifyTrack.album.smallImageUrl ?: existingMetadata.albumArtUrlSmall else existingMetadata.albumArtUrlSmall,
-            albumArtUrlLarge = if (shouldUpdateArt) spotifyTrack.album.largeImageUrl ?: existingMetadata.albumArtUrlLarge else existingMetadata.albumArtUrlLarge,
+            albumArtUrlSmall = if (shouldUpdateArt) {
+                spotifyTrack.album.smallImageUrl
+                    ?: existingMetadata.albumArtUrlSmall
+            } else {
+                existingMetadata.albumArtUrlSmall
+            },
+            albumArtUrlLarge = if (shouldUpdateArt) {
+                spotifyTrack.album.largeImageUrl
+                    ?: existingMetadata.albumArtUrlLarge
+            } else {
+                existingMetadata.albumArtUrlLarge
+            },
             albumArtSource = if (shouldUpdateArt) me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY else existingMetadata.albumArtSource,
             albumTitle = existingMetadata.albumTitle ?: spotifyTrack.album.name,
             cacheTimestamp = System.currentTimeMillis()
@@ -491,18 +516,24 @@ class SpotifyEnrichmentService @Inject constructor(
             albumTitle = spotifyTrack.album.name,
             cacheTimestamp = System.currentTimeMillis()
         )
-        
+
         if (shouldUpdateArt && existingMetadata != null) {
-            Log.d(TAG, "Spotify: Replacing ${existingMetadata.albumArtSource} album art with SPOTIFY source")
+            Log.d(
+                TAG,
+                "Spotify: Replacing ${existingMetadata.albumArtSource} album art with SPOTIFY source"
+            )
         }
 
         enrichedMetadataDao.upsertFromAutomaticEnrichment(
             metadata = updated,
-            preferred = coverArtSourcePreference.getPreferredSource(),
+            preferred = coverArtSourcePreference.getPreferredSource()
         )
         // Log simplified message
-        Log.d(TAG, "Saved Spotify data for track $trackId (artistId: $primaryArtistId, url: ${spotifyTrack.externalUrls.spotify})")
-        
+        Log.d(
+            TAG,
+            "Saved Spotify data for track $trackId (artistId: $primaryArtistId, url: ${spotifyTrack.externalUrls.spotify})"
+        )
+
         // Update Artist table if we have artist info
         if (primaryArtistId != null) {
             // 1. Try to link by name if not already linked
@@ -515,7 +546,7 @@ class SpotifyEnrichmentService @Inject constructor(
                 rawArtistName
             }
             artistDao.updateSpotifyIdByName(targetArtistName, primaryArtistId)
-            
+
             // The image cannot be set here: SpotifyTrack.artists is a simplified object with no
             // images, so it comes from fetchMissingArtistImages instead
         }
@@ -525,8 +556,6 @@ class SpotifyEnrichmentService @Inject constructor(
         val adapter = moshi.adapter(SpotifyAudioFeatures::class.java)
         return adapter.toJson(features)
     }
-
-
 
     /** Stored audio features, or null when the track has none or the JSON will not parse. */
     fun getAudioFeatures(metadata: EnrichedMetadata): SpotifyAudioFeatures? {
@@ -570,16 +599,16 @@ class SpotifyEnrichmentService @Inject constructor(
         }
 
         val authHeader = "Bearer $accessToken"
-        
+
         var successful = 0
         var failed = 0
         var skipped = 0
 
         val searchResults = mutableListOf<Triple<Track, EnrichedMetadata?, SpotifyTrack>>()
-        
+
         tracks.forEachIndexed { index, (track, metadata) ->
             onProgress?.invoke(index + 1, tracks.size)
-            
+
             // Skip if already has complete Spotify data (ignoring audio features since we don't fetch them)
             if (metadata?.spotifyId != null) {
                 skipped++
@@ -604,11 +633,11 @@ class SpotifyEnrichmentService @Inject constructor(
             } else {
                 failed++
             }
-            
+
             // Small delay between searches
             delay(RATE_LIMIT_DELAY_MS)
         }
-        
+
         return BatchEnrichmentResult(
             total = tracks.size,
             successful = successful,
@@ -617,10 +646,6 @@ class SpotifyEnrichmentService @Inject constructor(
             reason = null
         )
     }
-    
-
-    
-
 
     data class BatchEnrichmentResult(
         val total: Int,
@@ -653,7 +678,7 @@ class SpotifyEnrichmentService @Inject constructor(
             val previewUrl: String?, // Spotify 30s preview URL for ReccoBeats audio analysis fallback
             val spotifyTrackUrl: String? // Direct link to track on Spotify
         ) : BasicMetadataResult()
-        
+
         object NotConnected : BasicMetadataResult()
         object TrackNotFound : BasicMetadataResult()
         data class Error(val message: String) : BasicMetadataResult()
@@ -700,15 +725,15 @@ class SpotifyEnrichmentService @Inject constructor(
         } catch (e: Exception) {
             null
         }
-        
+
         // Get verified artist name(s) from Spotify
         val primaryArtist = spotifyTrack.artists.firstOrNull()
         val allArtistIds = spotifyTrack.artists.map { it.id }
         val verifiedArtistName = primaryArtist?.name ?: track.artist
         val allArtistNames = spotifyTrack.artists.joinToString(", ") { it.name }
-        
+
         Log.d(TAG, "Verified artist: '$verifiedArtistName' (all: '$allArtistNames')")
-        
+
         // OPTIMIZATION: Fetch genres in parallel
         val genres = coroutineScope {
             if (primaryArtist != null) {
@@ -717,11 +742,16 @@ class SpotifyEnrichmentService @Inject constructor(
                 emptyList()
             }
         }
-        
+
         if (genres.isNotEmpty()) {
-            Log.d(TAG, "Found ${genres.size} genres for '${track.title}': ${genres.take(3).joinToString(", ")}")
+            Log.d(
+                TAG,
+                "Found ${genres.size} genres for '${track.title}': ${genres.take(
+                    3
+                ).joinToString(", ")}"
+            )
         }
-        
+
         return BasicMetadataResult.Success(
             spotifyId = spotifyTrack.id,
             spotifyArtistId = primaryArtist?.id,
@@ -741,8 +771,6 @@ class SpotifyEnrichmentService @Inject constructor(
         )
     }
 
-
-
     suspend fun fetchArtistImage(spotifyArtistId: String): String? {
         if (!isAvailable()) {
             return null
@@ -757,7 +785,10 @@ class SpotifyEnrichmentService @Inject constructor(
                 val artist = response.body()
                 artist?.mediumImageUrl ?: artist?.largeImageUrl
             } else {
-                Log.e(TAG, "Failed to fetch artist: ${response.code()} - ${response.errorBody()?.string()}")
+                Log.e(
+                    TAG,
+                    "Failed to fetch artist: ${response.code()} - ${response.errorBody()?.string()}"
+                )
                 null
             }
         } catch (e: Exception) {
@@ -765,7 +796,7 @@ class SpotifyEnrichmentService @Inject constructor(
             null
         }
     }
-    
+
     /**
      * Artist image for a name, for when no Spotify artist id is known: direct artist search
      * first, then a track search with the artist read out of the results.
@@ -777,7 +808,7 @@ class SpotifyEnrichmentService @Inject constructor(
         if (!isAvailable()) {
             return null
         }
-        
+
         val normalizedName = Artist.normalizeName(artistName)
         val alias = artistAliasDao.findAlias(normalizedName)
         val resolvedArtistName = if (alias != null) {
@@ -785,29 +816,33 @@ class SpotifyEnrichmentService @Inject constructor(
         } else {
             artistName
         }
-        
+
         val accessToken = authManager.getValidAccessToken() ?: return null
         val authHeader = "Bearer $accessToken"
         val normalizedSearchName = normalizeArtistNameForComparison(resolvedArtistName)
-        
+
         return try {
             // PRIORITY 1: Direct artist search (most reliable!)
             // This searches Spotify's artist catalog directly and returns full artist info with images
-            val artistSearchResult = searchArtistsDirectly(authHeader, resolvedArtistName, normalizedSearchName)
+            val artistSearchResult =
+                searchArtistsDirectly(authHeader, resolvedArtistName, normalizedSearchName)
             if (artistSearchResult != null) {
                 return artistSearchResult
             }
-            
+
             // PRIORITY 2: Fallback to track search
             // Search for tracks by this artist and find the correct artist in results
-            Log.d(TAG, "Direct artist search failed for '$resolvedArtistName', trying track search fallback")
+            Log.d(
+                TAG,
+                "Direct artist search failed for '$resolvedArtistName', trying track search fallback"
+            )
             searchArtistViaTrackSearch(authHeader, resolvedArtistName, normalizedSearchName)
         } catch (e: Exception) {
             Log.e(TAG, "Error searching for artist image", e)
             null
         }
     }
-    
+
     /** Spotify's artist search; returns the image URL of the best name match. */
     private suspend fun searchArtistsDirectly(
         authHeader: String,
@@ -816,44 +851,51 @@ class SpotifyEnrichmentService @Inject constructor(
     ): String? {
         return try {
             val response = spotifyApi.searchArtists(authHeader, artistName, "artist", limit = 5)
-            
+
             if (!response.isSuccessful) {
                 Log.w(TAG, "Artist search failed: ${response.code()}")
                 return null
             }
-            
+
             val artists = response.body()?.artists?.items ?: emptyList()
             if (artists.isEmpty()) {
                 Log.d(TAG, "No artists found for: $artistName")
                 return null
             }
-            
+
             // Find the best matching artist by name
             var bestMatch: SpotifyFullArtist? = null
-            
+
             // First pass: exact match
             for (artist in artists) {
                 val normalizedArtistName = normalizeArtistNameForComparison(artist.name)
                 if (normalizedArtistName == normalizedSearchName) {
                     bestMatch = artist
-                    Log.d(TAG, "Found exact artist match via direct search: ${artist.name} (${artist.id})")
+                    Log.d(
+                        TAG,
+                        "Found exact artist match via direct search: ${artist.name} (${artist.id})"
+                    )
                     break
                 }
             }
-            
+
             // Second pass: contains match
             if (bestMatch == null) {
                 for (artist in artists) {
                     val normalizedArtistName = normalizeArtistNameForComparison(artist.name)
                     if (normalizedArtistName.contains(normalizedSearchName) ||
-                        normalizedSearchName.contains(normalizedArtistName)) {
+                        normalizedSearchName.contains(normalizedArtistName)
+                    ) {
                         bestMatch = artist
-                        Log.d(TAG, "Found partial artist match via direct search: ${artist.name} (${artist.id})")
+                        Log.d(
+                            TAG,
+                            "Found partial artist match via direct search: ${artist.name} (${artist.id})"
+                        )
                         break
                     }
                 }
             }
-            
+
             // Third pass: use first result only if it's reasonably close
             if (bestMatch == null && artists.isNotEmpty()) {
                 val firstArtist = artists.first()
@@ -862,30 +904,36 @@ class SpotifyEnrichmentService @Inject constructor(
                 val similarity = calculateNameSimilarity(normalizedSearchName, normalizedFirstName)
                 if (similarity >= 0.5) {
                     bestMatch = firstArtist
-                    Log.d(TAG, "Using first artist result (similarity=$similarity): ${firstArtist.name}")
+                    Log.d(
+                        TAG,
+                        "Using first artist result (similarity=$similarity): ${firstArtist.name}"
+                    )
                 } else {
-                    Log.w(TAG, "First artist result '${firstArtist.name}' doesn't match '$artistName' well enough (similarity=$similarity)")
+                    Log.w(
+                        TAG,
+                        "First artist result '${firstArtist.name}' doesn't match '$artistName' well enough (similarity=$similarity)"
+                    )
                 }
             }
-            
+
             if (bestMatch == null) {
                 return null
             }
-            
+
             val imageUrl = bestMatch.mediumImageUrl ?: bestMatch.largeImageUrl
-            
+
             if (imageUrl != null) {
                 // Cache the result
                 cacheArtistImageResult(artistName, bestMatch.id, imageUrl, bestMatch.name)
             }
-            
+
             imageUrl
         } catch (e: Exception) {
             Log.e(TAG, "Error in direct artist search", e)
             null
         }
     }
-    
+
     /** Fallback when artist search finds nothing: read the artist out of a track search. */
     private suspend fun searchArtistViaTrackSearch(
         authHeader: String,
@@ -894,85 +942,98 @@ class SpotifyEnrichmentService @Inject constructor(
     ): String? {
         val searchQuery = "artist:$artistName"
         val response = spotifyApi.searchTracks(authHeader, searchQuery, "track", limit = 10)
-        
+
         if (!response.isSuccessful) {
-            Log.e(TAG, "Track search failed: ${response.code()} - ${response.errorBody()?.string()}")
+            Log.e(
+                TAG,
+                "Track search failed: ${response.code()} - ${response.errorBody()?.string()}"
+            )
             return null
         }
-        
+
         val tracks = response.body()?.tracks?.items ?: emptyList()
         if (tracks.isEmpty()) {
             Log.d(TAG, "No tracks found for artist: $artistName")
             return null
         }
-        
+
         // Find the correct artist by matching names across all tracks
         var matchedArtist: SpotifyArtist? = null
-        
+
         // First pass: exact match
         for (track in tracks) {
             for (artist in track.artists) {
                 val normalizedArtistName = normalizeArtistNameForComparison(artist.name)
                 if (normalizedArtistName == normalizedSearchName) {
                     matchedArtist = artist
-                    Log.d(TAG, "Found exact artist match via track search: ${artist.name} (${artist.id})")
+                    Log.d(
+                        TAG,
+                        "Found exact artist match via track search: ${artist.name} (${artist.id})"
+                    )
                     break
                 }
             }
             if (matchedArtist != null) break
         }
-        
+
         // Second pass: partial match
         if (matchedArtist == null) {
             for (track in tracks) {
                 for (artist in track.artists) {
                     val normalizedArtistName = normalizeArtistNameForComparison(artist.name)
                     if (normalizedArtistName.contains(normalizedSearchName) ||
-                        normalizedSearchName.contains(normalizedArtistName)) {
+                        normalizedSearchName.contains(normalizedArtistName)
+                    ) {
                         matchedArtist = artist
-                        Log.d(TAG, "Found partial artist match via track search: ${artist.name} (${artist.id})")
+                        Log.d(
+                            TAG,
+                            "Found partial artist match via track search: ${artist.name} (${artist.id})"
+                        )
                         break
                     }
                 }
                 if (matchedArtist != null) break
             }
         }
-        
+
         // DON'T use first artist as fallback - this causes mismatches
         if (matchedArtist == null) {
             Log.w(TAG, "No matching artist found in track search results for: $artistName")
             return null
         }
-        
+
         // Fetch full artist details with images
         val artistResponse = spotifyApi.getArtist(authHeader, matchedArtist.id)
-        
+
         if (!artistResponse.isSuccessful) {
             Log.e(TAG, "Failed to fetch artist details: ${artistResponse.code()}")
             return null
         }
-        
+
         val fullArtist = artistResponse.body() ?: return null
         val imageUrl = fullArtist.mediumImageUrl ?: fullArtist.largeImageUrl
-        
+
         if (imageUrl != null) {
             // Verify the fetched artist name still matches before caching
             val normalizedFetchedName = normalizeArtistNameForComparison(fullArtist.name)
             val isValidMatch = normalizedFetchedName == normalizedSearchName ||
                 normalizedFetchedName.contains(normalizedSearchName) ||
                 normalizedSearchName.contains(normalizedFetchedName)
-            
+
             if (isValidMatch) {
                 cacheArtistImageResult(artistName, matchedArtist.id, imageUrl, fullArtist.name)
             } else {
-                Log.w(TAG, "Skipping cache for '$artistName' - name mismatch with '${fullArtist.name}'")
+                Log.w(
+                    TAG,
+                    "Skipping cache for '$artistName' - name mismatch with '${fullArtist.name}'"
+                )
                 return null
             }
         }
-        
+
         return imageUrl
     }
-    
+
     private suspend fun cacheArtistImageResult(
         searchedArtistName: String,
         spotifyArtistId: String,
@@ -991,31 +1052,33 @@ class SpotifyEnrichmentService @Inject constructor(
             if (existingArtist.spotifyId.isNullOrBlank()) {
                 artistDao.updateSpotifyId(existingArtist.id, spotifyArtistId)
             }
-            Log.d(TAG, "Cached artist image for '$searchedArtistName' (matched: $spotifyArtistName): $imageUrl")
+            Log.d(
+                TAG,
+                "Cached artist image for '$searchedArtistName' (matched: $spotifyArtistName): $imageUrl"
+            )
         }
     }
-    
+
     /** Jaccard word similarity of two already-normalized artist names. */
     private fun calculateNameSimilarity(name1: String, name2: String): Double {
         val words1 = name1.split(" ").filter { it.isNotEmpty() }.toSet()
         val words2 = name2.split(" ").filter { it.isNotEmpty() }.toSet()
-        
+
         if (words1.isEmpty() && words2.isEmpty()) return 1.0
         if (words1.isEmpty() || words2.isEmpty()) return 0.0
-        
+
         val intersection = words1.intersect(words2).size
         val union = words1.union(words2).size
-        
+
         return intersection.toDouble() / union
     }
-    
+
     /**
      * Delegates to the shared Unicode-aware normalizer so non-ASCII (e.g. Japanese) names are
      * preserved instead of being stripped to "".
      */
-    private fun normalizeArtistNameForComparison(name: String): String {
-        return ArtistParser.normalizeForSearch(name)
-    }
+    private fun normalizeArtistNameForComparison(name: String): String =
+        ArtistParser.normalizeForSearch(name)
 
     /**
      * Fetch an artist's image and store it in `enriched_metadata` and `artists`. The artist row
@@ -1023,10 +1086,10 @@ class SpotifyEnrichmentService @Inject constructor(
      */
     suspend fun fetchAndCacheArtistImage(spotifyArtistId: String): String? {
         if (!isAvailable()) return null
-        
+
         val accessToken = authManager.getValidAccessToken() ?: return null
         val authHeader = "Bearer $accessToken"
-        
+
         // Fetch full artist details (includes name and image)
         val artist = try {
             val response = spotifyApi.getArtist(authHeader, spotifyArtistId)
@@ -1040,21 +1103,21 @@ class SpotifyEnrichmentService @Inject constructor(
             Log.e(TAG, "Error fetching artist", e)
             null
         }
-        
+
         if (artist == null) return null
-        
+
         val imageUrl = artist.mediumImageUrl ?: artist.largeImageUrl ?: return null
         val artistName = artist.name ?: run {
             Log.w(TAG, "Artist $spotifyArtistId has no name")
             return null
         }
-        
+
         // Update enriched_metadata table
         enrichedMetadataDao.updateArtistImageUrl(spotifyArtistId, imageUrl)
-        
+
         // Update artists table by Spotify ID (for artists with spotify_id)
         artistDao.updateImageUrlBySpotifyId(spotifyArtistId, imageUrl)
-        
+
         // CRITICAL FIX: Also update by artist name (for artists without spotify_id)
         // This handles artists created from MediaSession metadata
         val normalizedName = Artist.normalizeName(artistName)
@@ -1072,36 +1135,36 @@ class SpotifyEnrichmentService @Inject constructor(
                 Log.d(TAG, "Linked Spotify ID for artist '$artistName' (ID=${existingArtist.id})")
             }
         }
-        
+
         Log.d(TAG, "Cached artist image for '$artistName' ($spotifyArtistId): $imageUrl")
-        
+
         return imageUrl
     }
 
     /** Fetch images for up to [limit] tracks that have a Spotify artist id but no cached image. */
     suspend fun fetchMissingArtistImages(limit: Int = 10): Int {
         if (!isAvailable()) return 0
-        
+
         val tracksNeedingImages = enrichedMetadataDao.getTracksNeedingArtistImage(limit)
         if (tracksNeedingImages.isEmpty()) return 0
-        
+
         var fetchedCount = 0
         val processedArtistIds = mutableSetOf<String>()
-        
+
         for (metadata in tracksNeedingImages) {
             val artistId = metadata.spotifyArtistId ?: continue
             if (artistId in processedArtistIds) continue
-            
+
             val imageUrl = fetchAndCacheArtistImage(artistId)
             if (imageUrl != null) {
                 fetchedCount++
                 processedArtistIds.add(artistId)
             }
-            
+
             // Small delay to be nice to the API
             delay(RATE_LIMIT_DELAY_MS)
         }
-        
+
         Log.i(TAG, "Fetched $fetchedCount artist images")
         return fetchedCount
     }
@@ -1110,41 +1173,39 @@ class SpotifyEnrichmentService @Inject constructor(
         val metadata = enrichedMetadataDao.forTrackSync(trackId) ?: return null
         return metadata.spotifyArtistId
     }
-    
 
-    
     /**
      * Result of deriving audio features from an artist's tracks.
      */
     sealed class ArtistDerivedFeaturesResult {
-        data class Success(
-            val audioFeaturesJson: String,
-            val tracksUsed: Int
-        ) : ArtistDerivedFeaturesResult()
-        
+        data class Success(val audioFeaturesJson: String, val tracksUsed: Int) :
+            ArtistDerivedFeaturesResult()
+
         object NotConnected : ArtistDerivedFeaturesResult()
         object ArtistNotFound : ArtistDerivedFeaturesResult()
         object NoTracksWithFeatures : ArtistDerivedFeaturesResult()
         data class Error(val message: String) : ArtistDerivedFeaturesResult()
     }
-    
+
     /**
      * Approximate audio features, averaged over the artist's top tracks that are already in the
      * local database. Last resort: it stands in when Spotify's audio-features API is unavailable
      * (deprecated for indie devs), ReccoBeats has no match, and there is no preview to analyse.
      */
-    suspend fun deriveAudioFeaturesFromArtist(spotifyArtistId: String): ArtistDerivedFeaturesResult {
+    suspend fun deriveAudioFeaturesFromArtist(
+        spotifyArtistId: String
+    ): ArtistDerivedFeaturesResult {
         if (!isAvailable()) {
             return ArtistDerivedFeaturesResult.NotConnected
         }
-        
-        val accessToken = authManager.getValidAccessToken() 
+
+        val accessToken = authManager.getValidAccessToken()
             ?: return ArtistDerivedFeaturesResult.NotConnected
         val authHeader = "Bearer $accessToken"
-        
+
         try {
             val response = spotifyApi.getArtistTopTracks(authHeader, spotifyArtistId)
-            
+
             if (!response.isSuccessful) {
                 Log.e(TAG, "Failed to fetch artist top tracks: ${response.code()}")
                 return when (response.code()) {
@@ -1152,19 +1213,20 @@ class SpotifyEnrichmentService @Inject constructor(
                     else -> ArtistDerivedFeaturesResult.Error("API error: ${response.code()}")
                 }
             }
-            
-            val topTracks = response.body()?.tracks ?: return ArtistDerivedFeaturesResult.ArtistNotFound
+
+            val topTracks =
+                response.body()?.tracks ?: return ArtistDerivedFeaturesResult.ArtistNotFound
             if (topTracks.isEmpty()) {
                 Log.d(TAG, "Artist $spotifyArtistId has no top tracks")
                 return ArtistDerivedFeaturesResult.NoTracksWithFeatures
             }
-            
+
             Log.d(TAG, "Found ${topTracks.size} top tracks for artist $spotifyArtistId")
-            
+
             val topTrackIds = topTracks.map { it.id }
-            
+
             val featuresFromDb = mutableListOf<SpotifyAudioFeatures>()
-            
+
             for (trackId in topTrackIds) {
                 val metadata = enrichedMetadataDao.findBySpotifyId(trackId)
                 if (metadata != null) {
@@ -1174,39 +1236,47 @@ class SpotifyEnrichmentService @Inject constructor(
                     }
                 }
             }
-            
-            Log.d(TAG, "Found ${featuresFromDb.size}/${topTracks.size} top tracks with cached audio features")
-            
+
+            Log.d(
+                TAG,
+                "Found ${featuresFromDb.size}/${topTracks.size} top tracks with cached audio features"
+            )
+
             // Three tracks is the minimum for an average worth having
             if (featuresFromDb.size < 3) {
-                Log.d(TAG, "Not enough tracks with audio features (need at least 3, have ${featuresFromDb.size})")
+                Log.d(
+                    TAG,
+                    "Not enough tracks with audio features (need at least 3, have ${featuresFromDb.size})"
+                )
                 return ArtistDerivedFeaturesResult.NoTracksWithFeatures
             }
-            
+
             val averagedFeatures = averageAudioFeatures(featuresFromDb)
             val featuresJson = serializeAverageFeatures(averagedFeatures)
-            
-            Log.i(TAG, "Derived audio features from ${featuresFromDb.size} tracks for artist $spotifyArtistId")
-            
+
+            Log.i(
+                TAG,
+                "Derived audio features from ${featuresFromDb.size} tracks for artist $spotifyArtistId"
+            )
+
             return ArtistDerivedFeaturesResult.Success(
                 audioFeaturesJson = featuresJson,
                 tracksUsed = featuresFromDb.size
             )
-            
         } catch (e: Exception) {
             Log.e(TAG, "Error deriving artist features", e)
             return ArtistDerivedFeaturesResult.Error(e.message ?: "Unknown error")
         }
     }
-    
+
     /** Per-attribute mean; `mode`, `key` and `timeSignature` take the most common value. */
     private fun averageAudioFeatures(features: List<SpotifyAudioFeatures>): AveragedAudioFeatures {
         if (features.isEmpty()) {
             throw IllegalArgumentException("Cannot average empty list of features")
         }
-        
+
         val size = features.size.toFloat()
-        
+
         return AveragedAudioFeatures(
             danceability = features.sumOf { it.danceability.toDouble() }.toFloat() / size,
             energy = features.sumOf { it.energy.toDouble() }.toFloat() / size,
@@ -1222,10 +1292,12 @@ class SpotifyEnrichmentService @Inject constructor(
             // For key, take the most common key
             key = features.groupingBy { it.key }.eachCount().maxByOrNull { it.value }?.key ?: 0,
             // For time signature, take the most common
-            timeSignature = features.groupingBy { it.timeSignature }.eachCount().maxByOrNull { it.value }?.key ?: 4
+            timeSignature =
+            features.groupingBy { it.timeSignature }.eachCount().maxByOrNull { it.value }?.key
+                ?: 4
         )
     }
-    
+
     /**
      * Averaged audio features (derived from multiple tracks).
      */
@@ -1243,9 +1315,8 @@ class SpotifyEnrichmentService @Inject constructor(
         val key: Int,
         val timeSignature: Int
     )
-    
-    private fun serializeAverageFeatures(features: AveragedAudioFeatures): String {
-        return """
+
+    private fun serializeAverageFeatures(features: AveragedAudioFeatures): String = """
             {
                 "danceability": ${features.danceability},
                 "energy": ${features.energy},
@@ -1261,8 +1332,5 @@ class SpotifyEnrichmentService @Inject constructor(
                 "time_signature": ${features.timeSignature},
                 "derived_from_artist": true
             }
-        """.trimIndent()
-    }
+    """.trimIndent()
 }
-
-

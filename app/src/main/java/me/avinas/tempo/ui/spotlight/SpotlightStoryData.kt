@@ -43,7 +43,7 @@ sealed interface SpotlightStoryPage {
             val imageUrl: String? = null
         )
     }
-    
+
     @Immutable
     data class TopTrackSetup(
         override val id: String = "top_track_setup",
@@ -87,11 +87,7 @@ sealed interface SpotlightStoryPage {
         override val previewUrl: String? = null
     ) : SpotlightStoryPage {
         @Immutable
-        data class GenreEntry(
-            val rank: Int,
-            val name: String,
-            val percentage: Int
-        )
+        data class GenreEntry(val rank: Int, val name: String, val percentage: Int)
     }
 
     @Immutable
@@ -121,10 +117,10 @@ sealed interface SpotlightStoryPage {
     data class ListeningClock(
         override val id: String = "listening_clock",
         override val conversationalText: String,
-        val hourlyLevels: List<Int>,    // 24 values, 0-100 intensity per hour
-        val peakHour: Int,               // 0-23
-        val peakHourLabel: String,       // e.g. "11 PM"
-        val listenerType: String,        // e.g. "Night Owl" / "Early Bird"
+        val hourlyLevels: List<Int>, // 24 values, 0-100 intensity per hour
+        val peakHour: Int, // 0-23
+        val peakHourLabel: String, // e.g. "11 PM"
+        val listenerType: String, // e.g. "Night Owl" / "Early Bird"
         override val previewUrl: String? = null
     ) : SpotlightStoryPage
 
@@ -157,11 +153,11 @@ sealed interface SpotlightStoryPage {
     data class AudioMood(
         override val id: String = "audio_mood",
         override val conversationalText: String,
-        val energyPercent: Int,          // 0-100
-        val valencePercent: Int,         // 0-100
-        val danceabilityPercent: Int,    // 0-100
-        val acousticnessPercent: Int,    // 0-100
-        val dominantMood: String,        // e.g. "Energetic", "Melancholic", "Chill"
+        val energyPercent: Int, // 0-100
+        val valencePercent: Int, // 0-100
+        val danceabilityPercent: Int, // 0-100
+        val acousticnessPercent: Int, // 0-100
+        val dominantMood: String, // e.g. "Energetic", "Melancholic", "Chill"
         override val previewUrl: String? = null
     ) : SpotlightStoryPage
 
@@ -169,11 +165,11 @@ sealed interface SpotlightStoryPage {
     data class WeekdayVsWeekend(
         override val id: String = "weekday_vs_weekend",
         override val conversationalText: String,
-        val weekdayAvgMinutes: Int,     // avg minutes per weekday
-        val weekendAvgMinutes: Int,     // avg minutes per weekend day
-        val weekdayLabel: String,       // e.g. "Weekday Warrior"
-        val weekendLabel: String,       // e.g. "Weekend Binger"
-        val dominantSide: String,       // "weekday" or "weekend"
+        val weekdayAvgMinutes: Int, // avg minutes per weekday
+        val weekendAvgMinutes: Int, // avg minutes per weekend day
+        val weekdayLabel: String, // e.g. "Weekday Warrior"
+        val weekendLabel: String, // e.g. "Weekend Binger"
+        val dominantSide: String, // "weekday" or "weekend"
         // Day breakdown: list of 7 (Mon=0..Sun=6), each 0-100 intensity
         val dailyIntensity: List<Int>,
         override val previewUrl: String? = null
@@ -184,8 +180,8 @@ sealed interface SpotlightStoryPage {
         override val id: String = "binge_session",
         override val conversationalText: String,
         val artistName: String,
-        val bingeCount: Int,            // tracks in a row
-        val totalBingeMinutes: Int,     // total time in that session
+        val bingeCount: Int, // tracks in a row
+        val totalBingeMinutes: Int, // total time in that session
         override val previewUrl: String? = null
     ) : SpotlightStoryPage
 
@@ -193,11 +189,11 @@ sealed interface SpotlightStoryPage {
     data class TimeOfDayVibes(
         override val id: String = "time_of_day_vibes",
         override val conversationalText: String,
-        val morningPercent: Int,        // 5-11
-        val afternoonPercent: Int,      // 12-17
-        val eveningPercent: Int,        // 18-21
-        val nightPercent: Int,          // 22-4
-        val dominantPeriod: String,     // "morning" | "afternoon" | "evening" | "night"
+        val morningPercent: Int, // 5-11
+        val afternoonPercent: Int, // 12-17
+        val eveningPercent: Int, // 18-21
+        val nightPercent: Int, // 22-4
+        val dominantPeriod: String, // "morning" | "afternoon" | "evening" | "night"
         override val previewUrl: String? = null
     ) : SpotlightStoryPage
 
@@ -205,19 +201,19 @@ sealed interface SpotlightStoryPage {
     data class BadgesEarned(
         override val id: String = "badges_earned",
         override val conversationalText: String,
-        val badges: List<BadgeEntry>,       // Recently earned / recently starred badges
-        val totalEarned: Int,               // Total earned badge count
-        val totalPossible: Int,             // Total badge count
+        val badges: List<BadgeEntry>, // Recently earned / recently starred badges
+        val totalEarned: Int, // Total earned badge count
+        val totalPossible: Int, // Total badge count
         override val previewUrl: String? = null
     ) : SpotlightStoryPage {
         @Immutable
         data class BadgeEntry(
             val name: String,
             val description: String,
-            val iconName: String,           // Material icon name for rendering
+            val iconName: String, // Material icon name for rendering
             val category: String,
-            val stars: Int,                 // 0-5
-            val isNewThisPeriod: Boolean    // False = star upgrade, True = newly earned
+            val stars: Int, // 0-5
+            val isNewThisPeriod: Boolean // False = star upgrade, True = newly earned
         )
     }
 
@@ -229,7 +225,7 @@ sealed interface SpotlightStoryPage {
         val currentTitle: String,
         val totalXp: Long,
         val xpForNextLevel: Long,
-        val levelProgress: Float,           // 0.0-1.0
+        val levelProgress: Float, // 0.0-1.0
         val xpEarnedThisPeriod: Long,
         override val previewUrl: String? = null
     ) : SpotlightStoryPage
@@ -260,6 +256,7 @@ sealed interface SpotlightStoryPage {
     ) : SpotlightStoryPage {
         @Immutable
         data class ArtistEntry(val name: String, val imageUrl: String?)
+
         @Immutable
         data class SongEntry(val title: String, val imageUrl: String?)
     }

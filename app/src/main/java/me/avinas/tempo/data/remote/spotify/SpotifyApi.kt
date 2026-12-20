@@ -20,7 +20,7 @@ interface SpotifyApi {
         const val BASE_URL = "https://api.spotify.com/v1/"
         const val AUTH_URL = "https://accounts.spotify.com/authorize"
         const val TOKEN_URL = "https://accounts.spotify.com/api/token"
-        
+
         // Scopes required for Tempo features:
         // - user-read-private: Market-specific searches and user product info
         // - user-read-recently-played: Import recent listening history for onboarding
@@ -28,7 +28,7 @@ interface SpotifyApi {
         // - user-library-read: Access user's saved/liked tracks with exact timestamps
         // - playlist-read-private: Access user's playlists (including "Your Top Songs" yearly wraps)
         const val SCOPES = "user-read-private user-read-recently-played user-top-read user-library-read playlist-read-private user-read-playback-state"
-        
+
         const val REDIRECT_URI = "tempo://spotify-callback"
     }
 
@@ -100,14 +100,14 @@ interface SpotifyApi {
         @Header("Authorization") authorization: String,
         @Path("id") artistId: String
     ): Response<SpotifyFullArtist>
-    
+
     /** Batch version of [getArtist]; `ids` is comma-separated, max 50. */
     @GET("artists")
     suspend fun getMultipleArtists(
         @Header("Authorization") authorization: String,
         @Query("ids") ids: String
     ): Response<SpotifyMultipleArtistsResponse>
-    
+
     /**
      * Up to 10 top tracks for an artist, used to approximate audio features from the user's
      * history now that Spotify's audio-features API is gone. `market` is required by the API.
@@ -210,6 +210,8 @@ interface SpotifyApi {
         @Query("limit") limit: Int = 100,
         @Query("offset") offset: Int = 0,
         @Query("market") market: String? = null,
-        @Query("fields") fields: String = "items(added_at,track(id,name,artists,album,duration_ms,popularity,explicit,external_ids,preview_url)),total,next"
+        @Query(
+            "fields"
+        ) fields: String = "items(added_at,track(id,name,artists,album,duration_ms,popularity,explicit,external_ids,preview_url)),total,next"
     ): Response<SpotifyPlaylistTracksResponse>
 }

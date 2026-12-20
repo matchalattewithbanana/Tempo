@@ -10,7 +10,7 @@ import java.io.Serializable
 @Immutable
 sealed class SpotlightCardData : Serializable {
     abstract val id: String
-    
+
     // 1. Cosmic Clock (Day vs Night) - Replaces basic time distribution
     @Immutable
     data class CosmicClock(
@@ -67,7 +67,7 @@ sealed class SpotlightCardData : Serializable {
         val percentOfListening: Int, // % of total listening since discovery
         val confidence: String = "MEDIUM" // Phase 3: HIGH/MEDIUM/LOW data quality
     ) : SpotlightCardData()
-    
+
     // Enhanced Existing Cards
 
     @Immutable
@@ -86,7 +86,6 @@ sealed class SpotlightCardData : Serializable {
         val peakTimeRange: String, // "22:00 - 02:00"
         val totalMinutes: Int
     ) : SpotlightCardData()
-
 
     // 8. Artist Loyalty ("The Deep Cut") -> Replaces "The Stan Card" concept
     @Immutable

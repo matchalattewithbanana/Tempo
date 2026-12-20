@@ -25,7 +25,7 @@ internal data class MusicoletPeriodFile(
     val kind: MusicoletPeriodKind,
     val year: Int,
     /** Month 1–12 or week number; null when the file name carries no bucket. */
-    val bucket: Int?,
+    val bucket: Int?
 )
 
 /** What a Musicolet backup (or a bare database file) yielded. */
@@ -33,7 +33,7 @@ internal data class MusicoletArchive(
     val songLog: File?,
     val periodFiles: List<MusicoletPeriodFile>,
     val entriesSeen: Int,
-    val periodFilesSkipped: Int,
+    val periodFilesSkipped: Int
 )
 
 /**
@@ -70,13 +70,13 @@ internal object MusicoletArchiveReader {
         return MusicoletPeriodFile(
             file = File(name),
             kind =
-                when (code.uppercase(Locale.ROOT)) {
-                    "M" -> MusicoletPeriodKind.MONTH
-                    "W" -> MusicoletPeriodKind.WEEK
-                    else -> MusicoletPeriodKind.YEAR
-                },
+            when (code.uppercase(Locale.ROOT)) {
+                "M" -> MusicoletPeriodKind.MONTH
+                "W" -> MusicoletPeriodKind.WEEK
+                else -> MusicoletPeriodKind.YEAR
+            },
             year = year.toIntOrNull() ?: return null,
-            bucket = bucket.toIntOrNull(),
+            bucket = bucket.toIntOrNull()
         )
     }
 
@@ -86,11 +86,7 @@ internal object MusicoletArchiveReader {
      * [fileName] is only consulted to decide ZIP-versus-bare before the bytes are
      * sniffed; a `.zip` that is not a ZIP and a ZIP with no extension both work.
      */
-    fun read(
-        stream: InputStream,
-        fileName: String,
-        workDir: File,
-    ): MusicoletArchive {
+    fun read(stream: InputStream, fileName: String, workDir: File): MusicoletArchive {
         workDir.mkdirs()
         val buffered = BufferedInputStream(stream, 64 * 1024)
         buffered.mark(4)
@@ -98,19 +94,18 @@ internal object MusicoletArchiveReader {
         val read = buffered.read(magic)
         buffered.reset()
         val isZip =
-            (read >= 4 &&
-                magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() &&
-                magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()) ||
+            (
+                read >= 4 &&
+                    magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() &&
+                    magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()
+                ) ||
                 fileName.endsWith(".zip", ignoreCase = true) ||
                 fileName.endsWith(".backup", ignoreCase = true)
 
         return if (isZip) readZip(buffered, workDir) else readBareDatabase(buffered, workDir)
     }
 
-    private fun readBareDatabase(
-        stream: InputStream,
-        workDir: File,
-    ): MusicoletArchive {
+    private fun readBareDatabase(stream: InputStream, workDir: File): MusicoletArchive {
         val target = File(workDir, SONG_DB_NAME)
         val imported = try {
             decryptToFile(stream, target, MAX_MEMBER_BYTES)
@@ -124,14 +119,11 @@ internal object MusicoletArchiveReader {
             songLog = target,
             periodFiles = emptyList(),
             entriesSeen = 1,
-            periodFilesSkipped = 0,
+            periodFilesSkipped = 0
         )
     }
 
-    private fun readZip(
-        stream: InputStream,
-        workDir: File,
-    ): MusicoletArchive {
+    private fun readZip(stream: InputStream, workDir: File): MusicoletArchive {
         var songLog: File? = null
         val periods = mutableListOf<MusicoletPeriodFile>()
         var entriesSeen = 0
@@ -160,7 +152,13 @@ internal object MusicoletArchiveReader {
                 val remaining = MAX_TOTAL_BYTES - totalBytes
                 if (remaining <= 0) break
                 val memberBudget = minOf(MAX_MEMBER_BYTES, remaining)
-                val safeName = if (isSongLog) SONG_DB_NAME else periodFileName(requireNotNull(period))
+                val safeName = if (isSongLog) {
+                    SONG_DB_NAME
+                } else {
+                    periodFileName(
+                        requireNotNull(period)
+                    )
+                }
                 val target = File(workDir, safeName)
                 val bytesRead = try {
                     decryptToFile(zip, target, memberBudget)
@@ -175,7 +173,13 @@ internal object MusicoletArchiveReader {
                     continue
                 }
                 totalBytes += bytesRead
-                if (isSongLog) songLog = target else if (period != null) periods.add(period.copy(file = target))
+                if (isSongLog) {
+                    songLog = target
+                } else if (period !=
+                    null
+                ) {
+                    periods.add(period.copy(file = target))
+                }
             }
         }
 
@@ -183,7 +187,7 @@ internal object MusicoletArchiveReader {
             songLog = songLog,
             periodFiles = periods,
             entriesSeen = entriesSeen,
-            periodFilesSkipped = skipped,
+            periodFilesSkipped = skipped
         )
     }
 
@@ -206,11 +210,18 @@ internal object MusicoletArchiveReader {
         if (prefixSize <= 0) return null
         input.unread(prefix, 0, prefixSize)
         val rawSqlite = prefixSize == prefix.size && MusicoletCrypto.looksLikeSqlite(prefix)
-        val cipher: Cipher? = if (rawSqlite) null else runCatching {
-            Cipher.getInstance("Blowfish/ECB/NoPadding").apply {
-                init(Cipher.DECRYPT_MODE, SecretKeySpec(MusicoletCrypto.KEY.toByteArray(Charsets.UTF_8), "Blowfish"))
-            }
-        }.getOrNull()
+        val cipher: Cipher? = if (rawSqlite) {
+            null
+        } else {
+            runCatching {
+                Cipher.getInstance("Blowfish/ECB/NoPadding").apply {
+                    init(
+                        Cipher.DECRYPT_MODE,
+                        SecretKeySpec(MusicoletCrypto.KEY.toByteArray(Charsets.UTF_8), "Blowfish")
+                    )
+                }
+            }.getOrNull()
+        }
         if (!rawSqlite && cipher == null) return null
 
         var total = 0L
@@ -249,13 +260,21 @@ internal object MusicoletArchiveReader {
                             file.seek(file.length() - pad)
                             val tail = ByteArray(pad)
                             file.readFully(tail)
-                            if (tail.all { (it.toInt() and 0xff) == pad }) file.setLength(file.length() - pad)
+                            if (tail.all { (it.toInt() and 0xff) == pad }) {
+                                file.setLength(file.length() - pad)
+                            }
                         }
                     }
                 }
             }
             val header = ByteArray(16)
-            target.inputStream().use { if (it.read(header) != header.size || !MusicoletCrypto.looksLikeSqlite(header)) return null.also { target.delete() } }
+            target.inputStream().use {
+                if (it.read(header) != header.size ||
+                    !MusicoletCrypto.looksLikeSqlite(header)
+                ) {
+                    return null.also { target.delete() }
+                }
+            }
             total
         } catch (limitExceeded: MemberLimitExceeded) {
             target.delete()

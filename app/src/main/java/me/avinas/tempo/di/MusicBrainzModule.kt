@@ -1,22 +1,22 @@
 package me.avinas.tempo.di
 
 import com.squareup.moshi.Moshi
-import me.avinas.tempo.data.remote.interceptors.RetryInterceptor
-import me.avinas.tempo.data.remote.interceptors.UserAgentInterceptor
-import me.avinas.tempo.data.remote.musicbrainz.CoverArtArchiveApi
-import me.avinas.tempo.data.remote.musicbrainz.MusicBrainzApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
+import javax.inject.Named
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
+import me.avinas.tempo.data.remote.interceptors.RetryInterceptor
+import me.avinas.tempo.data.remote.interceptors.UserAgentInterceptor
+import me.avinas.tempo.data.remote.musicbrainz.CoverArtArchiveApi
+import me.avinas.tempo.data.remote.musicbrainz.MusicBrainzApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
-import java.util.concurrent.TimeUnit
-import javax.inject.Named
-import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -63,21 +63,16 @@ object MusicBrainzModule {
     fun provideMusicBrainzRetrofit(
         @Named("musicbrainz") okHttpClient: OkHttpClient,
         moshi: Moshi
-    ): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(MusicBrainzApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .build()
-    }
+    ): Retrofit = Retrofit.Builder()
+        .baseUrl(MusicBrainzApi.BASE_URL)
+        .client(okHttpClient)
+        .addConverterFactory(MoshiConverterFactory.create(moshi))
+        .build()
 
     @Provides
     @Singleton
-    fun provideMusicBrainzApi(
-        @Named("musicbrainz") retrofit: Retrofit
-    ): MusicBrainzApi {
-        return retrofit.create(MusicBrainzApi::class.java)
-    }
+    fun provideMusicBrainzApi(@Named("musicbrainz") retrofit: Retrofit): MusicBrainzApi =
+        retrofit.create(MusicBrainzApi::class.java)
 
     /**
      * OkHttpClient for Cover Art Archive (no rate limiting needed).
@@ -85,9 +80,7 @@ object MusicBrainzModule {
     @Provides
     @Singleton
     @Named("coverart")
-    fun provideCoverArtOkHttpClient(
-        userAgentInterceptor: UserAgentInterceptor
-    ): OkHttpClient {
+    fun provideCoverArtOkHttpClient(userAgentInterceptor: UserAgentInterceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -111,19 +104,14 @@ object MusicBrainzModule {
     fun provideCoverArtRetrofit(
         @Named("coverart") okHttpClient: OkHttpClient,
         moshi: Moshi
-    ): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(CoverArtArchiveApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .build()
-    }
+    ): Retrofit = Retrofit.Builder()
+        .baseUrl(CoverArtArchiveApi.BASE_URL)
+        .client(okHttpClient)
+        .addConverterFactory(MoshiConverterFactory.create(moshi))
+        .build()
 
     @Provides
     @Singleton
-    fun provideCoverArtArchiveApi(
-        @Named("coverart") retrofit: Retrofit
-    ): CoverArtArchiveApi {
-        return retrofit.create(CoverArtArchiveApi::class.java)
-    }
+    fun provideCoverArtArchiveApi(@Named("coverart") retrofit: Retrofit): CoverArtArchiveApi =
+        retrofit.create(CoverArtArchiveApi::class.java)
 }

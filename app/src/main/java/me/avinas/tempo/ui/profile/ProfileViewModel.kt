@@ -1,8 +1,32 @@
 package me.avinas.tempo.ui.profile
 
+import android.content.Context
+import android.util.Log
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.UserLevel
@@ -10,33 +34,8 @@ import me.avinas.tempo.data.profile.ProfileIdentityManager
 import me.avinas.tempo.data.repository.ChallengeRepository
 import me.avinas.tempo.data.repository.GamificationRepository
 import me.avinas.tempo.data.repository.RefreshCoordinator
-import me.avinas.tempo.data.stats.GamificationEngine
-
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
-import android.content.Context
-import android.util.Log
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.retryWhen
 import me.avinas.tempo.data.repository.observeChallengeDays
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import androidx.compose.runtime.Immutable
-import java.time.ZoneId
+import me.avinas.tempo.data.stats.GamificationEngine
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
@@ -46,11 +45,10 @@ class ProfileViewModel @Inject constructor(
     private val profileIdentityManager: ProfileIdentityManager,
     private val tracker: AnalyticsTracker
 ) : ViewModel() {
-    
-    
+
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
-    
+
     private val retryRequests = MutableStateFlow(0L)
 
     suspend fun observeWhileVisible(): Unit = coroutineScope {
@@ -60,22 +58,33 @@ class ProfileViewModel @Inject constructor(
     }
 
     suspend fun observeChallenges(context: Context) {
-        observeChallengeDays(context).combine(retryRequests) { day, _ -> day }.collectLatest { day ->
+        observeChallengeDays(context).combine(retryRequests) { day, _ ->
+            day
+        }.collectLatest { day ->
             _uiState.update { state ->
                 val date = day.date.toString()
                 if (state.challengeDate != date) {
-                    state.copy(challenges = emptyList(), challengeXpTotal = 0, challengesLoaded = false, challengeDate = date)
-                } else state
+                    state.copy(
+                        challenges = emptyList(),
+                        challengeXpTotal = 0,
+                        challengesLoaded = false,
+                        challengeDate = date
+                    )
+                } else {
+                    state
+                }
             }
             coroutineScope {
                 var refreshCompleted = false
                 launch {
-                    challengeRepository.observeChallenges(day.date).collectProfile(ProfileProblem.CHALLENGES) { challenges ->
+                    challengeRepository.observeChallenges(
+                        day.date
+                    ).collectProfile(ProfileProblem.CHALLENGES) { challenges ->
                         _uiState.update { state ->
                             state.copy(
                                 challenges = challenges,
                                 challengeXpTotal = challenges.sumOf { it.xpReward },
-                                challengesLoaded = refreshCompleted || challenges.isNotEmpty(),
+                                challengesLoaded = refreshCompleted || challenges.isNotEmpty()
                             )
                         }
                     }
@@ -95,7 +104,10 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private suspend fun <T> Flow<T>.collectProfile(problem: ProfileProblem, publish: suspend (T) -> Unit) {
+    private suspend fun <T> Flow<T>.collectProfile(
+        problem: ProfileProblem,
+        publish: suspend (T) -> Unit
+    ) {
         onEach { value ->
             publish(value)
             setProblem(problem, false)
@@ -109,7 +121,16 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun setProblem(problem: ProfileProblem, failed: Boolean) {
-        _uiState.update { it.copy(problems = if (failed) it.problems + problem else it.problems - problem) }
+        _uiState.update {
+            it.copy(
+                problems = if (failed) {
+                    it.problems + problem
+                } else {
+                    it.problems -
+                        problem
+                }
+            )
+        }
     }
 
     private fun reportProblem(problem: ProfileProblem, failure: Exception) {
@@ -119,10 +140,13 @@ class ProfileViewModel @Inject constructor(
 
     private fun CoroutineScope.observeData() {
         launch {
-            gamificationRepository.observeUserLevel().collectProfile(ProfileProblem.LEVEL) { level ->
+            gamificationRepository.observeUserLevel().collectProfile(
+                ProfileProblem.LEVEL
+            ) { level ->
                 val currentLevel = level ?: UserLevel()
                 val previousLevel = _uiState.value.userLevel.currentLevel
-                val shouldCelebrate = level != null && previousLevel > 0 && level.currentLevel > previousLevel
+                val shouldCelebrate =
+                    level != null && previousLevel > 0 && level.currentLevel > previousLevel
                 // Render the initial hero as soon as its level row arrives. Later
                 // level changes and celebrations publish together with their title.
                 if (!_uiState.value.levelLoaded) {
@@ -130,25 +154,35 @@ class ProfileViewModel @Inject constructor(
                 }
                 val uniqueArtists = if (currentLevel.currentLevel >= 5) {
                     gamificationRepository.getUniqueArtistCount()
-                } else 0
-                val calculatedTitle = GamificationEngine.computeTitle(currentLevel.currentLevel, uniqueArtists)
+                } else {
+                    0
+                }
+                val calculatedTitle = GamificationEngine.computeTitle(
+                    currentLevel.currentLevel,
+                    uniqueArtists
+                )
                 val streakZone = gamificationRepository.getStreakAnchorZone()
                 _uiState.update {
                     it.copy(
                         userLevel = currentLevel,
                         userTitle = calculatedTitle,
                         streakAnchorZone = streakZone,
-                        showLevelUpCelebration = shouldCelebrate || it.showLevelUpCelebration,
+                        showLevelUpCelebration = shouldCelebrate || it.showLevelUpCelebration
                     )
                 }
             }
         }
-        
+
         launch {
-            gamificationRepository.observeAllBadges().collectProfile(ProfileProblem.BADGES) { badges ->
+            gamificationRepository.observeAllBadges().collectProfile(
+                ProfileProblem.BADGES
+            ) { badges ->
                 _uiState.update { state ->
-                    val filteredBadges = if (state.selectedCategory == null) badges
-                        else badges.filter { it.category == state.selectedCategory }
+                    val filteredBadges = if (state.selectedCategory == null) {
+                        badges
+                    } else {
+                        badges.filter { it.category == state.selectedCategory }
+                    }
                     state.copy(
                         allBadges = badges,
                         badgesLoaded = true,
@@ -163,15 +197,19 @@ class ProfileViewModel @Inject constructor(
                 }
             }
         }
-        
+
         launch {
-            gamificationRepository.observeUnacknowledgedBadges().collectProfile(ProfileProblem.CELEBRATIONS) { badges ->
+            gamificationRepository.observeUnacknowledgedBadges().collectProfile(
+                ProfileProblem.CELEBRATIONS
+            ) { badges ->
                 _uiState.update { it.copy(unacknowledgedBadges = badges) }
             }
         }
-        
+
         launch {
-            profileIdentityManager.profileIdentity.collectProfile(ProfileProblem.IDENTITY) { identity ->
+            profileIdentityManager.profileIdentity.collectProfile(
+                ProfileProblem.IDENTITY
+            ) { identity ->
                 _uiState.update {
                     it.copy(
                         userName = identity.userName,
@@ -181,8 +219,7 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
-    
-    
+
     /**
      * Listen for "new track recorded" events from MusicTrackingService.
      * Uses debounce to avoid processing rapid-fire events (e.g., skips).
@@ -198,7 +235,7 @@ class ProfileViewModel @Inject constructor(
                 }
         }
     }
-    
+
     /** Refresh gamification without showing the full loading indicator. */
     private suspend fun silentRefresh() {
         try {
@@ -211,7 +248,7 @@ class ProfileViewModel @Inject constructor(
             Log.w("ProfileViewModel", "Background refresh failed", failure)
         }
     }
-    
+
     /** Pull-to-refresh also releases observers waiting to be retried. */
     suspend fun refresh() {
         if (_uiState.value.isRefreshing) return
@@ -226,7 +263,11 @@ class ProfileViewModel @Inject constructor(
 
     private suspend fun refreshProfileData(refreshChallenges: Boolean = true) {
         try {
-            if (refreshChallenges) challengeRepository.refreshChallengeProgress(recomputeLevel = false)
+            if (refreshChallenges) {
+                challengeRepository.refreshChallengeProgress(
+                    recomputeLevel = false
+                )
+            }
             gamificationRepository.fullRefresh()
             setProblem(ProfileProblem.REFRESH, false)
         } catch (cancelled: CancellationException) {
@@ -238,24 +279,38 @@ class ProfileViewModel @Inject constructor(
 
     fun onCategorySelected(category: String?) {
         _uiState.update { state ->
-            val filteredBadges = if (category == null) state.allBadges
-                else state.allBadges.filter { it.category == category }
+            val filteredBadges = if (category == null) {
+                state.allBadges
+            } else {
+                state.allBadges.filter { it.category == category }
+            }
             state.copy(selectedCategory = category, filteredBadges = filteredBadges)
         }
     }
-    
+
     fun dismissLevelUpCelebration() {
         _uiState.update { it.copy(showLevelUpCelebration = false) }
     }
-    
+
     fun acknowledgeBadges(badgeIds: List<String>) {
         if (badgeIds.isEmpty() || _uiState.value.acknowledgingBadges) return
-        _uiState.update { it.copy(acknowledgingBadges = true, problems = it.problems - ProfileProblem.ACKNOWLEDGEMENT) }
+        _uiState.update {
+            it.copy(
+                acknowledgingBadges = true,
+                problems =
+                it.problems - ProfileProblem.ACKNOWLEDGEMENT
+            )
+        }
         viewModelScope.launch {
             try {
                 gamificationRepository.markBadgesAsAcknowledged(badgeIds)
                 _uiState.update { state ->
-                    state.copy(unacknowledgedBadges = state.unacknowledgedBadges.filterNot { it.badgeId in badgeIds })
+                    state.copy(
+                        unacknowledgedBadges = state.unacknowledgedBadges.filterNot {
+                            it.badgeId in
+                                badgeIds
+                        }
+                    )
                 }
                 runCatching { tracker.track(FeatureFirstUsed(TempoFeature.GAMIFICATION_PROFILE)) }
             } catch (cancelled: CancellationException) {
@@ -305,15 +360,18 @@ data class ProfileUiState(
         fun computeAlmostUnlockedBadges(allBadges: List<Badge>): List<Badge> =
             allBadges.filter { !it.isMaxed && it.progressFraction >= 0.7f }
 
-        fun computeTotalStars(allBadges: List<Badge>): Int =
-            allBadges.filter { it.badgeId !in GamificationEngine.BEGINNER_BADGES }.sumOf { it.stars }
+        fun computeTotalStars(allBadges: List<Badge>): Int = allBadges.filter {
+            it.badgeId !in GamificationEngine.BEGINNER_BADGES
+        }.sumOf { it.stars }
 
         fun computeMaxPossibleStars(allBadges: List<Badge>): Int =
             allBadges.filter { it.badgeId !in GamificationEngine.BEGINNER_BADGES }.size * 5
     }
 }
 
-internal fun selectFeaturedBadge(badges: List<Badge>): Badge? =
-    badges.asSequence()
-        .filter { !it.isMaxed && it.badgeId !in GamificationEngine.BEGINNER_BADGES && it.progressFraction >= 0.5f }
-        .maxWithOrNull(compareBy<Badge> { !it.isEarned }.thenBy { it.progressFraction })
+internal fun selectFeaturedBadge(badges: List<Badge>): Badge? = badges.asSequence()
+    .filter {
+        !it.isMaxed && it.badgeId !in GamificationEngine.BEGINNER_BADGES &&
+            it.progressFraction >= 0.5f
+    }
+    .maxWithOrNull(compareBy<Badge> { !it.isEarned }.thenBy { it.progressFraction })

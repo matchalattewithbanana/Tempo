@@ -41,7 +41,7 @@ import me.avinas.tempo.ui.utils.scaledSize
 fun BatteryOptimizationScreen(
     onOptimize: () -> Unit,
     onSkip: () -> Unit,
-    onBack: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -74,10 +74,10 @@ fun BatteryOptimizationScreen(
 
     me.avinas.tempo.ui.components.DeepOceanBackground(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top bar — back left, skip right; footer stays button-only.
@@ -100,7 +100,7 @@ fun BatteryOptimizationScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White,
+                            tint = Color.White
                         )
                     }
                 }
@@ -115,18 +115,18 @@ fun BatteryOptimizationScreen(
                     Text(
                         text = stringResource(R.string.battery_skip),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
             // Scrollable explainer content — never clips on small screens.
             Column(
                 modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -140,7 +140,7 @@ fun BatteryOptimizationScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             lineHeight = adaptiveTextUnitByCategory(32.sp, 28.sp, 26.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(modifier = Modifier.height(rememberScreenHeightPercentage(0.02f)))
@@ -152,7 +152,7 @@ fun BatteryOptimizationScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             fontSize = adaptiveTextUnitByCategory(16.sp, 15.sp, 14.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -166,7 +166,7 @@ fun BatteryOptimizationScreen(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             requestBatteryOptimizationExemption(context)
-                        },
+                        }
                     ) {
                         BatteryUsageMockup()
                     }

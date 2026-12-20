@@ -21,8 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +50,7 @@ import me.avinas.tempo.ui.utils.isSmallScreen
  * Permission setup screen that guides users through granting Notification Listener access.
  */
 @Composable
-fun PermissionScreen(
-    onPermissionGranted: () -> Unit,
-    onSkip: () -> Unit,
-) {
+fun PermissionScreen(onPermissionGranted: () -> Unit, onSkip: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var notificationListenerGranted by remember { mutableStateOf(false) }
@@ -85,10 +82,10 @@ fun PermissionScreen(
 
     me.avinas.tempo.ui.components.DeepOceanBackground(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top skip bar — keeps the footer to the shared button-only spec.
@@ -124,11 +121,11 @@ fun PermissionScreen(
             // Scrollable explainer content
             Column(
                 modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -142,7 +139,7 @@ fun PermissionScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             lineHeight = adaptiveTextUnitByCategory(32.sp, 28.sp, 26.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -154,7 +151,7 @@ fun PermissionScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             fontSize = adaptiveTextUnitByCategory(16.sp, 15.sp, 14.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -168,7 +165,7 @@ fun PermissionScreen(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             openNotificationListenerSettings(context)
-                        },
+                        }
                     ) {
                         NotificationAccessMockup()
                     }
@@ -181,7 +178,7 @@ fun PermissionScreen(
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             PermissionFactCard(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -189,7 +186,7 @@ fun PermissionScreen(
                                 accent = Color(0xFF22C55E),
                                 title = stringResource(R.string.perm_music_only),
                                 body = stringResource(R.string.perm_music_apps),
-                                bodyColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             PermissionFactCard(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -197,7 +194,7 @@ fun PermissionScreen(
                                 accent = Color(0xFFEF4444),
                                 title = stringResource(R.string.perm_private_data),
                                 body = stringResource(R.string.perm_we_ignore),
-                                bodyColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
@@ -207,20 +204,20 @@ fun PermissionScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.perm_runs_efficient),
                                 textAlign = TextAlign.Center,
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
@@ -249,26 +246,26 @@ private fun PermissionFactCard(
     accent: Color,
     title: String,
     body: String,
-    bodyColor: Color,
+    bodyColor: Color
 ) {
     GlassCard(
         modifier = modifier,
         backgroundColor = accent.copy(alpha = 0.1f),
-        contentPadding = PaddingValues(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp)),
+        contentPadding = PaddingValues(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp))
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier =
-                    Modifier
-                        .size(32.dp)
-                        .background(accent.copy(alpha = 0.2f), CircleShape),
-                contentAlignment = Alignment.Center,
+                Modifier
+                    .size(32.dp)
+                    .background(accent.copy(alpha = 0.2f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(16.dp)
                 )
             }
 
@@ -282,7 +279,7 @@ private fun PermissionFactCard(
                 letterSpacing = 1.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -293,7 +290,7 @@ private fun PermissionFactCard(
                 color = bodyColor,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -304,7 +301,7 @@ internal fun isNotificationListenerEnabled(context: Context): Boolean {
     val flat =
         Settings.Secure.getString(
             context.contentResolver,
-            "enabled_notification_listeners",
+            "enabled_notification_listeners"
         )
 
     if (flat.isNullOrEmpty()) return false

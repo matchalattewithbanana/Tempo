@@ -1,9 +1,9 @@
 package me.avinas.tempo.data.importexport
 
 import com.squareup.moshi.*
+import java.lang.reflect.Type
 import me.avinas.tempo.data.local.Converters.LIST_DELIMITER
 import me.avinas.tempo.data.local.entities.*
-import java.lang.reflect.Type
 
 /**
  * Moshi adapter for ArtistRole enum.
@@ -11,7 +11,7 @@ import java.lang.reflect.Type
 class ArtistRoleAdapter {
     @ToJson
     fun toJson(role: ArtistRole): String = role.name
-    
+
     @FromJson
     fun fromJson(value: String): ArtistRole = try {
         ArtistRole.valueOf(value)
@@ -26,7 +26,7 @@ class ArtistRoleAdapter {
 class EnrichmentStatusAdapter {
     @ToJson
     fun toJson(status: EnrichmentStatus): String = status.name
-    
+
     @FromJson
     fun fromJson(value: String): EnrichmentStatus = try {
         EnrichmentStatus.valueOf(value)
@@ -41,7 +41,7 @@ class EnrichmentStatusAdapter {
 class SpotifyEnrichmentStatusAdapter {
     @ToJson
     fun toJson(status: SpotifyEnrichmentStatus): String = status.name
-    
+
     @FromJson
     fun fromJson(value: String): SpotifyEnrichmentStatus = try {
         SpotifyEnrichmentStatus.valueOf(value)
@@ -56,7 +56,7 @@ class SpotifyEnrichmentStatusAdapter {
 class AudioFeaturesSourceAdapter {
     @ToJson
     fun toJson(source: AudioFeaturesSource): String = source.name
-    
+
     @FromJson
     fun fromJson(value: String): AudioFeaturesSource = try {
         AudioFeaturesSource.valueOf(value)
@@ -86,7 +86,11 @@ class AudioFeaturesSourceAdapter {
  *    splitting on the database delimiter instead of failing the restore.
  */
 class StringListAdapterFactory : JsonAdapter.Factory {
-    override fun create(type: Type, annotations: MutableSet<out Annotation>, moshi: Moshi): JsonAdapter<*>? {
+    override fun create(
+        type: Type,
+        annotations: MutableSet<out Annotation>,
+        moshi: Moshi
+    ): JsonAdapter<*>? {
         if (Types.getRawType(type) != List::class.java) return null
         val elementType = Types.collectionElementType(type, List::class.java)
         if (elementType != String::class.java) return null
@@ -142,7 +146,6 @@ class StringListAdapterFactory : JsonAdapter.Factory {
         }
     }
 }
-
 
 /**
  * Build Moshi instance with all required adapters for import/export.

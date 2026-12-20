@@ -38,13 +38,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import me.avinas.tempo.R
-import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.theme.TempoWidgetColors
+import me.avinas.tempo.widget.theme.TempoWidgetTheme
 import me.avinas.tempo.widget.utils.WidgetHub
 import me.avinas.tempo.widget.utils.WidgetNavigation
 import me.avinas.tempo.widget.utils.appWidgetBackground
-import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.cancelPeriodicWidgetUpdateIfUnused
+import me.avinas.tempo.widget.utils.scheduleImmediateWidgetUpdate
 import me.avinas.tempo.widget.utils.schedulePeriodicWidgetUpdate
 
 class TempoArtistWidget : GlanceAppWidget() {
@@ -54,10 +54,13 @@ class TempoArtistWidget : GlanceAppWidget() {
         provideContent {
             TempoWidgetTheme {
                 val prefs = currentState<Preferences>()
-                val artistName = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_NAME)] ?: context.getString(R.string.widget_no_listening)
-                val artistHours = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_HOURS)] ?: "—"
+                val artistName =
+                    prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_NAME)]
+                        ?: context.getString(R.string.widget_no_listening)
+                val artistHours =
+                    prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_HOURS)] ?: "—"
                 val artistImageInfo = prefs[stringPreferencesKey(WidgetHub.PREF_TOP_ARTIST_IMAGE)]
-                
+
                 // Get widget size to generate pixel-perfect bitmap
                 val size = LocalSize.current
                 // Convert Dp to Px (Approximate for now, or use a fixed high-res canvas like 800x800 and scale down)
@@ -65,25 +68,30 @@ class TempoArtistWidget : GlanceAppWidget() {
                 val pixels = me.avinas.tempo.widget.utils.getPixelSize(context, size)
                 val widthPx = pixels.width
                 val heightPx = pixels.height
-                
+
                 // Decode artist image (with size cap to prevent OOM)
                 val artistBitmap = if (artistImageInfo != null) {
-                    me.avinas.tempo.widget.utils.BitmapGenerator.decodeBitmapSafe(artistImageInfo, 512)
-                } else null
-                
+                    me.avinas.tempo.widget.utils.BitmapGenerator.decodeBitmapSafe(
+                        artistImageInfo,
+                        512
+                    )
+                } else {
+                    null
+                }
+
                 // Generate the ART
-                // In a real app complexity, this should be cached/worker-generated to save UI thread, 
-                // but since this is 'provideContent' it runs in a suspend function which is okay for on-demand generation 
-                // IF it's not too heavy. 
+                // In a real app complexity, this should be cached/worker-generated to save UI thread,
+                // but since this is 'provideContent' it runs in a suspend function which is okay for on-demand generation
+                // IF it's not too heavy.
                 val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateArtistSpotlight(
-                    context, 
+                    context,
                     widthPx.coerceAtLeast(100), // Safety min size
-                    heightPx.coerceAtLeast(100), 
-                    artistBitmap, 
-                    artistName, 
+                    heightPx.coerceAtLeast(100),
+                    artistBitmap,
+                    artistName,
                     artistHours
                 )
-                
+
                 Box(
                     modifier = GlanceModifier
                         .appWidgetBackground()

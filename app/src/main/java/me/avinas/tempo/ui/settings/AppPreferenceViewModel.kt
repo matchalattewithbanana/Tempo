@@ -1,26 +1,26 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.data.local.entities.ManualContentRuleResolver
-import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.DefaultMusicApps
 import me.avinas.tempo.data.InstalledApp
 import me.avinas.tempo.data.InstalledAppsProvider
+import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.dao.ManualContentMarkDao
 import me.avinas.tempo.data.local.entities.AppPreference
 import me.avinas.tempo.data.local.entities.ManualContentMark
+import me.avinas.tempo.data.local.entities.ManualContentRuleResolver
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
 import me.avinas.tempo.data.repository.AppPreferenceRepository
 import me.avinas.tempo.data.repository.ListeningRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackRepository
-import javax.inject.Inject
 
 data class AppPreferenceUiState(
     val preinstalledApps: List<AppPreference> = emptyList(),
@@ -46,7 +46,8 @@ data class AppPreferenceUiState(
 /**
  * An inbox entry: an app Tempo refused to track, plus enough context for the user to recognize
  * what it was doing ("Voice message", 4 times).
- */data class DetectedAppUi(
+ */
+data class DetectedAppUi(
     val packageName: String,
     val displayName: String,
     val lastTitle: String?,
@@ -69,7 +70,7 @@ class AppPreferenceViewModel @Inject constructor(
     private val listeningRepository: ListeningRepository,
     private val statsRepository: StatsRepository,
     private val transactionRunner: DatabaseTransactionRunner,
-    private val installedAppsProvider: InstalledAppsProvider,
+    private val installedAppsProvider: InstalledAppsProvider
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -116,7 +117,13 @@ class AppPreferenceViewModel @Inject constructor(
                 _searchQuery,
                 installedApps
             ) { lists, manualMarks, query, installed ->
-                buildUiState(lists, manualMarks, query.trim(), installed.orEmpty(), installed == null)
+                buildUiState(
+                    lists,
+                    manualMarks,
+                    query.trim(),
+                    installed.orEmpty(),
+                    installed == null
+                )
             }
                 .flowOn(Dispatchers.Default)
                 .collect { state ->
@@ -130,7 +137,7 @@ class AppPreferenceViewModel @Inject constructor(
         manualMarks: List<ManualContentMark>,
         query: String,
         installed: List<InstalledApp>,
-        isScanning: Boolean,
+        isScanning: Boolean
     ): AppPreferenceUiState {
         val installedByPackage = installed.associateBy { it.packageName }
         val installedPackages = installedByPackage.keys
@@ -353,7 +360,11 @@ class AppPreferenceViewModel @Inject constructor(
         var changed = false
         matchingTracks(title, artist).forEach { track ->
             if (
-                effectiveContentType(track.title, track.artist, marks) == CONTENT_TYPE_ALWAYS_MUSIC &&
+                effectiveContentType(
+                    track.title,
+                    track.artist,
+                    marks
+                ) == CONTENT_TYPE_ALWAYS_MUSIC &&
                 track.contentType != "MUSIC"
             ) {
                 trackRepository.update(track.copy(contentType = "MUSIC"))

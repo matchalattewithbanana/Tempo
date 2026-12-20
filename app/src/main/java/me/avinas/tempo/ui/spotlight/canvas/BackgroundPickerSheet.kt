@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /**
  * Bottom sheet for selecting canvas backgrounds.
@@ -39,7 +39,7 @@ fun BackgroundPickerSheet(
 ) {
     val palette = LocalTempoPalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -76,7 +76,7 @@ fun BackgroundPickerSheet(
                     fontWeight = FontWeight.Bold,
                     color = palette.onSurface
                 )
-                
+
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -85,9 +85,9 @@ fun BackgroundPickerSheet(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             // Gradient section
             Text(
                 text = "GRADIENTS",
@@ -96,9 +96,9 @@ fun BackgroundPickerSheet(
                 letterSpacing = 2.sp,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -114,9 +114,9 @@ fun BackgroundPickerSheet(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             // Solid section
             Text(
                 text = "SOLID COLORS",
@@ -125,9 +125,9 @@ fun BackgroundPickerSheet(
                 letterSpacing = 2.sp,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -143,7 +143,7 @@ fun BackgroundPickerSheet(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -207,7 +207,7 @@ private fun BackgroundThumbnail(
             }
         }
     }
-    
+
     GlassCard(
         modifier = Modifier
             .size(70.dp)

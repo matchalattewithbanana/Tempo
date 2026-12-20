@@ -2,11 +2,6 @@
 
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.ui.res.pluralStringResource
-import me.avinas.tempo.ui.util.displayClockDuration
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-import me.avinas.tempo.ui.util.observableLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -59,6 +54,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +70,14 @@ import androidx.palette.graphics.Palette
 import coil3.BitmapImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -91,13 +96,8 @@ import me.avinas.tempo.ui.profile.readableProfileColor
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
 import me.avinas.tempo.ui.theme.*
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import me.avinas.tempo.ui.util.displayClockDuration
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 internal fun todayMutedText(): Color {
@@ -116,7 +116,10 @@ internal val RankBronze = Color(0xFFCD8B5A)
  * the sheet has settled.
  */
 @Composable
-internal fun EntranceReveal(@Suppress("UNUSED_PARAMETER") index: Int, content: @Composable () -> Unit) {
+internal fun EntranceReveal(
+    @Suppress("UNUSED_PARAMETER") index: Int,
+    content: @Composable () -> Unit
+) {
     // Avoid holding back real content for hundreds of milliseconds by default.
     // Optional list entrances are already gated for motion, battery and thermal state.
     if (!LocalAppearanceRuntimePolicy.current.allowListEntranceMotion) {
@@ -259,7 +262,10 @@ fun TodaysOverviewOverlay(
                         .fillMaxHeight(0.20f)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, LocalTempoPalette.current.background.copy(alpha = 0.88f))
+                                listOf(
+                                    Color.Transparent,
+                                    LocalTempoPalette.current.background.copy(alpha = 0.88f)
+                                )
                             )
                         )
                 )
@@ -283,94 +289,93 @@ fun TodaysOverviewOverlay(
                             .padding(top = 12.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                    var sectionIndex = 0
+                        var sectionIndex = 0
 
-                    // 1. Daily Dispatch Header
-                    EntranceReveal(sectionIndex++) {
-                        TodaysEditorialHeader(
-                            shortDateLabel = shortDateLabel,
-                            accent = accent
-                        )
-                    }
-
-                    // 2. Today's Anthem / Daily Spotlight Hero
-                    val topTrack = topTracks.firstOrNull()
-                    if (topTrack != null) {
+                        // 1. Daily Dispatch Header
                         EntranceReveal(sectionIndex++) {
-                            TodaysAnthemHeroCard(
-                                track = topTrack,
-                                accent = accent,
-                                onTrackClick = { onNavigateToTrack(topTrack.trackId) }
-                            )
-                        }
-                    }
-
-                    // 3. Master Stats Masthead
-                    if (overview != null) {
-                        EntranceReveal(sectionIndex++) {
-                            HeroListeningCard(
-                                overview = overview,
-                                periodComparison = periodComparison,
+                            TodaysEditorialHeader(
+                                shortDateLabel = shortDateLabel,
                                 accent = accent
                             )
                         }
-                    }
 
-                    // 4. Section 01: Listening Rhythm & Hourly Cadence
-                    if (hourlyDistribution.isNotEmpty()) {
-                        EntranceReveal(sectionIndex++) {
-                            PeakHoursCard(
-                                hourlyDistribution = hourlyDistribution,
-                                accent = accent
-                            )
+                        // 2. Today's Anthem / Daily Spotlight Hero
+                        val topTrack = topTracks.firstOrNull()
+                        if (topTrack != null) {
+                            EntranceReveal(sectionIndex++) {
+                                TodaysAnthemHeroCard(
+                                    track = topTrack,
+                                    accent = accent,
+                                    onTrackClick = { onNavigateToTrack(topTrack.trackId) }
+                                )
+                            }
                         }
-                    }
 
-                    // 5. Section 02: Top Tracks
-                    if (topTracks.isNotEmpty()) {
-                        EntranceReveal(sectionIndex++) {
-                            TopTracksSection(
-                                tracks = topTracks,
-                                accent = accent,
-                                onTrackClick = { track -> onNavigateToTrack(track.trackId) }
-                            )
+                        // 3. Master Stats Masthead
+                        if (overview != null) {
+                            EntranceReveal(sectionIndex++) {
+                                HeroListeningCard(
+                                    overview = overview,
+                                    periodComparison = periodComparison,
+                                    accent = accent
+                                )
+                            }
                         }
-                    }
 
-                    // 6. Section 03: Top Artists
-                    if (topArtists.isNotEmpty()) {
-                        EntranceReveal(sectionIndex++) {
-                            TopArtistsSection(
-                                artists = topArtists,
-                                accent = accent,
-                                onArtistClick = { artist ->
-                                    val id = artist.artistId
-                                    if (id != null && id > 0) {
-                                        onNavigateToArtist("id:$id")
-                                    } else {
-                                        onNavigateToArtist(artist.artist)
+                        // 4. Section 01: Listening Rhythm & Hourly Cadence
+                        if (hourlyDistribution.isNotEmpty()) {
+                            EntranceReveal(sectionIndex++) {
+                                PeakHoursCard(
+                                    hourlyDistribution = hourlyDistribution,
+                                    accent = accent
+                                )
+                            }
+                        }
+
+                        // 5. Section 02: Top Tracks
+                        if (topTracks.isNotEmpty()) {
+                            EntranceReveal(sectionIndex++) {
+                                TopTracksSection(
+                                    tracks = topTracks,
+                                    accent = accent,
+                                    onTrackClick = { track -> onNavigateToTrack(track.trackId) }
+                                )
+                            }
+                        }
+
+                        // 6. Section 03: Top Artists
+                        if (topArtists.isNotEmpty()) {
+                            EntranceReveal(sectionIndex++) {
+                                TopArtistsSection(
+                                    artists = topArtists,
+                                    accent = accent,
+                                    onArtistClick = { artist ->
+                                        val id = artist.artistId
+                                        if (id != null && id > 0) {
+                                            onNavigateToArtist("id:$id")
+                                        } else {
+                                            onNavigateToArtist(artist.artist)
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
+                        }
+
+                        // 7. Footer Actions & Editorial Signature
+                        EntranceReveal(sectionIndex++) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(18.dp)
+                            ) {
+                                FooterActions(
+                                    accent = accent,
+                                    onClose = { if (!isClosing) isClosing = true },
+                                    onViewAllStats = { if (!isClosing) onViewAllStats() }
+                                )
+                                TodaysOverviewFooter()
+                            }
                         }
                     }
-
-                    // 7. Footer Actions & Editorial Signature
-                    EntranceReveal(sectionIndex++) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(18.dp)
-                        ) {
-                            FooterActions(
-                                accent = accent,
-                                onClose = { if (!isClosing) isClosing = true },
-                                onViewAllStats = { if (!isClosing) onViewAllStats() }
-                            )
-                            TodaysOverviewFooter()
-                        }
-                    }
-                }
-
                 }
             }
         }
@@ -418,12 +423,16 @@ private fun TodaysTopBarNavigation(
 
         AnimatedVisibility(
             visible = showCollapsedTitle,
-            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) + slideInVertically(
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-            ) { -10 },
-            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) + slideOutVertically(
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-            ) { -10 },
+            enter =
+            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
+                slideInVertically(
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) { -10 },
+            exit =
+            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
+                slideOutVertically(
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) { -10 },
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 12.dp)
@@ -433,7 +442,7 @@ private fun TodaysTopBarNavigation(
                     text = stringResource(
                         R.string.share_text_metric,
                         stringResource(R.string.stats_share_period_today),
-                        dateLabel,
+                        dateLabel
                     ).uppercase(observableLocale()),
                     style = KickerSmall,
                     fontSize = 9.5.sp,
@@ -468,10 +477,7 @@ private fun TodaysTopBarNavigation(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-private fun TodaysEditorialHeader(
-    shortDateLabel: String,
-    accent: Color
-) {
+private fun TodaysEditorialHeader(shortDateLabel: String, accent: Color) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -521,11 +527,7 @@ private fun TodaysEditorialHeader(
 // ──────────────────────────────────────────────────────────────
 
 @Composable
-private fun TodaysAnthemHeroCard(
-    track: TopTrack,
-    accent: Color,
-    onTrackClick: () -> Unit
-) {
+private fun TodaysAnthemHeroCard(track: TopTrack, accent: Color, onTrackClick: () -> Unit) {
     val glowBrush = remember(accent) {
         Brush.radialGradient(
             colors = listOf(
@@ -662,7 +664,7 @@ private fun TodaysAnthemHeroCard(
                         R.plurals.daily_overview_track_plays_and_duration,
                         track.playCount,
                         track.playCount,
-                        displayClockDuration(track.totalTimeMs),
+                        displayClockDuration(track.totalTimeMs)
                     ),
                     style = KickerSmall,
                     fontSize = 9.5.sp,
@@ -696,7 +698,7 @@ private fun HeroListeningCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Hero block: accent dot kicker over display-size numeral
@@ -732,7 +734,9 @@ private fun HeroListeningCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = me.avinas.tempo.ui.stats.displayStatsDuration(overview.totalListeningTimeMs),
+                    text = me.avinas.tempo.ui.stats.displayStatsDuration(
+                        overview.totalListeningTimeMs
+                    ),
                     fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 44.sp,
@@ -800,7 +804,9 @@ private fun HeroListeningCard(
 
                 MastheadSecondaryStat(
                     label = "AVG SESSION",
-                    value = me.avinas.tempo.ui.stats.displayStatsDuration(overview.averageSessionDurationMs),
+                    value = me.avinas.tempo.ui.stats.displayStatsDuration(
+                        overview.averageSessionDurationMs
+                    ),
                     subtext = "per session",
                     modifier = Modifier.weight(1.35f),
                     valueColor = accent
@@ -830,4 +836,3 @@ private fun HeroListeningCard(
         }
     }
 }
-

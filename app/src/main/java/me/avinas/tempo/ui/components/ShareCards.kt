@@ -36,6 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
@@ -48,9 +51,6 @@ import me.avinas.tempo.ui.profile.getRarityColor
 import me.avinas.tempo.ui.profile.getUniqueBadgeColor
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.TempoDarkBackground
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Common background for share cards. Themed via [ShareThemePalette] so every
@@ -64,12 +64,12 @@ fun ShareCardBackground(
     customBackdrop: (@Composable BoxScope.() -> Unit)? = null,
     palette: ShareThemePalette,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier =
-            modifier
-                .background(brush = Brush.verticalGradient(palette.gradient)),
+        modifier
+            .background(brush = Brush.verticalGradient(palette.gradient))
     ) {
         // Shared blur base or single custom canvas acting like image.
         // ASCII and FLUTED_GLASS skip this layer because their own backdrops
@@ -87,9 +87,9 @@ fun ShareCardBackground(
                 // Contrast gradient overlay
                 Box(
                     modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(brush = Brush.verticalGradient(palette.overlay)),
+                    Modifier
+                        .fillMaxSize()
+                        .background(brush = Brush.verticalGradient(palette.overlay))
                 )
             } else if (customBackdrop != null) {
                 // Single custom canva acting like image!
@@ -97,9 +97,9 @@ fun ShareCardBackground(
                 // Contrast gradient overlay
                 Box(
                     modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(brush = Brush.verticalGradient(palette.overlay)),
+                    Modifier
+                        .fillMaxSize()
+                        .background(brush = Brush.verticalGradient(palette.overlay))
                 )
             }
         }
@@ -108,7 +108,7 @@ fun ShareCardBackground(
         ShareThemeDecorations(
             palette = palette,
             imageUrl = imageUrl,
-            backdropBitmap = backdropBitmap,
+            backdropBitmap = backdropBitmap
         )
 
         content()
@@ -116,17 +116,17 @@ fun ShareCardBackground(
         // Minimal Branding at Bottom
         Column(
             modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 36.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = stringResource(R.string.share_brand),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Black,
                 color = palette.branding,
-                letterSpacing = 4.sp,
+                letterSpacing = 4.sp
             )
         }
     }

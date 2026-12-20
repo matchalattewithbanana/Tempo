@@ -20,16 +20,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -58,7 +58,13 @@ fun RestoreTopBar(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.restore_back),
             onClick = { if (backEnabled) onBack() },
-            iconTint = if (backEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            iconTint = if (backEnabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(
+                    alpha = 0.38f
+                )
+            }
         )
         Spacer(modifier = Modifier.weight(1f))
         TextButton(
@@ -76,11 +82,7 @@ fun RestoreTopBar(
 
 /** Centered step header — same pattern as Battery / HowItWorks. */
 @Composable
-fun RestoreHeader(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
+fun RestoreHeader(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -106,10 +108,7 @@ fun RestoreHeader(
 
 /** Left-aligned section label used for Import / Restore groups. */
 @Composable
-fun RestoreSectionTitle(
-    text: String,
-    modifier: Modifier = Modifier
-) {
+fun RestoreSectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
@@ -191,10 +190,11 @@ fun ExpandableRestoreCard(
 
                 if (interactionEnabled) {
                     Icon(
-                        imageVector = if (expanded)
+                        imageVector = if (expanded) {
                             Icons.Default.KeyboardArrowUp
-                        else
-                            Icons.Default.KeyboardArrowDown,
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
                         contentDescription = if (expanded) "Collapse" else "Expand",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -203,8 +203,18 @@ fun ExpandableRestoreCard(
 
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(expandFrom = Alignment.Top, animationSpec = tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(220)),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(160))
+                enter =
+                expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                ) +
+                    fadeIn(tween(220)),
+                exit =
+                shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                ) +
+                    fadeOut(tween(160))
             ) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

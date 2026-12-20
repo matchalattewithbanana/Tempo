@@ -43,9 +43,14 @@ class TempoExportJsonCodecRoundTripTest {
         appearance = """{"settings":"{\"version\":2,\"tone\":\"LIGHT\"}","looks":{"Night":"{\"version\":2,\"tone\":\"DARK\"}"}}""",
         tracks = listOf(
             Track(
-                id = 1, title = "Song A", artist = "Artist One", album = "Album X",
-                duration = 200_000L, albumArtUrl = "https://example.com/a.jpg",
-                spotifyId = "sp1", musicbrainzId = null
+                id = 1,
+                title = "Song A",
+                artist = "Artist One",
+                album = "Album X",
+                duration = 200_000L,
+                albumArtUrl = "https://example.com/a.jpg",
+                spotifyId = "sp1",
+                musicbrainzId = null
             ),
             Track(
                 id = 2, title = "Song B", artist = "Artist Two", album = null,
@@ -55,12 +60,18 @@ class TempoExportJsonCodecRoundTripTest {
         ),
         artists = listOf(
             Artist(
-                name = "Artist One", imageUrl = null, genres = listOf("jazz"),
-                musicbrainzId = null, spotifyId = null
+                name = "Artist One",
+                imageUrl = null,
+                genres = listOf("jazz"),
+                musicbrainzId = null,
+                spotifyId = null
             ),
             Artist(
-                name = "Artist Two", imageUrl = "file:///data/art.jpg",
-                genres = emptyList(), musicbrainzId = "mb-artist", spotifyId = "sp-artist"
+                name = "Artist Two",
+                imageUrl = "file:///data/art.jpg",
+                genres = emptyList(),
+                musicbrainzId = "mb-artist",
+                spotifyId = "sp-artist"
             )
         ),
         albums = listOf(
@@ -128,11 +139,25 @@ class TempoExportJsonCodecRoundTripTest {
     @Test
     fun `full backup retains explicit null release overrides and v9 refuses them`() = runBlocking {
         val full = sampleShell().let { shell ->
-            shell.copy(albums = shell.albums.map { it.copy(releaseYear = null,
-                releaseYearManuallySet = true, releaseTypeManuallySet = true) })
+            shell.copy(
+                albums = shell.albums.map {
+                    it.copy(
+                        releaseYear = null,
+                        releaseYearManuallySet = true,
+                        releaseTypeManuallySet = true
+                    )
+                }
+            )
         }
-        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
-        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
+        assertTrue(
+            runCatching {
+                writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))
+            }.isFailure
+        )
+        val decoded = codec.read(
+            JsonReader.of(writeDocument(full)),
+            TempoExportJsonCodec.StreamHandlers()
+        )
         assertEquals(full.albums, decoded.albums)
     }
 
@@ -141,26 +166,49 @@ class TempoExportJsonCodecRoundTripTest {
         val base = sampleShell()
         val full = base.copy(
             tracks = base.tracks.map { it.copy(duration = null, durationManuallySet = true) },
-            artists = base.artists.map { it.copy(genres = emptyList(), country = null,
-                genresManuallySet = true, countryManuallySet = true, artistTypeManuallySet = true) },
+            artists = base.artists.map {
+                it.copy(
+                    genres = emptyList(),
+                    country = null,
+                    genresManuallySet = true,
+                    countryManuallySet = true,
+                    artistTypeManuallySet = true
+                )
+            }
         )
-        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
+        val decoded = codec.read(
+            JsonReader.of(writeDocument(full)),
+            TempoExportJsonCodec.StreamHandlers()
+        )
         assertEquals(full.tracks, decoded.tracks)
         assertEquals(full.artists, decoded.artists)
         assertTrue(runCatching { writeDocument(full.copy(version = 13)) }.isFailure)
-        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
+        assertTrue(
+            runCatching {
+                writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))
+            }.isFailure
+        )
     }
 
     @Test
     fun `album aliases round trip and reject compatibility exports`() = runBlocking {
         val alias = me.avinas.tempo.data.local.entities.AlbumAlias(1, "Old Title", 5, "old-release")
         val full = sampleShell().copy(albumAliases = listOf(alias))
-        val decoded = codec.read(JsonReader.of(writeDocument(full)), TempoExportJsonCodec.StreamHandlers())
+        val decoded = codec.read(
+            JsonReader.of(writeDocument(full)),
+            TempoExportJsonCodec.StreamHandlers()
+        )
         assertEquals(listOf(alias), decoded.albumAliases)
         assertTrue(runCatching { writeDocument(full.copy(version = 12)) }.isFailure)
-        assertTrue(runCatching { writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full)) }.isFailure)
-        val older = codec.read(JsonReader.of(writeDocument(sampleShell().copy(version = 12))),
-            TempoExportJsonCodec.StreamHandlers())
+        assertTrue(
+            runCatching {
+                writeDocument(BackupExportFormat.UPSTREAM_V9.prepare(full))
+            }.isFailure
+        )
+        val older = codec.read(
+            JsonReader.of(writeDocument(sampleShell().copy(version = 12))),
+            TempoExportJsonCodec.StreamHandlers()
+        )
         assertTrue(older.albumAliases.isEmpty())
     }
 
@@ -168,22 +216,32 @@ class TempoExportJsonCodecRoundTripTest {
     fun `lossless archive backup requires version eleven`() = runBlocking {
         val timestamps = listOf(1000L, 1500L)
         val blob = me.avinas.tempo.data.local.ArchiveTimestampCodec.compress(timestamps)
-        val row = archiveRow(0, 1).copy(timestampsBlob = blob, playCount = 2,
-            firstScrobble = 1000L, lastScrobble = 1500L)
+        val row = archiveRow(0, 1).copy(
+            timestampsBlob = blob,
+            playCount = 2,
+            firstScrobble = 1000L,
+            lastScrobble = 1500L
+        )
         suspend fun encode(version: Int): Buffer {
             val buffer = Buffer()
             var sent = false
             JsonWriter.of(buffer).use { writer ->
-                codec.write(writer, sampleShell().copy(version = version), eventPages = { null },
-                    archivePages = { if (sent) null else listOf(row).also { sent = true } })
+                codec.write(
+                    writer,
+                    sampleShell().copy(version = version),
+                    eventPages = { null },
+                    archivePages = { if (sent) null else listOf(row).also { sent = true } }
+                )
             }
             return buffer
         }
         assertTrue(runCatching { encode(9) }.isFailure)
         assertTrue(runCatching { encode(10) }.isFailure)
         val restored = mutableListOf<ScrobbleArchive>()
-        val shell = codec.read(JsonReader.of(encode(11)),
-            TempoExportJsonCodec.StreamHandlers(onScrobbleArchiveRow = { restored.add(it) }))
+        val shell = codec.read(
+            JsonReader.of(encode(11)),
+            TempoExportJsonCodec.StreamHandlers(onScrobbleArchiveRow = { restored.add(it) })
+        )
         assertEquals(11, shell.version)
         assertEquals(row, restored.single())
     }
@@ -202,8 +260,8 @@ class TempoExportJsonCodecRoundTripTest {
             JsonReader.of(document),
             TempoExportJsonCodec.StreamHandlers(
                 onListeningEvent = { events.add(it) },
-                onScrobbleArchiveRow = { archive.add(it) },
-            ),
+                onScrobbleArchiveRow = { archive.add(it) }
+            )
         )
 
         assertEquals(full.copy(version = 9, appearance = null), decoded)
@@ -254,10 +312,17 @@ class TempoExportJsonCodecRoundTripTest {
 
     @Test
     fun `manual album decisions survive backup including explicit absence`() = runBlocking {
-        val shell = sampleShell().let { it.copy(tracks = it.tracks.map { track ->
-            track.copy(albumManuallySet = true)
-        }) }
-        val decoded = codec.read(JsonReader.of(writeDocument(shell)), TempoExportJsonCodec.StreamHandlers())
+        val shell = sampleShell().let {
+            it.copy(
+                tracks = it.tracks.map { track ->
+                    track.copy(albumManuallySet = true)
+                }
+            )
+        }
+        val decoded = codec.read(
+            JsonReader.of(writeDocument(shell)),
+            TempoExportJsonCodec.StreamHandlers()
+        )
         assertEquals(shell.tracks, decoded.tracks)
         assertTrue(decoded.tracks.all { it.albumManuallySet })
         assertEquals(null, decoded.tracks.last().album)
@@ -325,9 +390,12 @@ class TempoExportJsonCodecRoundTripTest {
     fun `legacy and malformed appearance fields preserve the library data`() = runBlocking {
         for (document in listOf(
             """{"version":9,"userName":"Listener"}""",
-            """{"version":10,"appearance":{"settings":false},"userName":"Listener"}""",
+            """{"version":10,"appearance":{"settings":false},"userName":"Listener"}"""
         )) {
-            val data = codec.read(JsonReader.of(Buffer().writeUtf8(document)), TempoExportJsonCodec.StreamHandlers())
+            val data = codec.read(
+                JsonReader.of(Buffer().writeUtf8(document)),
+                TempoExportJsonCodec.StreamHandlers()
+            )
             assertEquals("Listener", data.userName)
             assertEquals(null, data.appearance)
         }
@@ -366,46 +434,74 @@ class TempoExportJsonCodecRoundTripTest {
         )
         assertTrue(nullData.hotlinkedUrls.isEmpty())
     }
-    @Test fun `version twelve streams evidence with its owning event and rejects lossy export`() = runBlocking {
-        val original = event(1, 2)
-        val observation = BackupListeningObservation(2, "fm.last.import",
-            original.timestamp, 0, null, null)
-        suspend fun encode(version: Int): Buffer {
-            val buffer = Buffer()
-            var emitted = false
-            JsonWriter.of(buffer).use { writer ->
-                codec.write(writer, sampleShell().copy(version = version),
-                    eventPages = { if (emitted) null else listOf(original).also { emitted = true } },
-                    archivePages = { null },
-                    observationPage = { ids ->
-                        assertEquals(listOf(original.id), ids)
-                        mapOf(original.id to listOf(observation))
-                    })
+
+    @Test fun `version twelve streams evidence with its owning event and rejects lossy export`() =
+        runBlocking {
+            val original = event(1, 2)
+            val observation = BackupListeningObservation(
+                2,
+                "fm.last.import",
+                original.timestamp,
+                0,
+                null,
+                null
+            )
+            suspend fun encode(version: Int): Buffer {
+                val buffer = Buffer()
+                var emitted = false
+                JsonWriter.of(buffer).use { writer ->
+                    codec.write(
+                        writer,
+                        sampleShell().copy(version = version),
+                        eventPages = {
+                            if (emitted) null else listOf(original).also { emitted = true }
+                        },
+                        archivePages = { null },
+                        observationPage = { ids ->
+                            assertEquals(listOf(original.id), ids)
+                            mapOf(original.id to listOf(observation))
+                        }
+                    )
+                }
+                return buffer
             }
-            return buffer
+            assertTrue(runCatching { encode(9) }.isFailure)
+            assertTrue(runCatching { encode(11) }.isFailure)
+            val decoded = mutableListOf<Pair<ListeningEvent, List<BackupListeningObservation>>>()
+            val shell = codec.read(
+                JsonReader.of(encode(12)),
+                TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = {
+                        event,
+                        evidence
+                    ->
+                    decoded.add(event to evidence)
+                })
+            )
+            assertEquals(12, shell.version)
+            assertEquals(listOf(original to listOf(observation)), decoded)
+            assertTrue(
+                runCatching {
+                    codec.read(
+                        JsonReader.of(encode(12)),
+                        TempoExportJsonCodec.StreamHandlers(onListeningEvent = {
+                        })
+                    )
+                }.isFailure
+            )
         }
-        assertTrue(runCatching { encode(9) }.isFailure)
-        assertTrue(runCatching { encode(11) }.isFailure)
-        val decoded = mutableListOf<Pair<ListeningEvent, List<BackupListeningObservation>>>()
-        val shell = codec.read(JsonReader.of(encode(12)),
-            TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = { event, evidence ->
-                decoded.add(event to evidence)
-            }))
-        assertEquals(12, shell.version)
-        assertEquals(listOf(original to listOf(observation)), decoded)
-        assertTrue(runCatching {
-            codec.read(JsonReader.of(encode(12)), TempoExportJsonCodec.StreamHandlers(onListeningEvent = {}))
-        }.isFailure)
-    }
 
     @Test fun `legacy rows are delivered with empty evidence to the new handler`() = runBlocking {
         val events = mutableListOf<ListeningEvent>()
-        codec.read(JsonReader.of(writeDocument(sampleShell().copy(version = 11))),
-            TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = { event, observations ->
+        codec.read(
+            JsonReader.of(writeDocument(sampleShell().copy(version = 11))),
+            TempoExportJsonCodec.StreamHandlers(onListeningEventWithEvidence = {
+                    event,
+                    observations
+                ->
                 assertTrue(observations.isEmpty())
                 events.add(event)
-            }))
+            })
+        )
         assertEquals(17, events.size)
     }
-
 }

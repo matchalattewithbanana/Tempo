@@ -5,7 +5,7 @@ import com.squareup.moshi.JsonClass
 
 /**
  * Spotify Web API response models.
- * 
+ *
  * Documentation: https://developer.spotify.com/documentation/web-api/reference
  */
 
@@ -20,7 +20,7 @@ data class SpotifyPlaybackSnapshot(
     @param:Json(name = "currently_playing_type") val currentlyPlayingType: String? = null,
     val item: SpotifyPlaybackItem? = null,
     val device: SpotifyPlaybackDevice? = null,
-    val timestamp: Long? = null,
+    val timestamp: Long? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -29,17 +29,14 @@ data class SpotifyPlaybackItem(
     val name: String? = null,
     val artists: List<SpotifyPlaybackArtist>? = null,
     val album: SpotifyPlaybackAlbum? = null,
-    @param:Json(name = "duration_ms") val durationMs: Long? = null,
+    @param:Json(name = "duration_ms") val durationMs: Long? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class SpotifyPlaybackArtist(val name: String? = null)
 
 @JsonClass(generateAdapter = true)
-data class SpotifyPlaybackAlbum(
-    val name: String? = null,
-    val images: List<SpotifyImage>? = null,
-) {
+data class SpotifyPlaybackAlbum(val name: String? = null, val images: List<SpotifyImage>? = null) {
     // The snapshot already contains these URLs; prefer a small screen-sized
     // cover instead of requesting a new Spotify endpoint or a 1000px asset.
     val nowPlayingArtworkUrl: String?
@@ -53,23 +50,19 @@ data class SpotifyPlaybackAlbum(
 data class SpotifyPlaybackDevice(
     val name: String? = null,
     val type: String? = null,
-    @param:Json(name = "is_active") val isActive: Boolean = false,
+    @param:Json(name = "is_active") val isActive: Boolean = false
 )
 
 // Search Response
 
 @JsonClass(generateAdapter = true)
-data class SpotifySearchResponse(
-    val tracks: SpotifyTracksPaging?
-)
+data class SpotifySearchResponse(val tracks: SpotifyTracksPaging?)
 
 /**
  * Response for artist search (GET /search?type=artist)
  */
 @JsonClass(generateAdapter = true)
-data class SpotifyArtistSearchResponse(
-    val artists: SpotifyArtistsPaging?
-)
+data class SpotifyArtistSearchResponse(val artists: SpotifyArtistsPaging?)
 
 @JsonClass(generateAdapter = true)
 data class SpotifyTracksPaging(
@@ -101,9 +94,7 @@ data class SpotifyArtistsPaging(
  * Response for batch tracks request (GET /tracks?ids=...)
  */
 @JsonClass(generateAdapter = true)
-data class SpotifyMultipleTracksResponse(
-    val tracks: List<SpotifyTrack?>
-)
+data class SpotifyMultipleTracksResponse(val tracks: List<SpotifyTrack?>)
 
 // Track
 
@@ -186,10 +177,7 @@ data class SpotifyFullArtist(
 }
 
 @JsonClass(generateAdapter = true)
-data class SpotifyFollowers(
-    val total: Int,
-    val href: String?
-)
+data class SpotifyFollowers(val total: Int, val href: String?)
 
 @JsonClass(generateAdapter = true)
 data class SpotifyAlbum(
@@ -226,69 +214,59 @@ data class SpotifyAlbum(
 }
 
 @JsonClass(generateAdapter = true)
-data class SpotifyImage(
-    val url: String,
-    val height: Int?,
-    val width: Int?
-)
+data class SpotifyImage(val url: String, val height: Int?, val width: Int?)
 
 @JsonClass(generateAdapter = true)
-data class SpotifyExternalIds(
-    val isrc: String?,
-    val ean: String?,
-    val upc: String?
-)
+data class SpotifyExternalIds(val isrc: String?, val ean: String?, val upc: String?)
 
 @JsonClass(generateAdapter = true)
-data class SpotifyExternalUrls(
-    val spotify: String?
-)
+data class SpotifyExternalUrls(val spotify: String?)
 
 // Audio Features
 
 /**
  * Audio features for a track.
- * 
+ *
  * All features are analyzed by Spotify's audio analysis algorithm.
  */
 @JsonClass(generateAdapter = true)
 data class SpotifyAudioFeatures(
     val id: String,
-    
+
     /**
-     * Danceability describes how suitable a track is for dancing based on 
-     * a combination of musical elements including tempo, rhythm stability, 
-     * beat strength, and overall regularity. 
+     * Danceability describes how suitable a track is for dancing based on
+     * a combination of musical elements including tempo, rhythm stability,
+     * beat strength, and overall regularity.
      * Range: 0.0 (least danceable) to 1.0 (most danceable)
      */
     val danceability: Float,
-    
+
     /**
-     * Energy is a measure from 0.0 to 1.0 and represents a perceptual measure 
-     * of intensity and activity. Typically, energetic tracks feel fast, loud, 
-     * and noisy. For example, death metal has high energy, while a Bach prelude 
+     * Energy is a measure from 0.0 to 1.0 and represents a perceptual measure
+     * of intensity and activity. Typically, energetic tracks feel fast, loud,
+     * and noisy. For example, death metal has high energy, while a Bach prelude
      * scores low on the scale.
      */
     val energy: Float,
-    
+
     /**
      * The key the track is in. Integers map to pitches using standard Pitch Class notation.
      * 0 = C, 1 = C♯/D♭, 2 = D, etc. -1 if no key detected.
      */
     val key: Int,
-    
+
     /**
-     * The overall loudness of a track in decibels (dB). 
+     * The overall loudness of a track in decibels (dB).
      * Values typical range between -60 and 0 db.
      */
     val loudness: Float,
-    
+
     /**
      * Mode indicates the modality (major or minor) of a track.
      * 1 = major, 0 = minor
      */
     val mode: Int,
-    
+
     /**
      * Speechiness detects the presence of spoken words in a track.
      * Values above 0.66 describe tracks that are probably made entirely of spoken words.
@@ -296,68 +274,68 @@ data class SpotifyAudioFeatures(
      * Values below 0.33 most likely represent music and other non-speech-like tracks.
      */
     val speechiness: Float,
-    
+
     /**
      * A confidence measure from 0.0 to 1.0 of whether the track is acoustic.
      * 1.0 represents high confidence the track is acoustic.
      */
     val acousticness: Float,
-    
+
     /**
-     * Predicts whether a track contains no vocals. "Ooh" and "aah" sounds are treated 
+     * Predicts whether a track contains no vocals. "Ooh" and "aah" sounds are treated
      * as instrumental in this context. Rap or spoken word tracks are clearly "vocal".
      * The closer the value is to 1.0, the greater likelihood the track contains no vocal content.
      */
     val instrumentalness: Float,
-    
+
     /**
-     * Detects the presence of an audience in the recording. Higher liveness values 
+     * Detects the presence of an audience in the recording. Higher liveness values
      * represent an increased probability that the track was performed live.
      * A value above 0.8 provides strong likelihood that the track is live.
      */
     val liveness: Float,
-    
+
     /**
      * A measure from 0.0 to 1.0 describing the musical positiveness conveyed by a track.
-     * Tracks with high valence sound more positive (happy, cheerful, euphoric), 
+     * Tracks with high valence sound more positive (happy, cheerful, euphoric),
      * while tracks with low valence sound more negative (sad, depressed, angry).
      */
     val valence: Float,
-    
+
     /**
      * The overall estimated tempo of a track in beats per minute (BPM).
-     * In musical terminology, tempo is the speed or pace of a given piece 
+     * In musical terminology, tempo is the speed or pace of a given piece
      * and derives directly from the average beat duration.
      */
     val tempo: Float,
-    
+
     /**
-     * An estimated time signature. The time signature (meter) is a notational 
+     * An estimated time signature. The time signature (meter) is a notational
      * convention to specify how many beats are in each bar (or measure).
      * Range: 3 to 7 indicating 3/4 to 7/4 time signatures.
      */
     @param:Json(name = "time_signature") val timeSignature: Int,
-    
+
     /**
      * The duration of the track in milliseconds.
      */
     @param:Json(name = "duration_ms") val durationMs: Long,
-    
+
     /**
      * The Spotify URI for the track.
      */
     val uri: String,
-    
+
     /**
      * A link to the Web API endpoint providing full details of the track.
      */
     @param:Json(name = "track_href") val trackHref: String,
-    
+
     /**
      * The object type. Always "audio_features".
      */
     val type: String = "audio_features",
-    
+
     /**
      * A link to the Web API endpoint providing analysis data.
      */
@@ -495,15 +473,10 @@ data class SpotifyTokenResponse(
 // Error Response
 
 @JsonClass(generateAdapter = true)
-data class SpotifyErrorResponse(
-    val error: SpotifyError
-)
+data class SpotifyErrorResponse(val error: SpotifyError)
 
 @JsonClass(generateAdapter = true)
-data class SpotifyError(
-    val status: Int,
-    val message: String
-)
+data class SpotifyError(val status: Int, val message: String)
 
 // Artist Top Tracks Response
 
@@ -512,25 +485,21 @@ data class SpotifyError(
  * Returns up to 10 top tracks for the artist.
  */
 @JsonClass(generateAdapter = true)
-data class SpotifyArtistTopTracksResponse(
-    val tracks: List<SpotifyTrack>
-)
+data class SpotifyArtistTopTracksResponse(val tracks: List<SpotifyTrack>)
 
 /**
  * Response from the multiple artists endpoint.
  * Returns details for up to 50 artists in one request.
  */
 @JsonClass(generateAdapter = true)
-data class SpotifyMultipleArtistsResponse(
-    val artists: List<SpotifyFullArtist?>
-)
+data class SpotifyMultipleArtistsResponse(val artists: List<SpotifyFullArtist?>)
 
 // Recently Played (Import Feature)
 
 /**
  * Response from GET /me/player/recently-played endpoint.
  * Returns the user's recently played tracks (up to 50).
- * 
+ *
  * Note: This endpoint only returns tracks played in approximately the last 24 hours.
  * It's designed for onboarding import when user's Tempo data is empty.
  */
@@ -556,7 +525,7 @@ data class PlayHistoryObject(
     /**
      * Parse the ISO 8601 timestamp to epoch milliseconds.
      * Format: "2016-12-10T18:20:06.816Z"
-     * 
+     *
      * CRITICAL: Do NOT fall back to current time on parse failure.
      * This would cause all imported tracks to show "0m ago" instead of actual play time.
      * If parsing fails, we throw an exception that should be handled by the caller.
@@ -566,8 +535,12 @@ data class PlayHistoryObject(
             java.time.Instant.parse(playedAt).toEpochMilli()
         } catch (e: Exception) {
             // Log the error but still try alternative parsing methods
-            android.util.Log.e("PlayHistoryObject", "Failed to parse played_at timestamp: '$playedAt'", e)
-            
+            android.util.Log.e(
+                "PlayHistoryObject",
+                "Failed to parse played_at timestamp: '$playedAt'",
+                e
+            )
+
             // Try alternative parsing methods for ISO 8601 variants
             try {
                 // Handle format without milliseconds: "2016-12-10T18:20:06Z"
@@ -579,7 +552,10 @@ data class PlayHistoryObject(
                 } catch (e3: Exception) {
                     // Last resort: return 0 to indicate invalid timestamp
                     // The import service should check for this and skip the item
-                    android.util.Log.e("PlayHistoryObject", "All parsing methods failed for: '$playedAt'")
+                    android.util.Log.e(
+                        "PlayHistoryObject",
+                        "All parsing methods failed for: '$playedAt'"
+                    )
                     0L
                 }
             }
@@ -612,10 +588,10 @@ data class SpotifyCursors(
 /**
  * Response from GET /me/top/tracks endpoint.
  * Returns the user's top tracks based on Spotify's affinity calculation.
- * 
+ *
  * This is how Stats.fm gets "all time" stats without importing full history!
  * Spotify internally tracks all your listening and computes affinity.
- * 
+ *
  * Time ranges available via query param:
  * - short_term: ~4 weeks
  * - medium_term: ~6 months
@@ -652,7 +628,7 @@ data class SpotifyUserTopArtistsResponse(
 /**
  * Response from GET /me/tracks endpoint.
  * Returns the user's saved/liked tracks with EXACT added_at timestamps.
- * 
+ *
  * This is the foundation of the "Time Machine" feature:
  * - Unlike top tracks (which just show ranking), saved tracks have precise dates
  * - If a user liked a song on June 12, 2023, we KNOW they were listening then
@@ -739,7 +715,7 @@ data class SpotifySimplifiedPlaylist(
      */
     val isYearlyTopSongs: Boolean
         get() = name.startsWith("Your Top Songs", ignoreCase = true)
-    
+
     /**
      * Extract the year from "Your Top Songs 20XX" playlist name.
      * Returns null if not a yearly playlist.
@@ -750,14 +726,14 @@ data class SpotifySimplifiedPlaylist(
             val yearPattern = Regex("\\d{4}")
             return yearPattern.find(name)?.value?.toIntOrNull()
         }
-    
+
     /**
      * Check if this is "On Repeat" or "Repeat Rewind" playlist.
      */
     val isRepeatPlaylist: Boolean
         get() = name.equals("On Repeat", ignoreCase = true) ||
-                name.equals("Repeat Rewind", ignoreCase = true)
-    
+            name.equals("Repeat Rewind", ignoreCase = true)
+
     /**
      * Check if this is owned by Spotify (official playlist).
      */
@@ -775,10 +751,7 @@ data class SpotifyPlaylistOwner(
 )
 
 @JsonClass(generateAdapter = true)
-data class SpotifyPlaylistTracksRef(
-    val href: String,
-    val total: Int
-)
+data class SpotifyPlaylistTracksRef(val href: String, val total: Int)
 
 /**
  * Response from GET /playlists/{id}/tracks endpoint.
@@ -797,7 +770,7 @@ data class SpotifyPlaylistTracksResponse(
 @JsonClass(generateAdapter = true)
 data class PlaylistTrackObject(
     @param:Json(name = "added_at") val addedAt: String?, // ISO 8601 timestamp (can be null)
-    val track: SpotifyTrack?  // Can be null if track was removed from Spotify
+    val track: SpotifyTrack? // Can be null if track was removed from Spotify
 ) {
     /**
      * Parse the added_at timestamp to epoch milliseconds.
