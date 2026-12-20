@@ -6,7 +6,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -307,7 +307,20 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
         }
     val active = TakeoutSteps.indexOfLast { t >= it.at }.coerceAtLeast(0)
     // Park/replay glide in and out instead of snapping.
-    val park by animateFloatAsState(if (finished) 1f else 0f, tween(420), label = "park")
+    val captionFade = if (reduced) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    }
+    val park by animateFloatAsState(
+        if (finished) 1f else 0f,
+        if (reduced) {
+            snap()
+        } else {
+            MaterialTheme.motionScheme.defaultEffectsSpec()
+        },
+        label = "park"
+    )
 
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -336,7 +349,7 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
         // steps so the narration glides with the phone instead of snapping.
         AnimatedContent(
             targetState = active,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+            transitionSpec = { fadeIn(captionFade) togetherWith fadeOut(captionFade) },
             label = "caption"
         ) { step ->
             Row(

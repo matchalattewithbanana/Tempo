@@ -2,9 +2,7 @@ package me.avinas.tempo.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoPrimary
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 /**
  * Overlapping dialog that Tempo reports anonymous app-health stats.
@@ -61,6 +61,17 @@ fun AnalyticsDisclosureDialog(viewModel: AnalyticsDisclosureViewModel = hiltView
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     if (!uiState.shouldShow) return
 
+    val reduceMotion = rememberReducedMotion()
+    val fade = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    }
+    val scale = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    }
     var visible by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -70,6 +81,10 @@ fun AnalyticsDisclosureDialog(viewModel: AnalyticsDisclosureViewModel = hiltView
     }
 
     fun dismissAnimated(action: () -> Unit) {
+        if (reduceMotion) {
+            action()
+            return
+        }
         visible = false
         scope.launch {
             delay(180)
@@ -93,12 +108,9 @@ fun AnalyticsDisclosureDialog(viewModel: AnalyticsDisclosureViewModel = hiltView
             visible = visible,
             enter = scaleIn(
                 initialScale = 0.92f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + fadeIn(tween(250)),
-            exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) + fadeOut(tween(180))
+                animationSpec = scale
+            ) + fadeIn(fade),
+            exit = scaleOut(targetScale = 0.92f, animationSpec = scale) + fadeOut(fade)
         ) {
             Box(
                 modifier = Modifier

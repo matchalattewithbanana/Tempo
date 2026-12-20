@@ -2,10 +2,8 @@ package me.avinas.tempo.ui.profile
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -121,7 +119,11 @@ internal fun HeroProfileSection(
     var showProgress by rememberSaveable { mutableStateOf(false) }
     val rotation = animateFloatAsState(
         targetValue = if (showProgress) 180f else 0f,
-        animationSpec = if (reducedMotion) snap() else tween(240, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            MaterialTheme.motionScheme.defaultEffectsSpec()
+        },
         label = "profileCardRotation"
     )
     // Compose a different face only at the midpoint. Frame updates stay in the layer.
