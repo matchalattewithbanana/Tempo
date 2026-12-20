@@ -98,3 +98,12 @@ GitHub download and a store rollout have separate evidence and owners.
   investigate with a copy before considering repairs.
 - [ ] Record the decision to expand, hold or fix forward, the evidence behind
   it, the decision owner and the next review time.
+
+## Draft release notes
+
+Run `python3 scripts/changelog.py PREVIOUS_TAG CANDIDATE_SHA` from the repository
+root. The previous tag must be an ancestor of the candidate. The output groups
+non-merge commits by conventional commit type, puts breaking changes first and
+retains unclassified subjects for review. Squash commits appear once. Review
+merge-only resolutions separately, verify user-visible changes against the
+candidate and remove internal details before publication.
