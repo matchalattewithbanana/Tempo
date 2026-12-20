@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.designsystem.TempoSearchField
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
@@ -146,25 +146,13 @@ fun ArtistMergeSearchDialog(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Search Input
-            OutlinedTextField(
-                value = uiState.query,
-                onValueChange = viewModel::onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        stringResource(R.string.details_search_for_target_artist),
-                        color = appearancePalette.mutedText
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.material_symbol_search),
-                        contentDescription = null,
-                        tint = appearancePalette.mutedText
-                    )
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+            val focusManager = LocalFocusManager.current
+            TempoSearchField(
+                query = uiState.query,
+                onQueryChange = viewModel::onQueryChange,
+                label = stringResource(R.string.details_search_for_target_artist),
+                clearLabel = stringResource(R.string.stats_search_clear),
+                onSearch = { focusManager.clearFocus() },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = appearancePalette.onSurface,
                     unfocusedTextColor = appearancePalette.onSurface,
