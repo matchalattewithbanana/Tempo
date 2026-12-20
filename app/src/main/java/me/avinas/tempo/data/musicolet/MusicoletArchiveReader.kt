@@ -2,6 +2,7 @@ package me.avinas.tempo.data.musicolet
 
 import java.io.BufferedInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.PushbackInputStream
 import java.util.Locale
@@ -123,19 +124,25 @@ internal object MusicoletArchiveReader {
         )
     }
 
-    private fun readZip(stream: InputStream, workDir: File): MusicoletArchive {
+    internal fun readZip(
+        stream: InputStream,
+        workDir: File,
+        maxTotalBytes: Long = MAX_TOTAL_BYTES
+    ): MusicoletArchive {
         var songLog: File? = null
         val periods = mutableListOf<MusicoletPeriodFile>()
         var entriesSeen = 0
         var skipped = 0
-        var totalBytes = 0L
-
-        ZipInputStream(stream).use { zip ->
+        BoundedZipInputStream(stream, maxTotalBytes).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (entry.isDirectory) continue
                 entriesSeen++
-                if (entriesSeen > MAX_ENTRIES) break
+                if (entriesSeen >
+                    MAX_ENTRIES
+                ) {
+                    throw IOException("Too many Musicolet backup entries")
+                }
+                if (entry.isDirectory) continue
 
                 // Only the base name matters: Musicolet writes at the ZIP root, but a
                 // user-rezipped backup may nest the members.
@@ -143,15 +150,10 @@ internal object MusicoletArchiveReader {
                 val period = parsePeriodName(baseName)
                 val isSongLog = baseName.equals(SONG_DB_NAME, ignoreCase = true)
                 if (!isSongLog && period == null) {
-                    // Not a listening database (settings, playlists, the `0.musicolet.backup`
-                    // MD5 manifest). Skipped without reading, so a large unrelated member
-                    // costs nothing.
+                    // Advancing the ZIP stream drains this member through the same byte budget.
                     continue
                 }
 
-                val remaining = MAX_TOTAL_BYTES - totalBytes
-                if (remaining <= 0) break
-                val memberBudget = minOf(MAX_MEMBER_BYTES, remaining)
                 val safeName = if (isSongLog) {
                     SONG_DB_NAME
                 } else {
@@ -160,19 +162,10 @@ internal object MusicoletArchiveReader {
                     )
                 }
                 val target = File(workDir, safeName)
-                val bytesRead = try {
-                    decryptToFile(zip, target, memberBudget)
-                } catch (_: MemberLimitExceeded) {
-                    // Do not ask ZipInputStream to drain the rest of an oversized
-                    // entry merely to reach later members. Stop this archive safely.
-                    skipped++
-                    break
-                }
-                if (bytesRead == null) {
+                if (decryptToFile(zip, target, MAX_MEMBER_BYTES) == null) {
                     skipped++
                     continue
                 }
-                totalBytes += bytesRead
                 if (isSongLog) {
                     songLog = target
                 } else if (period !=
@@ -285,5 +278,17 @@ internal object MusicoletArchiveReader {
         }
     }
 
-    private class MemberLimitExceeded : Exception()
+    // ZipInputStream also calls read() when draining an unfinished entry.
+    private class BoundedZipInputStream(stream: InputStream, private var remaining: Long) :
+        ZipInputStream(stream) {
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, minOf(length.toLong(), remaining + 1).toInt())
+            if (count > remaining) throw MemberLimitExceeded()
+            if (count > 0) remaining -= count
+            return count
+        }
+    }
+
+    private class MemberLimitExceeded :
+        IOException("Musicolet backup exceeds the import size limit")
 }
