@@ -158,7 +158,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Detected Device",
+                                text = stringResource(R.string.supported_apps_title),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                     alpha = 0.78f
@@ -225,8 +225,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Autostart is disabled. " +
-                                    "Tempo may stop working in the background.",
+                                text = stringResource(R.string.bg_protection_autostart_disabled),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -237,7 +236,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
 
                 // Explanation
                 Text(
-                    text = "Configure Settings",
+                    text = stringResource(R.string.bg_protection_title),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -245,8 +244,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Xiaomi devices aggressively kill background apps. " +
-                        "Complete these steps to ensure Tempo works reliably.",
+                    text = stringResource(R.string.bg_protection_xiaomi_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -333,7 +331,7 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("More help on dontkillmyapp.com")
+                    Text(stringResource(R.string.settings_more_help_on_dontkillmyapp_com))
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -425,7 +423,7 @@ private fun SettingsStep(
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
-                Text("Open")
+                Text(stringResource(R.string.settings_open))
             }
         }
     }

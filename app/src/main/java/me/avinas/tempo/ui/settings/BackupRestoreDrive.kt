@@ -156,12 +156,12 @@ internal fun GoogleDriveSection(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Connect Google Account",
+                            text = stringResource(R.string.restore_connect_google),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Back up your data to Google Drive",
+                            text = stringResource(R.string.settings_drive_backup_description),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -227,7 +227,10 @@ internal fun GoogleDriveSection(
                     }
 
                     TextButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Sign Out", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_sign_out),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
 
@@ -241,7 +244,7 @@ internal fun GoogleDriveSection(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Backup to Drive",
+                        text = stringResource(R.string.backup_to_drive),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -367,7 +370,7 @@ internal fun AutomaticBackupSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Auto-backup",
+                        text = stringResource(R.string.backup_auto),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )

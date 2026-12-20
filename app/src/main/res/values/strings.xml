@@ -2302,4 +2302,15 @@
     <string name="profile_nothing_queued_yet">Nothing queued yet</string>
     <string name="profile_daily_quests_empty_hint">Pull to refresh or continue listening — new daily quests will appear here.</string>
     <string name="profile_completed">Completed</string>
+
+    <!-- Extracted by scripts/codemods/extract_strings.py -->
+    <string name="settings_more_help_on_dontkillmyapp_com">More help on dontkillmyapp.com</string>
+    <string name="settings_open">Open</string>
+    <string name="settings_drive_backup_description">Back up your data to Google Drive</string>
+    <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_search_apps_on_this_device">Search apps on this device…</string>
+    <string name="settings_unrecognized_apps_description">Tempo only tracks apps it knows are music players. These apps played something Tempo did not recognize. Allow one if it is a music source you want in your journal, or block it so Tempo stops offering it.</string>
+    <string name="settings_untracked_apps_description">Not tracked. Allow an app to start journaling its playback, or block it to keep it out of the way.</string>
+    <string name="settings_excluded_apps_description">These apps play voice notes, calls or recordings — never music — so Tempo does not track them and cannot be asked to.</string>
+    <string name="settings_backup_app_version">App version: %1$s</string>
 </resources>
