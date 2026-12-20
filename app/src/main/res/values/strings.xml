@@ -2396,6 +2396,7 @@
     <string name="lastfm_disconnect_last_fm">Disconnect Last.fm</string>
 
     <!-- Musicolet -->
+    <string name="musicolet_skipped_plays">Some plays could not be given a distinct time and were skipped (%1$d).</string>
     <string name="musicolet_import_from_a_musicolet_backup">Import from a Musicolet backup</string>
     <string name="musicolet_in_musicolet_open_settings_backup">In Musicolet, open Settings → Backup and restore → Backup now. Musicolet writes a ZIP wherever you choose; select that ZIP here. You do not need to unzip it.</string>
     <string name="musicolet_what_musicolet_actually_stores">What Musicolet actually stores</string>

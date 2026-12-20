@@ -440,9 +440,7 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
             if (result.droppedPlays > 0 || result.truncated) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text =
-                    "Some plays could not be given a distinct time and were skipped " +
-                        "(${result.droppedPlays}).",
+                    text = stringResource(R.string.musicolet_skipped_plays, result.droppedPlays),
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoWarningBright,
                     textAlign = TextAlign.Center
