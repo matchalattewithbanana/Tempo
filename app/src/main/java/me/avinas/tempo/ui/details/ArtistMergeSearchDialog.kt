@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,13 +106,13 @@ fun ArtistMergeSearchDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Merge Artist",
+                        text = stringResource(R.string.details_merge_artist),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = appearancePalette.onSurface
                     )
                     Text(
-                        text = "Merging: $sourceArtistName",
+                        text = stringResource(R.string.merge_merging, sourceArtistName),
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText,
                         maxLines = 1,
@@ -127,7 +128,7 @@ fun ArtistMergeSearchDialog(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.details_action_close),
                         tint = appearancePalette.mutedText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -137,8 +138,7 @@ fun ArtistMergeSearchDialog(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Search for the correct artist to merge into. " +
-                    "All listening history will be combined.",
+                text = stringResource(R.string.merge_artist_search),
                 style = MaterialTheme.typography.bodySmall,
                 color = appearancePalette.mutedText
             )
@@ -151,7 +151,10 @@ fun ArtistMergeSearchDialog(
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
-                    Text("Search for target artist...", color = appearancePalette.mutedText)
+                    Text(
+                        stringResource(R.string.details_search_for_target_artist),
+                        color = appearancePalette.mutedText
+                    )
                 },
                 leadingIcon = {
                     Icon(
@@ -192,7 +195,7 @@ fun ArtistMergeSearchDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "No artists found",
+                            stringResource(R.string.details_no_artists_found),
                             color = appearancePalette.mutedText,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -204,7 +207,7 @@ fun ArtistMergeSearchDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Type to search for artists",
+                            text = stringResource(R.string.merge_search_artists),
                             color = appearancePalette.mutedText,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -239,22 +242,24 @@ fun ArtistMergeSearchDialog(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "Confirm Merge",
+                        text = stringResource(R.string.merge_confirm),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = appearancePalette.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merge \"$sourceArtistName\" into " +
-                            "\"${uiState.pendingMergeTarget!!.name}\"?",
+                        text = stringResource(
+                            R.string.merge_artist_into,
+                            sourceArtistName,
+                            uiState.pendingMergeTarget!!.name
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = appearancePalette.mutedText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "This action cannot be undone. " +
-                            "All listening history will be combined.",
+                        text = stringResource(R.string.merge_cannot_undo),
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )
@@ -292,7 +297,7 @@ fun ArtistMergeSearchDialog(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Merging artists...",
+                        text = stringResource(R.string.merge_merging_artists),
                         color = appearancePalette.mutedText,
                         style = MaterialTheme.typography.bodySmall
                     )

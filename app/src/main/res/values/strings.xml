@@ -2276,4 +2276,13 @@
         <item quantity="one">%2$s · %1$d play</item>
         <item quantity="other">%2$s · %1$d plays</item>
     </plurals>
+
+    <!-- Artist and track dialogs -->
+    <string name="details_search_for_target_artist">Search for target artist...</string>
+    <string name="details_no_artists_found">No artists found</string>
+    <string name="details_artist_name">Artist Name</string>
+    <string name="details_rename_failed_please_try_again">Rename failed. Please try again.</string>
+    <string name="details_current">current</string>
+    <string name="details_search_for_the_correct_version">Search for the correct version...</string>
+    <string name="details_no_tracks_found">No tracks found</string>
 </resources>
