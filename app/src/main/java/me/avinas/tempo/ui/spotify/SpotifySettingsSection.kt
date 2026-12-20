@@ -35,9 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
@@ -96,7 +98,7 @@ fun SpotifySettingsSection(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Spotify Integration",
+                        text = stringResource(R.string.spotify_integration),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
@@ -135,7 +137,7 @@ fun SpotifySettingsSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.spotify_account),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -157,7 +159,7 @@ fun SpotifySettingsSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Tracks with audio features",
+                        text = stringResource(R.string.details_tracks_with_audio),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -178,7 +180,7 @@ fun SpotifySettingsSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Pending enrichment",
+                            text = stringResource(R.string.details_pending_enrichment),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -219,14 +221,14 @@ fun SpotifySettingsSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Disconnect Spotify")
+                    Text(stringResource(R.string.spotify_disconnect_spotify))
                 }
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Benefits preview
                 Text(
-                    text = "Connect to unlock:",
+                    text = stringResource(R.string.spotify_connect_unlock),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -261,7 +263,7 @@ fun SpotifySettingsSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Connect Spotify")
+                    Text(stringResource(R.string.spotify_connect))
                 }
             }
         }
@@ -339,7 +341,7 @@ fun SpotifyConnectedSnackbar(onDismiss: () -> Unit, modifier: Modifier = Modifie
                     contentColor = Color.White
                 )
             ) {
-                Text("OK")
+                Text(stringResource(R.string.common_ok))
             }
         }
     ) {
@@ -352,7 +354,7 @@ fun SpotifyConnectedSnackbar(onDismiss: () -> Unit, modifier: Modifier = Modifie
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Text("Spotify connected! We're now fetching audio features for your tracks.")
+            Text(stringResource(R.string.spotify_spotify_connected_we_re_now))
         }
     }
 }

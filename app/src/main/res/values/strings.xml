@@ -2350,4 +2350,19 @@
     <string name="youtube_takeout_only_includes_plays_recorded">Takeout only includes plays recorded while Watch history was on, and exports sometimes cut off older data. If a play count looks too low, that\'s why.</string>
     <string name="youtube_albums_album_art_and_genres">Albums, album art and genres aren\'t in the Takeout file. Tempo fills them in automatically in the background, which can take a few hours for large libraries.</string>
     <string name="youtube_importing">Importing...</string>
+
+    <!-- Spotify -->
+    <string name="spotify_import_from_spotify_data_export">Import from Spotify Data Export</string>
+    <string name="spotify_ready_to_import">Ready to import</string>
+    <string name="spotify_how_to_get_your_spotify">How to get your Spotify data</string>
+    <string name="spotify_connect_your_account_to_unlock">Connect your account to unlock this feature</string>
+    <string name="spotify_account">Account</string>
+    <string name="spotify_disconnect_spotify">Disconnect Spotify</string>
+    <string name="spotify_spotify_connected_we_re_now">Spotify connected! We\'re now fetching audio features for your tracks.</string>
+    <string name="spotify_music_period">Your Music %1$s</string>
+    <plurals name="spotify_analyzed_tracks">
+        <item quantity="one">Based on %1$d track with audio analysis</item>
+        <item quantity="other">Based on %1$d tracks with audio analysis</item>
+    </plurals>
+    <string name="spotify_connect_advanced">Connect Spotify for\nAdvanced Stats</string>
 </resources>

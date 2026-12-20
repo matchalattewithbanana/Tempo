@@ -117,7 +117,7 @@ fun SpotifyLoginScreen(
 
             // Title
             Text(
-                text = "Connect Spotify for\nAdvanced Stats",
+                text = stringResource(R.string.spotify_connect_advanced),
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     lineHeight = 32.sp
@@ -130,7 +130,7 @@ fun SpotifyLoginScreen(
 
             // Subtitle
             Text(
-                text = "Unlock detailed audio analysis for your music",
+                text = stringResource(R.string.spotify_unlock_analysis),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -205,8 +205,7 @@ fun SpotifyLoginScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Your data stays on your device. We only fetch audio features " +
-                            "for tracks you've already listened to.",
+                        text = stringResource(R.string.spotify_data_stays),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -244,7 +243,7 @@ fun SpotifyLoginScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Connect with Spotify",
+                        text = stringResource(R.string.spotify_import_desc),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold
                         )
@@ -268,7 +267,7 @@ fun SpotifyLoginScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(onClick = onSkip) {
                     Text(
-                        text = "Maybe Later",
+                        text = stringResource(R.string.xiaomi_guidance_later),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
@@ -368,7 +367,7 @@ fun SpotifyUpgradePrompt(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Connect your account to unlock this feature",
+                text = stringResource(R.string.spotify_connect_your_account_to_unlock),
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -389,7 +388,7 @@ fun SpotifyUpgradePrompt(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Connect Spotify")
+                Text(stringResource(R.string.spotify_connect))
             }
         }
     }
@@ -419,7 +418,7 @@ fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Spotify",
+                text = stringResource(R.string.settings_spotify_service_title),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium

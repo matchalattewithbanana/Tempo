@@ -210,7 +210,7 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import from Spotify Data Export",
+                text = stringResource(R.string.spotify_import_from_spotify_data_export),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -257,7 +257,7 @@ private fun IdleContent(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select JSON Files")
+                Text(stringResource(R.string.onboarding_select_json_files))
             }
 
             if (selectedUris.isNotEmpty()) {
@@ -277,7 +277,7 @@ private fun IdleContent(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "Ready to import",
+                            text = stringResource(R.string.spotify_ready_to_import),
                             style = MaterialTheme.typography.bodySmall,
                             color = SpotifyGreen
                         )
@@ -294,7 +294,7 @@ private fun IdleContent(
                         onClick = onClearSelection,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Clear")
+                        Text(stringResource(R.string.deezer_import_clear))
                     }
 
                     Button(
@@ -304,7 +304,7 @@ private fun IdleContent(
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Start Import")
+                        Text(stringResource(R.string.deezer_import_start))
                     }
                 }
             }
@@ -318,7 +318,7 @@ private fun IdleContent(
     ) {
         Column {
             Text(
-                text = "How to get your Spotify data",
+                text = stringResource(R.string.spotify_how_to_get_your_spotify),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -380,7 +380,7 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Importing...",
+                text = stringResource(R.string.youtube_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -449,7 +449,7 @@ private fun CompletedContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Complete!",
+                text = stringResource(R.string.restore_import_complete),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -489,7 +489,7 @@ private fun CompletedContent(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Done")
+                Text(stringResource(R.string.lastfm_done))
             }
         }
     }
@@ -536,7 +536,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Failed",
+                text = stringResource(R.string.restore_import_failed),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -562,7 +562,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     onClick = onNavigateBack,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.restore_cancel))
                 }
 
                 Button(
@@ -572,7 +572,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Retry")
+                    Text(stringResource(R.string.stats_error_retry))
                 }
             }
         }
