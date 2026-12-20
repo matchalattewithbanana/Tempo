@@ -2394,4 +2394,14 @@
     <string name="lastfm_automatic_sync">Automatic Sync</string>
     <string name="lastfm_automatically_check_for_new_scrobbles">Automatically check for new scrobbles in the background.</string>
     <string name="lastfm_disconnect_last_fm">Disconnect Last.fm</string>
+
+    <!-- Musicolet -->
+    <string name="musicolet_import_from_a_musicolet_backup">Import from a Musicolet backup</string>
+    <string name="musicolet_in_musicolet_open_settings_backup">In Musicolet, open Settings → Backup and restore → Backup now. Musicolet writes a ZIP wherever you choose; select that ZIP here. You do not need to unzip it.</string>
+    <string name="musicolet_what_musicolet_actually_stores">What Musicolet actually stores</string>
+    <string name="musicolet_musicolet_keeps_a_play_count">Musicolet keeps a play count per song per month, not a timestamp per play, plus the time each song was last played. Tempo spreads each month\'s plays across that month, so monthly and yearly totals are right while the exact day and hour are an estimate. The last-played time is exact and is kept exactly.</string>
+    <string name="musicolet_these_plays_are_recorded_as">These plays are recorded as reconstructed history, so they can never overwrite or hide anything Tempo measured while you listened. Importing the same backup twice changes nothing.</string>
+    <string name="musicolet_include_undated_plays">Include undated plays</string>
+    <string name="musicolet_musicolet_counts_plays_from_before">Musicolet counts plays from before it started keeping monthly files but has no date for them. Turn this on to place them at the start of each song\'s history so lifetime totals match Musicolet. Left off, they are reported and left out.</string>
+    <string name="musicolet_period">Covers %1$s</string>
 </resources>

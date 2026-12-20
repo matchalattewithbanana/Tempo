@@ -203,7 +203,7 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import from a Musicolet backup",
+                text = stringResource(R.string.musicolet_import_from_a_musicolet_backup),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -214,9 +214,7 @@ private fun IdleContent(
 
             Text(
                 text =
-                "In Musicolet, open Settings → Backup and restore → Backup now. " +
-                    "Musicolet writes a ZIP wherever you choose; select that ZIP here. " +
-                    "You do not need to unzip it.",
+                stringResource(R.string.musicolet_in_musicolet_open_settings_backup),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -235,7 +233,7 @@ private fun IdleContent(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select backup file")
+                Text(stringResource(R.string.onboarding_select_backup_file))
             }
         }
     }
@@ -245,7 +243,7 @@ private fun IdleContent(
     GlassCard(contentPadding = PaddingValues(16.dp)) {
         Column {
             Text(
-                text = "What Musicolet actually stores",
+                text = stringResource(R.string.musicolet_what_musicolet_actually_stores),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -253,20 +251,14 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text =
-                "Musicolet keeps a play count per song per month, not a timestamp per " +
-                    "play, plus the time each song was last played. Tempo spreads each " +
-                    "month's plays across that month, so monthly and yearly totals are " +
-                    "right while the exact day and hour are an estimate. The last-played " +
-                    "time is exact and is kept exactly.",
+                stringResource(R.string.musicolet_musicolet_keeps_a_play_count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text =
-                "These plays are recorded as reconstructed history, so they can never " +
-                    "overwrite or hide anything Tempo measured while you listened. " +
-                    "Importing the same backup twice changes nothing.",
+                stringResource(R.string.musicolet_these_plays_are_recorded_as),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -282,7 +274,7 @@ private fun IdleContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Include undated plays",
+                    text = stringResource(R.string.musicolet_include_undated_plays),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -290,10 +282,7 @@ private fun IdleContent(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text =
-                    "Musicolet counts plays from before it started keeping monthly files " +
-                        "but has no date for them. Turn this on to place them at the start " +
-                        "of each song's history so lifetime totals match Musicolet. Left " +
-                        "off, they are reported and left out.",
+                    stringResource(R.string.musicolet_musicolet_counts_plays_from_before),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -316,7 +305,7 @@ private fun ImportingContent(importState: MusicoletImportService.ImportState) {
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Importing...",
+                text = stringResource(R.string.youtube_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -412,7 +401,7 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
             if (period != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Covers $period",
+                    text = stringResource(R.string.musicolet_period, period),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -516,7 +505,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import failed",
+                text = stringResource(R.string.extension_import_failed_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -539,14 +528,14 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(onClick = onNavigateBack, modifier = Modifier.weight(1f)) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.restore_cancel))
                 }
                 Button(
                     onClick = onRetry,
                     colors = ButtonDefaults.buttonColors(containerColor = MusicoletAccent),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Try again")
+                    Text(stringResource(R.string.deezer_import_try_again))
                 }
             }
         }
