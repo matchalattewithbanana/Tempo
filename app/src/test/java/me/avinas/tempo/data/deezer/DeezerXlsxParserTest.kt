@@ -369,7 +369,8 @@ class DeezerXlsxParserTest {
         val relationships = sheets.mapIndexed { index, pair ->
             val targetPrefix = if (absoluteWorksheetTargets) "/xl/worksheets/" else "worksheets/"
             "<Relationship Id=\"" + pair.second +
-                "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"" +
+                "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/" +
+                "relationships/worksheet\" Target=\"" +
                 targetPrefix + "sheet" + (index + 1) + ".xml\"/>"
         }.joinToString("")
 
@@ -448,7 +449,8 @@ class DeezerXlsxParserTest {
                     buildString {
                         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
                         append(
-                            "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                            "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/" +
+                                "2006/main\">"
                         )
                         shared.forEach { value ->
                             append("<si><t>")
@@ -463,10 +465,12 @@ class DeezerXlsxParserTest {
             sheets.forEachIndexed { index, pair ->
                 val xml =
                     if (pair.first.contains("listeningHistory", ignoreCase = true)) {
-                        val emptyRowXml = if (includeEmptyRow) """<row r="3"><c r="A3"/></row>""" else ""
+                        val emptyRowXml =
+                            if (includeEmptyRow) """<row r="3"><c r="A3"/></row>""" else ""
                         if (inlineStrings) {
                             """
-                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/" +
+                                "2006/main">
                               <sheetData>
                                 <row r="1">
                                   <c r="A1" t="inlineStr"><is><t>${headers[0]}</t></is></c>
@@ -493,7 +497,8 @@ class DeezerXlsxParserTest {
                             """.trimIndent()
                         } else {
                             """
-                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/" +
+                                "2006/main">
                               <sheetData>
                                 <row r="1">
                                   <c r="A1" t="s"><v>0</v></c>
@@ -521,7 +526,8 @@ class DeezerXlsxParserTest {
                         }
                     } else {
                         """
-                                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                                <worksheet xmlns="http://schemas.openxmlformats.org/" +
+                                    "spreadsheetml/2006/main">
                           <sheetData/>
                         </worksheet>
                         """.trimIndent()

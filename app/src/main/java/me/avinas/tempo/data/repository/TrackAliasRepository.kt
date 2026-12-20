@@ -426,8 +426,9 @@ open class TrackAliasRepository @Inject constructor(
         if (!target.durationManuallySet) {
             if (source.durationManuallySet) {
                 result = result.copy(duration = source.duration, durationManuallySet = true)
-            } else if ((target.duration == null || target.duration == 0L) && source.duration != null &&
-                source.duration > 0
+            } else if (
+                (target.duration == null || target.duration == 0L) &&
+                source.duration != null && source.duration > 0
             ) {
                 result = result.copy(duration = source.duration)
             }

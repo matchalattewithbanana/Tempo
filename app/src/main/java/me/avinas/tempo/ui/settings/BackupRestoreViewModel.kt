@@ -533,7 +533,8 @@ class BackupRestoreViewModel @Inject constructor(
                                 .onFailure { error ->
                                     _driveOperation.value = DriveOperationState.Error(
                                         error.message
-                                            ?: "Google Drive connected, but backups could not be loaded"
+                                            ?: "Google Drive connected, but backups could not " +
+                                            "be loaded"
                                     )
                                 }
                         } else {
@@ -594,7 +595,8 @@ class BackupRestoreViewModel @Inject constructor(
                                 .onFailure { error ->
                                     _driveOperation.value = DriveOperationState.Error(
                                         error.message
-                                            ?: "Google Drive connected, but backups could not be loaded"
+                                            ?: "Google Drive connected, but backups could not " +
+                                            "be loaded"
                                     )
                                 }
                         } else {
@@ -607,7 +609,8 @@ class BackupRestoreViewModel @Inject constructor(
                                 _driveOperation.value = DriveOperationState.SigningIn
                             } else {
                                 _driveOperation.value = DriveOperationState.Error(
-                                    "Authorization incomplete. Please try signing out and signing in " +
+                                    "Authorization incomplete. Please try signing out and " +
+                                        "signing in " +
                                         "again."
                                 )
                             }

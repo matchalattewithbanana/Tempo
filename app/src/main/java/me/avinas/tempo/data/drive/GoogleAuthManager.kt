@@ -255,7 +255,8 @@ class GoogleAuthManager @Inject constructor(
                     Log.e(
                         TAG,
                         "Drive authorization did not grant the drive.file scope. " +
-                            "Ensure the OAuth consent screen for client ${BuildConfig.GOOGLE_WEB_CLIENT_ID} " +
+                            "Ensure the OAuth consent screen for client " +
+                            "${BuildConfig.GOOGLE_WEB_CLIENT_ID} " +
                             "includes https://www.googleapis.com/auth/drive.file"
                     )
                     authorizationResult = null
@@ -290,7 +291,8 @@ class GoogleAuthManager @Inject constructor(
                 tokenStorage.clearToken()
                 Log.e(
                     TAG,
-                    "Failed to request Drive authorization (${e.status.statusCode}: ${e.status.statusMessage})",
+                    "Failed to request Drive authorization (${e.status.statusCode}: " +
+                        "${e.status.statusMessage})",
                     e
                 )
                 false
@@ -332,7 +334,8 @@ class GoogleAuthManager @Inject constructor(
             val hasToken = accessToken != null && hasDriveScope
             Log.i(
                 TAG,
-                "Consent flow completed, accessToken present: $hasToken, drive.file scope: $hasDriveScope"
+                "Consent flow completed, accessToken present: $hasToken, drive." +
+                    "file scope: $hasDriveScope"
             )
 
             // Persist the access token for background workers
@@ -353,7 +356,8 @@ class GoogleAuthManager @Inject constructor(
             tokenStorage.clearToken()
             Log.e(
                 TAG,
-                "Failed to complete consent flow (${e.status.statusCode}: ${e.status.statusMessage})",
+                "Failed to complete consent flow (${e.status.statusCode}: " +
+                    "${e.status.statusMessage})",
                 e
             )
             false
@@ -748,7 +752,8 @@ class GoogleAuthManager @Inject constructor(
 
             Log.w(
                 TAG,
-                "Re-authorization completed but no drive.file-scoped access token received (scopes: $grantedScopes)"
+                "Re-authorization completed but no drive.file-scoped access token " +
+                    "received (scopes: $grantedScopes)"
             )
             authorizationResult = null
             authorizationResolution = null
@@ -760,7 +765,8 @@ class GoogleAuthManager @Inject constructor(
             _needsDriveConsent.value = authorizationResolution != null
             Log.w(
                 TAG,
-                "Silent re-authorization failed (${e.status.statusCode}: ${e.status.statusMessage})",
+                "Silent re-authorization failed (${e.status.statusCode}: " +
+                    "${e.status.statusMessage})",
                 e
             )
 

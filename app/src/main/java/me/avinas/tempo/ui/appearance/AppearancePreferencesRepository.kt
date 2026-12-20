@@ -91,17 +91,18 @@ class AppearancePreferencesRepository @Inject constructor(
         this[REDUCED_MOTION] = live.reduceMotion
     }
 
-    val savedLooks: Flow<Map<String, AppearanceSettings>> = context.appearanceDataStore.data.retryWhen {
-            cause,
-            _
-        ->
-        if (cause is IOException) {
-            delay(1_000)
-            true
-        } else {
-            false
-        }
-    }.map { prefs -> decodeLooks(prefs[LOOKS]) }
+    val savedLooks: Flow<Map<String, AppearanceSettings>> =
+        context.appearanceDataStore.data.retryWhen {
+                cause,
+                _
+            ->
+            if (cause is IOException) {
+                delay(1_000)
+                true
+            } else {
+                false
+            }
+        }.map { prefs -> decodeLooks(prefs[LOOKS]) }
 
     private fun decodeLooks(raw: String?): Map<String, AppearanceSettings> {
         val json = runCatching { JSONObject(raw ?: "{}") }.getOrElse { JSONObject() }

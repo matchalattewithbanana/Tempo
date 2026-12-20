@@ -56,7 +56,9 @@ object AnalyticsCatalog {
             ),
             AnalyticsCatalogEntry(
                 event = "daily_activity",
-                what = "That Tempo was used at all today — once a day, and it is what \"daily active users\" is counted from. Says nothing about what you did.",
+                what = "That Tempo was used at all today — once a day, and it is what " +
+                    "\"daily active users\" is counted from. Says nothing about what " +
+                    "you did.",
                 properties = listOf("listener_down")
             ),
             AnalyticsCatalogEntry(

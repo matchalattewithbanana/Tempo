@@ -190,7 +190,9 @@ class SpotifyViewModel @Inject constructor(
             if (result.isSuccess) {
                 Log.i(
                     "SpotifyViewModel",
-                    "Top items import successful: ${result.tracksCreated} tracks, ${result.artistsCreated} artists, ${result.genresCollected} genres, ${result.listeningEventsCreated} listening events"
+                    "Top items import successful: ${result.tracksCreated} tracks, " +
+                        "${result.artistsCreated} artists, ${result.genresCollected} " +
+                        "genres, ${result.listeningEventsCreated} listening events"
                 )
                 _topItemsImportState.value = TopItemsImportState.Success(
                     tracksCreated = result.tracksCreated,
@@ -215,7 +217,8 @@ class SpotifyViewModel @Inject constructor(
 
     private val _reconstructionState =
         MutableStateFlow<HistoryReconstructionState>(HistoryReconstructionState.Idle)
-    val reconstructionState: StateFlow<HistoryReconstructionState> = _reconstructionState.asStateFlow()
+    val reconstructionState: StateFlow<HistoryReconstructionState> =
+        _reconstructionState.asStateFlow()
 
     // Track if background processing is running to prevent duplicate launches
     private var isBackgroundProcessingRunning = false
@@ -295,7 +298,9 @@ class SpotifyViewModel @Inject constructor(
                 if (result.hasPendingHistory && !isBackgroundProcessingRunning) {
                     Log.i(
                         "SpotifyViewModel",
-                        "Starting background processing of ${result.pendingYearlyPlaylists.size} remaining yearly playlists"
+                        "Starting background processing of " +
+                            "${result.pendingYearlyPlaylists.size} remaining yearly " +
+                            "playlists"
                     )
                     processRemainingYearlyPlaylists(result.pendingYearlyPlaylists)
                 }

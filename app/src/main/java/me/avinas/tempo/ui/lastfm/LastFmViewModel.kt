@@ -87,7 +87,8 @@ constructor(
                                     } else {
                                         RunPhase.FAILED
                                     },
-                                    records = (result.activeSetCount + result.archivedCount).toInt(),
+                                    records =
+                                    (result.activeSetCount + result.archivedCount).toInt(),
                                     failure = result.errorMessage?.let {
                                         FailureClassifier.of(IllegalStateException(it))
                                     },

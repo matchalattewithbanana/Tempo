@@ -146,9 +146,12 @@ class SpotlightViewModel @Inject constructor(
                 // Background-enrich missing artist images so they're cached for next load
                 val artistNamesForEnrichment = cards.mapNotNull { card ->
                     when (card) {
-                        is SpotlightCardData.NewObsession -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
-                        is SpotlightCardData.EarlyAdopter -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
-                        is SpotlightCardData.ArtistLoyalty -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.NewObsession ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.EarlyAdopter ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.ArtistLoyalty ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
                         else -> null
                     }
                 }.distinct()

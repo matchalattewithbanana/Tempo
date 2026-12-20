@@ -321,7 +321,9 @@ constructor(
                     duplicatesSkipped += insertResult.skipped
                     Log.i(
                         TAG,
-                        "Batch inserted ${insertResult.inserted} events, skipped ${insertResult.skipped} duplicates, replaced ${insertResult.replaced} lower-authority"
+                        "Batch inserted ${insertResult.inserted} events, skipped " +
+                            "${insertResult.skipped} duplicates, replaced " +
+                            "${insertResult.replaced} lower-authority"
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -482,12 +484,14 @@ constructor(
                     filesProcessed++
                     Log.i(
                         TAG,
-                        "Parsed ${entries.parsed.size} YouTube Music entries from $fileName (skipped ${entries.nonMusicSkipped} non-music)"
+                        "Parsed ${entries.parsed.size} YouTube Music entries from " +
+                            "$fileName (skipped ${entries.nonMusicSkipped} non-music)"
                     )
                     importParsedEntries(entries.parsed)
                     if (totalEntriesAll >= MAX_PARSED_ENTRIES_TOTAL) {
                         addError(
-                            "Stopped after $MAX_PARSED_ENTRIES_TOTAL entries across files; exceeds plausible history size."
+                            "Stopped after $MAX_PARSED_ENTRIES_TOTAL entries across files; " +
+                                "exceeds plausible history size."
                         )
                         break
                     }
@@ -537,7 +541,8 @@ constructor(
 
             Log.i(
                 TAG,
-                "All files parsed: $totalEntriesAll entries, $tracksImported tracks, $eventsCreated events so far..."
+                "All files parsed: $totalEntriesAll entries, $tracksImported " +
+                    "tracks, $eventsCreated events so far..."
             )
 
             // Safety net: importParsedEntries flushes per file and per window, so
@@ -569,7 +574,9 @@ constructor(
             _importState.value = ImportState.Completed(result)
             Log.i(
                 TAG,
-                "Import complete: $tracksImported tracks, $eventsCreated events, $duplicatesSkipped duplicates, $tracksRepaired repaired, $podcastsSkippedTotal podcasts skipped"
+                "Import complete: $tracksImported tracks, $eventsCreated events, " +
+                    "$duplicatesSkipped duplicates, $tracksRepaired repaired, " +
+                    "$podcastsSkippedTotal podcasts skipped"
             )
 
             if (tracksImported > 0 || tracksRepaired > 0 || requeuedCount > 0) {
@@ -584,7 +591,8 @@ constructor(
                     )
                     Log.i(
                         TAG,
-                        "Scheduled post-import enrichment for $tracksImported new + $tracksRepaired repaired + $requeuedCount re-queued tracks"
+                        "Scheduled post-import enrichment for $tracksImported new + " +
+                            "$tracksRepaired repaired + $requeuedCount re-queued tracks"
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -735,7 +743,8 @@ constructor(
                                 nonMusicSkipped += result.nonMusicSkipped
                                 if (result.htmlDetected) {
                                     allErrors.add(
-                                        "HTML format detected in $safeName inside $fileName. Re-export from Takeout choosing JSON format."
+                                        "HTML format detected in $safeName inside $fileName. " +
+                                            "Re-export from Takeout choosing JSON format."
                                     )
                                 }
                             } else if (isHistoryHtml) {
@@ -746,7 +755,8 @@ constructor(
                                 val bytes = readEntryCapped(zis, MAX_HTML_BYTES)
                                 if (bytes == null) {
                                     allErrors.add(
-                                        "$safeName exceeds the 80MB HTML limit, skipped. Re-export from Takeout choosing JSON format."
+                                        "$safeName exceeds the 80MB HTML limit, skipped. Re-" +
+                                            "export from Takeout choosing JSON format."
                                     )
                                 } else {
                                     val result =
@@ -759,7 +769,8 @@ constructor(
                                     nonMusicSkipped += result.nonMusicSkipped
                                     Log.i(
                                         TAG,
-                                        "Parsed ${result.parsed.size} entries from HTML file $safeName in ZIP"
+                                        "Parsed ${result.parsed.size} entries from HTML file " +
+                                            "$safeName in ZIP"
                                     )
                                 }
                             } else if ((
@@ -791,12 +802,15 @@ constructor(
                                     nonMusicSkipped += result.nonMusicSkipped
                                     if (result.htmlDetected) {
                                         allErrors.add(
-                                            "HTML format detected in $safeName inside $fileName. Re-export from Takeout choosing JSON format."
+                                            "HTML format detected in $safeName inside " +
+                                                "$fileName. Re-export from Takeout " +
+                                                "choosing JSON format."
                                         )
                                     }
                                     Log.i(
                                         TAG,
-                                        "Detected watch-history JSON by content sniffing: $safeName in ZIP $fileName"
+                                        "Detected watch-history JSON by content sniffing: " +
+                                            "$safeName in ZIP $fileName"
                                     )
                                 } else if (entryName.endsWith(".html") &&
                                     looksLikeWatchHistoryHtml(headStr)
@@ -805,7 +819,9 @@ constructor(
                                     val rest = readEntryCapped(zis, MAX_HTML_BYTES - head.size)
                                     if (rest == null) {
                                         allErrors.add(
-                                            "$safeName exceeds the 80MB HTML limit, skipped. Re-export from Takeout choosing JSON format."
+                                            "$safeName exceeds the 80MB HTML limit, skipped. " +
+                                                "Re-export from Takeout choosing JSON " +
+                                                "format."
                                         )
                                     } else {
                                         val bytes = head + rest
@@ -819,7 +835,9 @@ constructor(
                                         nonMusicSkipped += result.nonMusicSkipped
                                         Log.i(
                                             TAG,
-                                            "Detected watch-history HTML by content sniffing: $safeName in ZIP $fileName (parsed ${result.parsed.size} entries)"
+                                            "Detected watch-history HTML by content sniffing: " +
+                                                "$safeName in ZIP $fileName (parsed " +
+                                                "${result.parsed.size} entries)"
                                         )
                                     }
                                 }
@@ -835,7 +853,8 @@ constructor(
                             // from earlier in this zip survive.
                             Log.e(
                                 TAG,
-                                "Stack overflow parsing $safeName in ZIP $fileName (malformed nesting?)",
+                                "Stack overflow parsing $safeName in ZIP $fileName (malformed " +
+                                    "nesting?)",
                                 e
                             )
                             allErrors.add("$safeName is malformed and could not be parsed.")
@@ -886,7 +905,8 @@ constructor(
             val error =
                 when {
                     zipEntryTotal == 0 -> {
-                        "ZIP $fileName appears to be empty or is another part of a split archive. " +
+                        "ZIP $fileName appears to be empty or is another part of a split " +
+                            "archive. " +
                             "Select the ZIP that contains the 'history' folder " +
                             "(watch-history.json), or select all ZIP parts at once."
                     }
@@ -894,7 +914,8 @@ constructor(
                     else -> {
                         val sampleNames = allZipEntryNames.take(15).joinToString(", ")
                         val ellipsis = if (zipEntryTotal > 15) "..." else ""
-                        "No watch-history file found in ZIP $fileName. Found $zipEntryTotal files: $sampleNames$ellipsis " +
+                        "No watch-history file found in ZIP $fileName. Found " +
+                            "$zipEntryTotal files: $sampleNames$ellipsis " +
                             "If your export was split into multiple ZIPs, select the one " +
                             "containing the 'history' folder — or select all of them at once."
                     }
@@ -904,7 +925,9 @@ constructor(
 
         Log.i(
             TAG,
-            "Found $jsonFilesFound JSON and $htmlFilesFound HTML watch-history file(s) in ZIP $fileName, parsed ${allEntries.size} entries"
+            "Found $jsonFilesFound JSON and $htmlFilesFound HTML watch-" +
+                "history file(s) in ZIP $fileName, parsed ${allEntries.size} " +
+                "entries"
         )
         return ParseResult(
             parsed = allEntries,
@@ -924,7 +947,8 @@ constructor(
             while (reader.hasNext()) {
                 if (entries.size >= MAX_PARSED_ENTRIES_PER_FILE) {
                     errors.add(
-                        "Stopped after $MAX_PARSED_ENTRIES_PER_FILE entries in $fileName; file exceeds plausible history size."
+                        "Stopped after $MAX_PARSED_ENTRIES_PER_FILE entries in $fileName; " +
+                            "file exceeds plausible history size."
                     )
                     return ParseResult(
                         parsed = entries,
@@ -1642,7 +1666,8 @@ constructor(
         try {
             val linkPattern =
                 Pattern.compile(
-                    "<a\\s+href=\"([^\"]*(?:watch\\?v=|youtu\\.be/)([A-Za-z0-9_-]{11}))\"[^>]*>([^<]*)</a>"
+                    "<a\\s+href=\"([^\"]*(?:watch\\?v=|youtu\\.be/)([A-Za-z0-9_-" +
+                        "]{11}))\"[^>]*>([^<]*)</a>"
                 )
             val allLinkPattern = Pattern.compile("<a\\s+href=\"[^\"]*\"[^>]*>([^<]*)</a>")
 
@@ -1652,7 +1677,8 @@ constructor(
             for (chunk in chunks) {
                 if (entries.size >= MAX_PARSED_ENTRIES_PER_FILE) {
                     errors.add(
-                        "Stopped after $MAX_PARSED_ENTRIES_PER_FILE entries in $fileName; file exceeds plausible history size."
+                        "Stopped after $MAX_PARSED_ENTRIES_PER_FILE entries in $fileName; " +
+                            "file exceeds plausible history size."
                     )
                     break
                 }
@@ -1736,7 +1762,8 @@ constructor(
 
             Log.i(
                 TAG,
-                "Parsed ${entries.size} YouTube Music entries from HTML $fileName (skipped $nonMusicSkipped non-music)"
+                "Parsed ${entries.size} YouTube Music entries from HTML $fileName " +
+                    "(skipped $nonMusicSkipped non-music)"
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1792,7 +1819,8 @@ constructor(
     private fun parseWatchTime(text: String): Long? {
         val match =
             Regex(
-                "Watch time:\\s*(?:(\\d+)\\s*(?:minutes?|mins?))?\\s*(?:(\\d+)\\s*(?:seconds?|secs?))?",
+                "Watch time:\\s*(?:(\\d+)\\s*(?:minutes?|mins?))?\\s*(?:" +
+                    "(\\d+)\\s*(?:seconds?|secs?))?",
                 RegexOption.IGNORE_CASE
             ).find(text)
         if (match == null) return null

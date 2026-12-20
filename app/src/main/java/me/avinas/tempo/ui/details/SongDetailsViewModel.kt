@@ -446,9 +446,10 @@ class SongDetailsViewModel @Inject constructor(
                                         .sortedBy { item ->
                                             when (item.provider) {
                                                 CoverArtProvider.CURRENT -> -1
-                                                else -> CoverArtPickerService.REMOTE_PROVIDERS.indexOf(
-                                                    item.provider
-                                                )
+                                                else ->
+                                                    CoverArtPickerService.REMOTE_PROVIDERS.indexOf(
+                                                        item.provider
+                                                    )
                                             }
                                         }
                                 } ?: state.coverCandidates.filterNot { it.provider == provider }
@@ -937,7 +938,8 @@ class SongDetailsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSavingTitle = false,
-                            editTitleError = "Couldn't save the title. Reopen the song and try again."
+                            editTitleError = "Couldn't save the title. Reopen the song and try " +
+                                "again."
                         )
                     }
                     return@launch

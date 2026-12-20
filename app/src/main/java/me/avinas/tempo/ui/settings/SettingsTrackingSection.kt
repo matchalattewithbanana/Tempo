@@ -59,7 +59,8 @@ internal fun TrackingSettingsSection(
             val listenerStatus = stringResource(
                 when (trackingHealth?.listenerState) {
                     null -> R.string.ui_loading
-                    TrackingListenerState.PERMISSION_REQUIRED -> R.string.settings_health_permission_required
+                    TrackingListenerState.PERMISSION_REQUIRED ->
+                        R.string.settings_health_permission_required
                     TrackingListenerState.WAITING -> R.string.settings_health_waiting
                     TrackingListenerState.STALE -> R.string.settings_health_stale
                     TrackingListenerState.CONNECTED -> R.string.settings_health_connected

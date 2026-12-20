@@ -357,7 +357,8 @@ class ITunesEnrichmentSource @Inject constructor(
                 if (existingArtist != null && !existingArtist.imageUrl.isNullOrBlank()) {
                     Log.d(
                         "EnrichmentSource",
-                        "Artist '$resolvedArtistName' (resolved from '$artistName') already has image, skipping."
+                        "Artist '$resolvedArtistName' (resolved from '$artistName') " +
+                            "already has image, skipping."
                     )
                     // Still capture the primary artist's image for reuse
                     if (ArtistParser.isSameArtist(resolvedArtistName, primaryArtist) ||
@@ -490,6 +491,7 @@ class ReccoBeatsEnrichmentSource @Inject constructor(
     android.content.Context
 ) : EnrichmentSource {
     override val name = "ReccoBeats"
+
     // Run LAST - requires preview URLs from earlier sources (Deezer/iTunes)
     override val priority = 8
 
@@ -587,7 +589,8 @@ class SpotifyArtistFeaturesSource @Inject constructor(
         return if (result is SpotifyEnrichmentService.ArtistDerivedFeaturesResult.Success) {
             val updated = currentMetadata.copy(
                 audioFeaturesJson = result.audioFeaturesJson,
-                audioFeaturesSource = me.avinas.tempo.data.local.entities.AudioFeaturesSource.SPOTIFY_ARTIST_DERIVED,
+                audioFeaturesSource =
+                me.avinas.tempo.data.local.entities.AudioFeaturesSource.SPOTIFY_ARTIST_DERIVED,
                 cacheTimestamp = System.currentTimeMillis()
             )
             enrichedMetadataDao.upsertFromAutomaticEnrichment(updated)

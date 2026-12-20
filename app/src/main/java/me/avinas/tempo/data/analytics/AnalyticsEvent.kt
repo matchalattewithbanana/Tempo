@@ -127,7 +127,14 @@ enum class RevivedBy { HEALTH_WORKER, BOOT }
  */
 enum class RecoveryAction { REBIND, FORCE_RESTART, COMPONENT_REENABLE }
 
-enum class ImportProvider { LASTFM, SPOTIFY_JSON, DEEZER, YOUTUBE_MUSIC, MUSICOLET, BROWSER_EXTENSION }
+enum class ImportProvider {
+    LASTFM,
+    SPOTIFY_JSON,
+    DEEZER,
+    YOUTUBE_MUSIC,
+    MUSICOLET,
+    BROWSER_EXTENSION
+}
 
 /**
  * How a background run ended.
@@ -141,7 +148,16 @@ enum class RunPhase { COMPLETED, FAILED }
 enum class EnrichmentTrigger { ENRICH_ALL, SINGLE_TRACK, BATCH }
 
 /** Closed failure taxonomy. Never a message or a stack trace. */
-enum class FailureClass { IO, PARSE, NETWORK, DATABASE, PERMISSION, OUT_OF_MEMORY, CANCELLED, UNKNOWN }
+enum class FailureClass {
+    IO,
+    PARSE,
+    NETWORK,
+    DATABASE,
+    PERMISSION,
+    OUT_OF_MEMORY,
+    CANCELLED,
+    UNKNOWN
+}
 
 enum class BackupTarget { LOCAL, DRIVE }
 

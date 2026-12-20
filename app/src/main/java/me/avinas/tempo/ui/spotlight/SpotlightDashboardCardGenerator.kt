@@ -142,7 +142,8 @@ internal class SpotlightDashboardCardGenerator(
 
         Log.d(
             TAG,
-            "Pre-fetched all data for card generation (including ${recentDiscoveryArtistNames.size} discovery artists)"
+            "Pre-fetched all data for card generation (including " +
+                "${recentDiscoveryArtistNames.size} discovery artists)"
         )
 
         // PHASE 2: Launch all card generators in parallel with pre-fetched data
@@ -344,8 +345,10 @@ internal class SpotlightDashboardCardGenerator(
             // Calculate confidence based on data spread (Phase 3)
             val totalDaysWithData = weekdayDaysWithData + weekendDaysWithData
             val confidence = when {
-                totalDaysWithData >= 14 && weekdayDaysWithData >= 8 && weekendDaysWithData >= 4 -> "HIGH"
-                totalDaysWithData >= 7 && weekdayDaysWithData >= 4 && weekendDaysWithData >= 2 -> "MEDIUM"
+                totalDaysWithData >= 14 && weekdayDaysWithData >= 8 && weekendDaysWithData >= 4 ->
+                    "HIGH"
+                totalDaysWithData >= 7 && weekdayDaysWithData >= 4 && weekendDaysWithData >= 2 ->
+                    "MEDIUM"
                 else -> "LOW"
             }
 
@@ -725,7 +728,8 @@ internal class SpotlightDashboardCardGenerator(
                 )
             }
 
-            val totalListens = (discoveryStats.newTracksCount + discoveryStats.repeatListensCount).toDouble()
+            val totalListens =
+                (discoveryStats.newTracksCount + discoveryStats.repeatListensCount).toDouble()
             val newRatio = if (totalListens >
                 0
             ) {

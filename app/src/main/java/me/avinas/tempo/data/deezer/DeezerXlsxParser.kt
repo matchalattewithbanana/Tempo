@@ -33,6 +33,7 @@ object DeezerXlsxParser {
     private const val MAX_COLUMNS_PER_ROW = 128
     private const val MIN_PARSE_MEMORY_BUDGET_BYTES = 16L * 1024 * 1024
     private const val MAX_PARSE_MEMORY_BUDGET_BYTES = 160L * 1024 * 1024
+
     // 1899-12-30 00:00:00 UTC (Excel 1900 leap-year bug compensation)
     private const val EXCEL_1900_EPOCH_MILLIS = -2209161600000L
     private const val EXCEL_1904_EPOCH_MILLIS = -2082844800000L // 1904-01-01 00:00:00 UTC
@@ -138,7 +139,8 @@ object DeezerXlsxParser {
                             val sheetName = attributes.getValue("name")?.trim().orEmpty()
                             val id =
                                 attributes.getValue(
-                                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+                                    "http://schemas.openxmlformats.org/officeDocument/2006/" +
+                                        "relationships",
                                     "id"
                                 ) ?: attributes.getValue("r:id")
 
@@ -370,7 +372,8 @@ object DeezerXlsxParser {
                                     estimatedBytes += estimateEntryMemoryBytes(parsed)
                                     if (estimatedBytes > memoryBudgetBytes) {
                                         throw IllegalArgumentException(
-                                            "Deezer listening history is too large to import safely on this " +
+                                            "Deezer listening history is too large to import " +
+                                                "safely on this " +
                                                 "device"
                                         )
                                     }

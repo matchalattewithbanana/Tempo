@@ -313,7 +313,8 @@ fun TempoApp(
     // slower than exit; full-width pager slide fought every screen's entrance.
     val reducedMotion = me.avinas.tempo.ui.theme.rememberReducedMotion()
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    val spatialSpec =
+        MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
     // Show Xiaomi guidance popup after onboarding completes for first-time Xiaomi users
     LaunchedEffect(uiState.isOnboardingCompleted, uiState.xiaomiGuidanceShown) {

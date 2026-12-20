@@ -101,7 +101,11 @@ internal data class DraftTextStyle(
 
     companion object {
         fun from(style: TextStyle) = DraftTextStyle(
-            style.fontPreset.name, style.fontSize, style.color.toArgb(), style.isBold, style.isItalic,
+            style.fontPreset.name,
+            style.fontSize,
+            style.color.toArgb(),
+            style.isBold,
+            style.isItalic,
             style.hasOutline, style.outlineColor.toArgb(), style.hasShadow,
             when (style.alignment) {
                 TextAlign.Left -> "left"

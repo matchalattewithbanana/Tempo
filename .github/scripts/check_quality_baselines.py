@@ -29,6 +29,67 @@ def findings(path, xml):
     )
 
 
+
+def canonical_detekt_id(finding):
+    """Ignore formatting at parentheses without altering literals or comments."""
+    prefix, separator, code = finding.partition(":")
+    if not separator:
+        return finding
+    result = []
+    i = 0
+    quote = None
+    while i < len(code):
+        if quote:
+            if quote == '"""' and code.startswith(quote, i):
+                result.append(quote)
+                i += 3
+                quote = None
+            elif quote != '"""' and code[i] == "\\" and i + 1 < len(code):
+                result.append(code[i:i + 2])
+                i += 2
+            elif quote != '"""' and code[i] == quote:
+                result.append(code[i])
+                i += 1
+                quote = None
+            else:
+                result.append(code[i])
+                i += 1
+        elif code.startswith("//", i):
+            end = code.find("\n", i)
+            end = len(code) if end < 0 else end
+            result.append(code[i:end])
+            i = end
+        elif code.startswith("/*", i):
+            end = code.find("*/", i + 2)
+            end = len(code) if end < 0 else end + 2
+            result.append(code[i:end])
+            i = end
+        elif code.startswith('"""', i):
+            quote = '"""'
+            result.append(quote)
+            i += 3
+        elif code[i] in ('"', "'"):
+            quote = code[i]
+            result.append(code[i])
+            i += 1
+        elif code[i] == "," and code[i + 1:].lstrip().startswith(")"):
+            i += 1
+        elif code[i].isspace() and (result and result[-1].endswith("(") or code[i:].lstrip().startswith(")")):
+            i += 1
+        else:
+            result.append(code[i])
+            i += 1
+    return prefix + separator + "".join(result)
+
+
+def comparable_findings(path, counts):
+    if path != DETEKT:
+        return counts
+    result = Counter()
+    for finding, count in counts.items():
+        result[canonical_detekt_id(finding)] += count
+    return result
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", help="Base commit of the pull request")
@@ -48,7 +109,7 @@ def main():
             files = subprocess.check_output(["git", "ls-tree", args.base, "--", path])
             if files:
                 previous = findings(path, subprocess.check_output(["git", "show", baseline_ref]))
-                for finding, added in sorted((current - previous).items()):
+                for finding, added in sorted((comparable_findings(path, current) - comparable_findings(path, previous)).items()):
                     print(f"  Added {added} baseline occurrence(s): {finding}")
                     failed = True
     return int(failed)

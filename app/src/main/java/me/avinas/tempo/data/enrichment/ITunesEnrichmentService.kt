@@ -28,6 +28,7 @@ class ITunesEnrichmentService @Inject constructor(
 ) {
     companion object {
         private const val TAG = "iTunesEnrichment"
+
         // 500ms between requests (iTunes has relaxed rate limits)
         private const val RATE_LIMIT_DELAY_MS = 500L
 

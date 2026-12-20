@@ -365,7 +365,8 @@ class HomeDashboardLoader @Inject constructor(
                         Section.Highlights(
                             topTrack = topTrackDeferred?.await()?.items?.firstOrNull(),
                             topArtist = topArtistDeferred?.await()?.items?.firstOrNull(),
-                            spotlightTopTrack = spotlightTrackDeferred?.await()?.items?.firstOrNull()
+                            spotlightTopTrack =
+                            spotlightTrackDeferred?.await()?.items?.firstOrNull()
                         )
                     )
                 }

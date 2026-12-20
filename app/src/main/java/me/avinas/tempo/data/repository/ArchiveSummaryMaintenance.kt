@@ -59,7 +59,9 @@ internal suspend fun ScrobbleArchiveDao.repairSummaries(
             if (timestamps.isEmpty()) {
                 unreadable++
                 null
-            } else if (row.playCount != timestamps.size || row.firstScrobble != timestamps.first() ||
+            } else if (
+                row.playCount != timestamps.size ||
+                row.firstScrobble != timestamps.first() ||
                 row.lastScrobble != timestamps.last()
             ) {
                 Triple(row, timestamps.size, timestamps.first() to timestamps.last())
@@ -72,8 +74,15 @@ internal suspend fun ScrobbleArchiveDao.repairSummaries(
                 changes.sumOf { (row, count, bounds) ->
                     currentCoroutineContext().ensureActive()
                     repairArchiveSummary(
-                        row.id, row.timestampsBlob, row.playCount, row.firstScrobble, row.lastScrobble,
-                        count, bounds.first, bounds.second, System.currentTimeMillis()
+                        row.id,
+                        row.timestampsBlob,
+                        row.playCount,
+                        row.firstScrobble,
+                        row.lastScrobble,
+                        count,
+                        bounds.first,
+                        bounds.second,
+                        System.currentTimeMillis()
                     )
                 }
             }

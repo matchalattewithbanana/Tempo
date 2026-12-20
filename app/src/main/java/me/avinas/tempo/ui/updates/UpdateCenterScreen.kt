@@ -171,16 +171,16 @@ fun UpdateCenterScreen(
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(
-                                androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween
+                                ButtonGroupDefaults.ConnectedSpaceBetween
                             )
                         ) {
                             UpdateChannel.entries.forEachIndexed { index, channel ->
                                 ToggleButton(
                                     checked = state.channel == channel,
                                     shapes = if (index == 0) {
-                                        androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        ButtonGroupDefaults.connectedLeadingButtonShapes()
                                     } else {
-                                        androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        ButtonGroupDefaults.connectedTrailingButtonShapes()
                                     },
                                     onCheckedChange = { viewModel.selectChannel(channel) },
                                     modifier = Modifier.weight(1f)

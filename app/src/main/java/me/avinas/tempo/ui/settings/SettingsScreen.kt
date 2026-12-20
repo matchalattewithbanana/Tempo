@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import me.avinas.tempo.R
+import me.avinas.tempo.data.importexport.BackupRestoreWarning
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.reset.AppResetState
@@ -168,11 +169,11 @@ fun SettingsScreen(
                                     result.warnings.joinToString(separator = "\n") { warning ->
                                         resources.getString(
                                             when (warning) {
-                                                me.avinas.tempo.data.importexport.BackupRestoreWarning.PROFILE_IDENTITY ->
+                                                BackupRestoreWarning.PROFILE_IDENTITY ->
                                                     R.string.backup_restore_warning_profile
-                                                me.avinas.tempo.data.importexport.BackupRestoreWarning.APPEARANCE ->
+                                                BackupRestoreWarning.APPEARANCE ->
                                                     R.string.backup_restore_warning_appearance
-                                                me.avinas.tempo.data.importexport.BackupRestoreWarning.IMAGE_CACHE ->
+                                                BackupRestoreWarning.IMAGE_CACHE ->
                                                     R.string.backup_restore_warning_image_cache
                                             }
                                         )

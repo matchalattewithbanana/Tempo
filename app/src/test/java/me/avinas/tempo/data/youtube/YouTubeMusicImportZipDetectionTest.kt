@@ -169,7 +169,8 @@ class YouTubeMusicImportZipDetectionTest {
               "subtitles": [{"name": "Artist X - Topic",
                              "url": "https://www.youtube.com/channel/UC123"}]}]
         """.trimIndent()
-        val playlists = """[{"snippet": {"title": "My YouTube Music Mix"}, "contentDetails": {"itemCount": 10}}]"""
+        val playlists =
+            """[{"snippet": {"title": "My YouTube Music Mix"}, "contentDetails": {"itemCount": 10}}]"""
 
         val input = zip(
             "Takeout/YouTube/неизвестное имя файла.json" to historyJson,

@@ -44,7 +44,11 @@ class TrackSearchIntegrationTest {
                     )
                 }
             )
-            for (query in listOf("", "head", "Radio", "空", "の音", "%", "_", "a_b", "Beyonce", "Beyoncé", "O'Brien", "missing", " ")) {
+            val queries = listOf(
+                "", "head", "Radio", "空", "の音", "%", "_", "a_b", "Beyonce", "Beyoncé",
+                "O'Brien", "missing", " "
+            )
+            for (query in queries) {
                 val expected = (dao.searchByTitle(query) + dao.searchByArtist(query)).distinctBy {
                     it.id
                 }

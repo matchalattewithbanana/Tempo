@@ -252,7 +252,8 @@ fun AppNavigation(
                             when {
                                 !animateNavigation -> EnterTransition.None
                                 initialState.destination.route in primaryRoutes &&
-                                    targetState.destination.route in primaryRoutes -> EnterTransition.None
+                                    targetState.destination.route in primaryRoutes ->
+                                    EnterTransition.None
                                 else -> slideInHorizontally(animationSpec = spatialSpec) {
                                     it / 8
                                 } +
@@ -263,7 +264,8 @@ fun AppNavigation(
                             when {
                                 !animateNavigation -> ExitTransition.None
                                 initialState.destination.route in primaryRoutes &&
-                                    targetState.destination.route in primaryRoutes -> ExitTransition.None
+                                    targetState.destination.route in primaryRoutes ->
+                                    ExitTransition.None
                                 else -> slideOutHorizontally(animationSpec = spatialSpec) {
                                     -it / 10
                                 } +
@@ -274,7 +276,8 @@ fun AppNavigation(
                             when {
                                 !animateNavigation -> EnterTransition.None
                                 initialState.destination.route in primaryRoutes &&
-                                    targetState.destination.route in primaryRoutes -> EnterTransition.None
+                                    targetState.destination.route in primaryRoutes ->
+                                    EnterTransition.None
                                 else -> slideInHorizontally(animationSpec = spatialSpec) {
                                     -it / 8
                                 } +
@@ -285,7 +288,8 @@ fun AppNavigation(
                             when {
                                 !animateNavigation -> ExitTransition.None
                                 initialState.destination.route in primaryRoutes &&
-                                    targetState.destination.route in primaryRoutes -> ExitTransition.None
+                                    targetState.destination.route in primaryRoutes ->
+                                    ExitTransition.None
                                 else -> slideOutHorizontally(animationSpec = spatialSpec) {
                                     it / 10
                                 } +
@@ -644,10 +648,11 @@ fun AppNavigation(
                                 },
                                 onNavigateToAlbum = { albumTitle, artistName ->
                                     scope.launch {
-                                        val albumId = navigationViewModel.getAlbumIdByTitleAndArtist(
-                                            albumTitle,
-                                            artistName
-                                        )
+                                        val albumId =
+                                            navigationViewModel.getAlbumIdByTitleAndArtist(
+                                                albumTitle,
+                                                artistName
+                                            )
                                         if (albumId != null) {
                                             navController.safeNavigate(
                                                 Screen.AlbumDetails.createRoute(albumId)

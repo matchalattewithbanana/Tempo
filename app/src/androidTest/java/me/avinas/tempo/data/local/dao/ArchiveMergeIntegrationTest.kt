@@ -76,7 +76,9 @@ class ArchiveMergeIntegrationTest {
                 timestampsBlob = ArchiveTimestampCodec.compress(
                     times
                 ),
-                playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L
+                playCount =
+                times.size,
+                firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L
             )
             suspend fun merge(times: List<Long>) = dao.upsertWithMerge(
                 row(times),

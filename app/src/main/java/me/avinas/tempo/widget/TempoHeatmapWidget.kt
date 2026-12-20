@@ -86,13 +86,14 @@ class TempoHeatmapWidget : GlanceAppWidget() {
                 val widthPx = pixels.width
                 val heightPx = pixels.height
 
-                val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateHeatmapSynth(
-                    context,
-                    widthPx.coerceAtLeast(100),
-                    heightPx.coerceAtLeast(100),
-                    topGenres.take(5),
-                    genrePercents.take(5)
-                )
+                val generatedArt =
+                    me.avinas.tempo.widget.utils.BitmapGenerator.generateHeatmapSynth(
+                        context,
+                        widthPx.coerceAtLeast(100),
+                        heightPx.coerceAtLeast(100),
+                        topGenres.take(5),
+                        genrePercents.take(5)
+                    )
 
                 Box(
                     modifier = GlanceModifier

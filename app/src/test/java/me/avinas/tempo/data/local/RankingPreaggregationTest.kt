@@ -67,7 +67,8 @@ class RankingPreaggregationTest {
                                     val match =
                                         rows(
                                             db,
-                                            "SELECT :album LIKE '%' || :query || '%' OR :artist LIKE '%' || " +
+                                            "SELECT :album LIKE '%' || :query || '%' OR :" +
+                                                "artist LIKE '%' || " +
                                                 ":query || '%'",
                                             mapOf(
                                                 "album" to row[0]!!,
@@ -153,7 +154,9 @@ class RankingPreaggregationTest {
             ""
         }
         val table = if (combined) "scored" else "stats"
-        return "WITH stats AS ($grouped)$scoring SELECT album, artist, album_art_url, play_count, total_time_ms, unique_tracks FROM $table ORDER BY $order, album ASC, artist ASC"
+        return "WITH stats AS ($grouped)$scoring SELECT album, artist, album_art_" +
+            "url, play_count, total_time_ms, unique_tracks FROM $table ORDER " +
+            "BY $order, album ASC, artist ASC"
     }
 
     private fun daoSql(file: String, method: String): String {

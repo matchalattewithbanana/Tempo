@@ -146,7 +146,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
         val year: Int?, // For yearly playlist tracks
         val affinityRank: Int?, // Position in top tracks (lower = higher affinity)
         val genres: List<String> = emptyList(),
-        val timeRangeHint: SmartListeningEventGenerator.TimeRangeHint = SmartListeningEventGenerator.TimeRangeHint.UNKNOWN
+        val timeRangeHint: SmartListeningEventGenerator.TimeRangeHint =
+            SmartListeningEventGenerator.TimeRangeHint.UNKNOWN
     )
 
     private enum class TrackSource(val priority: Int) {
@@ -245,7 +246,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
                     recentlyPlayedFound = recentlyPlayed.size
                     Log.i(
                         TAG,
-                        "Recent History: Found $recentlyPlayedFound recently played tracks with EXACT timestamps"
+                        "Recent History: Found $recentlyPlayedFound recently played " +
+                            "tracks with EXACT timestamps"
                     )
 
                     for (playHistory in recentlyPlayed) {
@@ -371,7 +373,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
                     if (processLater.isNotEmpty()) {
                         Log.i(
                             TAG,
-                            "Artifact Hunter: Processing ${immediatelyProcess.size} playlists now, ${pendingYearlyPlaylists.size} queued for background"
+                            "Artifact Hunter: Processing ${immediatelyProcess.size} playlists " +
+                                "now, ${pendingYearlyPlaylists.size} queued for background"
                         )
                     }
 
@@ -596,7 +599,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
 
                 Log.i(
                     TAG,
-                    "Created $tracksCreated tracks, prepared ${trackAffinities.size} for event generation"
+                    "Created $tracksCreated tracks, prepared ${trackAffinities.size} " +
+                        "for event generation"
                 )
                 yield()
 
@@ -664,7 +668,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
 
                     Log.i(
                         TAG,
-                        "Created $totalInserted listening events from generator ($totalSkipped duplicates skipped)"
+                        "Created $totalInserted listening events from generator " +
+                            "($totalSkipped duplicates skipped)"
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "Event generation failed", e)
@@ -720,7 +725,9 @@ class SpotifyHistoryReconstructionService @Inject constructor(
                         eventsCreated += recentlyPlayedEventsInserted
                         Log.i(
                             TAG,
-                            "Inserted $recentlyPlayedEventsInserted recently played events with EXACT timestamps ($recentlyPlayedDuplicatesSkipped duplicates skipped)"
+                            "Inserted $recentlyPlayedEventsInserted recently played events " +
+                                "with EXACT timestamps ($recentlyPlayedDuplicatesSkipped " +
+                                "duplicates skipped)"
                         )
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to insert recently played events", e)
@@ -1136,7 +1143,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
 
             Log.d(
                 TAG,
-                "Fetched $newTracks new top tracks from $timeRangeParam (total unique: ${allTracks.size})"
+                "Fetched $newTracks new top tracks from $timeRangeParam (total " +
+                    "unique: ${allTracks.size})"
             )
 
             delay(API_DELAY_MS)

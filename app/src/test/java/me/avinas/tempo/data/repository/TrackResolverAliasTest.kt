@@ -161,26 +161,25 @@ class TrackResolverAliasTest {
     }
 
     @Test
-    fun `compatible alternate track prevents duplication when first title result has different ID`() =
-        runTest {
-            val differentRemaster = track(id = 21L, title = "Hush", artist = "The Marías")
-                .copy(spotifyId = "old-recording")
-            val anonymousAlternate = track(id = 22L, title = "Hush", artist = "The Marías")
-            val h = harness(
-                exactTitleMatch = differentRemaster,
-                exactCandidates = listOf(differentRemaster, anonymousAlternate)
+    fun `compatible alternate track prevents duplication despite a different first ID`() = runTest {
+        val differentRemaster = track(id = 21L, title = "Hush", artist = "The Marías")
+            .copy(spotifyId = "old-recording")
+        val anonymousAlternate = track(id = 22L, title = "Hush", artist = "The Marías")
+        val h = harness(
+            exactTitleMatch = differentRemaster,
+            exactCandidates = listOf(differentRemaster, anonymousAlternate)
+        )
+        val resolution = h.resolver.resolve(
+            TrackResolver.Query(
+                title = "Hush",
+                artist = "The Marías",
+                spotifyId = "new-recording"
             )
-            val resolution = h.resolver.resolve(
-                TrackResolver.Query(
-                    title = "Hush",
-                    artist = "The Marías",
-                    spotifyId = "new-recording"
-                )
-            )
-            assertEquals(22L, resolution.trackId)
-            assertFalse(resolution.isNewTrack)
-            assertTrue(h.inserted().isEmpty())
-        }
+        )
+        assertEquals(22L, resolution.trackId)
+        assertFalse(resolution.isNewTrack)
+        assertTrue(h.inserted().isEmpty())
+    }
 
     @Test
     fun `a substring of an unrelated artist credit does not merge tracks`() = runTest {

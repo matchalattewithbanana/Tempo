@@ -71,7 +71,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     /** The re-saves the 54 -> 55 dedupe is allowed to remove, identified before it runs. */
     private lateinit var redundantSaveIds: Set<Int>
 
-    /** The challenge rows the 53 -> 54 dedupe is allowed to remove. Empty once the index enforces it. */
+    /** The challenge rows the 53 ->
+     54 dedupe is allowed to remove. Empty once the index enforces it. */
     private lateinit var challengeDuplicateIds: Set<Int>
 
     /**
@@ -194,7 +195,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         if (dedupesListening) {
             assertTrue("the fixture must contain redundant re-saves", redundantSaveIds.isNotEmpty())
             assertTrue(
-                "expected the redundant re-saves to be removed, but ${redundantSaveIds.size} are still there",
+                "expected the redundant re-saves to be removed, but " +
+                    "${redundantSaveIds.size} are still there",
                 redundantSaveIds.none { it in survivingIds }
             )
             // A re-save is only ever dropped in favour of the first, accurate record of that session.
@@ -331,7 +333,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     }
 
     @Test
-    fun `every column the upgrade adds to an existing row lands on the value the release intends`() {
+    fun `upgrade added columns use the intended release values`() {
         upgrade()
 
         val report = mutableListOf<String>()
@@ -357,7 +359,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                                 val actual = rs.getObject(index + 1)
                                 if (!valuesEqual(actual, intended)) {
                                     report +=
-                                        "${table.name}.${column.name} row ${row + 1}: '$actual', expected '$intended'"
+                                        "${table.name}.${column.name} row ${row + 1}: " +
+                                        "'$actual', expected '$intended'"
                                 }
                             }
                         }
@@ -635,7 +638,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return ids
     }
 
-    /** Ids of rows the 54 -> 55 dedupe is allowed to remove: later saves of a session already stored. */
+    /** Ids of rows the 54 ->
+     55 dedupe is allowed to remove: later saves of a session already stored. */
     private fun findRedundantSaveIds(): Set<Int> {
         val ids = mutableSetOf<Int>()
         connection.createStatement().use { statement ->
@@ -684,7 +688,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return images
     }
 
-    /** Ids of challenge rows the 53 -> 54 dedupe is allowed to remove: a worse row for the same day. */
+    /** Ids of challenge rows the 53 ->
+     54 dedupe is allowed to remove: a worse row for the same day. */
     private fun duplicateChallengeIds(): Set<Int> {
         // id, group, completed, progress -- the three keys the dedupe ranks on, so the "best" row
         // per group can be identified independently of the migration's own SQL.
@@ -743,7 +748,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return groups
     }
 
-    /** The row the 53 -> 54 dedupe is documented to keep: completed, then progress, then newest id. */
+    /** The row the 53 ->
+     54 dedupe is documented to keep: completed, then progress, then newest id. */
     private fun bestChallengeRow(group: String): Triple<Int, Int, Int> {
         val (challengeId, date) = group.split("|")
         val rows = mutableListOf<Triple<Int, Int, Int>>()

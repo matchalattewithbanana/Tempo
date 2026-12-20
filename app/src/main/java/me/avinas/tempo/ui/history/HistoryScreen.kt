@@ -297,8 +297,10 @@ fun HistoryScreen(
                                         focusManager.clearFocus()
                                     }),
                                     colors = TextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        focusedContainerColor =
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        unfocusedContainerColor =
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
                                         focusedIndicatorColor = Color.Transparent,
                                         unfocusedIndicatorColor = Color.Transparent
                                     )

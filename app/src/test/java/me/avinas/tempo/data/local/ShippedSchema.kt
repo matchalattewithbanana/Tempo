@@ -394,16 +394,19 @@ class LiveDatabase(private val connection: Connection) {
             }
             if (actual.affinity != column.affinity) {
                 problems +=
-                    "${expected.name}.${column.name} has affinity ${actual.affinity}, expected ${column.affinity}"
+                    "${expected.name}.${column.name} has affinity ${actual.affinity}, " +
+                    "expected ${column.affinity}"
             }
             if (actual.notNull != column.notNull) {
                 problems +=
-                    "${expected.name}.${column.name} notNull=${actual.notNull}, expected ${column.notNull}"
+                    "${expected.name}.${column.name} notNull=${actual.notNull}, " +
+                    "expected ${column.notNull}"
             }
             val expectedPkPosition = expected.primaryKey.indexOf(column.name) + 1
             if (actual.primaryKeyPosition != expectedPkPosition) {
                 problems +=
-                    "${expected.name}.${column.name} primary key position ${actual.primaryKeyPosition}, " +
+                    "${expected.name}.${column.name} primary key position " +
+                    "${actual.primaryKeyPosition}, " +
                     "expected $expectedPkPosition"
             }
             // Room only compares a default when the entity declares one. A column added by an
@@ -445,9 +448,11 @@ class LiveDatabase(private val connection: Connection) {
                     ForeignKey(it.table, it.onDelete, it.onUpdate, it.columns, it.referencedColumns)
                 }.toSet()
         return (expectedKeys - live.foreignKeys).map {
-            "${expected.name} is missing foreign key ${it.columns} -> ${it.table}${it.referencedColumns}"
+            "${expected.name} is missing foreign key ${it.columns} -> " +
+                "${it.table}${it.referencedColumns}"
         } + (live.foreignKeys - expectedKeys).map {
-            "${expected.name} has an unexpected foreign key ${it.columns} -> ${it.table}${it.referencedColumns}"
+            "${expected.name} has an unexpected foreign key ${it.columns} -> " +
+                "${it.table}${it.referencedColumns}"
         }
     }
 

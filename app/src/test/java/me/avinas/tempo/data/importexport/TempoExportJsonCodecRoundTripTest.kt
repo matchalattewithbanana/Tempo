@@ -40,7 +40,8 @@ class TempoExportJsonCodecRoundTripTest {
         schemaVersion = 52,
         userName = "Avinash",
         userProfileImagePath = null,
-        appearance = """{"settings":"{\"version\":2,\"tone\":\"LIGHT\"}","looks":{"Night":"{\"version\":2,\"tone\":\"DARK\"}"}}""",
+        appearance =
+        """{"settings":"{\"version\":2,\"tone\":\"LIGHT\"}","looks":{"Night":"{\"version\":2,\"tone\":\"DARK\"}"}}""",
         tracks = listOf(
             Track(
                 id = 1,
@@ -342,7 +343,8 @@ class TempoExportJsonCodecRoundTripTest {
         val raw = writeDocument().readUtf8()
         val mutated = raw.replaceFirst(
             "\"version\":${TempoExportData.CURRENT_VERSION}",
-            "\"version\":${TempoExportData.CURRENT_VERSION + 3},\"someFutureField\":{\"nested\":[1,2]}"
+            "\"version\":${TempoExportData.CURRENT_VERSION + 3}," +
+                "\"someFutureField\":{\"nested\":[1,2]}"
         )
         assertTrue("mutation target not found in serialized document", mutated != raw)
 
@@ -420,7 +422,8 @@ class TempoExportJsonCodecRoundTripTest {
 
     @Test
     fun `flat and null hotlinkedUrls still parse after the legacy fix`() = runBlocking {
-        val flat = """{"version":${TempoExportData.CURRENT_VERSION},"hotlinkedUrls":["https://a.jpg"]}"""
+        val flat =
+            """{"version":${TempoExportData.CURRENT_VERSION},"hotlinkedUrls":["https://a.jpg"]}"""
         val flatData = codec.read(
             JsonReader.of(Buffer().writeUtf8(flat)),
             TempoExportJsonCodec.StreamHandlers()

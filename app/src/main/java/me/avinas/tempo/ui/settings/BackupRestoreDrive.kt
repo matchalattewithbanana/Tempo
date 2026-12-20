@@ -264,7 +264,8 @@ internal fun GoogleDriveSection(
                                 BackupStatus.NEVER -> R.string.settings_backup_overview_never
                                 BackupStatus.SUCCESS -> R.string.settings_backup_overview_success
                                 BackupStatus.FAILED -> R.string.settings_backup_overview_failed
-                                BackupStatus.IN_PROGRESS -> R.string.settings_backup_overview_running
+                                BackupStatus.IN_PROGRESS ->
+                                    R.string.settings_backup_overview_running
                             }
                         ),
                         style = MaterialTheme.typography.bodySmall,

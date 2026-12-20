@@ -224,12 +224,14 @@ class GoogleDriveService @Inject constructor(
                         "activeItemCreationLimitExceeded",
                         "numChildrenInNonRootLimitExceeded",
                         "teamDriveFileLimitExceeded" -> throw DriveException.Server(
-                            "Google Drive cannot create another backup because an item or folder limit was reached. $detail",
+                            "Google Drive cannot create another backup because an item or " +
+                                "folder limit was reached. $detail",
                             e
                         )
 
                         "domainPolicy" -> throw DriveException.Server(
-                            "Google Drive access is blocked by your account or organization policy. $detail",
+                            "Google Drive access is blocked by your account or organization " +
+                                "policy. $detail",
                             e
                         )
                     }
@@ -291,7 +293,8 @@ class GoogleDriveService @Inject constructor(
                         )
                     }
                     throw DriveException.Server(
-                        "Drive is temporarily unavailable (${e.statusCode}). Please try again later.",
+                        "Drive is temporarily unavailable (${e.statusCode}). Please try " +
+                            "again later.",
                         e
                     )
                 }
@@ -302,7 +305,8 @@ class GoogleDriveService @Inject constructor(
                 val backoffMs = RETRY_BASE_DELAY_MS * (1L shl transientRetryCount)
                 Log.w(
                     TAG,
-                    "Network error (attempt ${transientRetryCount + 1}), retrying in ${backoffMs}ms..."
+                    "Network error (attempt ${transientRetryCount + 1}), retrying in " +
+                        "${backoffMs}ms..."
                 )
                 delay(backoffMs)
                 return executeWithRetry(
@@ -333,7 +337,8 @@ class GoogleDriveService @Inject constructor(
 
             val folderId = executeWithRetry { service ->
                 // Search for existing folder
-                val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$MIME_TYPE_FOLDER' and trashed = false"
+                val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$MIME_TYPE_FOLDER' " +
+                    "and trashed = false"
                 Log.d(TAG, "Searching for existing backup folder")
 
                 val result = service.files().list()
@@ -418,7 +423,8 @@ class GoogleDriveService @Inject constructor(
                 val existingFiles = service.files().list()
                     .setQ(
                         "'$folderId' in parents and trashed = false and " +
-                            "appProperties has { key='backup_run_id' and value='$safeIdempotencyKey' }"
+                            "appProperties has { key='backup_run_id' and value=" +
+                            "'$safeIdempotencyKey' }"
                     )
                     .setFields("files(id, name, size, md5Checksum, createdTime)")
                     .setPageSize(100)
@@ -553,7 +559,8 @@ class GoogleDriveService @Inject constructor(
                         currentCoroutineContext().ensureActive()
                         val result = service.files().list()
                             .setQ(
-                                "'$folderId' in parents and name contains '$BACKUP_FILE_PREFIX' and trashed = false"
+                                "'$folderId' in parents and name contains '$BACKUP_FILE_" +
+                                    "PREFIX' and trashed = false"
                             )
                             .setFields(
                                 "nextPageToken, files(id, name, size, createdTime, appProperties)"

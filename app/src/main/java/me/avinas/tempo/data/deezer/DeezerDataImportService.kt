@@ -673,7 +673,8 @@ class DeezerDataImportService @Inject constructor(
                             // event solely because ISRC/album persistence failed.
                             Log.w(
                                 TAG,
-                                "Failed to preserve Deezer metadata for track " + resolution.trackId,
+                                "Failed to preserve Deezer metadata for track " +
+                                    resolution.trackId,
                                 e
                             )
                             addCappedError(errors, "Metadata for a Deezer track could not be saved")
@@ -749,8 +750,8 @@ class DeezerDataImportService @Inject constructor(
             entry.isrc
                 ?.takeIf { it !in ambiguousIsrcs }
                 ?.let { "isrc:" + it }
-                ?: "meta:" + entry.trackName.lowercase() + "|" + entry.artistName.lowercase() + "|" +
-                entry.albumName.orEmpty().lowercase()
+                ?: "meta:" + entry.trackName.lowercase() + "|" +
+                entry.artistName.lowercase() + "|" + entry.albumName.orEmpty().lowercase()
 
         trackCache[cacheKey]?.let { return it }
 

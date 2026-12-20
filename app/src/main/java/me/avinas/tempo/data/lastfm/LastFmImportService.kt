@@ -407,7 +407,8 @@ constructor(
                     if (httpError is LastFmApiError.RateLimited) {
                         Log.w(
                             TAG,
-                            "$operation: Rate limited, waiting ${backoffMs}ms before retry ${attempt + 1}/$maxRetries"
+                            "$operation: Rate limited, waiting ${backoffMs}ms before retry " +
+                                "${attempt + 1}/$maxRetries"
                         )
                         _progress.value = ImportProgress.RateLimited(backoffMs)
                         delay(backoffMs)
@@ -420,7 +421,8 @@ constructor(
                     if (httpError is LastFmApiError.ServiceUnavailable) {
                         Log.w(
                             TAG,
-                            "$operation: Service unavailable, waiting ${backoffMs}ms before retry ${attempt + 1}/$maxRetries"
+                            "$operation: Service unavailable, waiting ${backoffMs}ms before " +
+                                "retry ${attempt + 1}/$maxRetries"
                         )
                         delay(backoffMs)
                         backoffMs = (backoffMs * 2).coerceAtMost(60_000L)
@@ -478,11 +480,17 @@ constructor(
                     userInfoResult.getOrElse { error ->
                         val errorMessage =
                             when (error) {
-                                is LastFmApiError.UserNotFound -> "User '$username' not found on Last.fm"
-                                is LastFmApiError.PrivateProfile -> "User '$username' has a private profile"
+                                is LastFmApiError.UserNotFound ->
+                                    "User '$username' not found " +
+                                        "on Last.fm"
+                                is LastFmApiError.PrivateProfile ->
+                                    "User '$username' has a " +
+                                        "private profile"
                                 is LastFmApiError.InvalidApiKey -> "Last.fm API configuration error"
                                 is LastFmApiError.NetworkError -> "Network error: ${error.message}"
-                                is LastFmApiError.RateLimited -> "Rate limited, please try again later"
+                                is LastFmApiError.RateLimited ->
+                                    "Rate limited, please try " +
+                                        "again later"
                                 else -> error.message ?: "Failed to fetch user info"
                             }
                         val isRecoverable =
@@ -498,8 +506,12 @@ constructor(
                 if (apiError != null) {
                     val errorMessage =
                         when (apiError) {
-                            is LastFmApiError.UserNotFound -> "User '$username' not found on Last.fm"
-                            is LastFmApiError.PrivateProfile -> "User '$username' has a private profile"
+                            is LastFmApiError.UserNotFound ->
+                                "User '$username' not found on " +
+                                    "Last.fm"
+                            is LastFmApiError.PrivateProfile ->
+                                "User '$username' has a " +
+                                    "private profile"
                             else -> apiError.message ?: "Last.fm API error"
                         }
                     _progress.value =
@@ -714,7 +726,9 @@ constructor(
                 if (result.tracksCreated > 0) {
                     Log.i(
                         TAG,
-                        "Scheduling post-import enrichment for ${result.tracksCreated} active tracks (${result.scrobblesArchived} archived - not enriched)"
+                        "Scheduling post-import enrichment for ${result.tracksCreated} " +
+                            "active tracks (${result.scrobblesArchived} archived - not " +
+                            "enriched)"
                     )
                     me.avinas.tempo.worker.EnrichmentWorker.schedulePostImportEnrichment(
                         context = context,
@@ -900,7 +914,8 @@ constructor(
                     reconciledScrobbles += insertResult.replaced
                     Log.d(
                         TAG,
-                        "Sync page $page: inserted ${insertResult.inserted}, skipped ${insertResult.skipped}, replaced ${insertResult.replaced}"
+                        "Sync page $page: inserted ${insertResult.inserted}, skipped " +
+                            "${insertResult.skipped}, replaced ${insertResult.replaced}"
                     )
                 }
 
@@ -1020,7 +1035,8 @@ constructor(
                     if (lovedTracksProcessed) {
                         Log.w(
                             TAG,
-                            "Continuing with ${lovedTrackKeys.size} loved tracks from ${lovedPage - 1} pages"
+                            "Continuing with ${lovedTrackKeys.size} loved tracks from " +
+                                "${lovedPage - 1} pages"
                         )
                         break
                     }
@@ -1087,7 +1103,8 @@ constructor(
             if (currentUniqueTopTracks >= tier.topTracksCount) {
                 Log.i(
                     TAG,
-                    "Already have enough unique top tracks ($currentUniqueTopTracks >= ${tier.topTracksCount})"
+                    "Already have enough unique top tracks ($currentUniqueTopTracks >=" +
+                        " ${tier.topTracksCount})"
                 )
                 break
             }
@@ -1175,11 +1192,13 @@ constructor(
         val uniqueTopTracks = activeSetKeys.size - lovedTrackKeys.size
         Log.i(
             TAG,
-            "Fetched $topTracksFromApi top tracks from API, $uniqueTopTracks unique (excluding loved)"
+            "Fetched $topTracksFromApi top tracks from API, $uniqueTopTracks " +
+                "unique (excluding loved)"
         )
         Log.i(
             TAG,
-            "Total active set: ${activeSetKeys.size} (${lovedTrackKeys.size} loved + $uniqueTopTracks top)"
+            "Total active set: ${activeSetKeys.size} (${lovedTrackKeys.size} " +
+                "loved + $uniqueTopTracks top)"
         )
         Log.i(TAG, "Top tracks represent $cumulativePlayCount total plays")
 
@@ -1276,7 +1295,8 @@ constructor(
                             duplicatesSkipped = duplicatesSkipped,
                             totalProcessed = scrobblesProcessed,
                             skippedPages = skippedPages,
-                            errorMessage = "Import stopped after $consecutiveErrors consecutive errors: ${error.message}"
+                            errorMessage = "Import stopped after $consecutiveErrors " +
+                                "consecutive errors: ${error.message}"
                         )
                     }
 
@@ -1302,7 +1322,8 @@ constructor(
                     if (rateLimitRetries > MAX_RATE_LIMIT_RETRIES) {
                         Log.e(
                             TAG,
-                            "Page $page still rate limited after $rateLimitRetries attempts, skipping"
+                            "Page $page still rate limited after $rateLimitRetries attempts, " +
+                                "skipping"
                         )
                         rateLimitRetries = 0
                         skippedPages++
@@ -1334,7 +1355,8 @@ constructor(
             ) {
                 Log.w(
                     TAG,
-                    "Resume page $page is past the end of the history (Last.fm reports $totalPages page(s)); " +
+                    "Resume page $page is past the end of the history (Last.fm " +
+                        "reports $totalPages page(s)); " +
                         "restarting from page 1 instead of reporting an empty import"
                 )
                 restartedAfterEmptyResumePage = true
@@ -1389,7 +1411,9 @@ constructor(
                         if (batchResult.replaced > 0) {
                             Log.d(
                                 TAG,
-                                "Batch: inserted ${batchResult.inserted}, skipped ${batchResult.skipped}, replaced ${batchResult.replaced}"
+                                "Batch: inserted ${batchResult.inserted}, skipped " +
+                                    "${batchResult.skipped}, replaced " +
+                                    "${batchResult.replaced}"
                             )
                         }
                         activeEventsBatch.clear()
@@ -1467,7 +1491,8 @@ constructor(
             if (cappedOut) {
                 Log.e(
                     TAG,
-                    "Import hit the $MAX_IMPORT_PAGES page cap with ${totalPages - page} page(s) pending"
+                    "Import hit the $MAX_IMPORT_PAGES page cap with " +
+                        "${totalPages - page} page(s) pending"
                 )
                 skippedPages++
             }
@@ -1519,7 +1544,8 @@ constructor(
         if (scrobblesProcessed == 0L) {
             val message =
                 if (skippedPages > 0) {
-                    "$skippedPages page(s) of history could not be fetched from Last.fm; nothing was imported"
+                    "$skippedPages page(s) of history could not be fetched from Last." +
+                        "fm; nothing was imported"
                 } else {
                     "Last.fm returned no scrobbles for '$username'"
                 }
@@ -2092,7 +2118,8 @@ constructor(
                     val freeSpaceRatio = freeListCount.toFloat() / pageCount
                     Log.d(
                         TAG,
-                        "Database free space: ${(freeSpaceRatio * 100).toInt()}% (freelist=$freeListCount, pages=$pageCount)"
+                        "Database free space: ${(freeSpaceRatio * 100).toInt()}% " +
+                            "(freelist=$freeListCount, pages=$pageCount)"
                     )
 
                     // PRAGMA incremental_vacuum only reclaims anything when the database was
@@ -2132,7 +2159,8 @@ constructor(
                             val checkpointed = cursor.getInt(2)
                             Log.d(
                                 TAG,
-                                "WAL checkpoint result: busy=$busy, log=$log, checkpointed=$checkpointed"
+                                "WAL checkpoint result: busy=$busy, log=$log, checkpointed=" +
+                                    "$checkpointed"
                             )
                         }
                     }

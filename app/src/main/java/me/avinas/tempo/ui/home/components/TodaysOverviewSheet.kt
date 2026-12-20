@@ -450,12 +450,14 @@ private fun TodaysTopBarNavigation(
             enter =
             fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
                 slideInVertically(
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                    animationSpec =
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
                 ) { -10 },
             exit =
             fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
                 slideOutVertically(
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                    animationSpec =
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
                 ) { -10 },
             modifier = Modifier
                 .weight(1f)
@@ -774,7 +776,8 @@ private fun HeroListeningCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${overview.totalPlayCount} ${if (overview.totalPlayCount == 1) "play" else "plays"} recorded across today",
+                    text =
+                    "${overview.totalPlayCount} ${if (overview.totalPlayCount == 1) "play" else "plays"} recorded across today",
                     style = MaterialTheme.typography.bodySmall,
                     color = todayMutedText(),
                     maxLines = 1,
@@ -801,7 +804,8 @@ private fun HeroListeningCard(
                 MastheadSecondaryStat(
                     label = "TRACKS",
                     value = "${overview.uniqueTracksCount}",
-                    subtext = "${overview.uniqueAlbumsCount} ${if (overview.uniqueAlbumsCount == 1) "album" else "albums"}",
+                    subtext =
+                    "${overview.uniqueAlbumsCount} ${if (overview.uniqueAlbumsCount == 1) "album" else "albums"}",
                     modifier = Modifier.weight(1f)
                 )
 

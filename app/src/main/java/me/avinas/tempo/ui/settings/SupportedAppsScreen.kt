@@ -216,7 +216,8 @@ fun SupportedAppsScreen(
                         },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor =
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
                             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent
@@ -375,7 +376,8 @@ fun SupportedAppsScreen(
                                                     trackingRules,
                                                     app.packageName
                                                 ),
-                                                showDivider = index < uiState.userAddedApps.size - 1,
+                                                showDivider =
+                                                index < uiState.userAddedApps.size - 1,
                                                 isUserAdded = true,
                                                 isInstalled =
                                                 app.packageName in uiState.installedPackageNames

@@ -391,9 +391,12 @@ fun ConclusionPage(page: SpotlightStoryPage.Conclusion) {
                     Spacer(modifier = Modifier.height(16.dp * dimens.scale))
                     val closingResId = remember(page.timeRange) {
                         when (page.timeRange) {
-                            me.avinas.tempo.data.stats.TimeRange.THIS_WEEK -> R.string.spotlight_conclusion_closing_week
-                            me.avinas.tempo.data.stats.TimeRange.THIS_MONTH -> R.string.spotlight_conclusion_closing_month
-                            me.avinas.tempo.data.stats.TimeRange.ALL_TIME -> R.string.spotlight_conclusion_closing_all_time
+                            me.avinas.tempo.data.stats.TimeRange.THIS_WEEK ->
+                                R.string.spotlight_conclusion_closing_week
+                            me.avinas.tempo.data.stats.TimeRange.THIS_MONTH ->
+                                R.string.spotlight_conclusion_closing_month
+                            me.avinas.tempo.data.stats.TimeRange.ALL_TIME ->
+                                R.string.spotlight_conclusion_closing_all_time
                             else -> R.string.spotlight_conclusion_closing
                         }
                     }

@@ -307,7 +307,8 @@ constructor(
             _importState.value = ImportState.Completed(result)
             Log.i(
                 TAG,
-                "Import complete: ${result.eventsCreated} events from ${result.songsImported} songs " +
+                "Import complete: ${result.eventsCreated} events from " +
+                    "${result.songsImported} songs " +
                     "(${result.duplicatesSkipped} duplicates, ${plan.undatedPlays} undated, " +
                     "${plan.droppedPlays} unplaceable)"
             )

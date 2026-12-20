@@ -324,7 +324,16 @@ class ProfileViewModel @Inject constructor(
     }
 }
 
-enum class ProfileProblem { LEVEL, BADGES, IDENTITY, CELEBRATIONS, CHALLENGES, CHALLENGE_REFRESH, REFRESH, ACKNOWLEDGEMENT }
+enum class ProfileProblem {
+    LEVEL,
+    BADGES,
+    IDENTITY,
+    CELEBRATIONS,
+    CHALLENGES,
+    CHALLENGE_REFRESH,
+    REFRESH,
+    ACKNOWLEDGEMENT
+}
 
 @Immutable
 data class ProfileUiState(

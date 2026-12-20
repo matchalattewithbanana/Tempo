@@ -125,7 +125,9 @@ class AppleMusicImportService @Inject constructor(
                                 val duration = row.playedMs()
                                 val start = duration?.let { row.startMs(it) }
                                 val title = row.title()
-                                if (duration == null || start == null || start < EARLIEST_TIMESTAMP ||
+                                if (
+                                    duration == null || start == null ||
+                                    start < EARLIEST_TIMESTAMP ||
                                     start > System.currentTimeMillis() || title.isBlank()
                                 ) {
                                     summary = summary.copy(invalid = summary.invalid + 1)

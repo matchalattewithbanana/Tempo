@@ -39,7 +39,8 @@ object FrameworkRaceGuard {
     private const val PENDING_RESULT_CLASS = "android.content.BroadcastReceiver\$PendingResult"
     private const val SEND_FINISHED = "sendFinished"
 
-    private const val PENDING_RESULT_FINISHER = "android.content.BroadcastReceiver\$PendingResult\$1"
+    private const val PENDING_RESULT_FINISHER = "android.content." +
+        "BroadcastReceiver\$PendingResult\$1"
     private const val QUEUED_WORK_CLASS = "android.app.QueuedWork"
 
     /**

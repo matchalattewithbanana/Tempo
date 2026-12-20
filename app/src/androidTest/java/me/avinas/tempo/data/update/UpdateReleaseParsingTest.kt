@@ -16,7 +16,8 @@ class UpdateReleaseParsingTest {
     private fun release(
         tag: String = "v4.9.10",
         prerelease: Boolean = false,
-        apkUrl: String = "https://github.com/matchalattewithbanana/Tempo/releases/download/v4.9.10/Tempo-4.9.10.apk",
+        apkUrl: String = "https://github.com/matchalattewithbanana/Tempo/releases/download/" +
+            "v4.9.10/Tempo-4.9.10.apk",
         digest: String = "sha256:" + "ab".repeat(32)
     ): JSONObject = JSONObject().apply {
         put("tag_name", tag)
@@ -46,7 +47,8 @@ class UpdateReleaseParsingTest {
                 release(
                     tag = "v4.10.25-beta",
                     prerelease = true,
-                    apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/v4.10.25-beta/Tempo-4.10.25-beta.apk"
+                    apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/" +
+                        "v4.10.25-beta/Tempo-4.10.25-beta.apk"
                 ),
                 UpdateChannel.STABLE
             )
@@ -58,7 +60,8 @@ class UpdateReleaseParsingTest {
             release(
                 tag = "v4.10.25-beta",
                 prerelease = true,
-                apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/v4.10.25-beta/Tempo-4.10.25-beta.apk"
+                apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/" +
+                    "v4.10.25-beta/Tempo-4.10.25-beta.apk"
             ),
             UpdateChannel.PREVIEW
         )
@@ -85,7 +88,8 @@ class UpdateReleaseParsingTest {
             repository.parseRelease(
                 release(
                     tag = "v4.8.16-fork.1",
-                    apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/v4.8.16-fork.1/Tempo-4.8.16-fork.1.apk"
+                    apkUrl = "https://github.com/matchalattewithbanana/Tempo/releases/download/" +
+                        "v4.8.16-fork.1/Tempo-4.8.16-fork.1.apk"
                 ),
                 UpdateChannel.PREVIEW
             )

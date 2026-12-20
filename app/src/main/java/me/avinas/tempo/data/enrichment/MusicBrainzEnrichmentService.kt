@@ -49,6 +49,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         private const val TAG = "MBEnrichmentService"
         private const val MIN_SEARCH_SCORE = 80 // Minimum match score to accept
         private const val MIN_TITLE_SIMILARITY = 0.85 // Minimum title similarity to accept a match
+
         // For fuzzy searches, require slightly lower but still reasonable match
         private const val MIN_FUZZY_TITLE_SIMILARITY = 0.70
         private const val MAX_COVER_RELEASE_CANDIDATES = 8
@@ -277,7 +278,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
         if (ArtistParser.isUnknownArtist(track.artist)) {
             Log.d(
                 TAG,
-                "Skipping enrichment for track ${track.id}: artist is empty/unknown, waiting for metadata update"
+                "Skipping enrichment for track ${track.id}: artist is empty/" +
+                    "unknown, waiting for metadata update"
             )
             return EnrichmentResult.NotFound("Artist metadata not yet available")
         }
@@ -520,7 +522,9 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 if (titleSimilarity < MIN_TITLE_SIMILARITY) {
                     Log.v(
                         TAG,
-                        "Rejected '$recordingTitle': title similarity ${(titleSimilarity * 100).toInt()}% < ${(MIN_TITLE_SIMILARITY * 100).toInt()}%"
+                        "Rejected '$recordingTitle': title similarity " +
+                            "${(titleSimilarity * 100).toInt()}% < " +
+                            "${(MIN_TITLE_SIMILARITY * 100).toInt()}%"
                     )
                     return@filter false
                 }
@@ -534,7 +538,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 if (!hasArtistMatch) {
                     Log.v(
                         TAG,
-                        "Rejected '$recordingTitle' by $recordingArtists: no matching artist in $searchArtists"
+                        "Rejected '$recordingTitle' by $recordingArtists: no matching " +
+                            "artist in $searchArtists"
                     )
                 }
 
@@ -580,14 +585,17 @@ class MusicBrainzEnrichmentService @Inject constructor(
             val titleSim = calculateTitleSimilarity(cleanedSearchTitle, relaxedMatch.title ?: "")
             Log.d(
                 TAG,
-                "Found relaxed match: '${relaxedMatch.title}' (score: ${relaxedMatch.score}, titleSim: ${(titleSim * 100).toInt()}%, id: ${relaxedMatch.id})"
+                "Found relaxed match: '${relaxedMatch.title}' (score: " +
+                    "${relaxedMatch.score}, titleSim: ${(titleSim * 100).toInt()}%, " +
+                    "id: ${relaxedMatch.id})"
             )
             return SearchResult.Found(relaxedMatch)
         }
 
         Log.d(
             TAG,
-            "No recordings with score >= ${MIN_SEARCH_SCORE - 15}, sufficient title similarity, and matching artist for '$title' by '$artist'"
+            "No recordings with score >= ${MIN_SEARCH_SCORE - 15}, sufficient " +
+                "title similarity, and matching artist for '$title' by '$artist'"
         )
         return SearchResult.NotFound("No high-confidence matches found")
     }
@@ -819,14 +827,16 @@ class MusicBrainzEnrichmentService @Inject constructor(
             if (shouldUpdateArt && existingMetadata != null) {
                 Log.d(
                     TAG,
-                    "MusicBrainz: Replacing ${existingMetadata.albumArtSource} album art with MUSICBRAINZ source"
+                    "MusicBrainz: Replacing ${existingMetadata.albumArtSource} album " +
+                        "art with MUSICBRAINZ source"
                 )
             } else if (!shouldUpdateArt && existingMetadata?.albumArtSource != null &&
                 albumArtUrl != null
             ) {
                 Log.d(
                     TAG,
-                    "MusicBrainz: Preserving ${existingMetadata.albumArtSource} album art (higher priority than MUSICBRAINZ)"
+                    "MusicBrainz: Preserving ${existingMetadata.albumArtSource} album " +
+                        "art (higher priority than MUSICBRAINZ)"
                 )
             }
 
@@ -1003,7 +1013,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 album = newAlbum.copy(id = albumId)
                 Log.i(
                     TAG,
-                    "Created new album: '$albumTitle' by '$primaryArtistName' (id=$albumId, type=$releaseType)"
+                    "Created new album: '$albumTitle' by '$primaryArtistName' (id=" +
+                        "$albumId, type=$releaseType)"
                 )
             } else {
                 // Historical identities are not permission to overwrite the canonical edition.
@@ -1203,17 +1214,20 @@ class MusicBrainzEnrichmentService @Inject constructor(
                         small = fixHttpUrl(
                             image.thumbnails?.small
                                 ?: image.thumbnails?.small2
-                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-250"
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-250"
                         ),
                         medium = fixHttpUrl(
                             image.thumbnails?.medium
                                 ?: image.image
-                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-500"
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-500"
                         ),
                         large = fixHttpUrl(
                             image.thumbnails?.large
                                 ?: image.thumbnails?.large2
-                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-1200"
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-1200"
                         )
                     )
 
@@ -1312,7 +1326,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
         if (existingMetadata.genres.isNotEmpty() && !canReplaceGenres) {
             Log.d(
                 TAG,
-                "Track ${track.id} already has ${currentGenreSource.name} genres (priority: ${currentGenreSource.priority}), skipping supplement"
+                "Track ${track.id} already has ${currentGenreSource.name} genres " +
+                    "(priority: ${currentGenreSource.priority}), skipping supplement"
             )
             return SupplementResult.AlreadyHasData
         }
@@ -1321,7 +1336,9 @@ class MusicBrainzEnrichmentService @Inject constructor(
         if (existingMetadata.genres.isNotEmpty() && canReplaceGenres) {
             Log.d(
                 TAG,
-                "Track ${track.id} has ${currentGenreSource.name} genres (priority: ${currentGenreSource.priority}), trying MusicBrainz for better track-specific genres"
+                "Track ${track.id} has ${currentGenreSource.name} genres " +
+                    "(priority: ${currentGenreSource.priority}), trying MusicBrainz " +
+                    "for better track-specific genres"
             )
         }
 
@@ -1373,7 +1390,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
             if (tags.isEmpty() && genres.isEmpty() && primaryArtist?.id != null) {
                 Log.d(
                     TAG,
-                    "Recording has no tags/genres, trying artist-level data for '${primaryArtist.name}'"
+                    "Recording has no tags/genres, trying artist-level data for " +
+                        "'${primaryArtist.name}'"
                 )
                 val artistDetails = fetchArtistDetails(primaryArtist.id)
                 if (artistDetails != null) {
@@ -1419,7 +1437,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
             if (canReplaceGenres && genres.isNotEmpty() && existingMetadata.genres.isNotEmpty()) {
                 Log.i(
                     TAG,
-                    "Replacing ${existingMetadata.genreSource.name} genres with MusicBrainz track-specific genres for track ${track.id}"
+                    "Replacing ${existingMetadata.genreSource.name} genres with " +
+                        "MusicBrainz track-specific genres for track ${track.id}"
                 )
             }
 

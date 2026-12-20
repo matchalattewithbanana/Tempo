@@ -60,8 +60,10 @@ class DeezerImportPlatformTest {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             assertTrue(
-                serviceInfo.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC !=
-                    0
+                (
+                    serviceInfo.foregroundServiceType and
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                    ) != 0
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

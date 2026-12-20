@@ -753,7 +753,8 @@ data class SettingsRuntimeStatus(
     val trackingStatusCheckedAt: Long = 0L,
     val batteryLevel: Int = 100,
     val isXiaomiDevice: Boolean = false,
-    val autostartState: OemBackgroundHelper.AutostartState = OemBackgroundHelper.AutostartState.UNKNOWN,
+    val autostartState: OemBackgroundHelper.AutostartState =
+        OemBackgroundHelper.AutostartState.UNKNOWN,
     val spotifyConnected: Boolean = false,
     val spotifyAccountLoaded: Boolean = false,
     val spotifyClientId: String = "",

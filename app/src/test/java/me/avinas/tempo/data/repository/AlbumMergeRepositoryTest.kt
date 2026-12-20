@@ -168,215 +168,251 @@ class AlbumMergeRepositoryTest {
     }
 
     @Test
-    fun `successful album merge moves unique tracks, merges duplicate tracks, copies metadata, and deletes source`() =
-        runTest {
-            val sourceAlbum = Album(
-                id = 1L,
-                title = "Abbey Road (Deluxe)",
-                artistId = 100L,
-                releaseYear = 2019,
-                artworkUrl = "https://example.com/deluxe.jpg",
-                musicbrainzId = "mb-deluxe-123",
-                releaseType = "Album"
-            )
-            val targetAlbum = Album(
-                id = 2L,
-                title = "Abbey Road",
-                artistId = 100L,
-                releaseYear = null,
-                artworkUrl = null,
+    fun `successful album merge transfers tracks and metadata and deletes source`() = runTest {
+        val sourceAlbum = Album(
+            id = 1L,
+            title = "Abbey Road (Deluxe)",
+            artistId = 100L,
+            releaseYear = 2019,
+            artworkUrl = "https://example.com/deluxe.jpg",
+            musicbrainzId = "mb-deluxe-123",
+            releaseType = "Album"
+        )
+        val targetAlbum = Album(
+            id = 2L,
+            title = "Abbey Road",
+            artistId = 100L,
+            releaseYear = null,
+            artworkUrl = null,
+            musicbrainzId = null,
+            releaseType = null
+        )
+
+        val artist = Artist(
+            id = 100L,
+            name = "The Beatles",
+            imageUrl = null,
+            genres = listOf("Rock"),
+            musicbrainzId = null,
+            spotifyId = null
+        )
+
+        val sourceTracks = listOf(
+            Track(
+                id = 10L,
+                title = "Come Together",
+                artist = "The Beatles",
+                album = "Abbey Road (Deluxe)",
+                duration = 260_000L,
+                albumArtUrl = null,
+                spotifyId = null,
                 musicbrainzId = null,
-                releaseType = null
-            )
-
-            val artist = Artist(
-                id = 100L,
-                name = "The Beatles",
-                imageUrl = null,
-                genres = listOf("Rock"),
+                primaryArtistId = 100L
+            ),
+            Track(
+                id = 11L,
+                title = "Her Majesty (Bonus)",
+                artist = "The Beatles",
+                album = "Abbey Road (Deluxe)",
+                duration = 25_000L,
+                albumArtUrl = null,
+                spotifyId = null,
                 musicbrainzId = null,
-                spotifyId = null
+                primaryArtistId = 100L
             )
+        )
 
-            val sourceTracks = listOf(
-                Track(id = 10L, title = "Come Together", artist = "The Beatles", album = "Abbey Road (Deluxe)", duration = 260_000L, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = 100L),
-                Track(id = 11L, title = "Her Majesty (Bonus)", artist = "The Beatles", album = "Abbey Road (Deluxe)", duration = 25_000L, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = 100L)
+        val targetTracks = listOf(
+            Track(
+                id = 20L,
+                title = "Come Together",
+                artist = "The Beatles",
+                album = "Abbey Road",
+                duration = 259_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null,
+                primaryArtistId = 100L
+            ),
+            Track(
+                id = 21L,
+                title = "Something",
+                artist = "The Beatles",
+                album = "Abbey Road",
+                duration = 182_000L,
+                albumArtUrl = null,
+                spotifyId = null,
+                musicbrainzId = null,
+                primaryArtistId = 100L
             )
+        )
 
-            val targetTracks = listOf(
-                Track(id = 20L, title = "Come Together", artist = "The Beatles", album = "Abbey Road", duration = 259_000L, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = 100L),
-                Track(id = 21L, title = "Something", artist = "The Beatles", album = "Abbey Road", duration = 182_000L, albumArtUrl = null, spotifyId = null, musicbrainzId = null, primaryArtistId = 100L)
-            )
+        var deletedAlbumId: Long? = null
+        var updatedAlbum: Album? = null
+        val reassignedTrackAlbums = mutableMapOf<Long, String?>()
+        var mergedSourceTrackId: Long? = null
+        var mergedTargetTrackId: Long? = null
+        var archiveUpdatedSource: String? = null
+        var archiveUpdatedTarget: String? = null
+        var cacheInvalidated = false
 
-            var deletedAlbumId: Long? = null
-            var updatedAlbum: Album? = null
-            val reassignedTrackAlbums = mutableMapOf<Long, String?>()
-            var mergedSourceTrackId: Long? = null
-            var mergedTargetTrackId: Long? = null
-            var archiveUpdatedSource: String? = null
-            var archiveUpdatedTarget: String? = null
-            var cacheInvalidated = false
-
-            val albumDao = createProxy<AlbumDao> { method, args ->
-                when (method) {
-                    "getAlbumById" -> {
-                        when (args?.get(0)) {
-                            1L -> sourceAlbum
-                            2L -> targetAlbum
-                            else -> null
-                        }
+        val albumDao = createProxy<AlbumDao> { method, args ->
+            when (method) {
+                "getAlbumById" -> {
+                    when (args?.get(0)) {
+                        1L -> sourceAlbum
+                        2L -> targetAlbum
+                        else -> null
                     }
-                    "redirectAlbumAliases" -> Unit
-                    "update", "updateWithExplicitMetadata" -> {
-                        updatedAlbum = args?.get(0) as? Album
-                        Unit
-                    }
-                    "deleteById" -> {
-                        deletedAlbumId = args?.get(0) as? Long
-                        1
-                    }
-                    else -> null
                 }
-            }
-
-            val artistDao = createProxy<ArtistDao> { method, args ->
-                when (method) {
-                    "getArtistById" -> if (args?.get(0) == 100L) artist else null
-                    else -> null
+                "redirectAlbumAliases" -> Unit
+                "update", "updateWithExplicitMetadata" -> {
+                    updatedAlbum = args?.get(0) as? Album
+                    Unit
                 }
-            }
-
-            val trackDao = createProxy<TrackDao> { method, args ->
-                when (method) {
-                    "getTracksForAlbumByArtist" -> {
-                        val title = args?.get(0) as? String
-                        if (title == "Abbey Road (Deluxe)") sourceTracks else targetTracks
-                    }
-                    "setTrackAlbum" -> {
-                        val trackId = args?.get(0) as Long
-                        val albumTitle = args.get(1) as? String
-                        reassignedTrackAlbums[trackId] = albumTitle
-                        Unit
-                    }
-                    "reassignAlbumTracks" -> 0
-                    else -> null
+                "deleteById" -> {
+                    deletedAlbumId = args?.get(0) as? Long
+                    1
                 }
+                else -> null
             }
-
-            val trackAliasRepo = allocateInstance(TrackAliasRepository::class.java)
-            // Set mergeTracks mock behavior via reflection/proxy if needed or test trackAliasRepo directly
-            // Here we override mergeTracks invocation through a subclass or delegate
-            val customTrackAliasRepo = object : TrackAliasRepository(
-                createProxy { _, _ -> null },
-                createProxy { _, _ -> null }, // EnrichedMetadataDao
-                createProxy { _, _ -> null },
-                createProxy { _, _ -> null },
-                createProxy { _, _ -> null },
-                createFakeDatabase(),
-                createProxy { _, _ -> null },
-                // ArtistLinkingService is a concrete class (not proxyable); an
-                // unconstructed instance is safe because mergeTracks is overridden
-                // and linking is never reached in this test.
-                allocateInstance(ArtistLinkingService::class.java),
-                NoOpAnalyticsTracker()
-            ) {
-                override suspend fun mergeTracks(
-                    sourceTrackId: Long,
-                    targetTrackId: Long
-                ): Boolean {
-                    mergedSourceTrackId = sourceTrackId
-                    mergedTargetTrackId = targetTrackId
-                    return true
-                }
-            }
-
-            val scrobbleDao = createProxy<ScrobbleArchiveDao> { method, args ->
-                when (method) {
-                    "updateAlbumName" -> {
-                        archiveUpdatedSource = args?.get(0) as? String
-                        archiveUpdatedTarget = args?.get(1) as? String
-                        1
-                    }
-                    else -> null
-                }
-            }
-
-            val statsRepo = createProxy<StatsRepository> { method, _ ->
-                when (method) {
-                    "invalidateCache" -> {
-                        cacheInvalidated = true
-                        Unit
-                    }
-                    else -> null
-                }
-            }
-
-            val database = createFakeDatabase()
-
-            val repo = AlbumMergeRepository(
-                albumDao,
-                artistDao,
-                trackDao,
-                customTrackAliasRepo,
-                scrobbleDao,
-                database,
-                statsRepo
-            ).apply {
-                transactionRunner = { it() }
-            }
-
-            val result = repo.mergeAlbums(1L, 2L)
-
-            assertTrue("Merge must succeed", result)
-            assertEquals(
-                "Duplicate track (Come Together: 10L) must be merged into target (20L)",
-                10L,
-                mergedSourceTrackId
-            )
-            assertEquals("Duplicate track must target 20L", 20L, mergedTargetTrackId)
-
-            assertEquals(
-                "Unique track 11L (Her Majesty) must be reassigned to target album title",
-                "Abbey Road",
-                reassignedTrackAlbums[11L]
-            )
-
-            assertEquals(
-                "Scrobble archive must be updated from source album",
-                "Abbey Road (Deluxe)",
-                archiveUpdatedSource
-            )
-            assertEquals(
-                "Scrobble archive must be updated to target album",
-                "Abbey Road",
-                archiveUpdatedTarget
-            )
-
-            assertEquals("Source album must be deleted", 1L, deletedAlbumId)
-            assertTrue("Stats cache must be invalidated", cacheInvalidated)
-
-            // Metadata merged
-            assertEquals(
-                "Target album must receive source release year",
-                2019,
-                updatedAlbum?.releaseYear
-            )
-            assertEquals(
-                "Target album must receive source artwork URL",
-                "https://example.com/deluxe.jpg",
-                updatedAlbum?.artworkUrl
-            )
-            assertEquals(
-                "Target album must receive source MBID",
-                "mb-deluxe-123",
-                updatedAlbum?.musicbrainzId
-            )
-            assertEquals(
-                "Target album must receive source release type",
-                "Album",
-                updatedAlbum?.releaseType
-            )
         }
+
+        val artistDao = createProxy<ArtistDao> { method, args ->
+            when (method) {
+                "getArtistById" -> if (args?.get(0) == 100L) artist else null
+                else -> null
+            }
+        }
+
+        val trackDao = createProxy<TrackDao> { method, args ->
+            when (method) {
+                "getTracksForAlbumByArtist" -> {
+                    val title = args?.get(0) as? String
+                    if (title == "Abbey Road (Deluxe)") sourceTracks else targetTracks
+                }
+                "setTrackAlbum" -> {
+                    val trackId = args?.get(0) as Long
+                    val albumTitle = args.get(1) as? String
+                    reassignedTrackAlbums[trackId] = albumTitle
+                    Unit
+                }
+                "reassignAlbumTracks" -> 0
+                else -> null
+            }
+        }
+
+        val trackAliasRepo = allocateInstance(TrackAliasRepository::class.java)
+        // Set mergeTracks mock behavior via reflection/proxy if needed or test trackAliasRepo directly
+        // Here we override mergeTracks invocation through a subclass or delegate
+        val customTrackAliasRepo = object : TrackAliasRepository(
+            createProxy { _, _ -> null },
+            createProxy { _, _ -> null }, // EnrichedMetadataDao
+            createProxy { _, _ -> null },
+            createProxy { _, _ -> null },
+            createProxy { _, _ -> null },
+            createFakeDatabase(),
+            createProxy { _, _ -> null },
+            // ArtistLinkingService is a concrete class (not proxyable); an
+            // unconstructed instance is safe because mergeTracks is overridden
+            // and linking is never reached in this test.
+            allocateInstance(ArtistLinkingService::class.java),
+            NoOpAnalyticsTracker()
+        ) {
+            override suspend fun mergeTracks(sourceTrackId: Long, targetTrackId: Long): Boolean {
+                mergedSourceTrackId = sourceTrackId
+                mergedTargetTrackId = targetTrackId
+                return true
+            }
+        }
+
+        val scrobbleDao = createProxy<ScrobbleArchiveDao> { method, args ->
+            when (method) {
+                "updateAlbumName" -> {
+                    archiveUpdatedSource = args?.get(0) as? String
+                    archiveUpdatedTarget = args?.get(1) as? String
+                    1
+                }
+                else -> null
+            }
+        }
+
+        val statsRepo = createProxy<StatsRepository> { method, _ ->
+            when (method) {
+                "invalidateCache" -> {
+                    cacheInvalidated = true
+                    Unit
+                }
+                else -> null
+            }
+        }
+
+        val database = createFakeDatabase()
+
+        val repo = AlbumMergeRepository(
+            albumDao,
+            artistDao,
+            trackDao,
+            customTrackAliasRepo,
+            scrobbleDao,
+            database,
+            statsRepo
+        ).apply {
+            transactionRunner = { it() }
+        }
+
+        val result = repo.mergeAlbums(1L, 2L)
+
+        assertTrue("Merge must succeed", result)
+        assertEquals(
+            "Duplicate track (Come Together: 10L) must be merged into target (20L)",
+            10L,
+            mergedSourceTrackId
+        )
+        assertEquals("Duplicate track must target 20L", 20L, mergedTargetTrackId)
+
+        assertEquals(
+            "Unique track 11L (Her Majesty) must be reassigned to target album title",
+            "Abbey Road",
+            reassignedTrackAlbums[11L]
+        )
+
+        assertEquals(
+            "Scrobble archive must be updated from source album",
+            "Abbey Road (Deluxe)",
+            archiveUpdatedSource
+        )
+        assertEquals(
+            "Scrobble archive must be updated to target album",
+            "Abbey Road",
+            archiveUpdatedTarget
+        )
+
+        assertEquals("Source album must be deleted", 1L, deletedAlbumId)
+        assertTrue("Stats cache must be invalidated", cacheInvalidated)
+
+        // Metadata merged
+        assertEquals(
+            "Target album must receive source release year",
+            2019,
+            updatedAlbum?.releaseYear
+        )
+        assertEquals(
+            "Target album must receive source artwork URL",
+            "https://example.com/deluxe.jpg",
+            updatedAlbum?.artworkUrl
+        )
+        assertEquals(
+            "Target album must receive source MBID",
+            "mb-deluxe-123",
+            updatedAlbum?.musicbrainzId
+        )
+        assertEquals(
+            "Target album must receive source release type",
+            "Album",
+            updatedAlbum?.releaseType
+        )
+    }
 
     @Test
     fun `searchAlbums delegates to albumDao`() = runTest {

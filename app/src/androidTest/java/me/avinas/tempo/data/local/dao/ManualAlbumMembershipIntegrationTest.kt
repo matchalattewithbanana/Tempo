@@ -55,7 +55,9 @@ class ManualAlbumMembershipIntegrationTest {
                     ),
                     trackTitle = "Song",
                     artistName = "Artist", artistNameNormalized = "artist", albumName = "Old",
-                    timestampsBlob = blob, playCount = 2, firstScrobble = 1000L, lastScrobble = 2000L, importId = 1L
+                    timestampsBlob =
+                    blob,
+                    playCount = 2, firstScrobble = 1000L, lastScrobble = 2000L, importId = 1L
                 )
             )
             assertEquals(1, dao.changeAlbumMembership(id, album, remove = false))

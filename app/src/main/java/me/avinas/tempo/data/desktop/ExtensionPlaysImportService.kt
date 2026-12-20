@@ -274,7 +274,8 @@ class ExtensionPlaysImportService @Inject constructor(
             }
         Log.i(
             TAG,
-            "Import finished: $eventsImported events, $tracksCreated tracks, $duplicates duplicates, " +
+            "Import finished: $eventsImported events, $tracksCreated tracks, " +
+                "$duplicates duplicates, " +
                 "$tooShort short, $malformed malformed from $filesProcessed/${selected.size} files"
         )
         return result

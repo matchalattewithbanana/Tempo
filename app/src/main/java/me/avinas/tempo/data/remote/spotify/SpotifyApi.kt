@@ -213,6 +213,7 @@ interface SpotifyApi {
         @Query("market") market: String? = null,
         @Query(
             "fields"
-        ) fields: String = "items(added_at,track(id,name,artists,album,duration_ms,popularity,explicit,external_ids,preview_url)),total,next"
+        ) fields: String = "items(added_at,track(id,name,artists,album,duration_ms," +
+            "popularity,explicit,external_ids,preview_url)),total,next"
     ): Response<SpotifyPlaylistTracksResponse>
 }

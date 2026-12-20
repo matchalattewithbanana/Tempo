@@ -83,14 +83,15 @@ class TempoArtistWidget : GlanceAppWidget() {
                 // In a real app complexity, this should be cached/worker-generated to save UI thread,
                 // but since this is 'provideContent' it runs in a suspend function which is okay for on-demand generation
                 // IF it's not too heavy.
-                val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateArtistSpotlight(
-                    context,
-                    widthPx.coerceAtLeast(100), // Safety min size
-                    heightPx.coerceAtLeast(100),
-                    artistBitmap,
-                    artistName,
-                    artistHours
-                )
+                val generatedArt =
+                    me.avinas.tempo.widget.utils.BitmapGenerator.generateArtistSpotlight(
+                        context,
+                        widthPx.coerceAtLeast(100), // Safety min size
+                        heightPx.coerceAtLeast(100),
+                        artistBitmap,
+                        artistName,
+                        artistHours
+                    )
 
                 Box(
                     modifier = GlanceModifier

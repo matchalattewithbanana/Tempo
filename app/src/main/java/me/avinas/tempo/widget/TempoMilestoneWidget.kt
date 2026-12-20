@@ -77,15 +77,16 @@ class TempoMilestoneWidget : GlanceAppWidget() {
                 val widthPx = pixelSize.width
                 val heightPx = pixelSize.height
 
-                val generatedArt = me.avinas.tempo.widget.utils.BitmapGenerator.generateMilestoneCard(
-                    context,
-                    widthPx.coerceAtLeast(100),
-                    heightPx.coerceAtLeast(100),
-                    trackName,
-                    artistName,
-                    badge,
-                    imagePath
-                )
+                val generatedArt =
+                    me.avinas.tempo.widget.utils.BitmapGenerator.generateMilestoneCard(
+                        context,
+                        widthPx.coerceAtLeast(100),
+                        heightPx.coerceAtLeast(100),
+                        trackName,
+                        artistName,
+                        badge,
+                        imagePath
+                    )
 
                 Box(
                     modifier = GlanceModifier

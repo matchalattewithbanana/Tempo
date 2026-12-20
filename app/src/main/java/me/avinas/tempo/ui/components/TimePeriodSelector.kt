@@ -93,7 +93,8 @@ fun TimePeriodSelector(
                                     checkedShape = ToggleButtonDefaults.checkedShape
                                 )
                                 index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                index == rowRanges.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                index == rowRanges.lastIndex ->
+                                    ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             modifier = Modifier

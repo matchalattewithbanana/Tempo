@@ -768,7 +768,8 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                                             ) {
                                                 Text(
                                                     text = "#${item.rank}",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                    style =
+                                                    MaterialTheme.typography.labelSmall.copy(
                                                         fontSize = dimens.textLabel
                                                     ),
                                                     fontWeight = FontWeight.Bold,
@@ -790,7 +791,8 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = item.title,
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                                        style =
+                                                        MaterialTheme.typography.bodyMedium.copy(
                                                             fontSize = (
                                                                 dimens.textBody.value *
                                                                     0.85f
@@ -803,7 +805,8 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                                                     )
                                                     Text(
                                                         text = item.artist,
-                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                        style =
+                                                        MaterialTheme.typography.labelSmall.copy(
                                                             fontSize = (
                                                                 dimens.textLabel.value *
                                                                     0.8f
@@ -931,9 +934,10 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                 contentAlignment = Alignment.Center
             ) {
                 // Floating Animation
-                val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
-                    label = "floating"
-                )
+                val infiniteTransition =
+                    me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+                        label = "floating"
+                    )
                 val floatOffset by infiniteTransition.animateFloat(
                     initialValue = -10f,
                     targetValue = 10f,

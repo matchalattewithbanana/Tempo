@@ -453,7 +453,9 @@ internal class SpotlightStoryGenerator(
                             rank = index + 1,
                             name = genre.genre,
                             percentage = if (overview.totalListeningTimeMs > 0) {
-                                (genre.totalTimeMs.toDouble() / overview.totalListeningTimeMs * 100).toInt()
+                                val ratio =
+                                    genre.totalTimeMs.toDouble() / overview.totalListeningTimeMs
+                                (ratio * 100).toInt()
                             } else {
                                 0
                             }
@@ -584,11 +586,14 @@ internal class SpotlightStoryGenerator(
             // 5a. Audio Mood page (only if Spotify audio features are available)
             if (audioFeatures != null && audioFeatures.tracksWithFeatures >= 3) {
                 val dominantMood = when {
-                    audioFeatures.averageValence >= 0.65f && audioFeatures.averageEnergy >= 0.65f -> "Euphoric"
+                    audioFeatures.averageValence >= 0.65f && audioFeatures.averageEnergy >= 0.65f ->
+                        "Euphoric"
                     audioFeatures.averageValence >= 0.6f &&
                         audioFeatures.averageDanceability >= 0.6f -> "Joyful"
-                    audioFeatures.averageEnergy >= 0.7f && audioFeatures.averageValence < 0.4f -> "Intense"
-                    audioFeatures.averageValence < 0.35f && audioFeatures.averageEnergy < 0.4f -> "Melancholic"
+                    audioFeatures.averageEnergy >= 0.7f && audioFeatures.averageValence < 0.4f ->
+                        "Intense"
+                    audioFeatures.averageValence < 0.35f && audioFeatures.averageEnergy < 0.4f ->
+                        "Melancholic"
                     audioFeatures.averageAcousticness >= 0.5f -> "Acoustic Soul"
                     audioFeatures.averageDanceability >= 0.65f -> "Rhythm-Driven"
                     audioFeatures.averageEnergy >= 0.6f -> "High Energy"
@@ -675,7 +680,9 @@ internal class SpotlightStoryGenerator(
                     val totalEarned = allBadges.count { it.isEarned }
                     val totalPossible = allBadges.size
                     val badgeText = when {
-                        totalEarned >= totalPossible -> "You've earned every badge. Absolute legend."
+                        totalEarned >= totalPossible ->
+                            "You've earned every badge. Absolute " +
+                                "legend."
                         totalEarned > 10 -> "Your trophy case is looking impressive."
                         totalEarned > 5 -> "You've been earning your stripes."
                         else -> "Every badge tells a story about your listening."
@@ -714,9 +721,13 @@ internal class SpotlightStoryGenerator(
                     }
                     val levelText = when {
                         userLevel.currentLevel >= 50 -> "You're operating at an elite level."
-                        userLevel.currentLevel >= 25 -> "Quarter century of levels. You're dedicated."
+                        userLevel.currentLevel >= 25 ->
+                            "Quarter century of levels. You're " +
+                                "dedicated."
                         userLevel.currentLevel >= 10 -> "Double digits. You're no casual listener."
-                        userLevel.currentLevel >= 5 -> "Level ${userLevel.currentLevel}. The journey is just beginning."
+                        userLevel.currentLevel >= 5 ->
+                            "Level ${userLevel.currentLevel}. The " +
+                                "journey is just beginning."
                         else -> "Level ${userLevel.currentLevel} — keep listening, keep growing."
                     }
                     storyPages.add(
@@ -747,8 +758,12 @@ internal class SpotlightStoryGenerator(
                         "Audiophile" -> "Only the most devoted reach this. You've arrived."
                         "Music Legend" -> "Legends aren't born. They're made, track by track."
                         "Music Connoisseur" -> "Your ears have developed a taste few can match."
-                        "Dedicated Listener" -> "Music isn't just entertainment for you — it's a ritual."
-                        "Music Enthusiast" -> "You're more than a fan. Music is part of how you live."
+                        "Dedicated Listener" ->
+                            "Music isn't just entertainment for you — it's " +
+                                "a ritual."
+                        "Music Enthusiast" ->
+                            "You're more than a fan. Music is part of how " +
+                                "you live."
                         "Music Fan" -> "Your library speaks for itself."
                         else -> "You've earned your place in the listener's hall."
                     }
@@ -908,7 +923,8 @@ internal class SpotlightStoryGenerator(
             // High Danceability
             danceability >= 0.7f -> "Dance Floor Regular"
             // Balanced
-            energy >= 0.4f && energy <= 0.7f && valence >= 0.4f && valence <= 0.7f -> "Balanced Enthusiast"
+            energy >= 0.4f && energy <= 0.7f && valence >= 0.4f && valence <= 0.7f ->
+                "Balanced Enthusiast"
             // 3. Discovery/Explorer (Requires High Variety + Discovery)
             // Variety Score (Entropy): typically 0.0 to 3.0+. > 2.0 implies listening to many artists evenly.
             varietyScore > 2.0 && newArtistCount > 25 -> "The Explorer"

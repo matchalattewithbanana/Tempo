@@ -335,7 +335,8 @@ private fun ImportingContent(importState: MusicoletImportService.ImportState) {
 
                     is MusicoletImportService.ImportState.Importing ->
                         "Importing ${importState.current} of ${importState.total} plays\n" +
-                            "${importState.tracksImported} tracks, ${importState.eventsCreated} events" to
+                            "${importState.tracksImported} tracks, " +
+                            "${importState.eventsCreated} events" to
                             (importState.current.toFloat() / importState.total.coerceAtLeast(1))
 
                     else -> "Preparing..." to 0f
@@ -425,7 +426,8 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
                         "${result.anchoredUndatedPlays} plays had no date in Musicolet and were " +
                             "placed at the start of their song's history."
                     } else {
-                        "${result.undatedPlays} plays had no date in Musicolet and were left out. " +
+                        "${result.undatedPlays} plays had no date in Musicolet and were " +
+                            "left out. " +
                             "Import again with \"Include undated plays\" to keep them."
                     },
                     style = MaterialTheme.typography.bodySmall,

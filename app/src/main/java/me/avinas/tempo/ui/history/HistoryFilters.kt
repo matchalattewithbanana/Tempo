@@ -121,16 +121,19 @@ fun HistoryFilterSheetContent(
             },
             modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(
-                androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween
+                ButtonGroupDefaults.ConnectedSpaceBetween
             )
         ) {
             ranges.forEachIndexed { index, (key, label) ->
                 androidx.compose.material3.ToggleButton(
                     checked = selectedRange == key,
                     shapes = when (index) {
-                        0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        ranges.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        0 ->
+                            ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        ranges.lastIndex ->
+                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else ->
+                            ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
                     onCheckedChange = {
                         if (selectedRange != key) {
