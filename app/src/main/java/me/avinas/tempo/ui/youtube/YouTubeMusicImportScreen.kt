@@ -219,7 +219,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import from YouTube Takeout",
+                text = stringResource(R.string.youtube_import_from_youtube_takeout),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -271,7 +271,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Select File")
+                Text(stringResource(R.string.backup_restore_import_button))
             }
         }
     }
@@ -283,7 +283,7 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
     ) {
         Column {
             Text(
-                text = "How to get your file from Google Takeout",
+                text = stringResource(R.string.youtube_how_to_get_your_file),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -296,32 +296,28 @@ private fun IdleContent(onSelectFiles: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Large exports are split into several ZIPs — " +
-                    "download all of them and select them together.",
+                text = stringResource(R.string.youtube_large_exports_are_split_into),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
 
             Text(
-                text = "Only YouTube Music entries are imported; " +
-                    "regular YouTube videos are filtered out.",
+                text = stringResource(R.string.youtube_only_youtube_music_entries_are),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
 
             Text(
-                text = "Takeout only includes plays recorded while Watch history was on, " +
-                    "and exports sometimes cut off older data. If a play count looks too low, that's why.",
+                text = stringResource(R.string.youtube_takeout_only_includes_plays_recorded),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
 
             Text(
-                text = "Albums, album art and genres aren't in the Takeout file. " +
-                    "Tempo fills them in automatically in the background, which can take a few hours for large libraries.",
+                text = stringResource(R.string.youtube_albums_album_art_and_genres),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 2.dp)
@@ -347,7 +343,7 @@ private fun ImportingContent(importState: YouTubeMusicImportService.ImportState)
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Importing...",
+                text = stringResource(R.string.youtube_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -500,7 +496,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Import Failed",
+                text = stringResource(R.string.restore_import_failed),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -526,7 +522,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     onClick = onNavigateBack,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.restore_cancel))
                 }
 
                 Button(
@@ -537,7 +533,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Retry")
+                    Text(stringResource(R.string.stats_error_retry))
                 }
             }
         }

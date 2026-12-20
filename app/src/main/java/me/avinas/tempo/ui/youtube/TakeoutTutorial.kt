@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -443,7 +444,7 @@ private fun BoxScope.TakeoutReplayOverlay(alpha: Float, modifier: Modifier = Mod
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                "Tap to replay",
+                stringResource(R.string.youtube_tap_to_replay),
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold
@@ -487,7 +488,7 @@ fun TakeoutGuideDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "How to get your file from Google Takeout",
+                        text = stringResource(R.string.youtube_how_to_get_your_file),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -576,7 +577,7 @@ private fun AppBar(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            "Google Takeout",
+            stringResource(R.string.youtube_google_takeout),
             color = GInk,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium
