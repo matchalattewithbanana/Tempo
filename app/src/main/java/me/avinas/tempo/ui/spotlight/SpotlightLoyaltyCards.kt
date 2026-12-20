@@ -8,7 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,20 +41,18 @@ import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoTypography
-import me.avinas.tempo.ui.components.GlassCard
 
 @Composable
-fun DashboardArtistLoyaltyCard(
+internal fun ArtistLoyaltyInsight(
     data: SpotlightCardData.ArtistLoyalty,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        backgroundColor = Color(0xFF1E1E1E),
-        contentPadding = PaddingValues(0.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.FULL_BLEED,
+        backgroundColor = Color(0xFF1E1E1E)
     ) {
         Box(
             modifier = Modifier
@@ -177,17 +174,16 @@ fun DashboardArtistLoyaltyCard(
 
 // 9. Discovery -> "The Sonic Horizon" (Event Horizon)
 @Composable
-fun DashboardDiscoveryCard(
+internal fun DiscoveryInsight(
     data: SpotlightCardData.Discovery,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        backgroundColor = Color.Black,
-        contentPadding = PaddingValues(0.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.FULL_BLEED,
+        backgroundColor = Color.Black
     ) {
         Box(
             modifier = Modifier

@@ -264,46 +264,7 @@ fun SpotlightScreen(
                                             initialOffsetY = { 40 }
                                         )
                                 ) {
-                                    when (card) {
-                                        is CardData.CosmicClock -> DashboardCosmicClockCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.WeekendWarrior -> DashboardWeekendWarriorCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ForgottenFavorite -> {
-                                            DashboardForgottenFavoriteCard(
-                                                data = card,
-                                                onShareClick = { onShareCard(card) }
-                                            )
-                                        }
-                                        is CardData.DeepDive -> DashboardDeepDiveCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.NewObsession -> DashboardNewObsessionCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.EarlyAdopter -> DashboardEarlyAdopterCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ListeningPeak -> DashboardListeningPeakCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.Discovery -> DashboardDiscoveryCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                    }
+                                    InsightCard(card) { onShareCard(card) }
                                 }
                             }
                         }
