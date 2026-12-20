@@ -553,13 +553,19 @@ fun BackupRestoreScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Size: ${formatBytes(backup.sizeBytes)}",
+                        text = stringResource(
+                            R.string.restore_backup_size,
+                            formatBytes(backup.sizeBytes)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (backup.appVersion != null) {
                         Text(
-                            text = "App version: ${backup.appVersion}",
+                            text = stringResource(
+                                R.string.settings_backup_app_version,
+                                backup.appVersion
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

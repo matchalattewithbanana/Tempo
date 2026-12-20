@@ -197,7 +197,7 @@ fun SupportedAppsScreen(
                         shape = MaterialTheme.shapes.extraLarge,
                         placeholder = {
                             Text(
-                                "Search apps on this device…",
+                                stringResource(R.string.settings_search_apps_on_this_device),
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         },
@@ -279,10 +279,9 @@ fun SupportedAppsScreen(
                             }
                             item(key = "detected_apps_help") {
                                 Text(
-                                    text = "Tempo only tracks apps it knows are music players. " +
-                                        "These apps played something Tempo did not recognize. " +
-                                        "Allow one if it is a music source you want in your " +
-                                        "journal, or block it so Tempo stops offering it.",
+                                    text = stringResource(
+                                        R.string.settings_unrecognized_apps_description
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -399,8 +398,9 @@ fun SupportedAppsScreen(
                             }
                             item(key = "search_results_help") {
                                 Text(
-                                    text = "Not tracked. Allow an app to start journaling its " +
-                                        "playback, or block it to keep it out of the way.",
+                                    text = stringResource(
+                                        R.string.settings_untracked_apps_description
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -457,9 +457,9 @@ fun SupportedAppsScreen(
                             }
                             item(key = "never_tracked_help") {
                                 Text(
-                                    text = "These apps play voice notes, calls or recordings — " +
-                                        "never music — so Tempo does not track them and cannot " +
-                                        "be asked to.",
+                                    text = stringResource(
+                                        R.string.settings_excluded_apps_description
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp)
