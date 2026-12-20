@@ -51,7 +51,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,6 +90,7 @@ import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.DurationMode
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -204,7 +204,7 @@ internal fun DefaultMaxDurationDialog(
                         .heightIn(min = 48.dp)
                         .padding(vertical = 4.dp)
                 ) {
-                    Switch(checked = noLimit, onCheckedChange = null)
+                    TempoSwitch(checked = noLimit, onCheckedChange = null)
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(stringResource(R.string.tracking_no_maximum_duration))
                 }

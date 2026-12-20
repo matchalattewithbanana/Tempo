@@ -32,7 +32,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -57,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.musicolet.MusicoletImportService
 import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
@@ -289,7 +289,7 @@ private fun IdleContent(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Switch(checked = includeUndated, onCheckedChange = onIncludeUndatedChange)
+            TempoSwitch(checked = includeUndated, onCheckedChange = onIncludeUndatedChange)
         }
     }
 }
