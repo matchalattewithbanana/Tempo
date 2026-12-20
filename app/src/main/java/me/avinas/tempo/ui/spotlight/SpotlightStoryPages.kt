@@ -2,15 +2,11 @@ package me.avinas.tempo.ui.spotlight
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
@@ -223,9 +219,9 @@ fun EnterAnimation(delay: Int = 0, content: @Composable () -> Unit) {
         }
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(animationSpec = tween(450)) +
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
                 slideInVertically(
-                    animationSpec = tween(450, easing = FastOutSlowInEasing),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     initialOffsetY = { 40 }
                 )
         ) {

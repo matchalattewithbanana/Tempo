@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -492,8 +493,20 @@ fun SpotlightStoryScreen(
         // Visual indicator shown during hold-to-pause
         AnimatedVisibility(
             visible = holding && !reducedMotion,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(200)),
+            enter = fadeIn(
+                if (reducedMotion) {
+                    snap()
+                } else {
+                    MaterialTheme.motionScheme.fastEffectsSpec()
+                }
+            ),
+            exit = fadeOut(
+                if (reducedMotion) {
+                    snap()
+                } else {
+                    MaterialTheme.motionScheme.fastEffectsSpec()
+                }
+            ),
             modifier = Modifier
                 .align(Alignment.Center)
         ) {

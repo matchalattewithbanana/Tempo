@@ -3,9 +3,7 @@ package me.avinas.tempo.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -45,9 +43,9 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
 import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 enum class SpotlightReminderType {
     WEEKLY,
@@ -66,7 +64,17 @@ fun SpotlightReminderPopup(
     onDismiss: () -> Unit,
     onViewStory: () -> Unit
 ) {
-    val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
+    val reduceMotion = rememberReducedMotion()
+    val fade = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    }
+    val scale = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    }
     var visible by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -142,8 +150,8 @@ fun SpotlightReminderPopup(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = tween(250)),
-            exit = if (reduceMotion) ExitTransition.None else fadeOut(animationSpec = tween(180))
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(animationSpec = fade),
+            exit = if (reduceMotion) ExitTransition.None else fadeOut(animationSpec = fade)
         ) {
             Box(
                 modifier = Modifier
@@ -158,20 +166,17 @@ fun SpotlightReminderPopup(
                     } else {
                         scaleIn(
                             initialScale = 0.90f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeIn(animationSpec = tween(250))
+                            animationSpec = scale
+                        ) + fadeIn(animationSpec = fade)
                     },
                     exit = if (reduceMotion) {
                         ExitTransition.None
                     } else {
                         scaleOut(
                             targetScale = 0.90f,
-                            animationSpec = tween(180)
+                            animationSpec = scale
                         ) +
-                            fadeOut(animationSpec = tween(180))
+                            fadeOut(animationSpec = fade)
                     }
                 ) {
                     Box(

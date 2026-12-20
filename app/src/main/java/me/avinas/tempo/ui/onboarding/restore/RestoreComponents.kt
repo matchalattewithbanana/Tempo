@@ -1,8 +1,7 @@
 package me.avinas.tempo.ui.onboarding.restore
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,12 +40,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 import me.avinas.tempo.ui.utils.adaptiveSizeByCategory
 import me.avinas.tempo.ui.utils.adaptiveTextUnitByCategory
 
@@ -215,20 +216,31 @@ fun ExpandableRestoreCard(
                 }
             }
 
+            val reduced = rememberReducedMotion()
+            val fade = if (reduced) {
+                snap<Float>()
+            } else {
+                MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            }
+            val resize = if (reduced) {
+                snap<IntSize>()
+            } else {
+                MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+            }
             AnimatedVisibility(
                 visible = expanded,
                 enter =
                 expandVertically(
                     expandFrom = Alignment.Top,
-                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                    animationSpec = resize
                 ) +
-                    fadeIn(tween(220)),
+                    fadeIn(fade),
                 exit =
                 shrinkVertically(
                     shrinkTowards = Alignment.Top,
-                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                    animationSpec = resize
                 ) +
-                    fadeOut(tween(160))
+                    fadeOut(fade)
             ) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
