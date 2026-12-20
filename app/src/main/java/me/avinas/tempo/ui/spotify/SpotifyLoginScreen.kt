@@ -204,7 +204,7 @@ fun SpotifyLoginScreen(
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = spotifyGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -338,8 +338,6 @@ fun SpotifyUpgradePrompt(
     onConnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spotifyGreen = BrandColors.SpotifyGreen
-
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -353,7 +351,7 @@ fun SpotifyUpgradePrompt(
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = null,
-                tint = spotifyGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
             )
 
@@ -374,7 +372,7 @@ fun SpotifyUpgradePrompt(
                 text = stringResource(R.string.spotify_connect_your_account_to_unlock),
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -383,7 +381,7 @@ fun SpotifyUpgradePrompt(
                 onClick = onConnectClick,
                 shape = MaterialTheme.shapes.largeIncreased,
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = spotifyGreen
+                    contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
                 Icon(
@@ -403,12 +401,10 @@ fun SpotifyUpgradePrompt(
  */
 @Composable
 fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
-    val spotifyGreen = BrandColors.SpotifyGreen
-
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,
-        color = spotifyGreen.copy(alpha = 0.15f)
+        color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -417,7 +413,7 @@ fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = null,
-                tint = spotifyGreen,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(12.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -427,7 +423,7 @@ fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
                     fontSize = TempoTypography.labelTiny.fontSize,
                     fontWeight = FontWeight.Medium
                 ),
-                color = spotifyGreen
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

@@ -90,7 +90,7 @@ fun SpotifySettingsSection(
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = BrandColors.SpotifyBlack,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -109,9 +109,9 @@ fun SpotifySettingsSection(
                         text = if (isConnected) "Connected" else "Not connected",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isConnected) {
-                            spotifyGreen
+                            MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 }
@@ -140,7 +140,7 @@ fun SpotifySettingsSection(
                         Text(
                             text = stringResource(R.string.spotify_account),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = userDisplayName,
@@ -162,14 +162,14 @@ fun SpotifySettingsSection(
                     Text(
                         text = stringResource(R.string.details_tracks_with_audio),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = enrichedTracksCount.toString(),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium
                         ),
-                        color = spotifyGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -183,7 +183,7 @@ fun SpotifySettingsSection(
                         Text(
                             text = stringResource(R.string.details_pending_enrichment),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically
@@ -191,7 +191,7 @@ fun SpotifySettingsSection(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(14.dp),
                                 strokeWidth = 2.dp,
-                                color = spotifyGreen
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -231,7 +231,7 @@ fun SpotifySettingsSection(
                 Text(
                     text = stringResource(R.string.spotify_connect_unlock),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -255,7 +255,7 @@ fun SpotifySettingsSection(
                     shape = TempoShapes.radius12,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = spotifyGreen,
-                        contentColor = Color.White
+                        contentColor = BrandColors.SpotifyBlack
                     )
                 ) {
                     Icon(
@@ -333,13 +333,13 @@ fun SpotifyConnectedSnackbar(onDismiss: () -> Unit, modifier: Modifier = Modifie
     Snackbar(
         modifier = modifier.padding(16.dp),
         containerColor = spotifyGreen,
-        contentColor = Color.White,
+        contentColor = BrandColors.SpotifyBlack,
         shape = TempoShapes.radius12,
         action = {
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = Color.White
+                    contentColor = BrandColors.SpotifyBlack
                 )
             ) {
                 Text(stringResource(R.string.common_ok))
