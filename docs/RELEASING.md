@@ -68,3 +68,33 @@ Promotion is a **new build and release**, not flipping the existing prerelease f
 - **Bad public build:** stop recommending it, document the impact and safe upgrade/backup guidance, fix forward with a new version, and validate before publishing. Changing notes does not change an attached binary. If signing identity must change, plan data backup/restore and OAuth reconfiguration explicitly rather than promising an in-place update.
 
 Correct misleading catalog titles, links or notes with dated substantive corrections, keeping historical tags and assets attached to their original builds. Repository edits do not update store listings, Play Console declarations, provider OAuth settings or upstream websites.
+
+## Rollout checklist
+
+Copy this section into the candidate record. Use one record per channel so a
+GitHub download and a store rollout have separate evidence and owners.
+
+- [ ] Identify the owner, channel, exact commit, version code, signing fingerprint
+  and artifact checksums. Link the publication authorization and validation run.
+- [ ] Record the previous build, observation window and signals available for this
+  channel. Agree on who can pause distribution and when to review the results.
+  GitHub downloads have no percentage rollout control.
+- [ ] Exercise an in-place upgrade on a test library with known play counts,
+  listening time and manual corrections. Confirm the counts after restart.
+  Restore a copy of an older backup in an isolated installation and compare it
+  with its source. Keep the original backup intact.
+- [ ] Check permission recovery, background playback, pause/resume and a repeated
+  import. Confirm that the repeat adds no duplicate plays. Record device, OS,
+  player, expected result and actual result for each check.
+- [ ] After authorized publication, verify the downloaded artifact against the
+  recorded checksum and signer. Confirm the expected version and channel.
+- [ ] Compare crashes, ANRs and reports of missing or duplicated history with
+  the previous build. Record the signal source, sample size and time range.
+  Play vitals may lag and do not cover every sideload. Mark unavailable signals
+  as unknown.
+- [ ] If history is lost, an upgrade fails, or a signer differs, pause any
+  staged distribution and stop recommending affected downloads. Follow
+  [failure and recovery](#failure-and-recovery). Preserve local data and
+  investigate with a copy before considering repairs.
+- [ ] Record the decision to expand, hold or fix forward, the evidence behind
+  it, the decision owner and the next review time.
