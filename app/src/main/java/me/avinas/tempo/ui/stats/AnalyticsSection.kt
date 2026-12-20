@@ -1,35 +1,44 @@
 package me.avinas.tempo.ui.stats
 
-import me.avinas.tempo.ui.details.formatListeningTime
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.InsightCardData
 import me.avinas.tempo.data.stats.InsightType
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.ui.components.StatCard
+import me.avinas.tempo.ui.details.formatListeningTime
 import me.avinas.tempo.ui.home.components.InsightCard
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 @Composable
-fun AnalyticsContent(
-    analyticsData: AnalyticsUiData?
-) {
+fun AnalyticsContent(analyticsData: AnalyticsUiData?, modifier: Modifier = Modifier) {
     if (analyticsData == null) return
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -63,7 +72,7 @@ fun OverviewSection(overview: ListeningOverview) {
         ) {
             Column {
                 Text(
-                    text = "Total Time",
+                    text = stringResource(R.string.details_total_time),
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.mutedText
                 )
@@ -84,7 +93,7 @@ fun OverviewSection(overview: ListeningOverview) {
         ) {
             Column {
                 Text(
-                    text = "Plays",
+                    text = stringResource(R.string.details_plays),
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.mutedText
                 )
@@ -98,7 +107,7 @@ fun OverviewSection(overview: ListeningOverview) {
             }
         }
     }
-    
+
     // Secondary Stats Row
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -106,23 +115,47 @@ fun OverviewSection(overview: ListeningOverview) {
     ) {
         // Unique Tracks
         StatCard(modifier = Modifier.weight(1f)) {
-             Column {
-                Text("Tracks", style = MaterialTheme.typography.labelSmall, color = palette.mutedText)
-                Text("${overview.uniqueTracksCount}", style = MaterialTheme.typography.titleMedium, color = palette.onSurface)
+            Column {
+                Text(
+                    stringResource(R.string.details_tracks),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText
+                )
+                Text(
+                    "${overview.uniqueTracksCount}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.onSurface
+                )
             }
         }
         // Unique Artists
         StatCard(modifier = Modifier.weight(1f)) {
             Column {
-                Text("Artists", style = MaterialTheme.typography.labelSmall, color = palette.mutedText)
-                Text("${overview.uniqueArtistsCount}", style = MaterialTheme.typography.titleMedium, color = palette.onSurface)
+                Text(
+                    stringResource(R.string.spotlight_artists),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText
+                )
+                Text(
+                    "${overview.uniqueArtistsCount}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.onSurface
+                )
             }
         }
         // Unique Albums
         StatCard(modifier = Modifier.weight(1f)) {
-             Column {
-                Text("Albums", style = MaterialTheme.typography.labelSmall, color = palette.mutedText)
-                Text("${overview.uniqueAlbumsCount}", style = MaterialTheme.typography.titleMedium, color = palette.onSurface)
+            Column {
+                Text(
+                    stringResource(R.string.stats_tab_albums),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText
+                )
+                Text(
+                    "${overview.uniqueAlbumsCount}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.onSurface
+                )
             }
         }
     }
@@ -134,16 +167,16 @@ fun HourlyChart(hourlyData: List<HourlyDistribution>) {
     StatCard {
         Column {
             Text(
-                text = "Listening Activity",
+                text = stringResource(R.string.details_listening_activity),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = palette.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Simple Bar Chart
             val maxPlays = hourlyData.maxOfOrNull { it.playCount } ?: 1
-            
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -151,22 +184,25 @@ fun HourlyChart(hourlyData: List<HourlyDistribution>) {
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // We show 24 bars. 
+                // We show 24 bars.
                 // To keep it simple, we just iterate 0..23
                 for (hour in 0..23) {
                     val data = hourlyData.find { it.hour == hour }
                     val count = data?.playCount ?: 0
                     val heightRatio = if (maxPlays > 0) count.toFloat() / maxPlays else 0f
-                    
+
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 1.dp)
-                            .fillMaxHeight(heightRatio.coerceAtLeast(0.05f)) // Min height for visibility
+                            .fillMaxHeight(heightRatio.coerceAtLeast(0.05f))
                             .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
                             .background(
                                 Brush.verticalGradient(
-                                    colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                    )
                                 )
                             )
                     )
@@ -177,10 +213,30 @@ fun HourlyChart(hourlyData: List<HourlyDistribution>) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("12 AM", style = MaterialTheme.typography.labelSmall, color = palette.mutedText, fontSize = 10.sp)
-                Text("6 AM", style = MaterialTheme.typography.labelSmall, color = palette.mutedText, fontSize = 10.sp)
-                Text("12 PM", style = MaterialTheme.typography.labelSmall, color = palette.mutedText, fontSize = 10.sp)
-                Text("6 PM", style = MaterialTheme.typography.labelSmall, color = palette.mutedText, fontSize = 10.sp)
+                Text(
+                    "12 AM",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText,
+                    fontSize = 10.sp
+                )
+                Text(
+                    "6 AM",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText,
+                    fontSize = 10.sp
+                )
+                Text(
+                    "12 PM",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText,
+                    fontSize = 10.sp
+                )
+                Text(
+                    "6 PM",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.mutedText,
+                    fontSize = 10.sp
+                )
             }
         }
     }
@@ -190,7 +246,7 @@ fun HourlyChart(hourlyData: List<HourlyDistribution>) {
 fun InsightItem(insight: InsightCardData) {
     InsightCard(
         insight = insight,
-        onCloseClick = null,
+        onCloseClick = null
 
     )
 }

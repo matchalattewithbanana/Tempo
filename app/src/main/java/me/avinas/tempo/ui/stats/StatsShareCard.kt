@@ -267,7 +267,7 @@ private fun StatsShareBackground(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "TEMPO",
+                text = stringResource(R.string.app_name).uppercase(),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Black,
                 color = palette.branding,
