@@ -2313,4 +2313,25 @@
     <string name="settings_untracked_apps_description">Not tracked. Allow an app to start journaling its playback, or block it to keep it out of the way.</string>
     <string name="settings_excluded_apps_description">These apps play voice notes, calls or recordings — never music — so Tempo does not track them and cannot be asked to.</string>
     <string name="settings_backup_app_version">App version: %1$s</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_last_fm">Last.fm</string>
+    <string name="onboarding_discovering_your_account">Discovering your account...</string>
+    <string name="onboarding_last_fm_username">Last.fm Username</string>
+    <string name="onboarding_choose_which_tracks_power_your">Choose which tracks power your leaderboards:</string>
+    <string name="onboarding_all_your_tracks_are_saved">All your tracks are saved. This just affects chart speed.</string>
+    <string name="onboarding_use_different_account">Use different account</string>
+    <string name="onboarding_spotify_data_export">Spotify Data Export</string>
+    <string name="onboarding_import_from_json_files">Import from JSON files</string>
+    <string name="onboarding_select_json_files">Select JSON Files</string>
+    <string name="onboarding_select_files">Select Files</string>
+    <string name="onboarding_youtube_music_takeout">YouTube Music Takeout</string>
+    <string name="onboarding_import_from_youtube_takeout_zip">Import from YouTube Takeout (ZIP or JSON)</string>
+    <string name="onboarding_see_how_to_do_it">See how to do it</string>
+    <string name="onboarding_continuing_automatically">Continuing automatically...</string>
+    <string name="onboarding_sign_in_to_list_backups">Sign in to list backups from your Google Drive.</string>
+    <string name="onboarding_no_backups_found_on_drive">No backups found on Drive.</string>
+    <string name="onboarding_pick_a_zip_backup_file">Pick a .zip backup file previously exported from Tempo.</string>
+    <string name="onboarding_select_backup_file">Select backup file</string>
+    <string name="onboarding_you_can_do_this_later">You can do this later from Settings.</string>
 </resources>

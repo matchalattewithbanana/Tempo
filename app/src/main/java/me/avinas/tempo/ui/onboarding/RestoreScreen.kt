@@ -379,7 +379,7 @@ fun RestoreScreen(
                 ) {
                     if (!isSignedIn) {
                         Text(
-                            text = "Sign in to list backups from your Google Drive.",
+                            text = stringResource(R.string.onboarding_sign_in_to_list_backups),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -394,7 +394,10 @@ fun RestoreScreen(
                             ),
                             shape = MaterialTheme.shapes.medium
                         ) {
-                            Text("Connect Google Account", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(R.string.restore_connect_google),
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     } else {
                         if (driveOperation is DriveOperationState.Loading ||
@@ -459,7 +462,9 @@ fun RestoreScreen(
                             }
                         } else {
                             Text(
-                                text = "No backups found on Drive.",
+                                text = stringResource(
+                                    R.string.onboarding_no_backups_found_on_drive
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -480,7 +485,7 @@ fun RestoreScreen(
                     interactionEnabled = !isOperationActive
                 ) {
                     Text(
-                        text = "Pick a .zip backup file previously exported from Tempo.",
+                        text = stringResource(R.string.onboarding_pick_a_zip_backup_file),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -505,7 +510,10 @@ fun RestoreScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Select backup file", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.onboarding_select_backup_file),
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
 
@@ -529,7 +537,7 @@ fun RestoreScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "You can do this later from Settings.",
+                                text = stringResource(R.string.onboarding_you_can_do_this_later),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
