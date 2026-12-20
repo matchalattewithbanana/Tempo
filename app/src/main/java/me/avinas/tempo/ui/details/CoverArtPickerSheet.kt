@@ -71,7 +71,7 @@ import me.avinas.tempo.data.enrichment.CoverArtLookupStatus
 import me.avinas.tempo.data.enrichment.CoverArtPickerService
 import me.avinas.tempo.data.enrichment.CoverArtProvider
 import me.avinas.tempo.designsystem.TempoModalSheet
-import me.avinas.tempo.ui.components.AlbumArtImage
+import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
 internal fun reconcileCoverPickerSelection(
@@ -201,7 +201,7 @@ internal fun CoverArtPickerSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        AlbumArtImage(
+                        ArtworkImage(
                             albumArtUrl = candidate.albumArtUrlLarge ?: candidate.albumArtUrl,
                             contentDescription = providerLabel(candidate.provider),
                             targetSizePx = 1024,
@@ -478,7 +478,7 @@ private fun CoverProviderCard(
         ) {
             when {
                 candidate != null -> {
-                    AlbumArtImage(
+                    ArtworkImage(
                         albumArtUrl = candidate.albumArtUrlSmall ?: candidate.albumArtUrl,
                         contentDescription = null,
                         targetSizePx = 256,
