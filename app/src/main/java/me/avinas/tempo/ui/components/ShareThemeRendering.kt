@@ -66,6 +66,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
 
@@ -170,7 +171,7 @@ internal fun DrawScope.drawShareFinish(palette: ShareThemePalette) {
             Brush.verticalGradient(
                 colors =
                 listOf(
-                    Color(0xFFDBEAFE).copy(alpha = 0.07f),
+                    AccentColors.Ice.copy(alpha = 0.07f),
                     Color.Transparent
                 ),
                 startY = 0f,

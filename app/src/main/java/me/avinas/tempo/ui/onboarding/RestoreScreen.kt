@@ -47,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +59,7 @@ import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
+import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -371,7 +371,7 @@ fun RestoreScreen(
                     } else {
                         "Restore from the cloud"
                     },
-                    accent = Color(0xFF4285F4),
+                    accent = BrandColors.GoogleBlue,
                     icon = Icons.Default.Cloud,
                     expanded = expandedId == "drive",
                     onToggle = { toggleExpanded("drive") },

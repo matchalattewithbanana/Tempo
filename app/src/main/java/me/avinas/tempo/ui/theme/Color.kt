@@ -12,6 +12,8 @@ val TempoDarkSurface = Color(0xFF101414)
 val TempoDarkSurfaceElevated = Color(0xFF141818)
 val TempoDarkSurfaceSunken = Color(0xFF080A0A)
 
+val TempoSecondaryContainerDark = Color(0xFF123B32)
+val TempoOnTertiaryDark = Color(0xFF28081A)
 val TempoPrimary = Color(0xFF2FDBB8)
 val TempoSecondary = Color(0xFF1FA88C)
 val TempoAccent = Color(0xFF5EEAD4)

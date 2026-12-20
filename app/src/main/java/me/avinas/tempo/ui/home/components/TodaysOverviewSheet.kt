@@ -100,6 +100,7 @@ import me.avinas.tempo.data.stats.PeriodComparison
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -131,9 +132,9 @@ internal fun todayMutedText(): Color {
 }
 
 /* Rank medal accents — shared by podium rows on the overview. */
-internal val RankGold = Color(0xFFFFD479)
-internal val RankSilver = Color(0xFFC7CCD4)
-internal val RankBronze = Color(0xFFCD8B5A)
+internal val RankGold = RankColors.First
+internal val RankSilver = RankColors.Second
+internal val RankBronze = RankColors.Third
 
 /**
  * Staggered content entrance: each section fades and lifts in smoothly once

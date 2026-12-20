@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.ArtistDetails
+import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -376,37 +377,37 @@ fun FanStandingCard(
                 status = stringResource(R.string.fan_status_top_1),
                 description = stringResource(R.string.fan_status_top_1_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFB45309)
+                tint = RankColors.FanAmber
             )
             percentile <= 5.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_5),
                 description = stringResource(R.string.fan_status_top_5_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFEA580C)
+                tint = RankColors.FanOrange
             )
             percentile <= 10.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_10),
                 description = stringResource(R.string.fan_status_top_10_desc),
                 icon = Icons.Rounded.LocalFireDepartment,
-                tint = Color(0xFFE11D48)
+                tint = RankColors.FanRose
             )
             percentile <= 25.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_25),
                 description = stringResource(R.string.fan_status_top_25_desc),
                 icon = Icons.Rounded.Headphones,
-                tint = Color(0xFF0284C7)
+                tint = RankColors.FanBlue
             )
             percentile <= 50.0 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_top_50),
                 description = stringResource(R.string.fan_status_top_50_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF0D9488)
+                tint = RankColors.FanTeal
             )
             else -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_listener),
                 description = stringResource(R.string.fan_status_listener_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF475569)
+                tint = RankColors.FanSlate
             )
         }
     } else {
@@ -415,31 +416,31 @@ fun FanStandingCard(
                 status = stringResource(R.string.fan_status_ultimate),
                 description = stringResource(R.string.fan_status_ultimate_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFB45309)
+                tint = RankColors.FanAmber
             )
             playCount > 500 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_super),
                 description = stringResource(R.string.fan_status_super_desc),
                 icon = Icons.Rounded.AutoAwesome,
-                tint = Color(0xFFEA580C)
+                tint = RankColors.FanOrange
             )
             playCount > 200 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_big),
                 description = stringResource(R.string.fan_status_big_desc),
                 icon = Icons.Rounded.LocalFireDepartment,
-                tint = Color(0xFFE11D48)
+                tint = RankColors.FanRose
             )
             playCount > 50 -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_regular),
                 description = stringResource(R.string.fan_status_regular_desc),
                 icon = Icons.Rounded.Headphones,
-                tint = Color(0xFF0284C7)
+                tint = RankColors.FanBlue
             )
             else -> FanStandingTierStyle(
                 status = stringResource(R.string.fan_status_listener),
                 description = stringResource(R.string.fan_status_listener_desc),
                 icon = Icons.Rounded.MusicNote,
-                tint = Color(0xFF475569)
+                tint = RankColors.FanSlate
             )
         }
     }

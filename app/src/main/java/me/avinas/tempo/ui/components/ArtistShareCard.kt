@@ -54,6 +54,8 @@ import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.AccentColors
+import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
@@ -222,42 +224,42 @@ fun ArtistShareCard(
                                         percentile == 0.0 -> Triple(
                                             "#1 Artist",
                                             "👑",
-                                            Color(0xFFFFD700)
+                                            RankColors.Gold
                                         )
                                         percentile <= 1.0 -> Triple(
                                             stringResource(R.string.fan_status_top_1),
                                             "👑",
-                                            Color(0xFFFFD700)
+                                            RankColors.Gold
                                         )
 
                                         percentile <= 5.0 -> Triple(
                                             stringResource(R.string.fan_status_top_5),
                                             "🌟",
-                                            Color(0xFFF59E0B)
+                                            RankColors.GoldDark
                                         )
 
                                         percentile <= 10.0 -> Triple(
                                             stringResource(R.string.fan_status_top_10),
                                             "🔥",
-                                            Color(0xFFEF4444)
+                                            AccentColors.Coral
                                         )
 
                                         percentile <= 25.0 -> Triple(
                                             stringResource(R.string.fan_status_top_25),
                                             "🎧",
-                                            Color(0xFF3B82F6)
+                                            AccentColors.Blue
                                         )
 
                                         percentile <= 50.0 -> Triple(
                                             stringResource(R.string.fan_status_top_50),
                                             "🎵",
-                                            Color(0xFF8B5CF6)
+                                            AccentColors.Violet
                                         )
 
                                         else -> Triple(
                                             stringResource(R.string.fan_status_listener),
                                             "🎵",
-                                            Color(0xFF94A3B8)
+                                            RankColors.SilverDark
                                         )
                                     }
                                 } else {
@@ -266,7 +268,7 @@ fun ArtistShareCard(
                                             Triple(
                                                 stringResource(R.string.fan_status_ultimate),
                                                 "👑",
-                                                Color(0xFFFFD700)
+                                                RankColors.Gold
                                             )
                                         }
 
@@ -274,7 +276,7 @@ fun ArtistShareCard(
                                             Triple(
                                                 stringResource(R.string.fan_status_super),
                                                 "🌟",
-                                                Color(0xFFF59E0B)
+                                                RankColors.GoldDark
                                             )
                                         }
 
@@ -282,7 +284,7 @@ fun ArtistShareCard(
                                             Triple(
                                                 stringResource(R.string.fan_status_big),
                                                 "🔥",
-                                                Color(0xFFEF4444)
+                                                AccentColors.Coral
                                             )
                                         }
 
@@ -290,7 +292,7 @@ fun ArtistShareCard(
                                             Triple(
                                                 stringResource(R.string.fan_status_regular),
                                                 "🎧",
-                                                Color(0xFF3B82F6)
+                                                AccentColors.Blue
                                             )
                                         }
                                     }
@@ -384,9 +386,7 @@ fun ArtistShareCard(
                                     imageVector = Icons.Default.GraphicEq,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFFF472B6
-                                        )
+                                        AccentColors.SharePink
                                     } else {
                                         palette.accent
                                     },
@@ -434,9 +434,7 @@ fun ArtistShareCard(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFFC084FC
-                                        )
+                                        AccentColors.SharePurple
                                     } else {
                                         palette.accent
                                     },
@@ -490,9 +488,7 @@ fun ArtistShareCard(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFF38BDF8
-                                        )
+                                        AccentColors.ShareBlue
                                     } else {
                                         palette.accent
                                     },
@@ -557,9 +553,15 @@ fun ArtistShareCard(
                                 ) {
                                     val badgeColors =
                                         when (index) {
-                                            0 -> listOf(Color(0xFFFBBF24), Color(0xFFF59E0B))
-                                            1 -> listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8))
-                                            else -> listOf(Color(0xFFCD7F32), Color(0xFFB45309))
+                                            0 -> listOf(RankColors.GoldLight, RankColors.GoldDark)
+                                            1 -> listOf(
+                                                RankColors.SilverLight,
+                                                RankColors.SilverDark
+                                            )
+                                            else -> listOf(
+                                                RankColors.BronzeLight,
+                                                RankColors.BronzeDark
+                                            )
                                         }
                                     Box(
                                         modifier =

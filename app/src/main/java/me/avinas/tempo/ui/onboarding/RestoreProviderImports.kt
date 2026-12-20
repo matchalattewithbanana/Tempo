@@ -49,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
@@ -64,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
 import me.avinas.tempo.data.youtube.YouTubeMusicImportService
+import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.spotify.SpotifyJsonImportUiState
@@ -83,7 +84,7 @@ fun SpotifyJsonImportCard(
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = BrandColors.SpotifyGreen
     var internalExpanded by remember { mutableStateOf(false) }
     val isExpanded = expanded ?: internalExpanded
 
@@ -203,7 +204,7 @@ fun SpotifyJsonImportCard(
                                             TextLinkStyles(
                                                 style =
                                                 SpanStyle(
-                                                    color = Color(0xFF1DB954),
+                                                    color = BrandColors.SpotifyGreen,
                                                     textDecoration = Underline
                                                 )
                                             )
@@ -310,7 +311,7 @@ fun SpotifyJsonImportCard(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = Color(0xFF27AE60),
+                                tint = StatusColors.Success,
                                 modifier = Modifier.size(40.dp)
                             )
 
@@ -348,7 +349,7 @@ fun SpotifyJsonImportCard(
                             Icon(
                                 imageVector = Icons.Default.Error,
                                 contentDescription = null,
-                                tint = Color(0xFFE74C3C),
+                                tint = StatusColors.Failure,
                                 modifier = Modifier.size(40.dp)
                             )
 
@@ -407,7 +408,7 @@ fun YouTubeMusicImportCard(
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
-    val youTubeRed = Color(0xFFFF0000)
+    val youTubeRed = BrandColors.YouTube
     var internalExpanded by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
     val isExpanded = expanded ?: internalExpanded
@@ -651,7 +652,7 @@ fun YouTubeMusicImportCard(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = Color(0xFF27AE60),
+                                tint = StatusColors.Success,
                                 modifier = Modifier.size(40.dp)
                             )
 
@@ -684,7 +685,7 @@ fun YouTubeMusicImportCard(
                             Icon(
                                 imageVector = Icons.Default.Error,
                                 contentDescription = null,
-                                tint = Color(0xFFE74C3C),
+                                tint = StatusColors.Failure,
                                 modifier = Modifier.size(40.dp)
                             )
 

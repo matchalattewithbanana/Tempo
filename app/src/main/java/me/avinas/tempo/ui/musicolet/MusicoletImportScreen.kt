@@ -56,6 +56,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.musicolet.MusicoletImportService
+import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
@@ -65,7 +66,7 @@ import me.avinas.tempo.ui.theme.TextSecondary
 import me.avinas.tempo.ui.theme.TextTertiary
 
 /** Musicolet's own accent, so the screen reads as its importer rather than a generic one. */
-private val MusicoletAccent = Color(0xFF6E56CF)
+private val MusicoletAccent = BrandColors.Musicolet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
