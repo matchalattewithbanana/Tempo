@@ -4,15 +4,18 @@ package me.avinas.tempo.ui.onboarding
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
-import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.theme.TempoDarkBackground
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.TextOnAccent
 import me.avinas.tempo.ui.theme.rememberReducedMotion
@@ -85,106 +89,109 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onSkip: () -> Unit) {
         // first-run hero transition.
         WelcomeBackdrop(modifier = Modifier.fillMaxSize())
 
-        // ── TOP — legibility scrim + headline and call to action ──
-        // Gentle bottom blend so the copy melts into the artwork.
-        Box(
-            modifier =
-            Modifier
-                .fillMaxSize()
-                .background(
-                    brush =
-                    Brush.verticalGradient(
-                        0.55f to Color.Transparent,
-                        1f to AccentColors.Night.copy(alpha = 0.72f)
-                    )
-                )
+        // Reserve space for Skip even when the headline wraps at larger font scales.
+        val fadeHeight = 64.dp
+        val scrim = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, TempoDarkBackground.copy(alpha = 0.8f)),
+            endY = with(LocalDensity.current) { fadeHeight.toPx() }
         )
         Column(
-            modifier =
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp))
-                .padding(bottom = rememberScreenHeightPercentage(0.03f)),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            val headlineSize = adaptiveTextUnitByCategory(32.sp, 29.sp, 26.sp)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer {
-                    alpha = contentEffects.value
-                    translationY = (1f - contentSpatial.value) * 18f
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.welcome_headline_1),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = headlineSize,
-                    textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
-                )
-                Text(
-                    text = stringResource(R.string.welcome_headline_2),
-                    style =
-                    MaterialTheme.typography.headlineMedium.copy(
-                        brush = Brush.linearGradient(listOf(Color.White, TempoPrimary))
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = headlineSize,
-                    textAlign = TextAlign.Center,
-                    lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Button(
+            TextButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onGetStarted()
+                    onSkip()
                 },
                 modifier =
                 Modifier
+                    .align(Alignment.End)
+                    .statusBarsPadding()
+                    .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp)),
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = TempoDarkBackground.copy(alpha = 0.8f),
+                    contentColor = Color.White
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.welcome_skip),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+
+            // The gradient reaches full strength before the first line of copy.
+            Column(
+                modifier =
+                Modifier
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
-                    .graphicsLayer {
+                    .verticalScroll(rememberScrollState())
+                    .background(scrim)
+                    .padding(top = fadeHeight)
+                    .navigationBarsPadding()
+                    .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp))
+                    .padding(bottom = rememberScreenHeightPercentage(0.03f)),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val headlineSize = adaptiveTextUnitByCategory(32.sp, 29.sp, 26.sp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer {
                         alpha = contentEffects.value
                         translationY = (1f - contentSpatial.value) * 18f
                     }
-                    .height(scaledSize(54.dp, 0.85f, 1.1f)),
-                colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = TempoPrimary,
-                    contentColor = TextOnAccent
-                ),
-                shape = MaterialTheme.shapes.extraLarge
-            ) {
-                Text(
-                    text = stringResource(R.string.welcome_get_started),
-                    fontSize = adaptiveTextUnitByCategory(18.sp, 17.sp, 16.sp),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_headline_1),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = headlineSize,
+                        textAlign = TextAlign.Center,
+                        lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_headline_2),
+                        style =
+                        MaterialTheme.typography.headlineMedium.copy(
+                            brush = Brush.linearGradient(listOf(Color.White, TempoPrimary))
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = headlineSize,
+                        textAlign = TextAlign.Center,
+                        lineHeight = adaptiveTextUnitByCategory(38.sp, 35.sp, 32.sp)
+                    )
+                }
 
-        // Skip — rendered LAST to sit on top (z-ordering in Box)
-        TextButton(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onSkip()
-            },
-            modifier =
-            Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(adaptiveSizeByCategory(16.dp, 14.dp, 12.dp))
-        ) {
-            Text(
-                text = stringResource(R.string.welcome_skip),
-                color = Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.labelLarge
-            )
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onGetStarted()
+                    },
+                    modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = contentEffects.value
+                            translationY = (1f - contentSpatial.value) * 18f
+                        }
+                        .heightIn(min = scaledSize(54.dp, 0.85f, 1.1f)),
+                    colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = TempoPrimary,
+                        contentColor = TextOnAccent
+                    ),
+                    shape = MaterialTheme.shapes.extraLarge
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_get_started),
+                        fontSize = adaptiveTextUnitByCategory(18.sp, 17.sp, 16.sp),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }
