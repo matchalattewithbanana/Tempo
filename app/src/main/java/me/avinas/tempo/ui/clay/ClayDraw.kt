@@ -26,11 +26,11 @@ import androidx.compose.ui.graphics.drawscope.translate
 
 // Outset rings: stroke pad + alpha. Drawn biased down-right like the outset.
 private val HaloRings = listOf(5f to 0.12f, 10f to 0.06f, 15f to 0.03f)
-private const val HaloDx = 2.5f
-private const val HaloDy = 4f
+private const val HALO_DX = 2.5f
+private const val HALO_DY = 4f
 
 fun DrawScope.clayHalo(path: Path, extra: Float = 0f) {
-    translate(left = HaloDx, top = HaloDy) {
+    translate(left = HALO_DX, top = HALO_DY) {
         HaloRings.forEach { (pad, alpha) ->
             drawPath(
                 path,
