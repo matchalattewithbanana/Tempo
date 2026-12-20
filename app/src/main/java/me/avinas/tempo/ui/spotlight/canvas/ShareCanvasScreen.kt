@@ -73,6 +73,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.CaptureWrapper
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -847,7 +848,7 @@ private fun DockItem(
             } else {
                 appearancePalette.onSurface.copy(alpha = 0.3f)
             },
-            fontSize = 10.sp,
+            fontSize = TempoTypography.labelTiny.fontSize,
             fontWeight = FontWeight.Medium,
             maxLines = 1
         )

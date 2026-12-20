@@ -61,6 +61,7 @@ import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -514,7 +515,7 @@ private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
                         }
                     ).uppercase(),
                     style = KickerSmall,
-                    fontSize = 10.5.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     color = MaterialTheme.colorScheme.primary,
                     letterSpacing = 0.6.sp
                 )
@@ -638,7 +639,7 @@ private fun CompactArtistRow(artist: TopArtist, onClick: (() -> Unit)?) {
             Text(
                 text = stringResource(R.string.home_top_artist).uppercase(),
                 style = KickerSmall,
-                fontSize = 10.5.sp,
+                fontSize = TempoTypography.labelTiny.fontSize,
                 color = MaterialTheme.colorScheme.primary,
                 letterSpacing = 0.6.sp
             )

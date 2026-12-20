@@ -95,6 +95,7 @@ import kotlin.math.sin
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.designsystem.TakeoutColors
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.clay.clay
 import me.avinas.tempo.ui.onboarding.MockupStage
 import me.avinas.tempo.ui.theme.TempoDarkBackground
@@ -419,7 +420,7 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
                     Text(
                         text = "${i + 1}",
                         color = if (on) GRed else Color.White.copy(alpha = 0.35f),
-                        fontSize = 10.sp,
+                        fontSize = TempoTypography.labelTiny.fontSize,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.width(16.dp)
                     )
