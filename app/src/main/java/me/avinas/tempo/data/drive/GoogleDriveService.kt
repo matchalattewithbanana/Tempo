@@ -559,8 +559,8 @@ class GoogleDriveService @Inject constructor(
                         currentCoroutineContext().ensureActive()
                         val result = service.files().list()
                             .setQ(
-                                "'$folderId' in parents and name contains '$BACKUP_FILE_" +
-                                    "PREFIX' and trashed = false"
+                                "'$folderId' in parents and name contains " +
+                                    "'$BACKUP_FILE_PREFIX' and trashed = false"
                             )
                             .setFields(
                                 "nextPageToken, files(id, name, size, createdTime, appProperties)"
