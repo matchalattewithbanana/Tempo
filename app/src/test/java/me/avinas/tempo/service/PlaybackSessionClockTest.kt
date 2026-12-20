@@ -10,6 +10,20 @@ class PlaybackSessionClockTest {
         override fun elapsedTimeMillis() = elapsed
     }
 
+    @Test fun `default timestamps use the injected wall clock`() {
+        val clock = FakeClock(wall = 42_000L, elapsed = 1_000L)
+        val session = PlaybackSession(
+            packageName = "player",
+            title = "Song",
+            artist = "Artist",
+            album = null,
+            clock = clock
+        )
+
+        assertEquals(42_000L, session.startTimestamp)
+        assertEquals(42_000L, session.lastPositionUpdateTime)
+    }
+
     @Test fun `replay excludes pauses and does not count wall clock jumps`() {
         fun replay(): List<Long> {
             val clock = FakeClock(wall = 100_000L, elapsed = 1_000L)
