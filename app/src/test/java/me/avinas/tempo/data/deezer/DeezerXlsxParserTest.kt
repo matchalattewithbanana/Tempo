@@ -462,6 +462,7 @@ class DeezerXlsxParserTest {
                 )
             }
 
+            val worksheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
             sheets.forEachIndexed { index, pair ->
                 val xml =
                     if (pair.first.contains("listeningHistory", ignoreCase = true)) {
@@ -469,8 +470,7 @@ class DeezerXlsxParserTest {
                             if (includeEmptyRow) """<row r="3"><c r="A3"/></row>""" else ""
                         if (inlineStrings) {
                             """
-                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/" +
-                                "2006/main">
+                            <worksheet xmlns="$worksheetNamespace">
                               <sheetData>
                                 <row r="1">
                                   <c r="A1" t="inlineStr"><is><t>${headers[0]}</t></is></c>
@@ -497,8 +497,7 @@ class DeezerXlsxParserTest {
                             """.trimIndent()
                         } else {
                             """
-                            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/" +
-                                "2006/main">
+                            <worksheet xmlns="$worksheetNamespace">
                               <sheetData>
                                 <row r="1">
                                   <c r="A1" t="s"><v>0</v></c>
@@ -526,8 +525,7 @@ class DeezerXlsxParserTest {
                         }
                     } else {
                         """
-                                <worksheet xmlns="http://schemas.openxmlformats.org/" +
-                                    "spreadsheetml/2006/main">
+                                <worksheet xmlns="$worksheetNamespace">
                           <sheetData/>
                         </worksheet>
                         """.trimIndent()
