@@ -1,8 +1,5 @@
 package me.avinas.tempo.ui.deezer
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,13 +40,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,14 +67,14 @@ internal val DEEZER_IMPORT_MIME_TYPES =
     arrayOf(
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/octet-stream",
-        "*/*",
+        "*/*"
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeezerImportScreen(
     onNavigateBack: () -> Unit,
-    viewModel: DeezerImportViewModel = hiltViewModel(),
+    viewModel: DeezerImportViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val importState by viewModel.importState.collectAsState()
@@ -82,7 +82,7 @@ fun DeezerImportScreen(
     var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         selectedUri = uri
     }
@@ -98,14 +98,14 @@ fun DeezerImportScreen(
                                 Icons.Default.Description,
                                 contentDescription = null,
                                 tint = DeezerPurple,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.settings_import_deezer),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
@@ -119,18 +119,18 @@ fun DeezerImportScreen(
                                     viewModel.resetState()
                                 }
                                 onNavigateBack()
-                            },
+                            }
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.settings_back),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
-            },
+            }
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -138,7 +138,7 @@ fun DeezerImportScreen(
                     .padding(padding)
                     .padding(horizontal = 16.dp)
                     .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -152,14 +152,14 @@ fun DeezerImportScreen(
                             onClear = { selectedUri = null },
                             onImport = {
                                 selectedUri?.let { viewModel.importFile(context, it) }
-                            },
+                            }
                         )
                     }
 
                     DeezerImportUiState.Importing ->
                         ImportingContent(
                             state = importState,
-                            onCancel = viewModel::cancelImport,
+                            onCancel = viewModel::cancelImport
                         )
 
                     is DeezerImportUiState.Completed -> {
@@ -172,7 +172,7 @@ fun DeezerImportScreen(
                             onImportAnother = {
                                 selectedUri = null
                                 viewModel.resetState()
-                            },
+                            }
                         )
                     }
 
@@ -186,7 +186,7 @@ fun DeezerImportScreen(
                             onBack = {
                                 viewModel.resetState()
                                 onNavigateBack()
-                            },
+                            }
                         )
                     }
                 }
@@ -202,18 +202,18 @@ private fun IdleContent(
     hasSelection: Boolean,
     onSelect: () -> Unit,
     onClear: () -> Unit,
-    onImport: () -> Unit,
+    onImport: () -> Unit
 ) {
     GlassCard(contentPadding = PaddingValues(20.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 Icons.Default.FileOpen,
                 contentDescription = null,
                 tint = DeezerPurple,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -221,22 +221,26 @@ private fun IdleContent(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.deezer_import_intro_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onSelect,
                 colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.FileOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.deezer_import_select_file))
             }
@@ -247,12 +251,12 @@ private fun IdleContent(
                     text = stringResource(R.string.deezer_import_file_selected),
                     color = DeezerPurple,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.deezer_import_clear))
@@ -260,7 +264,7 @@ private fun IdleContent(
                     Button(
                         onClick = onImport,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple),
+                        colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple)
                     ) {
                         Text(stringResource(R.string.deezer_import_start))
                     }
@@ -277,7 +281,7 @@ private fun IdleContent(
                 text = stringResource(R.string.deezer_import_how_to_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             listOf(
@@ -285,34 +289,31 @@ private fun IdleContent(
                 stringResource(R.string.deezer_import_step_2),
                 stringResource(R.string.deezer_import_step_3),
                 stringResource(R.string.deezer_import_step_4),
-                stringResource(R.string.deezer_import_step_5),
+                stringResource(R.string.deezer_import_step_5)
             ).forEach { step ->
                 Text(
                     text = step,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    modifier = Modifier.padding(vertical = 2.dp)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.deezer_import_short_plays_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
 @Composable
-private fun ImportingContent(
-    state: DeezerDataImportService.ImportState,
-    onCancel: () -> Unit,
-) {
+private fun ImportingContent(state: DeezerDataImportService.ImportState, onCancel: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(24.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircularProgressIndicator(color = DeezerPurple, modifier = Modifier.size(48.dp))
             Spacer(modifier = Modifier.height(20.dp))
@@ -320,7 +321,7 @@ private fun ImportingContent(
                 text = stringResource(R.string.deezer_import_importing),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -333,7 +334,7 @@ private fun ImportingContent(
                         state.current,
                         state.total,
                         state.tracksImported,
-                        state.eventsCreated,
+                        state.eventsCreated
                     ) to (state.current.toFloat() / state.total.coerceAtLeast(1))
                 else -> stringResource(R.string.deezer_import_preparing) to 0f
             }
@@ -342,25 +343,25 @@ private fun ImportingContent(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
             LinearProgressIndicator(
                 progress = { progress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
-                color = DeezerPurple,
+                color = DeezerPurple
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.deezer_import_background_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.deezer_import_cancel))
             }
@@ -372,44 +373,44 @@ private fun ImportingContent(
 private fun CompletedContent(
     result: DeezerDataImportService.ImportResult,
     onDone: () -> Unit,
-    onImportAnother: () -> Unit,
+    onImportAnother: () -> Unit
 ) {
     GlassCard(contentPadding = PaddingValues(24.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = Color(0xFF27AE60),
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(52.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.deezer_import_complete),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(12.dp))
             val summaryLines = mutableListOf(
                 stringResource(R.string.deezer_import_events_imported, result.eventsCreated),
                 stringResource(R.string.deezer_import_new_tracks, result.tracksImported),
                 stringResource(R.string.deezer_import_duplicates_skipped, result.duplicatesSkipped),
-                stringResource(R.string.deezer_import_short_skipped, result.shortPlaysSkipped),
+                stringResource(R.string.deezer_import_short_skipped, result.shortPlaysSkipped)
             )
             if (result.malformedRows > 0) {
                 summaryLines += stringResource(
                     R.string.deezer_import_malformed_skipped,
-                    result.malformedRows,
+                    result.malformedRows
                 )
             }
             Text(
                 text = summaryLines.joinToString("\n"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             if (result.errors.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -417,7 +418,7 @@ private fun CompletedContent(
                     text = stringResource(R.string.deezer_import_warnings, result.errors.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center
                 )
 
                 val warningLines =
@@ -447,20 +448,20 @@ private fun CompletedContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple),
+                colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple)
             ) {
                 Text(stringResource(R.string.deezer_import_done))
             }
             OutlinedButton(
                 onClick = onImportAnother,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.deezer_import_another))
             }
@@ -469,33 +470,32 @@ private fun CompletedContent(
 }
 
 @Composable
-private fun ErrorContent(
-    message: String,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-) {
+private fun ErrorContent(message: String, onRetry: () -> Unit, onBack: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(24.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 Icons.Default.Error,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(52.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.deezer_import_failed),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             val localizedMessage =
                 when {
-                    message.contains("does not contain Deezer listening history", ignoreCase = true) ->
+                    message.contains(
+                        "does not contain Deezer listening history",
+                        ignoreCase = true
+                    ) ->
                         stringResource(R.string.deezer_import_error_missing_history)
                     message.contains("listening-history columns", ignoreCase = true) &&
                         message.contains("not supported", ignoreCase = true) ->
@@ -521,13 +521,13 @@ private fun ErrorContent(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple),
+                colors = ButtonDefaults.buttonColors(containerColor = DeezerPurple)
             ) {
                 Text(stringResource(R.string.deezer_import_try_again))
             }

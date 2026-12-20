@@ -23,11 +23,9 @@ object ArtistParser {
         val primaryArtist: String
             get() = primaryArtists.firstOrNull() ?: original
 
-        fun formatAll(separator: String = ", "): String =
-            allArtists.joinToString(separator)
+        fun formatAll(separator: String = ", "): String = allArtists.joinToString(separator)
 
-        fun formatPrimary(separator: String = ", "): String =
-            primaryArtists.joinToString(separator)
+        fun formatPrimary(separator: String = ", "): String = primaryArtists.joinToString(separator)
 
         val hasMultipleArtists: Boolean
             get() = allArtists.size > 1
@@ -63,7 +61,7 @@ object ArtistParser {
         "hall & oates",
         "brooks & dunn",
         "big & rich",
-        "florida georgia line",  // Sometimes written as "Florida Georgia & Line"
+        "florida georgia line", // Sometimes written as "Florida Georgia & Line"
         "the mamas & the papas",
         "peter paul & mary",
         "peter, paul & mary",
@@ -80,16 +78,16 @@ object ArtistParser {
         "rob base & dj ez rock",
         "eric b & rakim",
         "eric b. & rakim",
-        "salt n pepa",  // Sometimes written with &
-        "outkast",  // Sometimes written as "Andre 3000 & Big Boi"
-        "tears for fears",  // Context: Sometimes listed as "Curt Smith & Roland Orzabal"
+        "salt n pepa", // Sometimes written with &
+        "outkast", // Sometimes written as "Andre 3000 & Big Boi"
+        "tears for fears", // Context: Sometimes listed as "Curt Smith & Roland Orzabal"
         "tom petty & the heartbreakers",
         "bob seger & the silver bullet band",
         "bruce springsteen & the e street band",
         "hootie & the blowfish",
-        "kid cudi & eminem",  // Collaboration duo that performs together
-        "lil nas x & billy ray cyrus",  // Known collaboration
-        
+        "kid cudi & eminem", // Collaboration duo that performs together
+        "lil nas x & billy ray cyrus", // Known collaboration
+
         // Prince variants
         "prince and the revolution",
         "prince & the revolution",
@@ -97,7 +95,7 @@ object ArtistParser {
         "prince & the power generation",
         "prince and the new power generation",
         "prince & the new power generation",
-        
+
         // Classic Rock & Oldies
         "ac/dc",
         "sly & the family stone",
@@ -174,7 +172,7 @@ object ArtistParser {
         "roberta flack & donny hathaway",
         "boyz ii men", // Sometimes written as Boyz II Men
         "tony! toni! toné!", // Has special chars but good to cover
-        "tlc", 
+        "tlc",
         "run the jewels",
 
         // Hip Hop & Rap
@@ -182,9 +180,9 @@ object ArtistParser {
         "salt-n-pepa", // Often Salt N Pepa or Salt & Pepa
         "dj jazzy jeff & the fresh prince",
         "macklemore & ryan lewis",
-        "outkast", 
+        "outkast",
         "run-dmc",
-        "black star" ,
+        "black star",
         "method man & redman",
         "mobb deep",
         "ugk",
@@ -200,7 +198,7 @@ object ArtistParser {
         "sonny terry & brownie mcghee",
         "django reinhardt & stéphane grappelli",
         "ella fitzgerald & louis armstrong",
-        
+
         // Folk & Americana
         "shovels & rope",
         "mandolin orange",
@@ -217,7 +215,7 @@ object ArtistParser {
         "tears for fears",
         "soft cell",
         "wham!",
-        "eurythmics", 
+        "eurythmics",
         "pet shop boys",
         "daft punk",
         "justice",
@@ -262,44 +260,55 @@ object ArtistParser {
         userKnownBands = userKnownBands + lower
         Log.d("ArtistParser", "Added user-known band: '$lower'")
     }
-    
+
     // Patterns that indicate the ampersand is part of a band name (Option 1: Pattern-Based Whitelist)
     // These patterns help identify when & is part of the artist name, not a separator
     private val AMPERSAND_BAND_PATTERNS = listOf(
-        Regex("\\s*&\\s*the\\s+", RegexOption.IGNORE_CASE),      // "& The ..." (e.g., Derek & The Dominos)
-        Regex("\\s*&\\s*company\\b", RegexOption.IGNORE_CASE),   // "& Company" (e.g., Dead & Company)
-        Regex("\\s*&\\s*friends\\b", RegexOption.IGNORE_CASE),   // "& Friends"
+        // "& The ..." (e.g., Derek & The Dominos)
+        Regex("\\s*&\\s*the\\s+", RegexOption.IGNORE_CASE),
+        Regex("\\s*&\\s*company\\b", RegexOption.IGNORE_CASE), // "& Company" (e.g., Dead & Company)
+        Regex("\\s*&\\s*friends\\b", RegexOption.IGNORE_CASE), // "& Friends"
         Regex("\\s*&\\s*associates\\b", RegexOption.IGNORE_CASE) // "& Associates"
         // REMOVED: Short-form pattern was too aggressive and caught real collaborations
     )
 
     // Safe splitters that almost always indicate multiple artists
     private val SAFE_SPLIT_PATTERNS = listOf(
-        Regex("\\s*,\\s*"),                           // Comma
-        Regex("\\s*\\|\\s*"),                         // Pipe/Vertical bar
-        Regex("\\s*/\\s*")                            // Slash
+        Regex("\\s*,\\s*"), // Comma
+        Regex("\\s*\\|\\s*"), // Pipe/Vertical bar
+        Regex("\\s*/\\s*") // Slash
     )
 
     // Complex splitters that might be part of a band name (require checking against known bands)
     private val COMPLEX_SPLIT_PATTERNS = listOf(
         Regex("\\s+and\\s+", RegexOption.IGNORE_CASE), // "and"
-        Regex("\\s+x\\s+", RegexOption.IGNORE_CASE),  // "x" collaboration
+        Regex("\\s+x\\s+", RegexOption.IGNORE_CASE), // "x" collaboration
         Regex("\\s+vs\\.?\\s+", RegexOption.IGNORE_CASE), // "vs" or "vs."
-        Regex("\\s*\\+\\s*")                          // Plus sign (flexible spaces)
+        Regex("\\s*\\+\\s*") // Plus sign (flexible spaces)
     )
-    
+
     // Pre-compiled regex patterns for normalization - avoid repeated native memory allocation
     private val CLOSING_BRACKET_PATTERN = Regex("[)\\]]+.*$")
     private val WHITESPACE_PATTERN = Regex("\\s+")
     private val TRAILING_BRACKETS_PATTERN = Regex("[)\\]]+$")
     private val LEADING_BRACKETS_PATTERN = Regex("^[(&\\[]+")
+
     // \p{M} keeps combining marks of non-Latin scripts (Devanagari matras,
     // Thai vowels, Arabic harakat) — Latin diacritics are already folded by
     // UnicodeUtils.foldForMatching in normalizeForSearch.
     private val SPECIAL_CHARS_PATTERN = Regex("[^\\p{L}\\p{N}\\p{M}\\s]")
-    private val EMBEDDED_FEAT_PATTERN = Regex("\\s*[\\[(]\\s*(?:feat\\.?|ft\\.?|featuring|with)\\s+[^)\\]]+[)\\]]", RegexOption.IGNORE_CASE)
-    private val TRAILING_FEAT_PATTERN = Regex("\\s+(?:feat\\.?|ft\\.?)\\s+.*$", RegexOption.IGNORE_CASE)
-    private val VERSION_INFO_PATTERN = Regex("\\s*[\\[(]\\s*(?:Remaster(?:ed)?|Deluxe|Radio Edit|Single Version|Album Version)\\s*[)\\]]", RegexOption.IGNORE_CASE)
+    private val EMBEDDED_FEAT_PATTERN =
+        Regex(
+            "\\s*[\\[(]\\s*(?:feat\\.?|ft\\.?|featuring|with)\\s+[^)\\]]+[)\\]]",
+            RegexOption.IGNORE_CASE
+        )
+    private val TRAILING_FEAT_PATTERN =
+        Regex("\\s+(?:feat\\.?|ft\\.?)\\s+.*$", RegexOption.IGNORE_CASE)
+    private val VERSION_INFO_PATTERN =
+        Regex(
+            "\\s*[\\[(]\\s*(?:Remaster(?:ed)?|Deluxe|Radio Edit|Single Version|Album Version)\\s*[)\\]]",
+            RegexOption.IGNORE_CASE
+        )
     private val AMPERSAND_SPLIT_PATTERN = Regex("\\s*&\\s*")
 
     /**
@@ -368,7 +377,7 @@ object ArtistParser {
             Log.d("ArtistParser", "Preserved known band: '$artistString'")
             return listOf(artistString)
         }
-        
+
         var parts = listOf(artistString)
 
         // 1. Handle SAFE separators (comma, pipe, slash) - always split
@@ -378,7 +387,10 @@ object ArtistParser {
                 part.split(pattern).map { it.trim() }
             }
             if (parts.size > beforeSize) {
-                Log.d("ArtistParser", "Split by safe pattern: '$artistString' -> ${parts.size} parts")
+                Log.d(
+                    "ArtistParser",
+                    "Split by safe pattern: '$artistString' -> ${parts.size} parts"
+                )
             }
         }
 
@@ -390,7 +402,10 @@ object ArtistParser {
                 } else {
                     val split = part.split(pattern).map { it.trim() }
                     if (split.size > 1) {
-                         Log.d("ArtistParser", "Split by complex pattern: '$part' -> ${split.size} parts")
+                        Log.d(
+                            "ArtistParser",
+                            "Split by complex pattern: '$part' -> ${split.size} parts"
+                        )
                     }
                     split
                 }
@@ -407,15 +422,15 @@ object ArtistParser {
             .filter { it.isNotEmpty() && it != "Unknown Artist" }
             .distinct()
             .ifEmpty { listOf(artistString.trim()) }
-        
+
         // Only log splits of 3+ artists (unusual/interesting cases)
         if (result.size >= 3) {
             Log.d("ArtistParser", "Final split: '$artistString' -> [${result.joinToString(", ")}]")
         }
-        
+
         return result
     }
-    
+
     /**
      * Smart ampersand splitting that preserves band names.
      * Checks against known bands database and pattern-based whitelist.
@@ -425,24 +440,28 @@ object ArtistParser {
         if (!artistString.contains("&")) {
             return listOf(artistString)
         }
-        
+
         // Check against known bands database
         if (isKnownBand(artistString)) {
             Log.d("ArtistParser", "Preserving band name (known): '$artistString'")
             return listOf(artistString)
         }
-        
+
         // Check against pattern-based whitelist
         if (AMPERSAND_BAND_PATTERNS.any { pattern ->
-            pattern.containsMatchIn(artistString)
-        }) {
+                pattern.containsMatchIn(artistString)
+            }
+        ) {
             Log.d("ArtistParser", "Preserving band name (pattern match): '$artistString'")
             return listOf(artistString) // Keep as single artist
         }
-        
+
         // If none of the above match, treat ampersand as a separator
         val split = artistString.split(AMPERSAND_SPLIT_PATTERN).map { it.trim() }
-        Log.d("ArtistParser", "Splitting artists by &: '$artistString' -> ${split.joinToString(", ")}")
+        Log.d(
+            "ArtistParser",
+            "Splitting artists by &: '$artistString' -> ${split.joinToString(", ")}"
+        )
         return split
     }
 
@@ -462,46 +481,36 @@ object ArtistParser {
     /**
      * Normalize an artist name by cleaning up common formatting issues.
      */
-    fun normalizeArtistName(name: String): String {
-        return name
-            .trim()
-            .replace(WHITESPACE_PATTERN, " ") // Normalize whitespace
-            .replace(TRAILING_BRACKETS_PATTERN, "") // Remove trailing brackets
-            .replace(LEADING_BRACKETS_PATTERN, "") // Remove leading brackets
-            .trim()
-    }
+    fun normalizeArtistName(name: String): String = name
+        .trim()
+        .replace(WHITESPACE_PATTERN, " ") // Normalize whitespace
+        .replace(TRAILING_BRACKETS_PATTERN, "") // Remove trailing brackets
+        .replace(LEADING_BRACKETS_PATTERN, "") // Remove leading brackets
+        .trim()
 
     /** The primary artist name, for single-artist lookups. */
-    fun getPrimaryArtist(artistString: String): String {
-        return parse(artistString).primaryArtist
-    }
+    fun getPrimaryArtist(artistString: String): String = parse(artistString).primaryArtist
 
     /**
      * Get every primary/co-billed artist, excluding featured guests.
      */
-    fun getPrimaryArtists(artistString: String): List<String> {
-        return parse(artistString).primaryArtists
-    }
+    fun getPrimaryArtists(artistString: String): List<String> = parse(artistString).primaryArtists
 
     /** Every artist mentioned, primary and featured, for matching. */
-    fun getAllArtists(artistString: String): List<String> {
-        return parse(artistString).allArtists
-    }
+    fun getAllArtists(artistString: String): List<String> = parse(artistString).allArtists
 
     /**
      * Normalize an artist string for comparison: lowercase, Latin diacritics folded, invisible
      * and special characters stripped, letters of every writing system preserved.
      */
-    fun normalizeForSearch(artistString: String): String {
-        return UnicodeUtils.foldForMatching(
-                UnicodeUtils.stripInvisibleChars(artistString)
-            )
-            .lowercase()
-            .replace("$", "s") // Handle stylized '$' as 's' (e.g. KR$ NA -> krsna, Ke$ha -> kesha)
-            .replace(SPECIAL_CHARS_PATTERN, "")
-            .replace(WHITESPACE_PATTERN, " ")
-            .trim()
-    }
+    fun normalizeForSearch(artistString: String): String = UnicodeUtils.foldForMatching(
+        UnicodeUtils.stripInvisibleChars(artistString)
+    )
+        .lowercase()
+        .replace("$", "s") // Handle stylized '$' as 's' (e.g. KR$ NA -> krsna, Ke$ha -> kesha)
+        .replace(SPECIAL_CHARS_PATTERN, "")
+        .replace(WHITESPACE_PATTERN, " ")
+        .trim()
 
     /** Fuzzy match: true when two artist strings likely name the same artist. */
     fun isSameArtist(artist1: String, artist2: String): Boolean {
@@ -569,13 +578,13 @@ object ArtistParser {
         // This handles the case where metadata arrives in stages
         val isUnknown1 = isUnknownArtist(artists1)
         val isUnknown2 = isUnknownArtist(artists2)
-        
+
         // If either is unknown/empty, consider it a potential match
         // (the track title matching will be the primary discriminator)
         if (isUnknown1 || isUnknown2) {
             return true
         }
-        
+
         val list1 = getAllArtists(artists1)
         val list2 = getAllArtists(artists2)
 
@@ -585,17 +594,17 @@ object ArtistParser {
             }
         }
     }
-    
+
     /**
      * Check if an artist string represents an unknown/empty artist.
      */
     fun isUnknownArtist(artist: String): Boolean {
         val normalized = artist.trim().lowercase()
         return normalized.isEmpty() ||
-               normalized == "unknown artist" ||
-               normalized == "unknown" ||
-               normalized == "<unknown>" ||
-               normalized == "various artists"
+            normalized == "unknown artist" ||
+            normalized == "unknown" ||
+            normalized == "<unknown>" ||
+            normalized == "various artists"
     }
 
     /**
@@ -649,7 +658,8 @@ object ArtistParser {
             val match = pattern.find(title)
             if (match != null) {
                 val afterMatch = title.substring(match.range.last + 1)
-                    .replace(CLOSING_BRACKET_PATTERN, "") // Remove closing bracket and anything after
+                    // Remove closing bracket and anything after
+                    .replace(CLOSING_BRACKET_PATTERN, "")
                     .trim()
                 if (afterMatch.isNotEmpty()) {
                     return splitArtists(afterMatch)

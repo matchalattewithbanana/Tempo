@@ -105,7 +105,7 @@ data class PeriodTotals(
     val currentPlayCount: Int,
     val previousPlayCount: Int,
     val currentTimeMs: Long,
-    val previousTimeMs: Long,
+    val previousTimeMs: Long
 )
 
 data class SessionPoint(
@@ -113,7 +113,7 @@ data class SessionPoint(
     val playDuration: Long,
     /** Timestamp when playback ended, if directly observed rather than inferred. */
     val endTimestamp: Long? = null,
-    val id: Long = 0L,
+    val id: Long = 0L
 )
 
 // Basic Stats Models
@@ -129,11 +129,21 @@ data class ListeningOverview(
 ) {
     val totals: CombinedBasicStats
         get() = CombinedBasicStats(
-            totalListeningTimeMs, totalPlayCount, uniqueTracksCount, uniqueArtistsCount, uniqueAlbumsCount,
+            totalListeningTimeMs,
+            totalPlayCount,
+            uniqueTracksCount,
+            uniqueArtistsCount,
+            uniqueAlbumsCount
         )
     val totalListeningTimeMinutes: Long get() = totalListeningTimeMs / 60_000
     val totalListeningTimeHours: Double get() = totalListeningTimeMs / 3_600_000.0
-    val averageTracksPerDay: Double get() = if (timeRange == TimeRange.ALL_TIME) 0.0 else totalPlayCount.toDouble() / timeRange.getDaysInRange()
+    val averageTracksPerDay: Double get() = if (timeRange ==
+        TimeRange.ALL_TIME
+    ) {
+        0.0
+    } else {
+        totalPlayCount.toDouble() / timeRange.getDaysInRange()
+    }
 }
 
 private fun TimeRange.getDaysInRange(withLeeway: Boolean = true): Int {
@@ -142,8 +152,11 @@ private fun TimeRange.getDaysInRange(withLeeway: Boolean = true): Int {
         TimeRange.TODAY -> 1
         TimeRange.THIS_WEEK -> 7
         TimeRange.THIS_MONTH -> {
-            if (withLeeway && now.dayOfMonth <= 3) now.minusMonths(1).lengthOfMonth()
-            else now.lengthOfMonth()
+            if (withLeeway && now.dayOfMonth <= 3) {
+                now.minusMonths(1).lengthOfMonth()
+            } else {
+                now.lengthOfMonth()
+            }
         }
         TimeRange.THIS_YEAR -> now.lengthOfYear()
         TimeRange.ALL_TIME -> 365
@@ -171,7 +184,8 @@ data class TopTrack(
     @ColumnInfo(name = "first_played") val firstPlayed: Long,
     @ColumnInfo(name = "last_played") val lastPlayed: Long,
     @ColumnInfo(name = "preview_url") val previewUrl: String? = null, // From enriched_metadata
-    @ColumnInfo(name = "combined_score") val combinedScore: Double? = null, // For combined ranking, not stored in DB
+    // For combined ranking, not stored in DB
+    @ColumnInfo(name = "combined_score") val combinedScore: Double? = null,
     /**
      * Global rank within the current ranking; only populated by search. Not a DB column.
      *
@@ -182,7 +196,7 @@ data class TopTrack(
      * Deliberately not annotated as ignored: Room treats a constructor parameter as supplied
      * by the projection, and KSP rejects an ignore annotation on a property.
      */
-    val rank: Int? = null,
+    val rank: Int? = null
 ) : StatItem {
     val totalTimeMinutes: Long get() = totalTimeMs / 60_000
     val averagePlayDurationMs: Long get() = if (playCount > 0) totalTimeMs / playCount else 0
@@ -209,7 +223,7 @@ data class TopArtist(
     @ColumnInfo(name = "image_url") val imageUrl: String? = null,
     @ColumnInfo(name = "country") val country: String? = null,
     /** Global rank within the current ranking; only populated by search. Not a DB column. */
-    val rank: Int? = null,
+    val rank: Int? = null
 ) : StatItem {
     val totalTimeMinutes: Long get() = totalTimeMs / 60_000
     val totalTimeHours: Double get() = totalTimeMs / 3_600_000.0
@@ -224,7 +238,7 @@ data class TopAlbum(
     @ColumnInfo(name = "total_time_ms") val totalTimeMs: Long,
     @ColumnInfo(name = "unique_tracks") val uniqueTracks: Int,
     /** Global rank within the current ranking; only populated by search. Not a DB column. */
-    val rank: Int? = null,
+    val rank: Int? = null
 ) : StatItem {
     val totalTimeMinutes: Long get() = totalTimeMs / 60_000
 }
@@ -262,7 +276,9 @@ data class DayOfWeekDistribution(
     @ColumnInfo(name = "play_count") val playCount: Int,
     @ColumnInfo(name = "total_time_ms") val totalTimeMs: Long
 ) {
-    val dayName: String get() = DayOfWeek.of(dayOfWeek).name.lowercase().replaceFirstChar { it.uppercase() }
+    val dayName: String get() = DayOfWeek.of(dayOfWeek).name.lowercase().replaceFirstChar {
+        it.uppercase()
+    }
 }
 
 /**
@@ -297,7 +313,9 @@ data class MonthlyListening(
     @ColumnInfo(name = "unique_tracks") val uniqueTracks: Int,
     @ColumnInfo(name = "unique_artists") val uniqueArtists: Int
 ) {
-    val monthName: String get() = java.time.Month.of(month).name.lowercase().replaceFirstChar { it.uppercase() }
+    val monthName: String get() = java.time.Month.of(month).name.lowercase().replaceFirstChar {
+        it.uppercase()
+    }
 }
 
 /**
@@ -331,16 +349,25 @@ data class ArtistLoyalty(
     @ColumnInfo(name = "first_listen") val firstListen: Long,
     @ColumnInfo(name = "days_since_first_listen") val daysSinceFirstListen: Int
 ) {
-    val loyaltyScore: Double get() = if (totalPlays > 0) repeatPlays.toDouble() / totalPlays else 0.0
+    val loyaltyScore: Double get() = if (totalPlays >
+        0
+    ) {
+        repeatPlays.toDouble() / totalPlays
+    } else {
+        0.0
+    }
 }
 
 data class FirstListen(
     val name: String,
     @ColumnInfo(name = "first_listen_timestamp") val firstListenTimestamp: Long,
-    val type: String // "artist" or "track"
+    // "artist" or "track"
+    val type: String
 ) {
     val firstListenDate: LocalDate get() = LocalDateTime.ofEpochSecond(
-        firstListenTimestamp / 1000, 0, java.time.ZoneOffset.UTC
+        firstListenTimestamp / 1000,
+        0,
+        java.time.ZoneOffset.UTC
     ).toLocalDate()
 }
 
@@ -365,7 +392,13 @@ data class TrackCompletion(
     @ColumnInfo(name = "skips") val skips: Int,
     @ColumnInfo(name = "total_plays") val totalPlays: Int
 ) {
-    val completionRate: Double get() = if (totalPlays > 0) fullListens.toDouble() / totalPlays else 0.0
+    val completionRate: Double get() = if (totalPlays >
+        0
+    ) {
+        fullListens.toDouble() / totalPlays
+    } else {
+        0.0
+    }
     val skipRate: Double get() = if (totalPlays > 0) skips.toDouble() / totalPlays else 0.0
 }
 
@@ -408,7 +441,8 @@ data class AudioFeaturesStats(
     val averageLoudness: Float,
     val tracksWithFeatures: Int,
     val dominantMood: String,
-    val energyTrend: String // "increasing", "decreasing", "stable"
+    // "increasing", "decreasing", "stable"
+    val energyTrend: String
 ) {
     val moodDescription: String get() = when {
         averageValence >= 0.7 -> "Very Happy"
@@ -454,11 +488,15 @@ data class YearOverYearComparison(
 ) {
     val playCountChange: Double get() = if (previousYearPlayCount > 0) {
         ((currentYearPlayCount - previousYearPlayCount).toDouble() / previousYearPlayCount) * 100
-    } else 0.0
+    } else {
+        0.0
+    }
 
     val timeChange: Double get() = if (previousYearTimeMs > 0) {
         ((currentYearTimeMs - previousYearTimeMs).toDouble() / previousYearTimeMs) * 100
-    } else 0.0
+    } else {
+        0.0
+    }
 }
 
 data class PeriodComparison(
@@ -468,7 +506,8 @@ data class PeriodComparison(
     val previousPeriodTimeMs: Long,
     val playCountChangePercent: Double,
     val timeChangePercent: Double,
-    val trending: String // "up", "down", "stable"
+    // "up", "down", "stable"
+    val trending: String
 )
 
 // Paginated Results
@@ -536,7 +575,7 @@ data class ArtistDetails(
 ) {
     val personalTotalTimeHours: Double get() = personalTotalTimeMs / 3_600_000.0
     val personalTotalTimeMinutes: Long get() = personalTotalTimeMs / 60_000
-    
+
     val peakHourFormatted: String get() = when (peakListeningHour) {
         null -> "N/A"
         0 -> "12 AM"

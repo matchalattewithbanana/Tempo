@@ -2,18 +2,24 @@ package me.avinas.tempo.data.drive
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * DataStore for backup-related settings.
  */
-private val Context.backupDataStore: DataStore<Preferences> by preferencesDataStore(name = "backup_settings")
+private val Context.backupDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "backup_settings"
+)
 
 /**
  * Manages backup configuration settings using DataStore.
@@ -32,7 +38,7 @@ class BackupSettingsManager @Inject constructor(
         private val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         private val GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("google_account_email")
     }
-    
+
     /**
      * Current backup settings as a Flow.
      */
@@ -51,7 +57,7 @@ class BackupSettingsManager @Inject constructor(
             googleAccountEmail = preferences[GOOGLE_ACCOUNT_EMAIL]
         )
     }
-    
+
     /**
      * Enable/disable Google Drive backup.
      */
@@ -60,7 +66,7 @@ class BackupSettingsManager @Inject constructor(
             preferences[GOOGLE_DRIVE_ENABLED] = enabled
         }
     }
-    
+
     /**
      * Persist the selected automatic backup interval.
      */
@@ -69,12 +75,15 @@ class BackupSettingsManager @Inject constructor(
             preferences[BACKUP_INTERVAL] = interval.name
         }
     }
-    
+
     /**
      * Update last backup status and optionally timestamp.
      * Timestamp is only updated on SUCCESS to preserve the last successful backup time.
      */
-    suspend fun updateLastBackup(status: BackupStatus, timestamp: Long = System.currentTimeMillis()) {
+    suspend fun updateLastBackup(
+        status: BackupStatus,
+        timestamp: Long = System.currentTimeMillis()
+    ) {
         context.backupDataStore.edit { preferences ->
             // Only update timestamp on successful backup to preserve last success time
             if (status == BackupStatus.SUCCESS) {
@@ -83,7 +92,7 @@ class BackupSettingsManager @Inject constructor(
             preferences[LAST_BACKUP_STATUS] = status.name
         }
     }
-    
+
     /**
      * Set whether to include local images in backup.
      */
@@ -92,7 +101,7 @@ class BackupSettingsManager @Inject constructor(
             preferences[INCLUDE_LOCAL_IMAGES] = include
         }
     }
-    
+
     /**
      * Set whether to only backup on Wi-Fi.
      */
@@ -101,7 +110,7 @@ class BackupSettingsManager @Inject constructor(
             preferences[WIFI_ONLY] = wifiOnly
         }
     }
-    
+
     /**
      * Update stored Google account email.
      */
@@ -114,7 +123,7 @@ class BackupSettingsManager @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Clear all backup settings (useful on sign out).
      */

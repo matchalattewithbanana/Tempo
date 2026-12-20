@@ -15,10 +15,10 @@ class CoverArtProviderStatusTest {
             lastProviderError = "network down"
         )
 
-        assertTrue(result is ITunesEnrichmentService.iTunesResult.Error)
+        assertTrue(result is ITunesEnrichmentService.ITunesResult.Error)
         assertEquals(
             "network down",
-            (result as ITunesEnrichmentService.iTunesResult.Error).message
+            (result as ITunesEnrichmentService.ITunesResult.Error).message
         )
     }
 
@@ -29,7 +29,7 @@ class CoverArtProviderStatusTest {
             lastProviderError = "later transient error"
         )
 
-        assertSame(ITunesEnrichmentService.iTunesResult.NotFound, result)
+        assertSame(ITunesEnrichmentService.ITunesResult.NotFound, result)
     }
 
     @Test

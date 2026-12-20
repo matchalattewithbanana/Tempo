@@ -1,14 +1,14 @@
 package me.avinas.tempo.data.youtube
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
  * Regression tests for localized Google Takeout exports: file names inside the
@@ -109,7 +109,11 @@ class YouTubeMusicImportZipDetectionTest {
         assertTrue(YouTubeMusicImportService.looksLikeWatchHistoryJson(json))
 
         // Playlists / metadata objects must NOT be sniffed in.
-        assertFalse(YouTubeMusicImportService.looksLikeWatchHistoryJson("""[{"snippet": {"title": "Mix"}}]"""))
+        assertFalse(
+            YouTubeMusicImportService.looksLikeWatchHistoryJson(
+                """[{"snippet": {"title": "Mix"}}]"""
+            )
+        )
         assertFalse(YouTubeMusicImportService.looksLikeWatchHistoryJson("""{"ok": false}"""))
     }
 
@@ -119,7 +123,11 @@ class YouTubeMusicImportZipDetectionTest {
             """<a href="https://www.youtube.com/watch?v=abcdefghijk">Song</a></div></body></html>"""
         assertTrue(YouTubeMusicImportService.looksLikeWatchHistoryHtml(html))
 
-        assertFalse(YouTubeMusicImportService.looksLikeWatchHistoryHtml("""<html><body>nothing here</body></html>"""))
+        assertFalse(
+            YouTubeMusicImportService.looksLikeWatchHistoryHtml(
+                """<html><body>nothing here</body></html>"""
+            )
+        )
     }
 
     // End-to-end ZIP parsing
@@ -137,7 +145,8 @@ class YouTubeMusicImportZipDetectionTest {
     @Test
     fun `portuguese named zip is parsed via localized filename`() {
         val input = zip(
-            "Takeout/YouTube e YouTube Music/histórico/histórico de músicas ouvidas.json" to portugueseHistoryJson
+            "Takeout/YouTube e YouTube Music/histórico/histórico de músicas ouvidas.json" to
+                portugueseHistoryJson
         )
 
         val result = newService().parseZipStream(input, "takeout-20240501T000000Z-001.zip")
@@ -160,7 +169,8 @@ class YouTubeMusicImportZipDetectionTest {
               "subtitles": [{"name": "Artist X - Topic",
                              "url": "https://www.youtube.com/channel/UC123"}]}]
         """.trimIndent()
-        val playlists = """[{"snippet": {"title": "My YouTube Music Mix"}, "contentDetails": {"itemCount": 10}}]"""
+        val playlists =
+            """[{"snippet": {"title": "My YouTube Music Mix"}, "contentDetails": {"itemCount": 10}}]"""
 
         val input = zip(
             "Takeout/YouTube/неизвестное имя файла.json" to historyJson,
@@ -223,12 +233,17 @@ class YouTubeMusicImportZipDetectionTest {
             zos.putNextEntry(ZipEntry("Takeout/YouTube/video/big-video.mp4"))
             zos.write(bigMedia.toByteArray(Charsets.UTF_8))
             zos.closeEntry()
-            zos.putNextEntry(ZipEntry("Takeout/YouTube and YouTube Music/history/watch-history.json"))
+            zos.putNextEntry(
+                ZipEntry("Takeout/YouTube and YouTube Music/history/watch-history.json")
+            )
             zos.write(portugueseHistoryJson.toByteArray(Charsets.UTF_8))
             zos.closeEntry()
         }
 
-        val result = newService().parseZipStream(ByteArrayInputStream(bos.toByteArray()), "takeout.zip")
+        val result = newService().parseZipStream(
+            ByteArrayInputStream(bos.toByteArray()),
+            "takeout.zip"
+        )
 
         assertEquals(1, result.parsed.size)
         assertEquals("Song A", result.parsed[0].trackName)

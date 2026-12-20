@@ -1,30 +1,30 @@
 package me.avinas.tempo.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -53,8 +53,9 @@ import me.avinas.tempo.data.stats.TimeRange
 fun TimePeriodSelector(
     selectedRange: TimeRange,
     onRangeSelected: (TimeRange) -> Unit,
-    availableRanges: List<TimeRange> = listOf(TimeRange.THIS_MONTH, TimeRange.THIS_YEAR, TimeRange.ALL_TIME),
-    modifier: Modifier = Modifier,
+    availableRanges: List<TimeRange> =
+        listOf(TimeRange.THIS_MONTH, TimeRange.THIS_YEAR, TimeRange.ALL_TIME),
+    modifier: Modifier = Modifier
 ) {
     if (availableRanges.isEmpty()) return
 
@@ -66,12 +67,14 @@ fun TimePeriodSelector(
         val maxPerRow = connectedChoiceColumns(contentWidthDp, fontScale, availableRanges.size)
         Column(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             availableRanges.chunked(maxPerRow).forEach { rowRanges ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        ButtonGroupDefaults.ConnectedSpaceBetween
+                    )
                 ) {
                     rowRanges.forEachIndexed { index, range ->
                         val label = periodLabel(range)
@@ -87,10 +90,11 @@ fun TimePeriodSelector(
                                 rowRanges.size == 1 -> ToggleButtonShapes(
                                     shape = ToggleButtonDefaults.shape,
                                     pressedShape = ToggleButtonDefaults.pressedShape,
-                                    checkedShape = ToggleButtonDefaults.checkedShape,
+                                    checkedShape = ToggleButtonDefaults.checkedShape
                                 )
                                 index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                index == rowRanges.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                index == rowRanges.lastIndex ->
+                                    ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             modifier = Modifier
@@ -99,13 +103,13 @@ fun TimePeriodSelector(
                                 .semantics {
                                     role = Role.RadioButton
                                     selected = range == selectedRange
-                                },
+                                }
                         ) {
                             Text(
                                 label,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -120,13 +124,13 @@ fun TimePeriodMenu(
     selectedRange: TimeRange,
     onRangeSelected: (TimeRange) -> Unit,
     availableRanges: List<TimeRange>,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         FilledTonalButton(
             onClick = { expanded = true },
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp)
         ) {
             Text(periodLabel(selectedRange), modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(4.dp))
@@ -138,13 +142,18 @@ fun TimePeriodMenu(
                 DropdownMenuItem(
                     text = { Text(periodLabel(range)) },
                     trailingIcon = {
-                        if (isSelected) Icon(painterResource(R.drawable.material_symbol_check), contentDescription = null)
+                        if (isSelected) {
+                            Icon(
+                                painterResource(R.drawable.material_symbol_check),
+                                contentDescription = null
+                            )
+                        }
                     },
                     modifier = Modifier.semantics { selected = isSelected },
                     onClick = {
                         expanded = false
                         if (!isSelected) onRangeSelected(range)
-                    },
+                    }
                 )
             }
         }
@@ -159,5 +168,5 @@ private fun periodLabel(range: TimeRange): String = stringResource(
         TimeRange.THIS_MONTH -> R.string.stats_range_month
         TimeRange.THIS_YEAR -> R.string.stats_range_year
         TimeRange.ALL_TIME -> R.string.stats_range_all_time
-    },
+    }
 )

@@ -3,79 +3,102 @@ package me.avinas.tempo.data.enrichment
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import me.avinas.tempo.data.remote.itunes.iTunesApi
-import me.avinas.tempo.data.remote.itunes.iTunesResult as AppleMusicResult
-import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.delay
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.data.remote.itunes.ITunesApi
+import me.avinas.tempo.data.remote.itunes.ITunesResult as AppleMusicResult
+import me.avinas.tempo.utils.ArtistParser
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /**
  * Service for fetching album art, artist photos, and preview audio from iTunes / Apple Music.
  */
 @Singleton
 class ITunesEnrichmentService @Inject constructor(
-    private val iTunesApi: iTunesApi,
+    private val itunesApi: ITunesApi,
     @param:ApplicationContext private val context: Context,
     @param:Named("itunes") private val okHttpClient: OkHttpClient
 ) {
     companion object {
         private const val TAG = "iTunesEnrichment"
-        private const val RATE_LIMIT_DELAY_MS = 500L // 500ms between requests (iTunes has relaxed rate limits)
-        
+
+        // 500ms between requests (iTunes has relaxed rate limits)
+        private const val RATE_LIMIT_DELAY_MS = 500L
+
         // Multiple regex strategies for extracting artist images from Apple Music HTML
-        
+
         // AMCArtistImages CDN URL - Apple's dedicated artist photo path (most reliable signal)
         // Apple Music sometimes hosts actual artist images under /Features or /Music paths
-        private val ARTIST_IMAGE_CDN_REGEX = Regex("""(https?://is\d+-ssl\.mzstatic\.com/image/thumb/(?:AMCArtistImages|Features|Music)[^"'\s)}<]+)""")
-        
+        private val ARTIST_IMAGE_CDN_REGEX =
+            Regex(
+                """(https?://is\d+-ssl\.mzstatic\.com/image/thumb/(?:AMCArtistImages|Features|Music)[^"'\s)}<]+)"""
+            )
+
         // --background-image CSS variable in artist-detail-header (contains artist banner/photo)
-        private val BACKGROUND_IMAGE_REGEX = Regex("""--background-image\s*:\s*url\(([^)]+)\)""", RegexOption.IGNORE_CASE)
-        
+        private val BACKGROUND_IMAGE_REGEX =
+            Regex("""--background-image\s*:\s*url\(([^)]+)\)""", RegexOption.IGNORE_CASE)
+
         // Standard og:image meta tag
-        private val OG_IMAGE_REGEX = Regex("""<meta\s+property="og:image"\s+content="([^"]+)"""", RegexOption.IGNORE_CASE)
-        private val OG_IMAGE_REGEX_ALT = Regex("""<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-        
+        private val OG_IMAGE_REGEX =
+            Regex("""<meta\s+property="og:image"\s+content="([^"]+)"""", RegexOption.IGNORE_CASE)
+        private val OG_IMAGE_REGEX_ALT =
+            Regex(
+                """<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""",
+                RegexOption.IGNORE_CASE
+            )
+
         // twitter:image meta tag
-        private val TWITTER_IMAGE_REGEX = Regex("""<meta\s+(?:name|property)=["']twitter:image["']\s+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-        private val TWITTER_IMAGE_REGEX_ALT = Regex("""<meta[^>]*content=["']([^"']*mzstatic\.com[^"']+)["'][^>]*(?:name|property)=["']twitter:image["']""", RegexOption.IGNORE_CASE)
-        
+        private val TWITTER_IMAGE_REGEX =
+            Regex(
+                """<meta\s+(?:name|property)=["']twitter:image["']\s+content=["']([^"']+)["']""",
+                RegexOption.IGNORE_CASE
+            )
+        private val TWITTER_IMAGE_REGEX_ALT =
+            Regex(
+                """<meta[^>]*content=["']([^"']*mzstatic\.com[^"']+)["'][^>]*(?:name|property)=["']twitter:image["']""",
+                RegexOption.IGNORE_CASE
+            )
+
         // JSON-LD structured data with artist image
-        private val JSON_LD_IMAGE_REGEX = Regex(""""image"\s*:\s*"(https?://[^"]*mzstatic\.com/image/thumb/[^"]+)"""")
-        
+        private val JSON_LD_IMAGE_REGEX =
+            Regex(""""image"\s*:\s*"(https?://[^"]*mzstatic\.com/image/thumb/[^"]+)"""")
+
         // Any mzstatic artist-related URL (Features/atv-catalog patterns, Music thumbnails)
-        private val MZSTATIC_ARTIST_REGEX = Regex("""(https?://is\d+-ssl\.mzstatic\.com/image/thumb/(?:Features|Music)[^"'\s)}<]*?/source/\d+x\d+[^"'\s)}<]*)""")
-        
+        private val MZSTATIC_ARTIST_REGEX =
+            Regex(
+                """(https?://is\d+-ssl\.mzstatic\.com/image/thumb/(?:Features|Music)[^"'\s)}<]*?/source/\d+x\d+[^"'\s)}<]*)"""
+            )
+
         // Generic mzstatic URL (broadest fallback)
-        private val MZSTATIC_GENERIC_REGEX = Regex("""(https?://is\d+-ssl\.mzstatic\.com/image/thumb/[^"'\s)}<]+)""")
-        
+        private val MZSTATIC_GENERIC_REGEX =
+            Regex("""(https?://is\d+-ssl\.mzstatic\.com/image/thumb/[^"'\s)}<]+)""")
+
         // Social media bot User-Agent - Apple Music returns SSR HTML with og:image for crawlers
-        private const val BOT_USER_AGENT = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+        private const val BOT_USER_AGENT = "facebookexternalhit/1.1 " +
+            "(+http://www.facebook.com/externalhit_uatext.php)"
     }
-    
+
     /** iTunes storefront code for the device locale; `"us"` when the locale has none. */
-    private fun getDeviceCountryCode(): String {
-        return try {
-            val country = context.resources.configuration.locales[0]?.country
-                ?: Locale.getDefault().country
-            if (country.isNotBlank()) country.lowercase() else "us"
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to get device country, falling back to US", e)
-            "us"
-        }
+    private fun getDeviceCountryCode(): String = try {
+        val country = context.resources.configuration.locales[0]?.country
+            ?: Locale.getDefault().country
+        if (country.isNotBlank()) country.lowercase() else "us"
+    } catch (e: Exception) {
+        Log.w(TAG, "Failed to get device country, falling back to US", e)
+        "us"
     }
 
     /**
      * Result of iTunes search attempt.
      */
-    sealed class iTunesResult {
+    sealed class ITunesResult {
         data class Success(
             val albumArtUrl: String,
             val albumArtUrlSmall: String? = null,
@@ -89,10 +112,10 @@ class ITunesEnrichmentService @Inject constructor(
             val appleMusicUrl: String? = null, // Track view URL
             val artistId: Long? = null, // For fetching artist image
             val artistCountry: String? = null
-        ) : iTunesResult()
-        
-        object NotFound : iTunesResult()
-        data class Error(val message: String) : iTunesResult()
+        ) : ITunesResult()
+
+        object NotFound : ITunesResult()
+        data class Error(val message: String) : ITunesResult()
     }
 
     /** Look up album artwork on the iTunes Search API. */
@@ -100,11 +123,11 @@ class ITunesEnrichmentService @Inject constructor(
         artist: String,
         album: String? = null,
         track: String? = null,
-        preserveExplicitTrackVersion: Boolean = false,
-    ): iTunesResult {
+        preserveExplicitTrackVersion: Boolean = false
+    ): ITunesResult {
         if (ArtistParser.isUnknownArtist(artist)) {
             Log.d(TAG, "Skipping iTunes search: artist is unknown")
-            return iTunesResult.NotFound
+            return ITunesResult.NotFound
         }
 
         // Build search strategies
@@ -112,14 +135,14 @@ class ITunesEnrichmentService @Inject constructor(
             artist = artist,
             album = album,
             track = track,
-            preserveExplicitTrackVersion = preserveExplicitTrackVersion,
+            preserveExplicitTrackVersion = preserveExplicitTrackVersion
         )
-        
+
         // Track unique queries to avoid duplicates
         val uniqueQueries = searchStrategies.distinct()
         var hadSuccessfulResponse = false
         var lastProviderError: String? = null
-        
+
         for ((index, query) in uniqueQueries.withIndex()) {
             Log.d(TAG, "Searching iTunes (strategy ${index + 1}/${uniqueQueries.size}): $query")
 
@@ -127,11 +150,11 @@ class ITunesEnrichmentService @Inject constructor(
                 if (index > 0) {
                     delay(RATE_LIMIT_DELAY_MS)
                 }
-                
+
                 // Determine entity type based on whether we are looking for a track
                 val entity = if (track != null) "song" else "album"
-                
-                val response = iTunesApi.search(
+
+                val response = itunesApi.search(
                     term = query,
                     entity = entity,
                     limit = 5, // Keep limit low since we have precise queries
@@ -147,7 +170,7 @@ class ITunesEnrichmentService @Inject constructor(
 
                 val searchResponse = response.body()
                 val results = searchResponse?.results ?: emptyList()
-                
+
                 if (results.isEmpty()) {
                     continue // Try next strategy
                 }
@@ -156,15 +179,18 @@ class ITunesEnrichmentService @Inject constructor(
                     results = results,
                     expectedArtist = artist,
                     expectedTrack = track,
-                    expectedAlbum = album,
+                    expectedAlbum = album
                 )
 
                 if (bestMatch != null) {
                     val artworkUrl = bestMatch.getBestArtworkUrl()
                     if (artworkUrl != null) {
-                        Log.i(TAG, "Found iTunes match via strategy ${index + 1}: '${bestMatch.trackName ?: bestMatch.collectionName}' by '${bestMatch.artistName}'")
-                        
-                        return iTunesResult.Success(
+                        Log.i(
+                            TAG,
+                            "Found iTunes match via strategy ${index + 1}: '${bestMatch.trackName ?: bestMatch.collectionName}' by '${bestMatch.artistName}'"
+                        )
+
+                        return ITunesResult.Success(
                             albumArtUrl = artworkUrl,
                             albumArtUrlSmall = bestMatch.getSmallArtworkUrl(),
                             albumArtUrlLarge = bestMatch.getBestArtworkUrl(),
@@ -180,9 +206,11 @@ class ITunesEnrichmentService @Inject constructor(
                         )
                     }
                 } else {
-                    Log.d(TAG, "Results found for '$query' but none matched artist '$artist' or title")
+                    Log.d(
+                        TAG,
+                        "Results found for '$query' but none matched artist '$artist' or title"
+                    )
                 }
-
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -191,14 +219,14 @@ class ITunesEnrichmentService @Inject constructor(
                 // Continue to next strategy on ordinary provider/network errors.
             }
         }
-        
+
         Log.d(TAG, "iTunes search exhausted all strategies for '$artist' - '$track'")
         return resolveITunesCoverSearchTerminalResult(
             hadSuccessfulResponse = hadSuccessfulResponse,
-            lastProviderError = lastProviderError,
+            lastProviderError = lastProviderError
         )
     }
-    
+
     /**
      * Search for an artist and fetch their image. [artistName] may be a raw multi-artist
      * string; each name is tried until one matches.
@@ -212,68 +240,82 @@ class ITunesEnrichmentService @Inject constructor(
         albumHint: String? = null
     ): String? {
         if (ArtistParser.isUnknownArtist(artistName)) return null
-        
+
         // Split into individual artists to try each one
         val allArtists = ArtistParser.getAllArtists(artistName)
-        
+
         Log.d(TAG, "Searching iTunes for artist image. Raw: '$artistName', Parsed: $allArtists")
-        
+
         for (individualArtist in allArtists) {
             val cleanName = ArtistParser.normalizeArtistName(individualArtist)
             if (cleanName.isBlank()) continue
-            
+
             Log.d(TAG, "Trying individual artist: '$cleanName'")
-            
+
             try {
                 delay(RATE_LIMIT_DELAY_MS)
-                
-                val response = iTunesApi.search(
+
+                val response = itunesApi.search(
                     term = cleanName,
                     entity = "musicArtist",
                     limit = 5,
                     country = getDeviceCountryCode()
                 )
-                
+
                 if (!response.isSuccessful) {
                     Log.w(TAG, "iTunes artist search failed for '$cleanName': ${response.code()}")
                     continue // Try next artist
                 }
-                
+
                 val searchResponse = response.body() ?: continue
-                
+
                 // Use STRICT matching to prevent wrong artist (e.g., Shreya Ghoshal → Atif Aslam)
                 val matchingArtists = searchResponse.results.filter { result ->
-                    result.artistName != null && ArtistParser.isStrictSameArtist(result.artistName, cleanName)
+                    result.artistName != null &&
+                        ArtistParser.isStrictSameArtist(result.artistName, cleanName)
                 }
-                
+
                 if (matchingArtists.isEmpty()) {
                     Log.d(TAG, "No exact artist match found for: '$cleanName'")
                     continue
                 }
-                
+
                 // When multiple artists share the same name, use track/album context to disambiguate
-                val bestArtist = if (matchingArtists.size > 1 && (trackHint != null || albumHint != null)) {
-                    Log.d(TAG, "Found ${matchingArtists.size} artists named '$cleanName' — disambiguating via track context")
+                val bestArtist = if (matchingArtists.size > 1 &&
+                    (trackHint != null || albumHint != null)
+                ) {
+                    Log.d(
+                        TAG,
+                        "Found ${matchingArtists.size} artists named '$cleanName' — disambiguating via track context"
+                    )
                     disambiguateArtistByTrack(matchingArtists, trackHint, albumHint)
-                        ?: matchingArtists.maxByOrNull { (if (it.isExactArtistMatch(cleanName)) 10000 else 0) + it.getArtistScore() }
+                        ?: matchingArtists.maxByOrNull {
+                            (if (it.isExactArtistMatch(cleanName)) 10000 else 0) +
+                                it.getArtistScore()
+                        }
                 } else {
-                    matchingArtists.maxByOrNull { (if (it.isExactArtistMatch(cleanName)) 10000 else 0) + it.getArtistScore() }
+                    matchingArtists.maxByOrNull {
+                        (if (it.isExactArtistMatch(cleanName)) 10000 else 0) +
+                            it.getArtistScore()
+                    }
                 }
-                
+
                 if (bestArtist?.artistId != null) {
                     val score = bestArtist.getArtistScore()
                     val exactMatch = bestArtist.isExactArtistMatch(cleanName)
-                    Log.d(TAG, "Found artist ID for '$cleanName': ${bestArtist.artistId} (score: $score, exact: $exactMatch, tracks: ${bestArtist.trackCount})")
-                    
+                    Log.d(
+                        TAG,
+                        "Found artist ID for '$cleanName': ${bestArtist.artistId} (score: $score, exact: $exactMatch, tracks: ${bestArtist.trackCount})"
+                    )
+
                     val imageUrl = fetchArtistImage(bestArtist.artistId, artistPhotoOnly = true)
                     if (imageUrl != null) return imageUrl
                 }
-                
             } catch (e: Exception) {
                 Log.e(TAG, "Error searching artist '$cleanName' on iTunes", e)
             }
         }
-        
+
         Log.d(TAG, "No artist image found for any artist in: '$artistName'")
         return null
     }
@@ -299,7 +341,7 @@ class ITunesEnrichmentService @Inject constructor(
         try {
             delay(RATE_LIMIT_DELAY_MS)
 
-            val response = iTunesApi.search(
+            val response = itunesApi.search(
                 term = cleanName,
                 entity = "musicArtist",
                 limit = 5,
@@ -315,7 +357,8 @@ class ITunesEnrichmentService @Inject constructor(
 
             // Use STRICT matching only — exact name match (no fuzzy/Jaccard)
             val matchingArtists = searchResponse.results.filter { result ->
-                result.artistName != null && ArtistParser.isStrictSameArtist(result.artistName, cleanName)
+                result.artistName != null &&
+                    ArtistParser.isStrictSameArtist(result.artistName, cleanName)
             }
 
             if (matchingArtists.isEmpty()) {
@@ -324,23 +367,36 @@ class ITunesEnrichmentService @Inject constructor(
             }
 
             // When multiple artists share the same name, use track/album context to disambiguate
-            val bestArtist = if (matchingArtists.size > 1 && (trackHint != null || albumHint != null)) {
-                Log.d(TAG, "Found ${matchingArtists.size} artists named '$cleanName' — disambiguating via track context")
+            val bestArtist = if (matchingArtists.size > 1 &&
+                (trackHint != null || albumHint != null)
+            ) {
+                Log.d(
+                    TAG,
+                    "Found ${matchingArtists.size} artists named '$cleanName' — disambiguating via track context"
+                )
                 disambiguateArtistByTrack(matchingArtists, trackHint, albumHint)
-                    ?: matchingArtists.maxByOrNull { (if (it.isExactArtistMatch(cleanName)) 10000 else 0) + it.getArtistScore() }
+                    ?: matchingArtists.maxByOrNull {
+                        (if (it.isExactArtistMatch(cleanName)) 10000 else 0) +
+                            it.getArtistScore()
+                    }
             } else {
-                matchingArtists.maxByOrNull { (if (it.isExactArtistMatch(cleanName)) 10000 else 0) + it.getArtistScore() }
+                matchingArtists.maxByOrNull {
+                    (if (it.isExactArtistMatch(cleanName)) 10000 else 0) +
+                        it.getArtistScore()
+                }
             }
 
             if (bestArtist?.artistId != null) {
                 val score = bestArtist.getArtistScore()
                 val exactMatch = bestArtist.isExactArtistMatch(cleanName)
-                Log.d(TAG, "Found artist ID for '$cleanName': ${bestArtist.artistId} (score: $score, exact: $exactMatch)")
+                Log.d(
+                    TAG,
+                    "Found artist ID for '$cleanName': ${bestArtist.artistId} (score: $score, exact: $exactMatch)"
+                )
 
                 val imageUrl = fetchArtistImage(bestArtist.artistId, artistPhotoOnly = true)
                 if (imageUrl != null) return imageUrl
             }
-
         } catch (e: Exception) {
             Log.e(TAG, "Error searching single artist '$cleanName' on iTunes", e)
         }
@@ -367,7 +423,7 @@ class ITunesEnrichmentService @Inject constructor(
             val artistId = candidate.artistId ?: return@mapNotNull null
             try {
                 delay(RATE_LIMIT_DELAY_MS)
-                val songsResponse = iTunesApi.lookupArtistWithMedia(
+                val songsResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "song",
                     limit = 10
@@ -388,9 +444,15 @@ class ITunesEnrichmentService @Inject constructor(
                     }
                     if (trackMatch) {
                         score += 100
-                        Log.d(TAG, "Disambiguate: artist '${candidate.artistName}' (${artistId}) HAS track '$cleanTrack' (+100)")
+                        Log.d(
+                            TAG,
+                            "Disambiguate: artist '${candidate.artistName}' ($artistId) HAS track '$cleanTrack' (+100)"
+                        )
                     } else {
-                        Log.d(TAG, "Disambiguate: artist '${candidate.artistName}' (${artistId}) does NOT have track '$cleanTrack'")
+                        Log.d(
+                            TAG,
+                            "Disambiguate: artist '${candidate.artistName}' ($artistId) does NOT have track '$cleanTrack'"
+                        )
                     }
                 }
 
@@ -402,23 +464,35 @@ class ITunesEnrichmentService @Inject constructor(
                     }
                     if (albumMatch) {
                         score += 50
-                        Log.d(TAG, "Disambiguate: artist '${candidate.artistName}' (${artistId}) HAS album '$cleanAlbum' (+50)")
+                        Log.d(
+                            TAG,
+                            "Disambiguate: artist '${candidate.artistName}' ($artistId) HAS album '$cleanAlbum' (+50)"
+                        )
                     }
                 }
 
                 ScoredCandidate(candidate, score)
             } catch (e: Exception) {
-                Log.w(TAG, "Disambiguate: error checking songs for artist ${candidate.artistId}: ${e.message}")
+                Log.w(
+                    TAG,
+                    "Disambiguate: error checking songs for artist ${candidate.artistId}: ${e.message}"
+                )
                 null
             }
         }
 
         val best = scored.maxByOrNull { it.score }
         return if (best != null && best.score > 0) {
-            Log.i(TAG, "Disambiguated '${best.artist.artistName}' (${best.artist.artistId}) with score ${best.score} via track/album context")
+            Log.i(
+                TAG,
+                "Disambiguated '${best.artist.artistName}' (${best.artist.artistId}) with score ${best.score} via track/album context"
+            )
             best.artist
         } else {
-            Log.d(TAG, "Disambiguation found no track/album match among ${candidates.size} candidates — falling back to popularity")
+            Log.d(
+                TAG,
+                "Disambiguation found no track/album match among ${candidates.size} candidates — falling back to popularity"
+            )
             null
         }
     }
@@ -440,20 +514,20 @@ class ITunesEnrichmentService @Inject constructor(
             return null
         }
         visitedIds.add(artistId)
-        
+
         if (visitedIds.size > 3) {
             Log.w(TAG, "Reached maximum artist lookup limit (3), stopping")
             return null
         }
-        
+
         Log.d(TAG, "Fetching artist image for artist ID: $artistId")
-        
+
         try {
             delay(RATE_LIMIT_DELAY_MS)
-            val lookupResponse = iTunesApi.lookupArtist(artistId = artistId)
+            val lookupResponse = itunesApi.lookupArtist(artistId = artistId)
             val artistUrl = lookupResponse.body()?.results?.firstOrNull()?.artistLinkUrl
                 ?.split("?")?.get(0) // Remove query params like ?uo=4
-            
+
             if (!artistUrl.isNullOrBlank()) {
                 val artistImage = extractArtistImageFromPage(artistUrl)
                 if (artistImage != null) {
@@ -462,13 +536,13 @@ class ITunesEnrichmentService @Inject constructor(
                     return squareUrl
                 }
             }
-            
+
             // Fallback to track/album artwork — covers, not artist photos, so it is skipped
             // when the caller needs an actual artist photo
             if (!artistPhotoOnly) {
                 Log.d(TAG, "Page extraction failed for ID $artistId, trying track artwork")
                 delay(RATE_LIMIT_DELAY_MS)
-                val songResponse = iTunesApi.lookupArtistWithMedia(
+                val songResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "song",
                     limit = 3
@@ -482,9 +556,9 @@ class ITunesEnrichmentService @Inject constructor(
                         return trackArt
                     }
                 }
-                
+
                 delay(RATE_LIMIT_DELAY_MS)
-                val albumResponse = iTunesApi.lookupArtistWithMedia(
+                val albumResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "album",
                     limit = 1
@@ -499,16 +573,19 @@ class ITunesEnrichmentService @Inject constructor(
                     }
                 }
             } else {
-                Log.d(TAG, "artistPhotoOnly=true, skipping track/album artwork fallback for ID $artistId")
+                Log.d(
+                    TAG,
+                    "artistPhotoOnly=true, skipping track/album artwork fallback for ID $artistId"
+                )
             }
-            
+
             Log.d(TAG, "No artwork found for artist ID: $artistId")
         } catch (e: Exception) {
             Log.w(TAG, "Error fetching artwork for artist $artistId", e)
         }
         return null
     }
-    
+
     /**
      * Extract an artist image from an Apple Music page.
      *
@@ -519,26 +596,35 @@ class ITunesEnrichmentService @Inject constructor(
      * accepts artist photos only, never album art.
      */
     private suspend fun extractArtistImageFromPage(pageUrl: String): String? {
-        val artistSlug = pageUrl.substringAfter("/artist/").substringBefore("/").takeIf { it.isNotBlank() }
-        
+        val artistSlug = pageUrl.substringAfter("/artist/").substringBefore("/").takeIf {
+            it.isNotBlank()
+        }
+
         return withContext(Dispatchers.IO) {
             val botResult = fetchAndExtractArtistImage(pageUrl, BOT_USER_AGENT, "bot", artistSlug)
             if (botResult != null) return@withContext botResult
-            
+
             val browserResult = fetchAndExtractArtistImage(
                 pageUrl,
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 " +
+                    "Safari/537.36",
                 "browser",
                 artistSlug
             )
             if (browserResult != null) return@withContext browserResult
-            
+
             Log.d(TAG, "No artist image found from either bot or browser fetch")
             null
         }
     }
-    
-    private fun fetchAndExtractArtistImage(pageUrl: String, userAgent: String, phase: String, artistSlug: String? = null): String? {
+
+    private fun fetchAndExtractArtistImage(
+        pageUrl: String,
+        userAgent: String,
+        phase: String,
+        artistSlug: String? = null
+    ): String? {
         try {
             val request = Request.Builder()
                 .url(pageUrl)
@@ -546,23 +632,23 @@ class ITunesEnrichmentService @Inject constructor(
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .header("Accept-Language", "en-US,en;q=0.9")
                 .build()
-            
+
             val response = okHttpClient.newCall(request).execute()
             if (!response.isSuccessful) {
                 Log.w(TAG, "Apple Music page fetch failed ($phase): ${response.code}")
                 return null
             }
-            
+
             val html = response.body?.string() ?: return null
             Log.d(TAG, "Fetched Apple Music page ($phase): ${html.length} chars")
-            
+
             return extractArtistImageFromHtml(html, phase, artistSlug)
         } catch (e: Exception) {
             Log.w(TAG, "Page extraction error ($phase): ${e.message}")
             return null
         }
     }
-    
+
     /**
      * Extract an artist image URL from Apple Music HTML. Prefers AMCArtistImages URLs (actual
      * artist photos) over generic artwork URLs, which are usually album covers.
@@ -570,7 +656,11 @@ class ITunesEnrichmentService @Inject constructor(
      * [artistSlug] comes from the artist page URL and filters out images in related/similar
      * artist sections.
      */
-    private fun extractArtistImageFromHtml(html: String, phase: String, artistSlug: String? = null): String? {
+    private fun extractArtistImageFromHtml(
+        html: String,
+        phase: String,
+        artistSlug: String? = null
+    ): String? {
         // Extract mzstatic URL from <div data-testid="artist-detail-header">
         // to avoid picking up unrelated artists or covers from recommendation rails.
         val headerIndex = html.indexOf("""data-testid="artist-detail-header"""")
@@ -581,15 +671,19 @@ class ITunesEnrichmentService @Inject constructor(
                 .map { it.groupValues[1] }
                 .toList()
                 .distinct()
-                
+
             if (headerUrls.isNotEmpty()) {
-                val bestHeaderUrl = headerUrls.firstOrNull { it.contains("cropped.png") || it.contains("cc.") }
-                    ?: headerUrls.first()
-                Log.d(TAG, "Strategy 1 ($phase): Found artist image in artist-detail-header: $bestHeaderUrl")
+                val bestHeaderUrl =
+                    headerUrls.firstOrNull { it.contains("cropped.png") || it.contains("cc.") }
+                        ?: headerUrls.first()
+                Log.d(
+                    TAG,
+                    "Strategy 1 ($phase): Found artist image in artist-detail-header: $bestHeaderUrl"
+                )
                 return bestHeaderUrl
             }
         }
-        
+
         // Strategy 2: CDN regex, for when the header block is absent (the SSR bot phase can differ).
         // Apple uses this path exclusively for genuine artist photos, never album art, but the page
         // also carries related/similar artist images, so filter those out by position.
@@ -600,33 +694,46 @@ class ITunesEnrichmentService @Inject constructor(
         if (allArtistCdnMatches.isNotEmpty()) {
             // Find where related/similar artist sections start in the HTML
             val relatedSectionStart = findRelatedArtistsSectionStart(html)
-            
+
             // Filter to only URLs that appear BEFORE the related artists section
             val mainArtistMatches = if (relatedSectionStart != null) {
-                val filtered = allArtistCdnMatches.filter { (_, position) -> position < relatedSectionStart }
+                val filtered = allArtistCdnMatches.filter { (_, position) ->
+                    position <
+                        relatedSectionStart
+                }
                 if (filtered.isNotEmpty()) {
-                    Log.d(TAG, "Strategy 1 ($phase): Filtered ${allArtistCdnMatches.size} CDN URLs to ${filtered.size} (before related section at pos $relatedSectionStart)")
+                    Log.d(
+                        TAG,
+                        "Strategy 1 ($phase): Filtered ${allArtistCdnMatches.size} CDN URLs to ${filtered.size} (before related section at pos $relatedSectionStart)"
+                    )
                     filtered
                 } else {
                     // All CDN URLs are in related sections — they belong to other artists!
                     // Do not fall back to them; it's better to return null than the wrong artist.
-                    Log.w(TAG, "Strategy 1 ($phase): All ${allArtistCdnMatches.size} CDN URLs appear after related section marker. Ignoring them to prevent cross-contamination.")
+                    Log.w(
+                        TAG,
+                        "Strategy 1 ($phase): All ${allArtistCdnMatches.size} CDN URLs appear after related section marker. Ignoring them to prevent cross-contamination."
+                    )
                     emptyList()
                 }
             } else {
                 allArtistCdnMatches
             }
-            
+
             if (mainArtistMatches.isNotEmpty()) {
                 val candidateUrls = mainArtistMatches.map { it.first }
                 // Prefer the largest/highest quality variant
-                val bestCdnUrl = candidateUrls.firstOrNull { it.contains("cropped.png") || it.contains("cc.") }
-                    ?: candidateUrls.first()
-                Log.d(TAG, "Strategy 1 ($phase): Found CDN URL (from ${allArtistCdnMatches.size} total, ${mainArtistMatches.size} main): $bestCdnUrl")
+                val bestCdnUrl =
+                    candidateUrls.firstOrNull { it.contains("cropped.png") || it.contains("cc.") }
+                        ?: candidateUrls.first()
+                Log.d(
+                    TAG,
+                    "Strategy 1 ($phase): Found CDN URL (from ${allArtistCdnMatches.size} total, ${mainArtistMatches.size} main): $bestCdnUrl"
+                )
                 return bestCdnUrl
             }
         }
-        
+
         // Strategy 3: --background-image CSS variable in artist-detail-header
         // Contains the artist banner photo URL directly in CSS
         val bgImageUrl = BACKGROUND_IMAGE_REGEX.find(html)?.groupValues?.get(1)
@@ -634,7 +741,7 @@ class ITunesEnrichmentService @Inject constructor(
             Log.d(TAG, "Strategy 2 ($phase): Found --background-image: $bgImageUrl")
             return bgImageUrl
         }
-        
+
         // Strategy 4: og:image containing AMCArtistImages (verified artist photo)
         val ogImage = (OG_IMAGE_REGEX.find(html) ?: OG_IMAGE_REGEX_ALT.find(html))
             ?.groupValues?.get(1)
@@ -642,15 +749,18 @@ class ITunesEnrichmentService @Inject constructor(
             Log.d(TAG, "Strategy 4 ($phase): Found og:image with AMCArtistImages: $ogImage")
             return ogImage
         }
-        
+
         // Strategy 5: twitter:image containing AMCArtistImages
         val twitterImage = (TWITTER_IMAGE_REGEX.find(html) ?: TWITTER_IMAGE_REGEX_ALT.find(html))
             ?.groupValues?.get(1)
         if (twitterImage != null && twitterImage.contains("AMCArtistImages")) {
-            Log.d(TAG, "Strategy 4 ($phase): Found twitter:image with AMCArtistImages: $twitterImage")
+            Log.d(
+                TAG,
+                "Strategy 4 ($phase): Found twitter:image with AMCArtistImages: $twitterImage"
+            )
             return twitterImage
         }
-        
+
         // Strategy 6: og:image / twitter:image from bot-fetched HTML (trusted even without AMCArtistImages)
         // Social media previews for artist pages always show the artist photo.
         // Only trust this from bot phase since browser HTML might have album art in og:image.
@@ -664,37 +774,43 @@ class ITunesEnrichmentService @Inject constructor(
                 return twitterImage
             }
         }
-        
+
         // Strategy 7: JSON-LD structured data
         val jsonLdImage = JSON_LD_IMAGE_REGEX.find(html)?.groupValues?.get(1)
         if (jsonLdImage != null && jsonLdImage.contains("AMCArtistImages")) {
             Log.d(TAG, "Strategy 7 ($phase): Found JSON-LD artist image: $jsonLdImage")
             return jsonLdImage
         }
-        
+
         // Strategy 8: Broad fallback - only AMCArtistImages URLs from any mzstatic match
         // Restrict to AMCArtistImages paths to prevent album art falling through as artist image.
         val allMzstaticUrls = MZSTATIC_GENERIC_REGEX.findAll(html)
             .map { it.groupValues[1] }
             .filter { url ->
                 url.contains("AMCArtistImages") &&
-                !url.contains("/favicon") &&
-                !url.contains("Badge") &&
-                !url.contains("icon")
+                    !url.contains("/favicon") &&
+                    !url.contains("Badge") &&
+                    !url.contains("icon")
             }
             .toList()
             .distinct()
-        
+
         val preferredUrl = allMzstaticUrls.firstOrNull()
         if (preferredUrl != null) {
-            Log.d(TAG, "Strategy 7 ($phase): Found AMCArtistImages in generic search (from ${allMzstaticUrls.size} candidates): $preferredUrl")
+            Log.d(
+                TAG,
+                "Strategy 7 ($phase): Found AMCArtistImages in generic search (from ${allMzstaticUrls.size} candidates): $preferredUrl"
+            )
             return preferredUrl
         }
-        
-        Log.d(TAG, "No artist image found in HTML ($phase, ${html.length} chars, tried 7 strategies)")
+
+        Log.d(
+            TAG,
+            "No artist image found in HTML ($phase, ${html.length} chars, tried 7 strategies)"
+        )
         return null
     }
-    
+
     /**
      * Position in the HTML where related/similar artist sections begin, or null when the page
      * has none. Apple Music lists the main artist's content first, so everything after the first
@@ -707,14 +823,14 @@ class ITunesEnrichmentService @Inject constructor(
             "More to Explore",
             "You Might Also Like",
             "Listeners Also Listen To",
-            "shelf-grid",            // Common CSS class for artist grid carousels
-            "carousel-list"          // Another common carousel container
+            "shelf-grid", // Common CSS class for artist grid carousels
+            "carousel-list" // Another common carousel container
         )
         return markers.mapNotNull { marker ->
             html.indexOf(marker, ignoreCase = true).takeIf { it >= 0 }
         }.minOrNull()
     }
-    
+
     /**
      * Rewrite mzstatic.com URL to square dimensions.
      * Apple CDN supports arbitrary dimension replacement via URL suffix:
@@ -736,27 +852,30 @@ class ITunesEnrichmentService @Inject constructor(
         artist: String,
         album: String?,
         track: String?,
-        preserveExplicitTrackVersion: Boolean = false,
+        preserveExplicitTrackVersion: Boolean = false
     ): List<String> {
         val strategies = mutableListOf<String>()
         val primaryArtist = ArtistParser.getPrimaryArtist(artist)
-        
+
         // Strategy 1: Primary Artist + Album (Best for cover art)
         if (!album.isNullOrBlank()) {
-             strategies.add("$primaryArtist $album")
+            strategies.add("$primaryArtist $album")
         }
-        
+
         // Strategy 2: Primary Artist + Track (Best for track metadata)
         if (!track.isNullOrBlank()) {
             val titleVariants =
-                if (preserveExplicitTrackVersion) coverSearchTitleVariants(track)
-                else listOf(ArtistParser.cleanTrackTitle(track))
+                if (preserveExplicitTrackVersion) {
+                    coverSearchTitleVariants(track)
+                } else {
+                    listOf(ArtistParser.cleanTrackTitle(track))
+                }
             val cleanTrack = titleVariants.last()
 
             titleVariants.forEach { titleVariant ->
                 strategies.add("$primaryArtist $titleVariant")
             }
-            
+
             // Strategy 3: Try other artists if available
             val allArtists = ArtistParser.getAllArtists(artist)
             if (allArtists.size > 1) {
@@ -767,18 +886,18 @@ class ITunesEnrichmentService @Inject constructor(
                     }
                 }
             }
-            
+
             // Strategy 4: Track name only (Fallback)
             // Useful if artist name on iTunes is completely different (e.g. "feat. X" vs "with X")
             // Result validation verifies artist tokens before accepting track-only matches
             strategies.add(cleanTrack)
         }
-        
+
         // Fallback: Just primary artist (least precise, but finds something)
         if (strategies.isEmpty()) {
             strategies.add(primaryArtist)
         }
-        
+
         return strategies
     }
 
@@ -788,19 +907,18 @@ class ITunesEnrichmentService @Inject constructor(
 
 internal fun resolveITunesCoverSearchTerminalResult(
     hadSuccessfulResponse: Boolean,
-    lastProviderError: String?,
-): ITunesEnrichmentService.iTunesResult =
-    if (hadSuccessfulResponse) {
-        ITunesEnrichmentService.iTunesResult.NotFound
-    } else {
-        ITunesEnrichmentService.iTunesResult.Error(lastProviderError ?: "iTunes lookup failed")
-    }
+    lastProviderError: String?
+): ITunesEnrichmentService.ITunesResult = if (hadSuccessfulResponse) {
+    ITunesEnrichmentService.ITunesResult.NotFound
+} else {
+    ITunesEnrichmentService.ITunesResult.Error(lastProviderError ?: "iTunes lookup failed")
+}
 
 internal fun selectBestITunesCoverMatch(
     results: List<AppleMusicResult>,
     expectedArtist: String,
     expectedTrack: String?,
-    expectedAlbum: String?,
+    expectedAlbum: String?
 ): AppleMusicResult? {
     val expectedTrackTitle = expectedTrack?.takeIf { it.isNotBlank() }
     val normalizedAlbum = expectedAlbum
@@ -818,14 +936,14 @@ internal fun selectBestITunesCoverMatch(
                 expectedTrackTitle != null -> {
                     val resultTitles = listOfNotNull(
                         result.trackName?.takeIf { it.isNotBlank() },
-                        result.trackCensoredName?.takeIf { it.isNotBlank() },
+                        result.trackCensoredName?.takeIf { it.isNotBlank() }
                     )
                     resultTitles.any { isSafeCoverTrackTitleMatch(expectedTrackTitle, it) }
                 }
                 normalizedAlbum != null -> {
                     listOfNotNull(
                         result.collectionName?.takeIf { it.isNotBlank() },
-                        result.collectionCensoredName?.takeIf { it.isNotBlank() },
+                        result.collectionCensoredName?.takeIf { it.isNotBlank() }
                     ).any { isSafeCoverTrackTitleMatch(expectedAlbum.orEmpty(), it) }
                 }
                 else -> true
@@ -840,10 +958,7 @@ internal fun selectBestITunesCoverMatch(
         ?.value
 }
 
-private fun iTunesCoverMatchScore(
-    result: AppleMusicResult,
-    normalizedAlbum: String?,
-): Int {
+private fun iTunesCoverMatchScore(result: AppleMusicResult, normalizedAlbum: String?): Int {
     var score = 0
     val candidateAlbum = result.collectionName
         ?.let(ArtistParser::normalizeForSearch)

@@ -6,29 +6,29 @@ import androidx.lifecycle.ViewModel
 import coil3.ImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import me.avinas.tempo.data.repository.StatsRepository
-import me.avinas.tempo.data.repository.PreferencesRepository
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import me.avinas.tempo.data.spotify.SpotifyHistoryReconstructionService
-import me.avinas.tempo.data.lastfm.LastFmImportService
-import me.avinas.tempo.data.stats.TimeRange
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.drop
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.data.lastfm.LastFmImportService
+import me.avinas.tempo.data.repository.PreferencesRepository
+import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.spotify.SpotifyHistoryReconstructionService
+import me.avinas.tempo.data.stats.TimeRange
 
 @HiltViewModel
 class SpotlightViewModel @Inject constructor(
@@ -57,11 +57,11 @@ class SpotlightViewModel @Inject constructor(
         val spotifyLinked = prefs?.spotifyLinked ?: false
         val spotifyImportCompleted = prefs?.lastSpotifyImportTimestamp != null
         val spotifyInitialImportPending = spotifyLinked && !spotifyImportCompleted
-        
+
         val lastFmImportActive = lastFmProgress !is LastFmImportService.ImportProgress.Idle &&
-                                 lastFmProgress !is LastFmImportService.ImportProgress.Completed &&
-                                 lastFmProgress !is LastFmImportService.ImportProgress.Failed
-                                 
+            lastFmProgress !is LastFmImportService.ImportProgress.Completed &&
+            lastFmProgress !is LastFmImportService.ImportProgress.Failed
+
         spotifyReconstructing || lastFmImportActive || spotifyInitialImportPending
     }.distinctUntilChanged()
 
@@ -96,7 +96,6 @@ class SpotlightViewModel @Inject constructor(
         }
     }
 
-    
     private fun CoroutineScope.observeDataChanges() {
         launch {
             statsRepository.observeListeningStatsChanges().collect {
@@ -140,23 +139,28 @@ class SpotlightViewModel @Inject constructor(
                 // Cards load first (parallelized)
                 val cards = cardGenerator.generateCards(timeRange)
                 if (_uiState.value.selectedTimeRange != timeRange) return@launch
-                
+
                 // Pre-warm image cache in background (non-blocking)
                 prefetchCardImages(cards)
-                
+
                 // Background-enrich missing artist images so they're cached for next load
                 val artistNamesForEnrichment = cards.mapNotNull { card ->
                     when (card) {
-                        is SpotlightCardData.NewObsession -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
-                        is SpotlightCardData.EarlyAdopter -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
-                        is SpotlightCardData.ArtistLoyalty -> if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.NewObsession ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.EarlyAdopter ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
+                        is SpotlightCardData.ArtistLoyalty ->
+                            if (card.artistImageUrl.isNullOrBlank()) card.artistName else null
                         else -> null
                     }
                 }.distinct()
                 if (artistNamesForEnrichment.isNotEmpty()) {
                     launch {
                         try {
-                            statsRepository.enrichMissingArtistImagesInBackground(artistNamesForEnrichment)
+                            statsRepository.enrichMissingArtistImagesInBackground(
+                                artistNamesForEnrichment
+                            )
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -164,13 +168,13 @@ class SpotlightViewModel @Inject constructor(
                         }
                     }
                 }
-                
+
                 val syncActive = isSyncActive.first()
                 _uiState.value = _uiState.value.copy(
                     cards = cards,
                     isLoading = syncActive && cards.isEmpty()
                 )
-                
+
                 // Story loads in background - doesn't block card display
                 loadStory(timeRange)
             } catch (cancelled: CancellationException) {
@@ -184,10 +188,10 @@ class SpotlightViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Pre-warm the image cache by prefetching all card images in background.
-     * This starts loading images before the UI renders, so they're often 
+     * This starts loading images before the UI renders, so they're often
      * already cached when the cards are displayed.
      */
     private fun CoroutineScope.prefetchCardImages(cards: List<SpotlightCardData>) {
@@ -202,7 +206,7 @@ class SpotlightViewModel @Inject constructor(
                     else -> null
                 }
             }.distinct().filterNot { it.isBlank() }
-            
+
             // Enqueue prefetch requests for each image
             imageUrls.forEach { url ->
                 val request = ImageRequest.Builder(context)
@@ -212,12 +216,12 @@ class SpotlightViewModel @Inject constructor(
                     // Use typical card display size to reduce memory and decode time
                     .size(300, 300)
                     .build()
-                
+
                 launch { imageLoader.execute(request) }
             }
         }
     }
-    
+
     /**
      * Load story pages in background.
      * Called after cards display - story is usually ready before user taps "Your Wrapped".
@@ -244,17 +248,20 @@ class SpotlightViewModel @Inject constructor(
         lockJob?.cancel()
         lockJob = visibleScope?.launch {
             val now = java.time.LocalDate.now()
-            
+
             var isLocked = false
             var lockMessage = ""
-            
+
             when (timeRange) {
                 TimeRange.THIS_MONTH -> {
                     if (!SpotlightPeriodFormatter.isStoryUnlocked(timeRange, now)) {
                         isLocked = true
                         val lastDay = now.lengthOfMonth()
-                        val monthName = now.month.name.lowercase().replaceFirstChar { it.uppercase() }
-                        lockMessage = "Your $monthName Wrapped arrives on ${monthName.take(3)} $lastDay"
+                        val monthName = now.month.name.lowercase().replaceFirstChar {
+                            it.uppercase()
+                        }
+                        lockMessage =
+                            "Your $monthName Wrapped arrives on ${monthName.take(3)} $lastDay"
                     }
                 }
                 TimeRange.THIS_YEAR -> {
@@ -270,16 +277,19 @@ class SpotlightViewModel @Inject constructor(
                         val earliestDate = java.time.Instant.ofEpochMilli(earliestTimestamp)
                             .atZone(java.time.ZoneId.systemDefault())
                             .toLocalDate()
-                        
+
                         val sixMonthsAgo = now.minusMonths(6)
-                        
+
                         if (earliestDate.isAfter(sixMonthsAgo)) {
                             isLocked = true
-                            
+
                             // 6-month threshold milestone
                             val unlockDate = earliestDate.plusMonths(6)
-                            val formatter = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy")
-                            lockMessage = "Needs 6 months of data. Unlocks on ${unlockDate.format(formatter)}"
+                            val formatter = java.time.format.DateTimeFormatter.ofPattern(
+                                "MMM d, yyyy"
+                            )
+                            lockMessage =
+                                "Needs 6 months of data. Unlocks on ${unlockDate.format(formatter)}"
                         }
                     } else {
                         // No data yet
@@ -298,7 +308,7 @@ class SpotlightViewModel @Inject constructor(
                     isLocked = false
                 }
             }
-            
+
             if (_uiState.value.selectedTimeRange != timeRange) return@launch
             _uiState.value = _uiState.value.copy(
                 isStoryLocked = isLocked,

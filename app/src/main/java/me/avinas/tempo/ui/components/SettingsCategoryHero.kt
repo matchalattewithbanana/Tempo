@@ -2,8 +2,19 @@
 
 package me.avinas.tempo.ui.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,45 +34,53 @@ fun TempoSettingsCategoryHero(
     subtitle: String,
     icon: ImageVector,
     style: TempoEmblemStyle,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val (container, foreground, emblemShape) = when (style) {
         TempoEmblemStyle.PULSE -> Triple(
-            scheme.primaryContainer, scheme.onPrimaryContainer, MaterialShapes.Cookie9Sided.toShape(),
+            scheme.primaryContainer,
+            scheme.onPrimaryContainer,
+            MaterialShapes.Cookie9Sided.toShape()
         )
         TempoEmblemStyle.DISCOVERY -> Triple(
-            scheme.tertiaryContainer, scheme.onTertiaryContainer, MaterialShapes.Sunny.toShape(),
+            scheme.tertiaryContainer,
+            scheme.onTertiaryContainer,
+            MaterialShapes.Sunny.toShape()
         )
         TempoEmblemStyle.MEMORY -> Triple(
-            scheme.secondaryContainer, scheme.onSecondaryContainer, MaterialShapes.Clover4Leaf.toShape(),
+            scheme.secondaryContainer,
+            scheme.onSecondaryContainer,
+            MaterialShapes.Clover4Leaf.toShape()
         )
         TempoEmblemStyle.WARNING -> Triple(
-            scheme.errorContainer, scheme.onErrorContainer, MaterialShapes.SoftBurst.toShape(),
+            scheme.errorContainer,
+            scheme.onErrorContainer,
+            MaterialShapes.SoftBurst.toShape()
         )
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.surfaceContainerLow,
-        contentColor = scheme.onSurface,
+        contentColor = scheme.onSurface
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
                 modifier = Modifier.size(44.dp),
                 color = container,
                 contentColor = foreground,
-                shape = emblemShape,
+                shape = emblemShape
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        modifier = Modifier.size(23.dp),
+                        modifier = Modifier.size(23.dp)
                     )
                 }
             }
@@ -69,7 +88,7 @@ fun TempoSettingsCategoryHero(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
         }
     }

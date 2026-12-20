@@ -23,6 +23,8 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.api.services.drive.DriveScopes
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -34,8 +36,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.BuildConfig
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Google authentication via the Credential Manager API, which replaces the deprecated
@@ -49,7 +49,7 @@ class GoogleAuthManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "GoogleAuthManager"
-        
+
         // Using drive.file scope - only accesses files created by this app
         // This avoids CASA security assessment requirements
         private val DRIVE_SCOPE = Scope(DriveScopes.DRIVE_FILE)
@@ -59,20 +59,20 @@ class GoogleAuthManager @Inject constructor(
             currentAccessToken: String?
         ): Boolean = failedAccessToken.isNotBlank() && failedAccessToken == currentAccessToken
     }
-    
+
     // CredentialManager is created per-call with Activity context
     private val authorizationClient = Identity.getAuthorizationClient(context)
-    
+
     private val _currentAccount = MutableStateFlow<GoogleAccount?>(null)
     val currentAccount: StateFlow<GoogleAccount?> = _currentAccount.asStateFlow()
-    
+
     private val _isSignedIn = MutableStateFlow(false)
     val isSignedIn: StateFlow<Boolean> = _isSignedIn.asStateFlow()
-    
+
     // Indicates that Drive authorization requires user consent via pendingIntent
     private val _needsDriveConsent = MutableStateFlow(false)
     val needsDriveConsent: StateFlow<Boolean> = _needsDriveConsent.asStateFlow()
-    
+
     // Cached authorization result for Drive API access.
     @Volatile
     private var authorizationResult: AuthorizationResult? = null
@@ -90,97 +90,101 @@ class GoogleAuthManager @Inject constructor(
 
     private fun configuredWebClientId(): String? =
         BuildConfig.GOOGLE_WEB_CLIENT_ID.trim().takeIf { it.isNotEmpty() }
-    
+
     /** Shows the "Sign in with Google" account chooser. Needs an Activity for Credential Manager UI. */
     suspend fun signIn(activity: Activity): GoogleSignInResult =
         authOperationMutex.withLock { signInUnlocked(activity) }
 
-    private suspend fun signInUnlocked(activity: Activity): GoogleSignInResult = withContext(Dispatchers.Main) {
-        val webClientId = configuredWebClientId()
-            ?: return@withContext GoogleSignInResult.Error(
-                "Google Sign-In is not configured in this build (missing GOOGLE_WEB_CLIENT_ID)."
-            ).also {
-                Log.e(TAG, "Cannot start Google Sign-In: GOOGLE_WEB_CLIENT_ID is blank")
-            }
+    private suspend fun signInUnlocked(activity: Activity): GoogleSignInResult =
+        withContext(Dispatchers.Main) {
+            val webClientId = configuredWebClientId()
+                ?: return@withContext GoogleSignInResult.Error(
+                    "Google Sign-In is not configured in this build (missing GOOGLE_WEB_CLIENT_ID)."
+                ).also {
+                    Log.e(TAG, "Cannot start Google Sign-In: GOOGLE_WEB_CLIENT_ID is blank")
+                }
 
-        try {
-            Log.d(TAG, "Starting explicit Google Sign-In with Credential Manager")
-            
-            // Create CredentialManager with Activity context
-            val credentialManager = CredentialManager.create(activity)
-            
-            // A user tapping a dedicated "Sign in with Google" button should use
-            // GetSignInWithGoogleOption. GetGoogleIdOption is intended for the
-            // general credential selector / session-restore path and can return
-            // NoCredentialException even when a Google account exists on-device.
-            val googleSignInOption = GetSignInWithGoogleOption.Builder(webClientId)
-                .build()
-            
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleSignInOption)
-                .build()
-            
-            // CRITICAL: Must use Activity context here, not Application context
-            val response = credentialManager.getCredential(activity, request)
-            
-            handleSignInResponse(response)
-        } catch (e: GetCredentialCancellationException) {
-            Log.d(TAG, "Sign-in cancelled by user")
-            GoogleSignInResult.Cancelled
-        } catch (e: NoCredentialException) {
-            // NoCredentialException does not mean there is no Google account on
-            // the device. It means Credential Manager could not return a usable
-            // credential for this request, so surface an actionable error instead
-            // of the misleading "No Google accounts found" message.
-            Log.w(TAG, "No Google credential available for explicit sign-in", e)
-            GoogleSignInResult.Error(
-                "Google Sign-In is unavailable. Check Google Play services and your Google account settings, then try again.",
-                e
-            )
-        } catch (e: GetCredentialException) {
-            Log.e(TAG, "Sign-in failed", e)
-            GoogleSignInResult.Error("Sign-in failed: ${e.message}", e)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Unexpected error during sign-in", e)
-            GoogleSignInResult.Error("Unexpected error: ${e.message}", e)
+            try {
+                Log.d(TAG, "Starting explicit Google Sign-In with Credential Manager")
+
+                // Create CredentialManager with Activity context
+                val credentialManager = CredentialManager.create(activity)
+
+                // A user tapping a dedicated "Sign in with Google" button should use
+                // GetSignInWithGoogleOption. GetGoogleIdOption is intended for the
+                // general credential selector / session-restore path and can return
+                // NoCredentialException even when a Google account exists on-device.
+                val googleSignInOption = GetSignInWithGoogleOption.Builder(webClientId)
+                    .build()
+
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleSignInOption)
+                    .build()
+
+                // CRITICAL: Must use Activity context here, not Application context
+                val response = credentialManager.getCredential(activity, request)
+
+                handleSignInResponse(response)
+            } catch (e: GetCredentialCancellationException) {
+                Log.d(TAG, "Sign-in cancelled by user")
+                GoogleSignInResult.Cancelled
+            } catch (e: NoCredentialException) {
+                // NoCredentialException does not mean there is no Google account on
+                // the device. It means Credential Manager could not return a usable
+                // credential for this request, so surface an actionable error instead
+                // of the misleading "No Google accounts found" message.
+                Log.w(TAG, "No Google credential available for explicit sign-in", e)
+                GoogleSignInResult.Error(
+                    "Google Sign-In is unavailable. Check Google Play services and " +
+                        "your Google account settings, then try again.",
+                    e
+                )
+            } catch (e: GetCredentialException) {
+                Log.e(TAG, "Sign-in failed", e)
+                GoogleSignInResult.Error("Sign-in failed: ${e.message}", e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Unexpected error during sign-in", e)
+                GoogleSignInResult.Error("Unexpected error: ${e.message}", e)
+            }
         }
-    }
-    
+
     private suspend fun handleSignInResponse(response: GetCredentialResponse): GoogleSignInResult {
         val credential = response.credential
-        
+
         return when (credential) {
             is CustomCredential -> {
                 val isGoogleIdCredential =
                     credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL ||
-                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL
+                        credential.type ==
+                        GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL
 
                 if (isGoogleIdCredential) {
                     try {
                         val googleIdCredential = GoogleIdTokenCredential.createFrom(credential.data)
                         val email = googleIdCredential.email?.takeIf { it.isNotBlank() }
                             ?: return GoogleSignInResult.Error(
-                                "Google Sign-In did not return an email address for the selected account."
+                                "Google Sign-In did not return an email address for the selected " +
+                                    "account."
                             )
-                        
+
                         val account = GoogleAccount(
                             email = email,
                             displayName = googleIdCredential.displayName,
                             photoUrl = googleIdCredential.profilePictureUri?.toString()
                         )
-                        
+
                         _currentAccount.value = account
                         _isSignedIn.value = true
-                        
+
                         // Persist account info for background session restoration
                         tokenStorage.saveAccountInfo(
                             email = account.email,
                             displayName = account.displayName,
                             photoUrl = account.photoUrl
                         )
-                        
+
                         Log.i(TAG, "Google identity sign-in succeeded")
 
                         // An explicit account selection starts a fresh Drive authorization
@@ -190,10 +194,10 @@ class GoogleAuthManager @Inject constructor(
                         authorizationResolution = null
                         _needsDriveConsent.value = false
                         tokenStorage.clearToken()
-                        
+
                         // Authorize for Drive access
                         requestDriveAuthorization()
-                        
+
                         GoogleSignInResult.Success(account)
                     } catch (e: CancellationException) {
                         throw e
@@ -209,11 +213,13 @@ class GoogleAuthManager @Inject constructor(
                 }
             }
             else -> {
-                GoogleSignInResult.Error("Unexpected credential class: ${credential::class.java.name}")
+                GoogleSignInResult.Error(
+                    "Unexpected credential class: ${credential::class.java.name}"
+                )
             }
         }
     }
-    
+
     /**
      * Request Drive access after sign-in. True when granted immediately, false when the user
      * still has to consent.
@@ -221,10 +227,10 @@ class GoogleAuthManager @Inject constructor(
     private suspend fun requestDriveAuthorization(): Boolean = withContext(Dispatchers.IO) {
         try {
             Log.d(TAG, "Requesting Drive authorization")
-            
+
             authorizationResolution = null
             authorizationResult = authorizationClient.authorize(buildDriveAuthRequest()).await()
-            
+
             if (authorizationResult?.hasResolution() == true) {
                 authorizationResolution = authorizationResult?.pendingIntent
                 Log.d(TAG, "Drive authorization requires user consent - pendingIntent available")
@@ -241,7 +247,7 @@ class GoogleAuthManager @Inject constructor(
                         "drive.file scope granted: $hasDriveScope, scopes: $grantedScopes"
                 )
                 _needsDriveConsent.value = false
-                
+
                 if (accessToken == null || !hasDriveScope) {
                     // This is the classic cause of "Permission denied. Check Drive access.":
                     // the token was issued but does not carry drive.file, so the Drive API
@@ -249,7 +255,8 @@ class GoogleAuthManager @Inject constructor(
                     Log.e(
                         TAG,
                         "Drive authorization did not grant the drive.file scope. " +
-                            "Ensure the OAuth consent screen for client ${BuildConfig.GOOGLE_WEB_CLIENT_ID} " +
+                            "Ensure the OAuth consent screen for client " +
+                            "${BuildConfig.GOOGLE_WEB_CLIENT_ID} " +
                             "includes https://www.googleapis.com/auth/drive.file"
                     )
                     authorizationResult = null
@@ -257,11 +264,11 @@ class GoogleAuthManager @Inject constructor(
                     tokenStorage.clearToken()
                     return@withContext false
                 }
-                
+
                 // Persist the access token for background workers
                 tokenStorage.saveAccessToken(accessToken)
                 Log.d(TAG, "Access token persisted to secure storage")
-                
+
                 true
             }
         } catch (e: ApiException) {
@@ -270,7 +277,11 @@ class GoogleAuthManager @Inject constructor(
             if (resolution != null) {
                 authorizationResult = null
                 authorizationResolution = resolution
-                Log.d(TAG, "Drive authorization requires user consent (ApiException) - pendingIntent available")
+                Log.d(
+                    TAG,
+                    "Drive authorization requires user consent (ApiException) - " +
+                        "pendingIntent available"
+                )
                 _needsDriveConsent.value = true
                 false
             } else {
@@ -278,7 +289,12 @@ class GoogleAuthManager @Inject constructor(
                 authorizationResolution = null
                 _needsDriveConsent.value = false
                 tokenStorage.clearToken()
-                Log.e(TAG, "Failed to request Drive authorization (${e.status.statusCode}: ${e.status.statusMessage})", e)
+                Log.e(
+                    TAG,
+                    "Failed to request Drive authorization (${e.status.statusCode}: " +
+                        "${e.status.statusMessage})",
+                    e
+                )
                 false
             }
         } catch (e: CancellationException) {
@@ -292,7 +308,7 @@ class GoogleAuthManager @Inject constructor(
             false
         }
     }
-    
+
     /** Re-requests authorization and obtains the access token after the user consents. */
     suspend fun completeConsentFlow(): Boolean =
         authOperationMutex.withLock { completeConsentFlowUnlocked() }
@@ -302,7 +318,7 @@ class GoogleAuthManager @Inject constructor(
             Log.d(TAG, "Completing consent flow, re-requesting authorization")
             _needsDriveConsent.value = false
             authorizationResolution = null
-            
+
             authorizationResult = authorizationClient.authorize(buildDriveAuthRequest()).await()
 
             if (authorizationResult?.hasResolution() == true) {
@@ -311,13 +327,17 @@ class GoogleAuthManager @Inject constructor(
                 Log.w(TAG, "Drive consent still requires user resolution after consent flow")
                 return@withContext false
             }
-            
+
             val accessToken = authorizationResult?.accessToken
             val grantedScopes = authorizationResult?.grantedScopes.orEmpty()
             val hasDriveScope = grantedScopes.any { it.contains(DriveScopes.DRIVE_FILE) }
             val hasToken = accessToken != null && hasDriveScope
-            Log.i(TAG, "Consent flow completed, accessToken present: $hasToken, drive.file scope: $hasDriveScope")
-            
+            Log.i(
+                TAG,
+                "Consent flow completed, accessToken present: $hasToken, drive." +
+                    "file scope: $hasDriveScope"
+            )
+
             // Persist the access token for background workers
             if (accessToken != null && hasDriveScope) {
                 tokenStorage.saveAccessToken(accessToken)
@@ -327,14 +347,19 @@ class GoogleAuthManager @Inject constructor(
                 authorizationResolution = null
                 tokenStorage.clearToken()
             }
-            
+
             hasToken
         } catch (e: ApiException) {
             authorizationResult = null
             authorizationResolution = e.status.resolution
             _needsDriveConsent.value = authorizationResolution != null
             tokenStorage.clearToken()
-            Log.e(TAG, "Failed to complete consent flow (${e.status.statusCode}: ${e.status.statusMessage})", e)
+            Log.e(
+                TAG,
+                "Failed to complete consent flow (${e.status.statusCode}: " +
+                    "${e.status.statusMessage})",
+                e
+            )
             false
         } catch (e: CancellationException) {
             throw e
@@ -347,7 +372,7 @@ class GoogleAuthManager @Inject constructor(
             false
         }
     }
-    
+
     /**
      * Build the Drive authorization request.
      *
@@ -377,11 +402,11 @@ class GoogleAuthManager @Inject constructor(
 
         return builder.build()
     }
-    
+
     /** Pending intent that resolves the Drive consent flow, or null when none is outstanding. */
     fun getDriveAuthorizationPendingIntent(): PendingIntent? =
         authorizationResolution ?: authorizationResult?.pendingIntent
-    
+
     /**
      * Drive access token, or null when not signed in or not authorized. Falls back to the
      * persisted token, which is what background workers rely on.
@@ -404,7 +429,7 @@ class GoogleAuthManager @Inject constructor(
                     tokenStorage.clearToken()
                 }
             }
-            
+
             // Fallback to persisted token storage (for background workers)
             val persistedToken = tokenStorage.getAccessToken()
             if (persistedToken != null) {
@@ -437,7 +462,7 @@ class GoogleAuthManager @Inject constructor(
                 Log.d(TAG, "Using persisted token from storage")
                 return@withContext persistedToken
             }
-            
+
             Log.w(TAG, "No access token available (memory or storage)")
             null
         } catch (e: CancellationException) {
@@ -518,14 +543,14 @@ class GoogleAuthManager @Inject constructor(
     private suspend fun refreshAccessTokenUnlocked(): Boolean = withContext(Dispatchers.IO) {
         try {
             Log.d(TAG, "Refreshing access token")
-            
+
             // Re-authorize to get a fresh token. Clear the old result before
             // awaiting so an exception cannot leave a stale token readable.
             authorizationResult = null
             authorizationResolution = null
             _needsDriveConsent.value = false
             authorizationResult = authorizationClient.authorize(buildDriveAuthRequest()).await()
-            
+
             if (authorizationResult?.hasResolution() == true) {
                 authorizationResolution = authorizationResult?.pendingIntent
                 Log.d(TAG, "Refresh requires user consent")
@@ -538,8 +563,11 @@ class GoogleAuthManager @Inject constructor(
                 val grantedScopes = authorizationResult?.grantedScopes.orEmpty()
                 val hasDriveScope = grantedScopes.any { it.contains(DriveScopes.DRIVE_FILE) }
                 val hasToken = accessToken != null && hasDriveScope
-                Log.i(TAG, "Token refreshed successfully: $hasToken (drive.file scope: $hasDriveScope)")
-                
+                Log.i(
+                    TAG,
+                    "Token refreshed successfully: $hasToken (drive.file scope: $hasDriveScope)"
+                )
+
                 // Persist the refreshed token
                 if (accessToken != null && hasDriveScope) {
                     tokenStorage.saveAccessToken(accessToken)
@@ -549,7 +577,7 @@ class GoogleAuthManager @Inject constructor(
                     authorizationResolution = null
                     tokenStorage.clearToken()
                 }
-                
+
                 hasToken
             }
         } catch (e: ApiException) {
@@ -568,7 +596,7 @@ class GoogleAuthManager @Inject constructor(
             false
         }
     }
-    
+
     suspend fun signOut() = withContext(Dispatchers.IO + NonCancellable) {
         authOperationMutex.withLock { signOutUnlocked() }
     }
@@ -605,53 +633,54 @@ class GoogleAuthManager @Inject constructor(
 
         Log.i(TAG, "Finished Google sign out cleanup")
     }
-    
+
     /** Silently restore the last authorized account at launch. Needs an Activity for Credential Manager UI. */
     suspend fun restoreSession(activity: Activity): Boolean =
         authOperationMutex.withLock { restoreSessionUnlocked(activity) }
 
-    private suspend fun restoreSessionUnlocked(activity: Activity): Boolean = withContext(Dispatchers.Main) {
-        val webClientId = configuredWebClientId()
-        if (webClientId == null) {
-            Log.w(TAG, "Skipping session restore: GOOGLE_WEB_CLIENT_ID is blank")
-            return@withContext false
+    private suspend fun restoreSessionUnlocked(activity: Activity): Boolean =
+        withContext(Dispatchers.Main) {
+            val webClientId = configuredWebClientId()
+            if (webClientId == null) {
+                Log.w(TAG, "Skipping session restore: GOOGLE_WEB_CLIENT_ID is blank")
+                return@withContext false
+            }
+
+            try {
+                Log.d(TAG, "Attempting to restore session")
+
+                val credentialManager = CredentialManager.create(activity)
+
+                // Session restore intentionally uses GetGoogleIdOption so Credential
+                // Manager can restrict the request to previously authorized accounts.
+                val googleIdOption = GetGoogleIdOption.Builder()
+                    .setServerClientId(webClientId)
+                    .setFilterByAuthorizedAccounts(true) // Only previously authorized accounts
+                    .setAutoSelectEnabled(true) // Auto-select if only one account
+                    .build()
+
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleIdOption)
+                    .build()
+
+                val response = credentialManager.getCredential(activity, request)
+                val result = handleSignInResponse(response)
+
+                result is GoogleSignInResult.Success
+            } catch (e: NoCredentialException) {
+                Log.d(TAG, "No saved credentials to restore")
+                false
+            } catch (e: GetCredentialCancellationException) {
+                Log.d(TAG, "Session restore cancelled")
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to restore session", e)
+                false
+            }
         }
 
-        try {
-            Log.d(TAG, "Attempting to restore session")
-            
-            val credentialManager = CredentialManager.create(activity)
-            
-            // Session restore intentionally uses GetGoogleIdOption so Credential
-            // Manager can restrict the request to previously authorized accounts.
-            val googleIdOption = GetGoogleIdOption.Builder()
-                .setServerClientId(webClientId)
-                .setFilterByAuthorizedAccounts(true) // Only previously authorized accounts
-                .setAutoSelectEnabled(true) // Auto-select if only one account
-                .build()
-            
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleIdOption)
-                .build()
-            
-            val response = credentialManager.getCredential(activity, request)
-            val result = handleSignInResponse(response)
-            
-            result is GoogleSignInResult.Success
-        } catch (e: NoCredentialException) {
-            Log.d(TAG, "No saved credentials to restore")
-            false
-        } catch (e: GetCredentialCancellationException) {
-            Log.d(TAG, "Session restore cancelled")
-            false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to restore session", e)
-            false
-        }
-    }
-    
     /**
      * Silent restore for background operations (WorkManager), with no UI: account info comes
      * from encrypted storage, then re-authorization is attempted with Play Services.
@@ -676,30 +705,30 @@ class GoogleAuthManager @Inject constructor(
             Log.w(TAG, "Skipping silent session restore: GOOGLE_WEB_CLIENT_ID is blank")
             return@withContext false
         }
-        
+
         val storageStatus = tokenStorage.getStorageStatus()
         Log.d(TAG, "Token storage status: $storageStatus")
-        
+
         if (!tokenStorage.hasAccountInfo()) {
             Log.d(TAG, "No stored account info - user needs to sign in via UI")
             return@withContext false
         }
-        
+
         // Restore account info to state
         val storedAccount = tokenStorage.getStoredAccount()
         if (storedAccount != null) {
             _currentAccount.value = storedAccount
             Log.d(TAG, "Restored Google account info from secure storage")
         }
-        
+
         // Silent re-authorization can work here because Play Services caches the authorization
         try {
             Log.d(TAG, "Attempting silent re-authorization with Google Play Services")
-            
+
             authorizationResult = null
             authorizationResolution = null
             authorizationResult = authorizationClient.authorize(buildDriveAuthRequest()).await()
-            
+
             // Check if we got a token without needing user consent
             if (authorizationResult?.hasResolution() == true) {
                 authorizationResolution = authorizationResult?.pendingIntent
@@ -709,7 +738,7 @@ class GoogleAuthManager @Inject constructor(
             }
             authorizationResolution = null
             _needsDriveConsent.value = false
-            
+
             val accessToken = authorizationResult?.accessToken
             val grantedScopes = authorizationResult?.grantedScopes.orEmpty()
             val hasDriveScope = grantedScopes.any { it.contains(DriveScopes.DRIVE_FILE) }
@@ -720,20 +749,24 @@ class GoogleAuthManager @Inject constructor(
                 Log.i(TAG, "Successfully restored the Google session silently")
                 return@withContext true
             }
-            
-            Log.w(TAG, "Re-authorization completed but no drive.file-scoped access token received (scopes: $grantedScopes)")
+
+            Log.w(
+                TAG,
+                "Re-authorization completed but no drive.file-scoped access token " +
+                    "received (scopes: $grantedScopes)"
+            )
             authorizationResult = null
             authorizationResolution = null
             tokenStorage.clearToken()
             return@withContext false
-            
         } catch (e: ApiException) {
             authorizationResult = null
             authorizationResolution = e.status.resolution
             _needsDriveConsent.value = authorizationResolution != null
             Log.w(
                 TAG,
-                "Silent re-authorization failed (${e.status.statusCode}: ${e.status.statusMessage})",
+                "Silent re-authorization failed (${e.status.statusCode}: " +
+                    "${e.status.statusMessage})",
                 e
             )
 

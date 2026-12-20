@@ -2,6 +2,11 @@ package me.avinas.tempo.data.enrichment
 
 import android.util.Log
 import android.util.LruCache
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
 import me.avinas.tempo.data.local.dao.AlbumDao
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.ArtistDao
@@ -14,13 +19,17 @@ import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.local.entities.GenreSource
 import me.avinas.tempo.data.local.entities.Track
-import me.avinas.tempo.data.remote.musicbrainz.*
+import me.avinas.tempo.data.remote.musicbrainz.ArtistLookupResponse
+import me.avinas.tempo.data.remote.musicbrainz.CoverArtArchiveApi
+import me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit
+import me.avinas.tempo.data.remote.musicbrainz.MBRecording
+import me.avinas.tempo.data.remote.musicbrainz.MBRelease
+import me.avinas.tempo.data.remote.musicbrainz.MBReleaseGroup
+import me.avinas.tempo.data.remote.musicbrainz.MusicBrainzApi
+import me.avinas.tempo.data.remote.musicbrainz.RecordingLookupResponse
+import me.avinas.tempo.data.remote.musicbrainz.RecordingSearchResponse
+import me.avinas.tempo.data.remote.musicbrainz.ReleaseGroupSearchResponse
 import me.avinas.tempo.utils.ArtistParser
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Enriches track metadata and cover art via MusicBrainz and Cover Art Archive APIs.
@@ -34,19 +43,22 @@ class MusicBrainzEnrichmentService @Inject constructor(
     private val artistDao: ArtistDao,
     private val albumDao: AlbumDao,
     private val artistAliasDao: ArtistAliasDao,
-    private val coverArtSourcePreference: CoverArtSourcePreference,
+    private val coverArtSourcePreference: CoverArtSourcePreference
 ) {
     companion object {
         private const val TAG = "MBEnrichmentService"
         private const val MIN_SEARCH_SCORE = 80 // Minimum match score to accept
         private const val MIN_TITLE_SIMILARITY = 0.85 // Minimum title similarity to accept a match
-        private const val MIN_FUZZY_TITLE_SIMILARITY = 0.70 // For fuzzy searches, require slightly lower but still reasonable match
+
+        // For fuzzy searches, require slightly lower but still reasonable match
+        private const val MIN_FUZZY_TITLE_SIMILARITY = 0.70
         private const val MAX_COVER_RELEASE_CANDIDATES = 8
         private const val MUSICBRAINZ_MIN_REQUEST_INTERVAL_NS = 1_000_000_000L
-        
+
         // Pre-compiled regex pattern to avoid repeated native memory allocation
-        private val CAA_INDEX_PATTERN = Regex("""^https?://coverartarchive\.org/(release|release-group)/[a-f0-9-]+/?$""")
-        
+        private val CAA_INDEX_PATTERN =
+            Regex("""^https?://coverartarchive\.org/(release|release-group)/[a-f0-9-]+/?$""")
+
         /**
          * Fix HTTP URLs to use HTTPS for better reliability.
          * Cover Art Archive and Internet Archive use HTTPS for actual images,
@@ -57,28 +69,28 @@ class MusicBrainzEnrichmentService @Inject constructor(
             if (url.isNullOrBlank()) return url
             // Convert http:// to https:// for coverartarchive.org and archive.org domains
             return when {
-                url.startsWith("http://coverartarchive.org") -> 
+                url.startsWith("http://coverartarchive.org") ->
                     url.replace("http://coverartarchive.org", "https://coverartarchive.org")
-                url.startsWith("http://archive.org") -> 
+                url.startsWith("http://archive.org") ->
                     url.replace("http://archive.org", "https://archive.org")
-                url.startsWith("http://ia") && url.contains(".us.archive.org") -> 
+                url.startsWith("http://ia") && url.contains(".us.archive.org") ->
                     url.replaceFirst("http://", "https://")
                 else -> url
             }
         }
-        
+
         /** False for Cover Art Archive JSON index endpoints and anything ending in `.json`. */
         private fun isValidAlbumArtUrl(url: String?): Boolean {
             if (url.isNullOrBlank()) return false
-            
+
             // Reject .json extension
             if (url.endsWith(".json", ignoreCase = true)) return false
-            
+
             // Reject Cover Art Archive index endpoints (return JSON)
             // Pattern: .../release/{mbid} or .../release-group/{mbid} possibly with trailing slash
             // Valid image URLs usually have /front, /back, or .jpg/.png extension
             if (CAA_INDEX_PATTERN.matches(url)) return false
-            
+
             return true
         }
     }
@@ -126,7 +138,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         val albumArtUrl: String,
         val albumArtUrlSmall: String? = null,
         val albumArtUrlLarge: String? = null,
-        val albumTitle: String? = null,
+        val albumTitle: String? = null
     )
 
     sealed class CoverArtSearchResult {
@@ -144,7 +156,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
      */
     suspend fun searchCoverArt(
         track: Track,
-        currentMetadata: EnrichedMetadata? = null,
+        currentMetadata: EnrichedMetadata? = null
     ): CoverArtSearchResult {
         if (ArtistParser.isUnknownArtist(track.artist)) return CoverArtSearchResult.NotFound
 
@@ -160,7 +172,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                             candidateTitle = knownRecording.title.orEmpty(),
                             candidateArtists = knownRecording.artistCredit
                                 .orEmpty()
-                                .mapNotNull { it.name ?: it.artist?.name },
+                                .mapNotNull { it.name ?: it.artist?.name }
                         )
                 } else {
                     false
@@ -176,7 +188,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                             albumArtUrl = best,
                             albumArtUrlSmall = art.small,
                             albumArtUrlLarge = art.large,
-                            albumTitle = currentMetadata?.albumTitle ?: track.album,
+                            albumTitle = currentMetadata?.albumTitle ?: track.album
                         )
                     )
                 }
@@ -192,7 +204,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                             albumArtUrl = best,
                             albumArtUrlSmall = art.small,
                             albumArtUrlLarge = art.large,
-                            albumTitle = currentMetadata.albumTitle ?: track.album,
+                            albumTitle = currentMetadata.albumTitle ?: track.album
                         )
                     )
                 }
@@ -201,7 +213,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
             val result = searchRecording(
                 title = track.title,
                 artist = track.artist,
-                strictCoverMatching = true,
+                strictCoverMatching = true
             )
             val recording = when (result) {
                 is SearchResult.Found -> result.recording
@@ -219,7 +231,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 ?: currentMetadata?.albumTitle?.takeIf { it.isNotBlank() }
             val attemptedReleaseGroups = mutableSetOf<String>()
 
-            for (release in rankMusicBrainzReleases(releases, albumHint).take(MAX_COVER_RELEASE_CANDIDATES)) {
+            for (release in rankMusicBrainzReleases(
+                releases,
+                albumHint
+            ).take(MAX_COVER_RELEASE_CANDIDATES)) {
                 val releaseArt = fetchCoverArt(release.id, strict = true)
                 val releaseGroupId = release.releaseGroup?.id
                 val groupArt = if (
@@ -241,7 +256,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                         albumArtUrlLarge = art.large,
                         albumTitle = release.title.ifBlank {
                             currentMetadata?.albumTitle ?: track.album.orEmpty()
-                        },
+                        }
                     )
                 )
             }
@@ -258,22 +273,26 @@ class MusicBrainzEnrichmentService @Inject constructor(
     suspend fun enrichTrack(track: Track, forceRefresh: Boolean = false): EnrichmentResult {
         Log.d(TAG, "Enriching track: '${track.title}' by '${track.artist}'")
 
-        // Skip enrichment if artist is empty/unknown - MediaSession often sends 
+        // Skip enrichment if artist is empty/unknown - MediaSession often sends
         // metadata in multiple callbacks, artist may arrive later
         if (ArtistParser.isUnknownArtist(track.artist)) {
-            Log.d(TAG, "Skipping enrichment for track ${track.id}: artist is empty/unknown, waiting for metadata update")
+            Log.d(
+                TAG,
+                "Skipping enrichment for track ${track.id}: artist is empty/" +
+                    "unknown, waiting for metadata update"
+            )
             return EnrichmentResult.NotFound("Artist metadata not yet available")
         }
 
         // Check existing metadata
         val existingMetadata = enrichedMetadataDao.forTrackSync(track.id)
-        
+
         if (existingMetadata != null && !forceRefresh) {
             if (existingMetadata.isCacheValid()) {
                 Log.d(TAG, "Cache hit for track ${track.id}")
                 return EnrichmentResult.CacheHit
             }
-            
+
             if (existingMetadata.enrichmentStatus == EnrichmentStatus.NOT_FOUND) {
                 Log.d(TAG, "Track previously not found in MusicBrainz")
                 return EnrichmentResult.AlreadyEnriched
@@ -282,7 +301,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
 
         // Search MusicBrainz for the track
         val searchResult = searchRecording(track.title, track.artist)
-        
+
         return when (searchResult) {
             is SearchResult.Found -> {
                 // Check if we already have metadata for this MusicBrainz ID.
@@ -295,7 +314,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     ?.takeIf { !forceRefresh || !it.albumArtUrl.isNullOrBlank() }
                 if (reusableByMbid != null) {
                     // Reuse existing metadata for different track with same MB ID
-                    Log.d(TAG, "Deduplication: reusing metadata from track ${reusableByMbid.trackId}")
+                    Log.d(
+                        TAG,
+                        "Deduplication: reusing metadata from track ${reusableByMbid.trackId}"
+                    )
                     val reusable = reusableByMbid.copy(
                         id = existingMetadata?.id ?: 0,
                         trackId = track.id,
@@ -303,7 +325,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     )
                     val copied = preserveUserSelectedArtwork(
                         current = existingMetadata,
-                        replacement = reusable,
+                        replacement = reusable
                     )
                     enrichedMetadataDao.upsertFromAutomaticEnrichment(copied)
                     val persisted = enrichedMetadataDao.forTrackSync(track.id) ?: copied
@@ -313,13 +335,13 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 // Fetch detailed metadata
                 fetchAndStoreMetadata(track, searchResult.recording, existingMetadata)
             }
-            
+
             is SearchResult.NotFound -> {
                 val metadata = createNotFoundMetadata(track, existingMetadata, searchResult.reason)
                 enrichedMetadataDao.upsertFromAutomaticEnrichment(metadata)
                 EnrichmentResult.NotFound(searchResult.reason)
             }
-            
+
             is SearchResult.Error -> {
                 if (existingMetadata != null) {
                     val updated = existingMetadata.copy(
@@ -338,23 +360,23 @@ class MusicBrainzEnrichmentService @Inject constructor(
     private suspend fun searchRecording(
         title: String,
         artist: String,
-        strictCoverMatching: Boolean = false,
+        strictCoverMatching: Boolean = false
     ): SearchResult {
         // Try multiple search strategies
         val searchStrategies = buildSearchStrategies(
             title = title,
             artist = artist,
-            preserveExplicitVersion = strictCoverMatching,
+            preserveExplicitVersion = strictCoverMatching
         )
-        
+
         for ((index, query) in searchStrategies.withIndex()) {
             Log.d(TAG, "Search query (strategy ${index + 1}/${searchStrategies.size}): $query")
-            
+
             try {
                 val response = withMusicBrainzRateLimit {
                     musicBrainzApi.searchRecordings(query = query, limit = 5)
                 }
-                
+
                 if (!response.isSuccessful) {
                     val errorBody = response.errorBody()?.string()
                     Log.e(TAG, "Search failed: ${response.code()} - $errorBody")
@@ -374,7 +396,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                             searchResponse = searchResponse,
                             title = title,
                             artist = artist,
-                            strictCoverMatching = strictCoverMatching,
+                            strictCoverMatching = strictCoverMatching
                         )
                     ) {
                         is SearchResult.Found -> return processed
@@ -382,7 +404,6 @@ class MusicBrainzEnrichmentService @Inject constructor(
                         is SearchResult.NotFound -> Unit
                     }
                 }
-                
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -392,25 +413,28 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 }
             }
         }
-        
+
         Log.d(TAG, "No recordings found for '$title' by '$artist' after trying all strategies")
         return SearchResult.NotFound("No matching recordings found")
     }
-    
+
     private fun buildSearchStrategies(
         title: String,
         artist: String,
-        preserveExplicitVersion: Boolean = false,
+        preserveExplicitVersion: Boolean = false
     ): List<String> {
         val strategies = mutableListOf<String>()
-        
+
         val titleVariants =
-            if (preserveExplicitVersion) coverSearchTitleVariants(title)
-            else listOf(ArtistParser.cleanTrackTitle(title))
+            if (preserveExplicitVersion) {
+                coverSearchTitleVariants(title)
+            } else {
+                listOf(ArtistParser.cleanTrackTitle(title))
+            }
         val cleanTitle = titleVariants.last()
         val allArtists = ArtistParser.getAllArtists(artist)
         val primaryArtist = ArtistParser.getPrimaryArtist(artist)
-        
+
         val escapedTitle = escapeLucene(cleanTitle)
         val escapedPrimaryArtist = escapeLucene(primaryArtist)
 
@@ -421,10 +445,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 "recording:\"${escapeLucene(versionedTitle)}\" AND artist:\"$escapedPrimaryArtist\""
             )
         }
-        
+
         // Strategy 1: Exact cleaned title + primary artist.
         strategies.add("recording:\"$escapedTitle\" AND artist:\"$escapedPrimaryArtist\"")
-        
+
         // Strategy 2: Try each artist if there are multiple
         for (artistName in allArtists.take(3)) {
             if (artistName != primaryArtist) {
@@ -432,20 +456,20 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 strategies.add("recording:\"$escapedTitle\" AND artist:\"$escaped\"")
             }
         }
-        
+
         // Strategy 3: Fuzzy title match with primary artist
         if (cleanTitle.length > 3) {
             strategies.add("recording:($escapedTitle~) AND artist:\"$escapedPrimaryArtist\"")
         }
-        
+
         // Strategy 4: Title only (for unique track names)
         if (cleanTitle.length > 5) {
             strategies.add("recording:\"$escapedTitle\"")
         }
-        
+
         return strategies.distinct()
     }
-    
+
     /**
      * Pick the best recording, validating both artist and title similarity.
      *
@@ -456,27 +480,30 @@ class MusicBrainzEnrichmentService @Inject constructor(
         searchResponse: RecordingSearchResponse,
         title: String,
         artist: String,
-        strictCoverMatching: Boolean = false,
+        strictCoverMatching: Boolean = false
     ): SearchResult {
         val searchArtists = ArtistParser.getAllArtists(artist)
         val cleanedSearchTitle = ArtistParser.cleanTrackTitle(title)
 
-        fun hasMatchingArtist(credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>): Boolean =
-            if (strictCoverMatching) {
-                credits.any { credit ->
-                    listOfNotNull(credit.name, credit.artist?.name).any { isSafeCoverArtistMatch(artist, it) }
+        fun hasMatchingArtist(
+            credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>
+        ): Boolean = if (strictCoverMatching) {
+            credits.any { credit ->
+                listOfNotNull(credit.name, credit.artist?.name).any {
+                    isSafeCoverArtistMatch(artist, it)
                 }
-            } else {
-                matchesRecordingArtistCredits(artist, credits)
             }
-        
+        } else {
+            matchesRecordingArtistCredits(artist, credits)
+        }
+
         // Find best match with score above threshold
         // Validate BOTH artist AND title to prevent wrong matches
         val bestMatch = searchResponse.recordings
-            .filter { recording -> 
+            .filter { recording ->
                 val score = recording.score ?: 0
                 if (score < MIN_SEARCH_SCORE) return@filter false
-                
+
                 // Calculate title similarity. In picker mode the conservative cover
                 // matcher is authoritative: it understands equivalent remaster/live
                 // suffixes that the legacy Levenshtein score would otherwise reject.
@@ -490,38 +517,51 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     } else {
                         calculateTitleSimilarity(cleanedSearchTitle, recordingTitle)
                     }
-                
+
                 // Title must be at least 85% similar
                 if (titleSimilarity < MIN_TITLE_SIMILARITY) {
-                    Log.v(TAG, "Rejected '${recordingTitle}': title similarity ${(titleSimilarity * 100).toInt()}% < ${(MIN_TITLE_SIMILARITY * 100).toInt()}%")
+                    Log.v(
+                        TAG,
+                        "Rejected '$recordingTitle': title similarity " +
+                            "${(titleSimilarity * 100).toInt()}% < " +
+                            "${(MIN_TITLE_SIMILARITY * 100).toInt()}%"
+                    )
                     return@filter false
                 }
-                
+
                 // Verify at least one artist matches
-                val recordingArtists = recording.artistCredit?.mapNotNull { it.name ?: it.artist?.name } ?: emptyList()
-                
+                val recordingArtists =
+                    recording.artistCredit?.mapNotNull { it.name ?: it.artist?.name } ?: emptyList()
+
                 val hasArtistMatch = hasMatchingArtist(recording.artistCredit.orEmpty())
-                
+
                 if (!hasArtistMatch) {
-                    Log.v(TAG, "Rejected '${recordingTitle}' by ${recordingArtists}: no matching artist in $searchArtists")
+                    Log.v(
+                        TAG,
+                        "Rejected '$recordingTitle' by $recordingArtists: no matching " +
+                            "artist in $searchArtists"
+                    )
                 }
-                
+
                 hasArtistMatch
             }
             .maxByOrNull { it.score ?: 0 }
 
         if (bestMatch != null) {
-            Log.d(TAG, "Found match: '${bestMatch.title}' (score: ${bestMatch.score}, id: ${bestMatch.id})")
+            Log.d(
+                TAG,
+                "Found match: '${bestMatch.title}' (score: ${bestMatch.score}, id: ${bestMatch.id})"
+            )
             return SearchResult.Found(bestMatch)
         }
-        
+
         // Fallback: Try to find a match with slightly relaxed criteria but STILL validate title and artist
         // This helps when the MusicBrainz score is lower but the match is actually correct
         val relaxedMatch = searchResponse.recordings
             .filter { recording ->
                 val score = recording.score ?: 0
                 if (score < MIN_SEARCH_SCORE - 15) return@filter false // Allow scores down to 65
-                
+
                 val recordingTitle = recording.title ?: return@filter false
                 val titleSimilarity =
                     if (strictCoverMatching) {
@@ -532,62 +572,71 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     } else {
                         calculateTitleSimilarity(cleanedSearchTitle, recordingTitle)
                     }
-                
+
                 // For relaxed matching, still require reasonable title similarity
                 if (titleSimilarity < MIN_FUZZY_TITLE_SIMILARITY) return@filter false
-                
+
                 // Must have at least one matching artist
                 hasMatchingArtist(recording.artistCredit.orEmpty())
             }
             .maxByOrNull { it.score ?: 0 }
-        
+
         if (relaxedMatch != null) {
             val titleSim = calculateTitleSimilarity(cleanedSearchTitle, relaxedMatch.title ?: "")
-            Log.d(TAG, "Found relaxed match: '${relaxedMatch.title}' (score: ${relaxedMatch.score}, titleSim: ${(titleSim * 100).toInt()}%, id: ${relaxedMatch.id})")
+            Log.d(
+                TAG,
+                "Found relaxed match: '${relaxedMatch.title}' (score: " +
+                    "${relaxedMatch.score}, titleSim: ${(titleSim * 100).toInt()}%, " +
+                    "id: ${relaxedMatch.id})"
+            )
             return SearchResult.Found(relaxedMatch)
         }
-        
-        Log.d(TAG, "No recordings with score >= ${MIN_SEARCH_SCORE - 15}, sufficient title similarity, and matching artist for '$title' by '$artist'")
+
+        Log.d(
+            TAG,
+            "No recordings with score >= ${MIN_SEARCH_SCORE - 15}, sufficient " +
+                "title similarity, and matching artist for '$title' by '$artist'"
+        )
         return SearchResult.NotFound("No high-confidence matches found")
     }
-    
+
     /** Levenshtein-based title similarity, from 0.0 (completely different) to 1.0 (identical). */
     private fun calculateTitleSimilarity(title1: String, title2: String): Double {
         val norm1 = title1.lowercase().trim()
         val norm2 = title2.lowercase().trim()
-        
+
         if (norm1 == norm2) return 1.0
         if (norm1.isEmpty() || norm2.isEmpty()) return 0.0
-        
+
         // Check if one contains the other (e.g., "Paracetamol" vs "Paracetamol (Remix)")
         if (norm1.contains(norm2) || norm2.contains(norm1)) {
             val shorter = minOf(norm1.length, norm2.length)
             val longer = maxOf(norm1.length, norm2.length)
             return shorter.toDouble() / longer // Partial credit based on length difference
         }
-        
+
         // Calculate Levenshtein distance-based similarity
         val distance = levenshteinDistance(norm1, norm2)
         val maxLen = maxOf(norm1.length, norm2.length)
         return 1.0 - (distance.toDouble() / maxLen)
     }
-    
+
     private fun levenshteinDistance(s1: String, s2: String): Int {
         val m = s1.length
         val n = s2.length
-        
+
         // Use two rows instead of full matrix for memory efficiency
         var prevRow = IntArray(n + 1) { it }
         var currRow = IntArray(n + 1)
-        
+
         for (i in 1..m) {
             currRow[0] = i
             for (j in 1..n) {
                 val cost = if (s1[i - 1] == s2[j - 1]) 0 else 1
                 currRow[j] = minOf(
-                    currRow[j - 1] + 1,      // insertion
-                    prevRow[j] + 1,          // deletion
-                    prevRow[j - 1] + cost    // substitution
+                    currRow[j - 1] + 1, // insertion
+                    prevRow[j] + 1, // deletion
+                    prevRow[j - 1] + cost // substitution
                 )
             }
             // Swap rows
@@ -595,21 +644,21 @@ class MusicBrainzEnrichmentService @Inject constructor(
             prevRow = currRow
             currRow = temp
         }
-        
+
         return prevRow[n]
     }
 
     private fun buildSearchQuery(title: String, artist: String): String {
         // Clean the title to remove embedded artist info
         val cleanTitle = ArtistParser.cleanTrackTitle(title)
-        
+
         // Get primary artist for search - MusicBrainz works better with single artist
         val primaryArtist = ArtistParser.getPrimaryArtist(artist)
-        
+
         // Escape special Lucene characters
         val escapedTitle = escapeLucene(cleanTitle)
         val escapedArtist = escapeLucene(primaryArtist)
-        
+
         return "recording:\"$escapedTitle\" AND artist:\"$escapedArtist\""
     }
 
@@ -627,28 +676,29 @@ class MusicBrainzEnrichmentService @Inject constructor(
         try {
             // Fetch full recording details
             val recordingDetails = fetchRecordingDetails(recording.id)
-            
+
             // Get primary release (album)
             val primaryRelease = selectMusicBrainzAlbumRelease(
-                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(), track.album,
+                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(),
+                track.album
             )
-            
+
             // Get artist info - collect all artists for better metadata
             val artistCredits = recordingDetails?.artistCredit ?: recording.artistCredit
             val primaryArtist = artistCredits?.firstOrNull()?.artist
-            
+
             // Build complete artist name with all credited artists
             val allArtistNames = artistCredits?.mapNotNull { credit ->
                 val name = credit.name ?: credit.artist?.name
                 val joinPhrase = credit.joinphrase ?: ""
                 if (name != null) name + joinPhrase else null
             }?.joinToString("")?.trim() ?: primaryArtist?.name
-            
+
             // Fetch album art if release exists - try multiple approaches
             var albumArtUrl: String? = null
             var albumArtUrlSmall: String? = null
             var albumArtUrlLarge: String? = null
-            
+
             if (primaryRelease != null) {
                 // Try to fetch cover art regardless of coverArtArchive flags
                 // The flags may not always be accurate
@@ -658,7 +708,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     albumArtUrlSmall = coverArt.small
                     albumArtUrlLarge = coverArt.large
                 }
-                
+
                 // If still no cover art, try release group
                 if (albumArtUrl == null && primaryRelease.releaseGroup?.id != null) {
                     val releaseGroupArt = fetchReleaseGroupCoverArt(primaryRelease.releaseGroup.id)
@@ -669,29 +719,29 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     }
                 }
             }
-            
+
             // Extract tags and genres
             val tags = (recordingDetails?.tags ?: recording.tags)
                 ?.sortedByDescending { it.count ?: 0 }
                 ?.take(10)
                 ?.map { it.name }
                 ?: emptyList()
-            
+
             val genres = (recordingDetails?.genres ?: emptyList())
                 .map { it.name }
-            
+
             // Parse release year
             val releaseDate = primaryRelease?.releaseGroup?.firstReleaseDate
                 ?: primaryRelease?.date
                 ?: recording.firstReleaseDate
             val releaseYear = releaseDate?.take(4)?.toIntOrNull()
-            
+
             // Check if we should update album art based on source priority
             // MusicBrainz (priority 5) should not overwrite Spotify (priority 6)
             val currentSource = existingMetadata?.albumArtSource ?: AlbumArtSource.NONE
-            val shouldUpdateArt = albumArtUrl != null && 
+            val shouldUpdateArt = albumArtUrl != null &&
                 coverArtSourcePreference.shouldReplace(currentSource, AlbumArtSource.MUSICBRAINZ)
-            
+
             // Build metadata - use complete artist name that includes all credited artists
             // Respect existing album art if from higher priority source (e.g., Spotify)
             // Keep metadata supplied by Spotify, iTunes and Deezer when refreshing
@@ -705,61 +755,117 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 albumTitle = primaryRelease?.title ?: existingMetadata?.albumTitle,
                 releaseDate = releaseDate ?: existingMetadata?.releaseDate,
                 releaseYear = releaseYear ?: existingMetadata?.releaseYear,
-                releaseType = primaryRelease?.releaseGroup?.primaryType ?: existingMetadata?.releaseType,
-                albumArtUrl = if (shouldUpdateArt) albumArtUrl else (existingMetadata?.albumArtUrl ?: albumArtUrl),
-                albumArtUrlSmall = if (shouldUpdateArt) albumArtUrlSmall else (existingMetadata?.albumArtUrlSmall ?: albumArtUrlSmall),
-                albumArtUrlLarge = if (shouldUpdateArt) albumArtUrlLarge else (existingMetadata?.albumArtUrlLarge ?: albumArtUrlLarge),
+                releaseType =
+                primaryRelease?.releaseGroup?.primaryType ?: existingMetadata?.releaseType,
+                albumArtUrl = if (shouldUpdateArt) {
+                    albumArtUrl
+                } else {
+                    (
+                        existingMetadata?.albumArtUrl
+                            ?: albumArtUrl
+                        )
+                },
+                albumArtUrlSmall = if (shouldUpdateArt) {
+                    albumArtUrlSmall
+                } else {
+                    (
+                        existingMetadata?.albumArtUrlSmall
+                            ?: albumArtUrlSmall
+                        )
+                },
+                albumArtUrlLarge = if (shouldUpdateArt) {
+                    albumArtUrlLarge
+                } else {
+                    (
+                        existingMetadata?.albumArtUrlLarge
+                            ?: albumArtUrlLarge
+                        )
+                },
                 // Set source as MUSICBRAINZ only if we're actually updating the album art
-                albumArtSource = if (shouldUpdateArt) AlbumArtSource.MUSICBRAINZ 
-                                 else (existingMetadata?.albumArtSource ?: 
-                                       if (albumArtUrl != null) AlbumArtSource.MUSICBRAINZ else AlbumArtSource.NONE),
-                artistName = allArtistNames ?: primaryArtist?.name ?: recording.artistCredit?.firstOrNull()?.name ?: existingMetadata?.artistName,
+                albumArtSource = if (shouldUpdateArt) {
+                    AlbumArtSource.MUSICBRAINZ
+                } else {
+                    (
+                        existingMetadata?.albumArtSource
+                            ?: if (albumArtUrl !=
+                                null
+                            ) {
+                                AlbumArtSource.MUSICBRAINZ
+                            } else {
+                                AlbumArtSource.NONE
+                            }
+                        )
+                },
+                artistName =
+                allArtistNames ?: primaryArtist?.name
+                    ?: recording.artistCredit?.firstOrNull()?.name
+                    ?: existingMetadata?.artistName,
                 artistCountry = primaryArtist?.country ?: existingMetadata?.artistCountry,
                 artistType = primaryArtist?.type ?: existingMetadata?.artistType,
                 trackDurationMs = recording.length ?: existingMetadata?.trackDurationMs,
                 isrc = recording.isrcs?.firstOrNull() ?: existingMetadata?.isrc,
                 tags = if (tags.isNotEmpty()) tags else (existingMetadata?.tags ?: emptyList()),
-                genres = if (genres.isNotEmpty()) genres else (existingMetadata?.genres ?: emptyList()),
-                recordLabel = primaryRelease?.labelInfo?.firstOrNull()?.label?.name ?: existingMetadata?.recordLabel,
+                genres = if (genres.isNotEmpty()) {
+                    genres
+                } else {
+                    (
+                        existingMetadata?.genres
+                            ?: emptyList()
+                        )
+                },
+                recordLabel =
+                primaryRelease?.labelInfo?.firstOrNull()?.label?.name
+                    ?: existingMetadata?.recordLabel,
                 enrichmentStatus = EnrichmentStatus.ENRICHED,
                 enrichmentError = null,
                 retryCount = 0,
                 lastEnrichmentAttempt = System.currentTimeMillis(),
                 cacheTimestamp = System.currentTimeMillis()
             )
-            
+
             // Log album art source decision
             if (shouldUpdateArt && existingMetadata != null) {
-                Log.d(TAG, "MusicBrainz: Replacing ${existingMetadata.albumArtSource} album art with MUSICBRAINZ source")
-            } else if (!shouldUpdateArt && existingMetadata?.albumArtSource != null && albumArtUrl != null) {
-                Log.d(TAG, "MusicBrainz: Preserving ${existingMetadata.albumArtSource} album art (higher priority than MUSICBRAINZ)")
+                Log.d(
+                    TAG,
+                    "MusicBrainz: Replacing ${existingMetadata.albumArtSource} album " +
+                        "art with MUSICBRAINZ source"
+                )
+            } else if (!shouldUpdateArt && existingMetadata?.albumArtSource != null &&
+                albumArtUrl != null
+            ) {
+                Log.d(
+                    TAG,
+                    "MusicBrainz: Preserving ${existingMetadata.albumArtSource} album " +
+                        "art (higher priority than MUSICBRAINZ)"
+                )
             }
-            
+
             enrichedMetadataDao.upsertFromAutomaticEnrichment(
                 metadata = metadata,
-                preferred = coverArtSourcePreference.getPreferredSource(),
+                preferred = coverArtSourcePreference.getPreferredSource()
             )
             Log.i(TAG, "Successfully enriched track ${track.id}: '${track.title}'")
-            
+
             // The artist name comes from the player notification, not from MusicBrainz's artist
             // credit: concatenating credits produces malformed names like "REAL REAL BOSS"
             if (primaryRelease?.title != null && primaryArtist != null) {
                 createOrUpdateAlbumAssociation(
-                    artistName = track.artist,  // Use original from notification, not MusicBrainz
+                    artistName = track.artist, // Use original from notification, not MusicBrainz
                     artistMbid = primaryArtist.id,
                     artistCountry = primaryArtist.country,
                     artistType = primaryArtist.type,
                     albumTitle = track.album?.takeIf(String::isNotBlank) ?: primaryRelease.title,
                     albumMbid = primaryRelease.id,
                     releaseGroup = primaryRelease.releaseGroup,
-                    releaseYear = musicBrainzAlbumYear(primaryRelease.releaseGroup?.firstReleaseDate)
+                    releaseYear =
+                    musicBrainzAlbumYear(primaryRelease.releaseGroup?.firstReleaseDate)
                         ?: musicBrainzAlbumYear(primaryRelease.date),
                     releaseType = primaryRelease.releaseGroup?.primaryType,
                     albumArtUrl = albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge,
                     genres = genres
                 )
             }
-            
+
             // Update the Track entity with MusicBrainz ID and album art URL
             // Only update album art if we actually used MusicBrain art (not if we preserved Spotify art)
             val finalAlbumArtUrl = if (shouldUpdateArt) {
@@ -768,14 +874,19 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 // Preserve existing art or use MusicBrainz if no existing art
                 track.albumArtUrl ?: (albumArtUrl ?: albumArtUrlSmall ?: albumArtUrlLarge)
             }
-            
-            trackDao.saveMusicBrainzRecording(track.id, recording.id, primaryRelease?.title, track.album, primaryRelease?.id)
+
+            trackDao.saveMusicBrainzRecording(
+                track.id,
+                recording.id,
+                primaryRelease?.title,
+                track.album,
+                primaryRelease?.id
+            )
             if (!finalAlbumArtUrl.isNullOrBlank()) {
                 trackDao.updateAutomaticAlbumArtUrl(track.id, finalAlbumArtUrl)
             }
-            
+
             return EnrichmentResult.Success(metadata)
-            
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
@@ -783,10 +894,14 @@ class MusicBrainzEnrichmentService @Inject constructor(
             return EnrichmentResult.Error(e.message ?: "Unknown error", retryable = true)
         }
     }
-    
+
     data class AlbumSuggestion(val releaseYear: Int?, val releaseType: String?)
 
-    suspend fun findAlbumMetadata(title: String, artist: String, releaseId: String?): AlbumSuggestion? {
+    suspend fun findAlbumMetadata(
+        title: String,
+        artist: String,
+        releaseId: String?
+    ): AlbumSuggestion? {
         if (!releaseId.isNullOrBlank()) {
             val response = withMusicBrainzRateLimit {
                 musicBrainzApi.lookupRelease(releaseId, inc = "artists+release-groups")
@@ -795,7 +910,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 error("MusicBrainz release lookup failed: ${response.code()}")
             }
             val release = response.body()
-            if (release != null && matchesAlbumTitle(title, release.title, release.releaseGroup?.title) &&
+            if (release != null &&
+                matchesAlbumTitle(title, release.title, release.releaseGroup?.title) &&
                 matchesAlbumArtist(artist, release.artistCredit.orEmpty())
             ) {
                 val year = musicBrainzAlbumYear(release.releaseGroup?.firstReleaseDate)
@@ -809,8 +925,11 @@ class MusicBrainzEnrichmentService @Inject constructor(
         val response = withMusicBrainzRateLimit {
             musicBrainzApi.searchReleaseGroups(query, limit = 100)
         }
-        check(response.isSuccessful) { "MusicBrainz release-group search failed: ${response.code()}" }
-        val group = response.body()?.let { selectUniqueAlbumGroup(it, title, artist) } ?: return null
+        check(response.isSuccessful) {
+            "MusicBrainz release-group search failed: ${response.code()}"
+        }
+        val group =
+            response.body()?.let { selectUniqueAlbumGroup(it, title, artist) } ?: return null
         val year = musicBrainzAlbumYear(group.firstReleaseDate)
         val type = group.primaryType
         return if (year != null || !type.isNullOrBlank()) AlbumSuggestion(year, type) else null
@@ -836,7 +955,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         try {
             // Step 1: Find or create Artist entity
             val primaryArtistName = ArtistParser.getPrimaryArtist(artistName)
-            
+
             // Check alias table first to avoid recreating a merged artist
             val normalizedName = Artist.normalizeName(primaryArtistName)
             val alias = artistAliasDao.findAlias(normalizedName)
@@ -845,7 +964,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
             } else {
                 artistDao.getArtistByName(primaryArtistName)
             }
-            
+
             if (artist == null) {
                 // Create new artist
                 val newArtist = Artist(
@@ -870,16 +989,16 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     Log.d(TAG, "Updated artist: '${artist.name}' with MusicBrainz data")
                 }
             }
-            
+
             // Step 2: Find or create Album entity
             // First try by MusicBrainz ID for better deduplication
             var album = albumDao.getAlbumByMusicBrainzId(albumMbid)
-            
+
             if (album == null) {
                 // Resolve explicit corrections using the canonical artist and actual release ID.
                 album = albumDao.resolveAlbumIdentity(artist.id, albumTitle, albumMbid)
             }
-            
+
             if (album == null) {
                 // Create new album linked to the artist
                 val newAlbum = Album(
@@ -892,14 +1011,24 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 )
                 val albumId = albumDao.insert(newAlbum)
                 album = newAlbum.copy(id = albumId)
-                Log.i(TAG, "Created new album: '$albumTitle' by '$primaryArtistName' (id=$albumId, type=$releaseType)")
+                Log.i(
+                    TAG,
+                    "Created new album: '$albumTitle' by '$primaryArtistName' (id=" +
+                        "$albumId, type=$releaseType)"
+                )
             } else {
                 // Historical identities are not permission to overwrite the canonical edition.
                 if (album.title != albumTitle || album.artistId != artist.id) return
                 val storedRelease = album.musicbrainzId
                 if (storedRelease == null || storedRelease == albumMbid) {
                     albumDao.fillMissingReleaseMetadata(
-                        album.id, album.title, album.artistId, releaseYear, releaseType, albumArtUrl, albumMbid,
+                        album.id,
+                        album.title,
+                        album.artistId,
+                        releaseYear,
+                        releaseType,
+                        albumArtUrl,
+                        albumMbid
                     )
                 } else if (releaseGroup != null) {
                     val groupYear = musicBrainzAlbumYear(releaseGroup.firstReleaseDate)
@@ -907,10 +1036,20 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     if ((album.releaseYear == null && groupYear != null) ||
                         (album.releaseType == null && !groupType.isNullOrBlank())
                     ) {
-                        if (isSameAlbumReleaseGroup(getBoundReleaseGroup(storedRelease), releaseGroup.id)) {
+                        if (isSameAlbumReleaseGroup(
+                                getBoundReleaseGroup(storedRelease),
+                                releaseGroup.id
+                            )
+                        ) {
                             // Edition-specific artwork and the bound release ID stay with the original edition.
                             albumDao.fillMissingReleaseMetadata(
-                                album.id, album.title, album.artistId, groupYear, groupType, null, storedRelease,
+                                album.id,
+                                album.title,
+                                album.artistId,
+                                groupYear,
+                                groupType,
+                                null,
+                                storedRelease
                             )
                         }
                     }
@@ -942,86 +1081,87 @@ class MusicBrainzEnrichmentService @Inject constructor(
      */
     private suspend fun fetchRecordingDetails(
         mbid: String,
-        strict: Boolean = false,
-    ): RecordingLookupResponse? {
-        return try {
-            val response = withMusicBrainzRateLimit {
-                musicBrainzApi.lookupRecording(mbid)
+        strict: Boolean = false
+    ): RecordingLookupResponse? = try {
+        val response = withMusicBrainzRateLimit {
+            musicBrainzApi.lookupRecording(mbid)
+        }
+        if (response.isSuccessful) {
+            response.body()
+        } else {
+            Log.w(TAG, "Recording lookup failed: ${response.code()}")
+            if (strict && response.code() != 404) {
+                throw IllegalStateException(
+                    "MusicBrainz recording lookup error: ${response.code()}"
+                )
             }
-            if (response.isSuccessful) {
-                response.body()
-            } else {
-                Log.w(TAG, "Recording lookup failed: ${response.code()}")
-                if (strict && response.code() != 404) {
-                    throw IllegalStateException("MusicBrainz recording lookup error: ${response.code()}")
-                }
-                null
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (strict) throw e
-            Log.e(TAG, "Recording lookup error", e)
             null
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (strict) throw e
+        Log.e(TAG, "Recording lookup error", e)
+        null
     }
 
     /** Artist tags and genres, used when the recording itself carries none. */
-    private suspend fun fetchArtistDetails(mbid: String): ArtistLookupResponse? {
-        return try {
-            val response = withMusicBrainzRateLimit {
-                musicBrainzApi.lookupArtist(mbid)
-            }
-            if (response.isSuccessful) {
-                response.body()
-            } else {
-                Log.w(TAG, "Artist lookup failed: ${response.code()}")
-                null
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Artist lookup error", e)
+    private suspend fun fetchArtistDetails(mbid: String): ArtistLookupResponse? = try {
+        val response = withMusicBrainzRateLimit {
+            musicBrainzApi.lookupArtist(mbid)
+        }
+        if (response.isSuccessful) {
+            response.body()
+        } else {
+            Log.w(TAG, "Artist lookup failed: ${response.code()}")
             null
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Artist lookup error", e)
+        null
     }
 
     /**
      * Cover art from the Cover Art Archive for a release. On a non-404 API error, background
      * enrichment keeps the historical direct-URL fallback while [strict] rethrows instead.
      */
-    private suspend fun fetchCoverArt(
-        releaseMbid: String,
-        strict: Boolean = false,
-    ): CoverArtUrls? {
+    private suspend fun fetchCoverArt(releaseMbid: String, strict: Boolean = false): CoverArtUrls? {
         return try {
             delay(100) // Small delay for rate limiting
-            
+
             val response = coverArtApi.getReleaseCoverArt(releaseMbid)
             if (response.isSuccessful) {
                 val coverArt = response.body()
                 val frontImage = coverArt?.images?.find { it.front == true }
                     ?: coverArt?.images?.firstOrNull()
-                
+
                 frontImage?.let { image ->
                     // Try to get the best available URL for each size
                     // Fix HTTP URLs to HTTPS for better reliability
                     val urls = CoverArtUrls(
-                        small = fixHttpUrl(image.thumbnails?.small 
-                            ?: image.thumbnails?.small2
-                            ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-250"),
-                        medium = fixHttpUrl(image.thumbnails?.medium 
-                            ?: image.image 
-                            ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-500"),
-                        large = fixHttpUrl(image.thumbnails?.large 
-                            ?: image.thumbnails?.large2
-                            ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-1200")
+                        small = fixHttpUrl(
+                            image.thumbnails?.small
+                                ?: image.thumbnails?.small2
+                                ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-250"
+                        ),
+                        medium = fixHttpUrl(
+                            image.thumbnails?.medium
+                                ?: image.image
+                                ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-500"
+                        ),
+                        large = fixHttpUrl(
+                            image.thumbnails?.large
+                                ?: image.thumbnails?.large2
+                                ?: "${CoverArtArchiveApi.BASE_URL}release/$releaseMbid/front-1200"
+                        )
                     )
-                    
+
                     // Validate album art URL scheme and format
                     if (!isValidAlbumArtUrl(urls.medium)) {
-                         Log.w(TAG, "Ignored invalid album art URL: ${urls.medium}")
-                         return null
+                        Log.w(TAG, "Ignored invalid album art URL: ${urls.medium}")
+                        return null
                     }
                     return urls
                 }
@@ -1053,38 +1193,47 @@ class MusicBrainzEnrichmentService @Inject constructor(
     /** Cover art for a release group, used when the specific release has none. */
     private suspend fun fetchReleaseGroupCoverArt(
         releaseGroupMbid: String,
-        strict: Boolean = false,
+        strict: Boolean = false
     ): CoverArtUrls? {
         return try {
             delay(100) // Small delay for rate limiting
-            
+
             Log.d(TAG, "Trying release group cover art for: $releaseGroupMbid")
-            
+
             // Actually check if the release group has cover art
             val response = coverArtApi.getReleaseGroupCoverArt(releaseGroupMbid)
             if (response.isSuccessful) {
                 val coverArt = response.body()
                 val frontImage = coverArt?.images?.find { it.front == true }
                     ?: coverArt?.images?.firstOrNull()
-                
+
                 frontImage?.let { image ->
                     Log.d(TAG, "Found release group cover art for: $releaseGroupMbid")
                     // Fix HTTP URLs to HTTPS for better reliability
                     val urls = CoverArtUrls(
-                        small = fixHttpUrl(image.thumbnails?.small 
-                            ?: image.thumbnails?.small2
-                            ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-250"),
-                        medium = fixHttpUrl(image.thumbnails?.medium 
-                            ?: image.image 
-                            ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-500"),
-                        large = fixHttpUrl(image.thumbnails?.large 
-                            ?: image.thumbnails?.large2
-                            ?: "${CoverArtArchiveApi.BASE_URL}release-group/$releaseGroupMbid/front-1200")
+                        small = fixHttpUrl(
+                            image.thumbnails?.small
+                                ?: image.thumbnails?.small2
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-250"
+                        ),
+                        medium = fixHttpUrl(
+                            image.thumbnails?.medium
+                                ?: image.image
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-500"
+                        ),
+                        large = fixHttpUrl(
+                            image.thumbnails?.large
+                                ?: image.thumbnails?.large2
+                                ?: "${CoverArtArchiveApi.BASE_URL}release-group/" +
+                                "$releaseGroupMbid/front-1200"
+                        )
                     )
-                    
+
                     if (!isValidAlbumArtUrl(urls.medium)) {
-                         Log.w(TAG, "Ignored invalid release group art URL: ${urls.medium}")
-                         return null
+                        Log.w(TAG, "Ignored invalid release group art URL: ${urls.medium}")
+                        return null
                     }
                     return urls
                 }
@@ -1092,9 +1241,14 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 Log.d(TAG, "No cover art found for release group $releaseGroupMbid")
                 null
             } else {
-                Log.w(TAG, "Cover art API error ${response.code()} for release group $releaseGroupMbid")
+                Log.w(
+                    TAG,
+                    "Cover art API error ${response.code()} for release group $releaseGroupMbid"
+                )
                 if (strict) {
-                    throw IllegalStateException("Cover Art Archive release-group error: ${response.code()}")
+                    throw IllegalStateException(
+                        "Cover Art Archive release-group error: ${response.code()}"
+                    )
                 }
                 null
             }
@@ -1140,10 +1294,9 @@ class MusicBrainzEnrichmentService @Inject constructor(
         enrichedMetadataDao.markForReEnrichment(trackId)
     }
 
-    suspend fun getEnrichmentStats(): Map<EnrichmentStatus, Int> {
-        return enrichedMetadataDao.getEnrichmentStats()
+    suspend fun getEnrichmentStats(): Map<EnrichmentStatus, Int> =
+        enrichedMetadataDao.getEnrichmentStats()
             .associate { it.status to it.count }
-    }
 
     /**
      * Fill in what Spotify could not, now that its audio-features API is deprecated: genres and
@@ -1154,7 +1307,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
         track: Track,
         existingMetadata: EnrichedMetadata
     ): SupplementResult {
-        Log.d(TAG, "Supplementing metadata for track ${track.id}: '${track.title}' by '${track.artist}'")
+        Log.d(
+            TAG,
+            "Supplementing metadata for track ${track.id}: '${track.title}' by '${track.artist}'"
+        )
 
         // Skip if artist is unknown
         if (ArtistParser.isUnknownArtist(track.artist)) {
@@ -1165,16 +1321,25 @@ class MusicBrainzEnrichmentService @Inject constructor(
         // Check genre source priority - MusicBrainz can replace lower priority sources
         val currentGenreSource = existingMetadata.genreSource
         val canReplaceGenres = currentGenreSource.shouldBeReplacedBy(GenreSource.MUSICBRAINZ)
-        
+
         // Skip if we already have high-priority genres/tags (MusicBrainz or Last.fm)
         if (existingMetadata.genres.isNotEmpty() && !canReplaceGenres) {
-            Log.d(TAG, "Track ${track.id} already has ${currentGenreSource.name} genres (priority: ${currentGenreSource.priority}), skipping supplement")
+            Log.d(
+                TAG,
+                "Track ${track.id} already has ${currentGenreSource.name} genres " +
+                    "(priority: ${currentGenreSource.priority}), skipping supplement"
+            )
             return SupplementResult.AlreadyHasData
         }
-        
+
         // We'll try MusicBrainz if: no genres, or genres are from lower priority source (SPOTIFY_ARTIST)
         if (existingMetadata.genres.isNotEmpty() && canReplaceGenres) {
-            Log.d(TAG, "Track ${track.id} has ${currentGenreSource.name} genres (priority: ${currentGenreSource.priority}), trying MusicBrainz for better track-specific genres")
+            Log.d(
+                TAG,
+                "Track ${track.id} has ${currentGenreSource.name} genres " +
+                    "(priority: ${currentGenreSource.priority}), trying MusicBrainz " +
+                    "for better track-specific genres"
+            )
         }
 
         // Search MusicBrainz for the track
@@ -1206,7 +1371,7 @@ class MusicBrainzEnrichmentService @Inject constructor(
         try {
             // Fetch full recording details for genres/tags
             val recordingDetails = fetchRecordingDetails(recording.id)
-            
+
             // Extract tags and genres from recording
             var tags = (recordingDetails?.tags ?: recording.tags)
                 ?.sortedByDescending { it.count ?: 0 }
@@ -1216,14 +1381,18 @@ class MusicBrainzEnrichmentService @Inject constructor(
 
             var genres = (recordingDetails?.genres ?: emptyList())
                 .map { it.name }
-            
+
             // If recording has no tags/genres, try to get them from the artist
             // (MusicBrainz often has better tag data at artist level)
             val artistCredits = recordingDetails?.artistCredit ?: recording.artistCredit
             val primaryArtist = artistCredits?.firstOrNull()?.artist
-            
+
             if (tags.isEmpty() && genres.isEmpty() && primaryArtist?.id != null) {
-                Log.d(TAG, "Recording has no tags/genres, trying artist-level data for '${primaryArtist.name}'")
+                Log.d(
+                    TAG,
+                    "Recording has no tags/genres, trying artist-level data for " +
+                        "'${primaryArtist.name}'"
+                )
                 val artistDetails = fetchArtistDetails(primaryArtist.id)
                 if (artistDetails != null) {
                     tags = artistDetails.tags
@@ -1233,30 +1402,44 @@ class MusicBrainzEnrichmentService @Inject constructor(
                         ?: emptyList()
                     genres = (artistDetails.genres ?: emptyList()).map { it.name }
                     if (tags.isNotEmpty() || genres.isNotEmpty()) {
-                        Log.d(TAG, "Found artist-level data: ${tags.size} tags, ${genres.size} genres")
+                        Log.d(
+                            TAG,
+                            "Found artist-level data: ${tags.size} tags, ${genres.size} genres"
+                        )
                     }
                 }
             }
 
             // Get release info for additional data
             val primaryRelease = selectMusicBrainzAlbumRelease(
-                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(), track.album,
+                recordingDetails?.releases.orEmpty() + recording.releases.orEmpty(),
+                track.album
             )
 
             // Determine if MusicBrainz genres should replace existing
             // Replace if: (1) no existing genres, OR (2) existing are from lower priority source
-            val canReplaceGenres = existingMetadata.genres.isEmpty() || 
+            val canReplaceGenres = existingMetadata.genres.isEmpty() ||
                 existingMetadata.genreSource.shouldBeReplacedBy(GenreSource.MUSICBRAINZ)
-            val newGenres = if (canReplaceGenres && genres.isNotEmpty()) genres else existingMetadata.genres
+            val newGenres = if (canReplaceGenres &&
+                genres.isNotEmpty()
+            ) {
+                genres
+            } else {
+                existingMetadata.genres
+            }
             val newGenreSource = if (canReplaceGenres && genres.isNotEmpty()) {
                 GenreSource.MUSICBRAINZ
             } else {
                 existingMetadata.genreSource
             }
-            
+
             // Log if we're replacing Spotify artist genres
             if (canReplaceGenres && genres.isNotEmpty() && existingMetadata.genres.isNotEmpty()) {
-                Log.i(TAG, "Replacing ${existingMetadata.genreSource.name} genres with MusicBrainz track-specific genres for track ${track.id}")
+                Log.i(
+                    TAG,
+                    "Replacing ${existingMetadata.genreSource.name} genres with " +
+                        "MusicBrainz track-specific genres for track ${track.id}"
+                )
             }
 
             // Update metadata - preserve Spotify data but replace/add MusicBrainz data
@@ -1265,29 +1448,33 @@ class MusicBrainzEnrichmentService @Inject constructor(
                 musicbrainzRecordingId = existingMetadata.musicbrainzRecordingId ?: recording.id,
                 musicbrainzArtistId = existingMetadata.musicbrainzArtistId ?: primaryArtist?.id,
                 musicbrainzReleaseId = existingMetadata.musicbrainzReleaseId ?: primaryRelease?.id,
-                musicbrainzReleaseGroupId = existingMetadata.musicbrainzReleaseGroupId ?: primaryRelease?.releaseGroup?.id,
-                
+                musicbrainzReleaseGroupId =
+                existingMetadata.musicbrainzReleaseGroupId ?: primaryRelease?.releaseGroup?.id,
+
                 // Tags and genres - use priority-based replacement
                 tags = if (existingMetadata.tags.isEmpty()) tags else existingMetadata.tags,
                 genres = newGenres,
                 genreSource = newGenreSource,
-                
+
                 // Record label (if not already set)
-                recordLabel = existingMetadata.recordLabel ?: primaryRelease?.labelInfo?.firstOrNull()?.label?.name,
-                
+                recordLabel =
+                existingMetadata.recordLabel
+                    ?: primaryRelease?.labelInfo?.firstOrNull()?.label?.name,
+
                 // Artist info (only if missing)
                 artistCountry = existingMetadata.artistCountry ?: primaryArtist?.country,
                 artistType = existingMetadata.artistType ?: primaryArtist?.type,
-                
+
                 // Release info (only if missing from Spotify)
-                releaseType = existingMetadata.releaseType ?: primaryRelease?.releaseGroup?.primaryType,
-                
+                releaseType =
+                existingMetadata.releaseType ?: primaryRelease?.releaseGroup?.primaryType,
+
                 // Keep Spotify data intact:
                 // - albumTitle, albumArtUrl*, releaseYear, isrc are preserved from Spotify
                 // - spotifyId, spotifyArtistId*, spotifyVerifiedArtist are preserved
                 // - audioFeaturesJson is preserved (even if null)
                 // - enrichmentStatus, spotifyEnrichmentStatus are preserved
-                
+
                 cacheTimestamp = System.currentTimeMillis()
             )
 
@@ -1301,7 +1488,10 @@ class MusicBrainzEnrichmentService @Inject constructor(
                     albumTitle = track.album,
                     albumMbid = primaryRelease.id,
                     releaseGroup = primaryRelease.releaseGroup,
-                    releaseYear = (primaryRelease.releaseGroup?.firstReleaseDate ?: primaryRelease.date)
+                    releaseYear = (
+                        primaryRelease.releaseGroup?.firstReleaseDate
+                            ?: primaryRelease.date
+                        )
                         ?.take(4)?.toIntOrNull(),
                     releaseType = primaryRelease.releaseGroup?.primaryType,
                     albumArtUrl = existingMetadata.albumArtUrl.takeIf {
@@ -1309,30 +1499,33 @@ class MusicBrainzEnrichmentService @Inject constructor(
                             matchesAlbumTitle(track.album, title, null)
                         } == true
                     },
-                    genres = genres,
+                    genres = genres
                 )
             }
-            
+
             // Only log if we actually added something useful
             val tagsCount = tags.size
             val genresCount = genres.size
-            val addedLabel = existingMetadata.recordLabel == null && supplementedMetadata.recordLabel != null
-            
+            val addedLabel =
+                existingMetadata.recordLabel == null && supplementedMetadata.recordLabel != null
+
             if (tagsCount > 0 || genresCount > 0 || addedLabel) {
                 val parts = mutableListOf<String>()
                 if (tagsCount > 0) parts.add("$tagsCount tags")
                 if (genresCount > 0) parts.add("$genresCount genres")
                 if (addedLabel) parts.add("label")
-                Log.i(TAG, "Supplemented track ${track.id} with MusicBrainz: ${parts.joinToString(", ")}")
+                Log.i(
+                    TAG,
+                    "Supplemented track ${track.id} with MusicBrainz: ${parts.joinToString(", ")}"
+                )
             }
             // Don't log when no data found - EnrichmentWorker will handle this case
-            
+
             return SupplementResult.Success(
                 tagsAdded = tagsCount,
                 genresAdded = genresCount,
                 recordLabel = supplementedMetadata.recordLabel
             )
-
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
@@ -1345,11 +1538,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
      * Result of a supplement attempt.
      */
     sealed class SupplementResult {
-        data class Success(
-            val tagsAdded: Int,
-            val genresAdded: Int,
-            val recordLabel: String?
-        ) : SupplementResult()
+        data class Success(val tagsAdded: Int, val genresAdded: Int, val recordLabel: String?) :
+            SupplementResult()
         object AlreadyHasData : SupplementResult()
         data class Skipped(val reason: String) : SupplementResult()
         data class NotFound(val reason: String) : SupplementResult()
@@ -1363,19 +1553,16 @@ class MusicBrainzEnrichmentService @Inject constructor(
         data class Error(val message: String, val retryable: Boolean) : SearchResult()
     }
 
-    private data class CoverArtUrls(
-        val small: String?,
-        val medium: String?,
-        val large: String?
-    )
+    private data class CoverArtUrls(val small: String?, val medium: String?, val large: String?)
 }
-
 
 internal fun matchesAlbumTitle(hint: String, title: String, groupTitle: String?): Boolean {
     val expected = ArtistParser.normalizeForSearch(hint)
     return expected.isNotBlank() &&
-        (ArtistParser.normalizeForSearch(title) == expected ||
-            groupTitle?.let(ArtistParser::normalizeForSearch) == expected)
+        (
+            ArtistParser.normalizeForSearch(title) == expected ||
+                groupTitle?.let(ArtistParser::normalizeForSearch) == expected
+            )
 }
 
 internal fun albumMetadataSearchQuery(title: String, artist: String): String {
@@ -1394,7 +1581,7 @@ internal fun musicBrainzAlbumYear(date: String?): Int? =
  */
 internal fun matchesRecordingArtistCredits(
     artist: String,
-    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>,
+    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>
 ): Boolean {
     if (ArtistParser.isUnknownArtist(artist) || credits.isEmpty()) return false
     if (matchesAlbumArtist(artist, credits)) return true
@@ -1409,15 +1596,21 @@ internal fun matchesRecordingArtistCredits(
 
 private fun matchesAlbumArtist(
     artist: String,
-    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>,
+    credits: List<me.avinas.tempo.data.remote.musicbrainz.MBArtistCredit>
 ): Boolean {
     if (credits.any { credit ->
-            listOfNotNull(credit.name, credit.artist?.name).any { ArtistParser.isStrictSameArtist(artist, it) }
+            listOfNotNull(credit.name, credit.artist?.name).any {
+                ArtistParser.isStrictSameArtist(artist, it)
+            }
         }
-    ) return true
+    ) {
+        return true
+    }
 
     // Preserve MusicBrainz's credited spelling and joining punctuation.
-    val names = credits.map { it.name?.takeIf(String::isNotBlank) ?: it.artist?.name ?: return false }
+    val names = credits.map {
+        it.name?.takeIf(String::isNotBlank) ?: it.artist?.name ?: return false
+    }
     if (names.size < 2 || credits.dropLast(1).any { it.joinphrase.isNullOrEmpty() }) return false
     val fullCredit = names.indices.joinToString("") { index ->
         names[index] + credits[index].joinphrase.orEmpty()
@@ -1428,7 +1621,7 @@ private fun matchesAlbumArtist(
 internal fun selectUniqueAlbumGroup(
     response: ReleaseGroupSearchResponse,
     title: String,
-    artist: String,
+    artist: String
 ): MBReleaseGroup? {
     if (response.offset != 0 || response.count != response.releaseGroups.size) return null
     return response.releaseGroups.singleOrNull {
@@ -1440,9 +1633,16 @@ internal fun selectUniqueAlbumGroup(
 internal fun isSameAlbumReleaseGroup(bound: String?, candidate: String): Boolean =
     !bound.isNullOrBlank() && bound == candidate
 
-internal fun selectMusicBrainzAlbumRelease(releases: List<MBRelease>, albumHint: String?): MBRelease? {
-    val candidates = if (albumHint.isNullOrBlank()) releases else releases.filter {
-        matchesAlbumTitle(albumHint, it.title, it.releaseGroup?.title)
+internal fun selectMusicBrainzAlbumRelease(
+    releases: List<MBRelease>,
+    albumHint: String?
+): MBRelease? {
+    val candidates = if (albumHint.isNullOrBlank()) {
+        releases
+    } else {
+        releases.filter {
+            matchesAlbumTitle(albumHint, it.title, it.releaseGroup?.title)
+        }
     }
     return rankMusicBrainzReleases(candidates, albumHint).firstOrNull()
 }
@@ -1456,18 +1656,14 @@ internal fun selectMusicBrainzAlbumRelease(releases: List<MBRelease>, albumHint:
  */
 internal fun rankMusicBrainzReleases(
     releases: List<MBRelease>,
-    albumHint: String?,
-): List<MBRelease> =
-    releases.sortedWith(
-        compareByDescending<MBRelease> { musicBrainzReleaseScore(it, albumHint) }
-            .thenBy { it.date ?: it.releaseGroup?.firstReleaseDate ?: "9999-99-99" }
-            .thenBy { it.id }
-    )
+    albumHint: String?
+): List<MBRelease> = releases.sortedWith(
+    compareByDescending<MBRelease> { musicBrainzReleaseScore(it, albumHint) }
+        .thenBy { it.date ?: it.releaseGroup?.firstReleaseDate ?: "9999-99-99" }
+        .thenBy { it.id }
+)
 
-internal fun musicBrainzReleaseScore(
-    release: MBRelease,
-    albumHint: String?,
-): Int {
+internal fun musicBrainzReleaseScore(release: MBRelease, albumHint: String?): Int {
     val normalizedHint = albumHint
         ?.let(ArtistParser::normalizeForSearch)
         ?.takeIf { it.isNotBlank() }
@@ -1490,10 +1686,16 @@ internal fun musicBrainzReleaseScore(
                 exactAlbumMatch = true
             }
             minOf(normalizedRelease.length, normalizedHint.length) >= 4 &&
-                (normalizedRelease.contains(normalizedHint) || normalizedHint.contains(normalizedRelease)) ->
+                (
+                    normalizedRelease.contains(normalizedHint) ||
+                        normalizedHint.contains(normalizedRelease)
+                    ) ->
                 score += 90
             minOf(normalizedGroup.length, normalizedHint.length) >= 4 &&
-                (normalizedGroup.contains(normalizedHint) || normalizedHint.contains(normalizedGroup)) ->
+                (
+                    normalizedGroup.contains(normalizedHint) ||
+                        normalizedHint.contains(normalizedGroup)
+                    ) ->
                 score += 80
         }
     }
@@ -1520,7 +1722,6 @@ internal fun musicBrainzReleaseScore(
     return score
 }
 
-
 /**
  * Automatic metadata replacement must never discard artwork explicitly chosen by
  * the user. Used by MusicBrainz's cross-track metadata reuse path, which otherwise
@@ -1528,7 +1729,7 @@ internal fun musicBrainzReleaseScore(
  */
 internal fun preserveUserSelectedArtwork(
     current: EnrichedMetadata?,
-    replacement: EnrichedMetadata,
+    replacement: EnrichedMetadata
 ): EnrichedMetadata {
     val manual = current?.takeIf {
         it.albumArtSource == AlbumArtSource.USER_SELECTED &&
@@ -1541,7 +1742,7 @@ internal fun preserveUserSelectedArtwork(
             albumArtUrl = selectedUrl,
             albumArtUrlSmall = manual.albumArtUrlSmall ?: selectedUrl,
             albumArtUrlLarge = manual.albumArtUrlLarge ?: selectedUrl,
-            albumArtSource = AlbumArtSource.USER_SELECTED,
+            albumArtSource = AlbumArtSource.USER_SELECTED
         )
     }
 
@@ -1556,7 +1757,7 @@ internal fun preserveUserSelectedArtwork(
             albumArtUrl = current?.albumArtUrl,
             albumArtUrlSmall = current?.albumArtUrlSmall,
             albumArtUrlLarge = current?.albumArtUrlLarge,
-            albumArtSource = current?.albumArtSource ?: AlbumArtSource.NONE,
+            albumArtSource = current?.albumArtSource ?: AlbumArtSource.NONE
         )
     }
 

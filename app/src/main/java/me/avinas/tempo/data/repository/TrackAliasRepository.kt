@@ -1,26 +1,26 @@
 package me.avinas.tempo.data.repository
 
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
-import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.dao.TrackAliasDao
+import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.ScrobbleArchive
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.local.entities.TrackAlias
 import me.avinas.tempo.utils.ArtistParser
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
-import javax.inject.Singleton
 
 /**
  * Repository for managing track alias and merge operations.
@@ -58,9 +58,8 @@ open class TrackAliasRepository @Inject constructor(
     }
 
     /** The alias recorded for this title and artist, if any. */
-    suspend fun findAlias(title: String, artist: String): TrackAlias? {
-        return trackAliasDao.findAlias(title, artist)
-    }
+    suspend fun findAlias(title: String, artist: String): TrackAlias? =
+        trackAliasDao.findAlias(title, artist)
 
     /**
      * Create a new alias mapping (originalTitle, originalArtist) -> targetTrackId.
@@ -86,10 +85,9 @@ open class TrackAliasRepository @Inject constructor(
         )
         trackAliasDao.insertAlias(alias)
     }
-    
-    suspend fun getAliasesForTrack(trackId: Long): List<TrackAlias> {
-        return trackAliasDao.getAliasesForTrack(trackId)
-    }
+
+    suspend fun getAliasesForTrack(trackId: Long): List<TrackAlias> =
+        trackAliasDao.getAliasesForTrack(trackId)
 
     /**
      * Rename [trackId] to [newTitle] and remember [previousTitle] as an alias, so
@@ -175,12 +173,19 @@ open class TrackAliasRepository @Inject constructor(
 
         val newHash = ScrobbleArchive.generateTrackHash(newArtist, newTitle)
         if (newHash == archiveRow.trackHash) {
-            if (archiveRow.trackTitle == newTitle && archiveRow.artistName == newArtist) return false
-            scrobbleArchiveDao.update(archiveRow.copy(
-                trackTitle = newTitle, artistName = newArtist,
-                artistNameNormalized = newArtist.lowercase().trim(),
-                updatedAt = System.currentTimeMillis(),
-            ))
+            if (archiveRow.trackTitle == newTitle &&
+                archiveRow.artistName == newArtist
+            ) {
+                return false
+            }
+            scrobbleArchiveDao.update(
+                archiveRow.copy(
+                    trackTitle = newTitle,
+                    artistName = newArtist,
+                    artistNameNormalized = newArtist.lowercase().trim(),
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
             return true
         }
 
@@ -202,7 +207,6 @@ open class TrackAliasRepository @Inject constructor(
         return true
     }
 
-    
     /**
      * Merge `sourceTrackId` into `targetTrackId`. The source track is deleted and its
      * listening history moves to the target.
@@ -220,10 +224,10 @@ open class TrackAliasRepository @Inject constructor(
             Log.w(TAG, "Cannot merge track into itself")
             return false
         }
-        
+
         val sourceTrackSnapshot = trackDao.getTrackById(sourceTrackId)
         val targetTrackSnapshot = trackDao.getTrackById(targetTrackId)
-        
+
         if (sourceTrackSnapshot == null) {
             Log.w(TAG, "Source track $sourceTrackId not found")
             return false
@@ -232,10 +236,13 @@ open class TrackAliasRepository @Inject constructor(
             Log.w(TAG, "Target track $targetTrackId not found")
             return false
         }
-        
-        Log.i(TAG, "Merging track '${sourceTrackSnapshot.title}' by '${sourceTrackSnapshot.artist}' " +
-                "into '${targetTrackSnapshot.title}' by '${targetTrackSnapshot.artist}'")
-        
+
+        Log.i(
+            TAG,
+            "Merging track '${sourceTrackSnapshot.title}' by '${sourceTrackSnapshot.artist}' " +
+                "into '${targetTrackSnapshot.title}' by '${targetTrackSnapshot.artist}'"
+        )
+
         return try {
             database.withTransaction {
                 // Re-read every merge-sensitive row inside the transaction. The user may
@@ -255,7 +262,7 @@ open class TrackAliasRepository @Inject constructor(
                 )
                 trackAliasDao.insertAlias(alias)
                 Log.d(TAG, "Created alias: '${sourceTrack.title}' -> '${targetTrack.title}'")
-                
+
                 // 2. CRITICAL: Re-point existing aliases that pointed to source track
                 // This handles chained merges: if "Song (Live)" was merged into "Song",
                 // and now "Song" is merged into "Song (Remastered)", the alias for
@@ -276,7 +283,7 @@ open class TrackAliasRepository @Inject constructor(
                 if (existingAliases.isNotEmpty()) {
                     Log.d(TAG, "Re-pointed ${existingAliases.size} existing aliases to target")
                 }
-                
+
                 // 3. Merge metadata from source into target (fill missing fields)
                 var updatedTarget = mergeTrackMetadata(sourceTrack, targetTrack)
 
@@ -291,22 +298,28 @@ open class TrackAliasRepository @Inject constructor(
                 // the source manual cover across the merge before the source row is deleted.
                 val manualArtwork = preferredManualArtwork(
                     sourceMetadata = sourceMetadata,
-                    targetMetadata = targetMetadata,
+                    targetMetadata = targetMetadata
                 )
 
                 if (manualArtwork != null) {
                     val selectedUrl = manualArtwork.albumArtUrl!!
                     updatedTarget = updatedTarget.copy(albumArtUrl = selectedUrl)
 
-                    val mergedMetadata = (targetMetadata ?: EnrichedMetadata(trackId = targetTrackId)).copy(
+                    val mergedMetadata = (
+                        targetMetadata
+                            ?: EnrichedMetadata(trackId = targetTrackId)
+                        ).copy(
                         albumArtUrl = selectedUrl,
                         albumArtUrlSmall = manualArtwork.albumArtUrlSmall ?: selectedUrl,
                         albumArtUrlLarge = manualArtwork.albumArtUrlLarge ?: selectedUrl,
                         albumArtSource = AlbumArtSource.USER_SELECTED,
-                        cacheTimestamp = System.currentTimeMillis(),
+                        cacheTimestamp = System.currentTimeMillis()
                     )
                     enrichedMetadataDao.upsert(mergedMetadata)
-                    Log.d(TAG, "Preserved user-selected cover while merging into track $targetTrackId")
+                    Log.d(
+                        TAG,
+                        "Preserved user-selected cover while merging into track $targetTrackId"
+                    )
                 }
                 // A merge target whose artist is a structural placeholder label
                 // (e.g. the Takeout "Release" artifact) must not keep it — the
@@ -326,7 +339,14 @@ open class TrackAliasRepository @Inject constructor(
                         trackDao.setTrackAlbum(targetTrackId, updatedTarget.album)
                     }
                     if (!targetTrack.durationManuallySet && updatedTarget.durationManuallySet) {
-                        check(trackDao.setDurationOverride(targetTrackId, updatedTarget.duration, true) == 1)
+                        check(
+                            trackDao.setDurationOverride(
+                                targetTrackId,
+                                updatedTarget.duration,
+                                true
+                            ) ==
+                                1
+                        )
                     }
                     Log.d(TAG, "Updated target track metadata")
                 }
@@ -339,14 +359,17 @@ open class TrackAliasRepository @Inject constructor(
                                 "'${sourceTrack.artist}' on merged track '${updatedTarget.title}'"
                         )
                     } catch (e: Exception) {
-                        Log.w(TAG, "Failed to re-link merged track ${targetTrackId}", e)
+                        Log.w(TAG, "Failed to re-link merged track $targetTrackId", e)
                     }
                 }
-                
+
                 // 4. Move canonical history and its durable source evidence together.
                 val moveResult = listeningEventDao.mergeTrackHistory(sourceTrackId, targetTrackId)
-                Log.d(TAG, "Moved listening history: ${moveResult.moved} retained, " +
-                        "${moveResult.deduplicated} reconciled against target")
+                Log.d(
+                    TAG,
+                    "Moved listening history: ${moveResult.moved} retained, " +
+                        "${moveResult.deduplicated} reconciled against target"
+                )
 
                 // 5. Re-key the compressed scrobble archive row (Last.fm long-tail
                 // history) so it follows the merged identity.
@@ -361,25 +384,25 @@ open class TrackAliasRepository @Inject constructor(
                 trackDao.deleteById(sourceTrackId)
                 Log.i(TAG, "Deleted source track '${sourceTrack.title}'")
             }
-            
+
             // 6. Invalidate stats cache to refresh UI
             statsRepository.invalidateCache()
             Log.d(TAG, "Invalidated stats cache after merge")
-            
+
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error merging tracks: ${e.message}", e)
             false
         }
     }
-    
+
     /**
      * Merge metadata from source track into target track.
      * Only copies fields that target is missing.
      */
     private fun mergeTrackMetadata(source: Track, target: Track): Track {
         var result = target
-        
+
         if (!target.albumManuallySet) {
             if (source.albumManuallySet) {
                 result = result.copy(album = source.album, albumManuallySet = true)
@@ -387,38 +410,38 @@ open class TrackAliasRepository @Inject constructor(
                 result = result.copy(album = source.album)
             }
         }
-        
+
         if (target.albumArtUrl.isNullOrBlank() && !source.albumArtUrl.isNullOrBlank()) {
             result = result.copy(albumArtUrl = source.albumArtUrl)
         }
-        
+
         if (target.spotifyId.isNullOrBlank() && !source.spotifyId.isNullOrBlank()) {
             result = result.copy(spotifyId = source.spotifyId)
         }
-        
+
         if (target.musicbrainzId.isNullOrBlank() && !source.musicbrainzId.isNullOrBlank()) {
             result = result.copy(musicbrainzId = source.musicbrainzId)
         }
-        
+
         if (!target.durationManuallySet) {
             if (source.durationManuallySet) {
                 result = result.copy(duration = source.duration, durationManuallySet = true)
-            } else if ((target.duration == null || target.duration == 0L) && source.duration != null && source.duration > 0) {
+            } else if (
+                (target.duration == null || target.duration == 0L) &&
+                source.duration != null && source.duration > 0
+            ) {
                 result = result.copy(duration = source.duration)
             }
         }
-        
+
         return result
     }
 
     /**
      * Get all aliases for backup/export.
      */
-    suspend fun getAllAliases(): List<TrackAlias> {
-        return trackAliasDao.getAllSync()
-    }
+    suspend fun getAllAliases(): List<TrackAlias> = trackAliasDao.getAllSync()
 }
-
 
 /**
  * Resolve the artwork preference for a track merge. The surviving target's explicit
@@ -426,13 +449,12 @@ open class TrackAliasRepository @Inject constructor(
  */
 internal fun preferredManualArtwork(
     sourceMetadata: EnrichedMetadata?,
-    targetMetadata: EnrichedMetadata?,
+    targetMetadata: EnrichedMetadata?
 ): EnrichedMetadata? {
-    fun EnrichedMetadata?.validManualArtwork(): EnrichedMetadata? =
-        this?.takeIf {
-            it.albumArtSource == AlbumArtSource.USER_SELECTED &&
-                !it.albumArtUrl.isNullOrBlank()
-        }
+    fun EnrichedMetadata?.validManualArtwork(): EnrichedMetadata? = this?.takeIf {
+        it.albumArtSource == AlbumArtSource.USER_SELECTED &&
+            !it.albumArtUrl.isNullOrBlank()
+    }
 
     if (targetMetadata?.albumArtSource == AlbumArtSource.USER_RESET) return null
     return targetMetadata.validManualArtwork() ?: sourceMetadata.validManualArtwork()

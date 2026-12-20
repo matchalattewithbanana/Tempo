@@ -28,7 +28,7 @@ class DeezerImportPlatformTest {
         val intent =
             ActivityResultContracts.OpenDocument().createIntent(
                 context,
-                DEEZER_IMPORT_MIME_TYPES,
+                DEEZER_IMPORT_MIME_TYPES
             )
 
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
@@ -37,9 +37,9 @@ class DeezerImportPlatformTest {
             setOf(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "application/octet-stream",
-                "*/*",
+                "*/*"
             ),
-            intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toSet(),
+            intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toSet()
         )
     }
 
@@ -47,25 +47,29 @@ class DeezerImportPlatformTest {
     fun foregroundWorkerPlatformConfigurationIsValid() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val packageManager = context.packageManager
+
         @Suppress("DEPRECATION")
         val serviceInfo =
             packageManager.getServiceInfo(
                 ComponentName(
                     context,
-                    "androidx.work.impl.foreground.SystemForegroundService",
+                    "androidx.work.impl.foreground.SystemForegroundService"
                 ),
-                PackageManager.GET_META_DATA,
+                PackageManager.GET_META_DATA
             )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             assertTrue(
-                serviceInfo.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0,
+                (
+                    serviceInfo.foregroundServiceType and
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                    ) != 0
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             assertEquals(
                 PackageManager.PERMISSION_GRANTED,
-                context.checkSelfPermission(Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC),
+                context.checkSelfPermission(Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC)
             )
         }
     }
@@ -85,7 +89,7 @@ class DeezerImportPlatformTest {
             assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
             assertEquals(
                 context.getString(R.string.deezer_import_notification_channel_name),
-                channel.name.toString(),
+                channel.name.toString()
             )
         }
     }

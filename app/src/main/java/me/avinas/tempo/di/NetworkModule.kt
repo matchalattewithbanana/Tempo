@@ -7,14 +7,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import java.io.File
-import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -48,13 +46,4 @@ object NetworkModule {
             .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
             .build()
     }
-
-    @Provides
-    @Singleton
-    fun provideRetrofit(moshi: Moshi, client: OkHttpClient): Retrofit =
-        Retrofit.Builder()
-            .baseUrl("https://api.example.com/")
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .client(client)
-            .build()
 }

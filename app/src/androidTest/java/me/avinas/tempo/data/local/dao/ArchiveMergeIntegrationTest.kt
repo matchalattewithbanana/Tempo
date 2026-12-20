@@ -17,16 +17,20 @@ import org.junit.runner.RunWith
 class ArchiveMergeIntegrationTest {
     @Test fun repeatedArchiveImportAvoidsEncodingAndStillRepairsSummaries() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
         ).build()
         try {
             val dao = database.scrobbleArchiveDao()
             val times = listOf(1_000L, 2_000L, 3_000L)
             val archive = ScrobbleArchive(
                 trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
-                artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                artistNameNormalized = "artist",
+                timestampsBlob = ArchiveTimestampCodec.compress(
+                    times
+                ),
                 playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(),
-                importId = 1L, createdAt = 1L, updatedAt = 1L,
+                importId = 1L, createdAt = 1L, updatedAt = 1L
             )
             val id = dao.insert(archive)
             var encodes = 0
@@ -45,7 +49,9 @@ class ArchiveMergeIntegrationTest {
             assertEquals(0, encodes)
             assertEquals(3, requireNotNull(dao.getById(id)).playCount)
 
-            val incoming = archive.copy(timestampsBlob = ArchiveTimestampCodec.compress(listOf(3_000L, 4_000L)))
+            val incoming = archive.copy(
+                timestampsBlob = ArchiveTimestampCodec.compress(listOf(3_000L, 4_000L))
+            )
             assertEquals(id to 1, merge(incoming))
             assertEquals(1, encodes)
             val merged = requireNotNull(dao.getById(id))
@@ -59,37 +65,53 @@ class ArchiveMergeIntegrationTest {
 
     @Test fun mergingKeepsMultiplicityAndUpgradesLosslessUnion() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
         ).build()
         try {
             val dao = db.scrobbleArchiveDao()
             fun row(times: List<Long>) = ScrobbleArchive(
                 trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
-                artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
-                playCount = times.size, firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L,
+                artistNameNormalized = "artist",
+                timestampsBlob = ArchiveTimestampCodec.compress(
+                    times
+                ),
+                playCount =
+                times.size,
+                firstScrobble = times.first(), lastScrobble = times.last(), importId = 1L
             )
             suspend fun merge(times: List<Long>) = dao.upsertWithMerge(
-                row(times), ArchiveTimestampCodec::decompress, ArchiveTimestampCodec::compress,
+                row(times),
+                ArchiveTimestampCodec::decompress,
+                ArchiveTimestampCodec::compress
             )
             val (id, _) = merge(listOf(1000L, 1000L, 2000L))
             assertEquals(id to 1, merge(listOf(1000L, 2000L, 2000L)))
             val merged = requireNotNull(dao.getById(id))
-            assertEquals(listOf(1000L, 1000L, 2000L, 2000L), ArchiveTimestampCodec.decompress(merged.timestampsBlob))
+            assertEquals(
+                listOf(1000L, 1000L, 2000L, 2000L),
+                ArchiveTimestampCodec.decompress(merged.timestampsBlob)
+            )
             assertEquals(4, merged.playCount)
             assertEquals(id to 0, merge(listOf(1000L, 2000L, 2000L)))
             assertEquals(merged, dao.getById(id))
             assertEquals(id to 2, merge(listOf(1500L, 2500L)))
             val upgraded = requireNotNull(dao.getById(id))
             assertTrue(ArchiveTimestampCodec.isVersion2(upgraded.timestampsBlob))
-            assertEquals(listOf(1000L, 1000L, 1500L, 2000L, 2000L, 2500L),
-                ArchiveTimestampCodec.decompress(upgraded.timestampsBlob))
+            assertEquals(
+                listOf(1000L, 1000L, 1500L, 2000L, 2000L, 2500L),
+                ArchiveTimestampCodec.decompress(upgraded.timestampsBlob)
+            )
             assertEquals(6, upgraded.playCount)
-        } finally { db.close() }
+        } finally {
+            db.close()
+        }
     }
 
     @Test fun unreadableArchivesAreNotSilentlyReplacedOrInserted() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
         ).build()
         try {
             val dao = db.scrobbleArchiveDao()
@@ -97,12 +119,15 @@ class ArchiveMergeIntegrationTest {
                 trackHash = "fixture", trackTitle = "Song", artistName = "Artist",
                 artistNameNormalized = "artist",
                 timestampsBlob = ArchiveTimestampCodec.compress(listOf(1000L)),
-                playCount = 1, firstScrobble = 1000L, lastScrobble = 1000L, importId = 1L,
+                playCount = 1, firstScrobble = 1000L, lastScrobble = 1000L, importId = 1L
             )
             val corrupt = valid.copy(timestampsBlob = byteArrayOf(1, 2, 3))
             val id = dao.insert(corrupt)
             suspend fun merge(row: ScrobbleArchive) = dao.upsertWithMerge(
-                row, ArchiveTimestampCodec::decompress, ArchiveTimestampCodec::compress)
+                row,
+                ArchiveTimestampCodec::decompress,
+                ArchiveTimestampCodec::compress
+            )
             assertTrue(runCatching { merge(valid) }.isFailure)
             assertEquals(corrupt.copy(id = id), dao.getById(id))
             assertTrue(runCatching { merge(corrupt.copy(trackHash = "new")) }.isFailure)
@@ -115,10 +140,10 @@ class ArchiveMergeIntegrationTest {
         }
     }
 
-
     @Test fun archiveCountCrossesFormerTenThousandRowLimit() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java
         ).build()
         try {
             val dao = db.scrobbleArchiveDao()
@@ -126,9 +151,12 @@ class ArchiveMergeIntegrationTest {
                 val times = listOf(1000L, 2000L, 4000L)
                 ScrobbleArchive(
                     trackHash = "count-$i", trackTitle = "Song $i", artistName = "Artist",
-                    artistNameNormalized = "artist", timestampsBlob = ArchiveTimestampCodec.compress(times),
+                    artistNameNormalized = "artist",
+                    timestampsBlob = ArchiveTimestampCodec.compress(
+                        times
+                    ),
                     playCount = times.size, firstScrobble = times.first(),
-                    lastScrobble = times.last(), importId = 1L,
+                    lastScrobble = times.last(), importId = 1L
                 )
             }
             dao.insertAllBatched(rows)
@@ -140,5 +168,4 @@ class ArchiveMergeIntegrationTest {
             db.close()
         }
     }
-
 }

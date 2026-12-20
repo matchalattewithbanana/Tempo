@@ -1,8 +1,5 @@
 package me.avinas.tempo.ui.applemusic
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,14 +44,15 @@ import me.avinas.tempo.ui.applemusic.AppleMusicImportViewModel.State
 @Composable
 fun AppleMusicImportScreen(
     onNavigateBack: () -> Unit,
-    viewModel: AppleMusicImportViewModel = hiltViewModel(),
+    viewModel: AppleMusicImportViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val files by viewModel.files.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
-        if (it.isNotEmpty()) viewModel.selectFiles(it)
-    }
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+            if (it.isNotEmpty()) viewModel.selectFiles(it)
+        }
     val importing = state is State.Importing
     BackHandler(enabled = importing) { viewModel.cancel() }
 
@@ -62,16 +63,18 @@ fun AppleMusicImportScreen(
                 TopAppBar(
                     title = { Text(stringResource(R.string.settings_import_apple_music)) },
                     navigationIcon = {
-                        IconButton(onClick = { if (importing) viewModel.cancel() else onNavigateBack() }) {
+                        IconButton(onClick = {
+                            if (importing) viewModel.cancel() else onNavigateBack()
+                        }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.settings_back),
+                                contentDescription = stringResource(R.string.settings_back)
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
-            },
+            }
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -79,13 +82,13 @@ fun AppleMusicImportScreen(
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (val current = state) {
                     State.Ready -> {
                         Text(
                             stringResource(R.string.apple_music_import_instructions),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         TextButton(onClick = { uriHandler.openUri("https://privacy.apple.com/") }) {
                             Text(stringResource(R.string.apple_music_import_open_apple))
@@ -95,8 +98,11 @@ fun AppleMusicImportScreen(
                         }
                         if (files.isNotEmpty()) {
                             Text(
-                                stringResource(R.string.apple_music_import_files_selected, files.size),
-                                color = MaterialTheme.colorScheme.onSurface,
+                                stringResource(
+                                    R.string.apple_music_import_files_selected,
+                                    files.size
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Button(onClick = viewModel::start, enabled = files.isNotEmpty()) {
@@ -106,7 +112,7 @@ fun AppleMusicImportScreen(
                     is State.Importing -> {
                         Text(
                             stringResource(R.string.apple_music_import_running),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         ImportSummary(current.summary)
@@ -126,7 +132,7 @@ fun AppleMusicImportScreen(
                     is State.Cancelled -> {
                         Text(
                             stringResource(R.string.apple_music_import_cancelled),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         ImportSummary(current.summary)
                         Button(onClick = viewModel::reset) {
@@ -147,7 +153,7 @@ fun AppleMusicImportScreen(
                         Text(
                             text = stringResource(message),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.error
                         )
                         if (current.summary.imported > 0) ImportSummary(current.summary)
                         Button(onClick = viewModel::reset) {
@@ -165,13 +171,19 @@ private fun ImportSummary(summary: AppleMusicImportService.Summary) {
     val color = MaterialTheme.colorScheme.onSurface
     Text(stringResource(R.string.apple_music_import_imported, summary.imported), color = color)
     if (summary.duplicates > 0) {
-        Text(stringResource(R.string.apple_music_import_duplicates, summary.duplicates), color = color)
+        Text(
+            stringResource(R.string.apple_music_import_duplicates, summary.duplicates),
+            color = color
+        )
     }
     if (summary.shortPlays > 0) {
         Text(stringResource(R.string.apple_music_import_short, summary.shortPlays), color = color)
     }
     if (summary.missingArtist > 0) {
-        Text(stringResource(R.string.apple_music_import_missing_artist, summary.missingArtist), color = color)
+        Text(
+            stringResource(R.string.apple_music_import_missing_artist, summary.missingArtist),
+            color = color
+        )
     }
     if (summary.invalid > 0) {
         Text(stringResource(R.string.apple_music_import_invalid, summary.invalid), color = color)

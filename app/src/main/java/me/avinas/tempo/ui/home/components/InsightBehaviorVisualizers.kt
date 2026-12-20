@@ -1,84 +1,99 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.home.components
-import me.avinas.tempo.ui.util.observableLocale
-
-import androidx.compose.animation.core.*
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.text.style.TextOverflow
-import me.avinas.tempo.data.stats.InsightCardData
-import me.avinas.tempo.data.stats.InsightType
-import me.avinas.tempo.data.stats.InsightPayload
-import me.avinas.tempo.data.stats.DiscoveryTrend
-import me.avinas.tempo.data.stats.HourlyDistribution
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import me.avinas.tempo.R
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import me.avinas.tempo.R
+import me.avinas.tempo.data.stats.DiscoveryTrend
+import me.avinas.tempo.data.stats.HourlyDistribution
+import me.avinas.tempo.data.stats.InsightCardData
+import me.avinas.tempo.data.stats.InsightPayload
+import me.avinas.tempo.data.stats.InsightType
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.theme.*
-
+import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.InsightEnergy
+import me.avinas.tempo.ui.theme.InsightStreak
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoWarningBright
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 internal fun StreakVisualizer(days: Int) {
     val appearancePalette = LocalTempoPalette.current
     val safeDays = days.coerceAtLeast(1)
-        val fireColor1 = InsightStreak
+    val fireColor1 = InsightStreak
     val fireColor2 = InsightEnergy
     val fireColor3 = TempoWarningBright
 
@@ -142,7 +157,11 @@ internal fun StreakVisualizer(days: Int) {
                             .size(width = 12.dp, height = 5.dp)
                             .clip(RoundedCornerShape(100.dp))
                             .background(
-                                if (isFilled) fireColor1 else MaterialTheme.colorScheme.surfaceContainerHighest
+                                if (isFilled) {
+                                    fireColor1
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                }
                             )
                     )
                 }
@@ -224,7 +243,10 @@ internal fun GenreVisualizer(genre: String, color: Color) {
         ) {
             val bars = 20
             for (i in 0 until bars) {
-                val heightFraction = (0.25f + 0.75f * kotlin.math.sin(i * Math.PI / (bars - 1)).toFloat()).coerceIn(0.2f, 1f)
+                val heightFraction = (
+                    0.25f +
+                        0.75f * kotlin.math.sin(i * Math.PI / (bars - 1)).toFloat()
+                    ).coerceIn(0.2f, 1f)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -320,9 +342,21 @@ internal fun FeatureGaugeVisualizer(value: Float, color: Color, label: String) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("0% LOW", style = MaterialTheme.typography.labelSmall, color = appearancePalette.mutedText.copy(alpha = 0.6f))
-            Text("50% MODERATE", style = MaterialTheme.typography.labelSmall, color = appearancePalette.mutedText.copy(alpha = 0.6f))
-            Text("100% HIGH", style = MaterialTheme.typography.labelSmall, color = appearancePalette.mutedText.copy(alpha = 0.6f))
+            Text(
+                "0% LOW",
+                style = MaterialTheme.typography.labelSmall,
+                color = appearancePalette.mutedText.copy(alpha = 0.6f)
+            )
+            Text(
+                "50% MODERATE",
+                style = MaterialTheme.typography.labelSmall,
+                color = appearancePalette.mutedText.copy(alpha = 0.6f)
+            )
+            Text(
+                "100% HIGH",
+                style = MaterialTheme.typography.labelSmall,
+                color = appearancePalette.mutedText.copy(alpha = 0.6f)
+            )
         }
     }
 }
@@ -339,7 +373,7 @@ internal fun EngagementVisualizer(value: Float, color: Color) {
     val displayedValue = absValue
     val gaugeDescription = stringResource(
         if (isSkipRate) R.string.a11y_skip_rate_value else R.string.a11y_completion_rate_value,
-        percentage,
+        percentage
     )
 
     val archetypeTitle = if (isSkipRate) "CURATOR MODE" else "COMPLETIONIST"
@@ -495,11 +529,12 @@ internal fun FallbackVisualizer(color: Color) {
                     .weight(1f)
                     .fillMaxHeight(height)
                     .background(
-                        brush = Brush.verticalGradient(listOf(color.copy(alpha = 0.6f), color.copy(alpha = 0.15f))),
+                        brush = Brush.verticalGradient(
+                            listOf(color.copy(alpha = 0.6f), color.copy(alpha = 0.15f))
+                        ),
                         shape = RoundedCornerShape(100.dp)
                     )
             )
         }
     }
 }
-

@@ -24,14 +24,14 @@ data class ExportedColumn(
     val name: String,
     val affinity: String,
     val notNull: Boolean,
-    val defaultValue: String?,
+    val defaultValue: String?
 )
 
 data class ExportedIndex(
     val name: String,
     val unique: Boolean,
     val columns: List<String>,
-    val createSql: String,
+    val createSql: String
 )
 
 data class ExportedForeignKey(
@@ -39,7 +39,7 @@ data class ExportedForeignKey(
     val onDelete: String,
     val onUpdate: String,
     val columns: List<String>,
-    val referencedColumns: List<String>,
+    val referencedColumns: List<String>
 )
 
 data class ExportedTable(
@@ -48,7 +48,7 @@ data class ExportedTable(
     val columns: List<ExportedColumn>,
     val primaryKey: List<String>,
     val indices: List<ExportedIndex>,
-    val foreignKeys: List<ExportedForeignKey>,
+    val foreignKeys: List<ExportedForeignKey>
 ) {
     fun column(name: String): ExportedColumn = columns.first { it.name == name }
 
@@ -64,7 +64,7 @@ data class ShippedSchema(
     val version: Int,
     val identityHash: String,
     val tables: List<ExportedTable>,
-    val setupQueries: List<String>,
+    val setupQueries: List<String>
 ) {
     val tableNames: Set<String> = tables.map { it.name }.toSet()
 
@@ -107,14 +107,14 @@ object ShippedSchemas {
                 File("app/$SCHEMA_DIR"),
                 File("../$SCHEMA_DIR"),
                 File(System.getProperty("user.dir"), SCHEMA_DIR),
-                File(System.getProperty("user.dir"), "app/$SCHEMA_DIR"),
+                File(System.getProperty("user.dir"), "app/$SCHEMA_DIR")
             )
         candidates.firstOrNull { it.isDirectory }
             ?: throw IllegalStateException(
                 "Room's exported schemas were not found. Looked in: " +
                     candidates.joinToString { it.absolutePath } +
                     ". Run the tests through Gradle from the repository root -- the exported " +
-                    "JSON under app/schemas is the fixture every upgrade test here is built from.",
+                    "JSON under app/schemas is the fixture every upgrade test here is built from."
             )
     }
 
@@ -137,6 +137,7 @@ object ShippedSchemas {
 
         @Suppress("UNCHECKED_CAST")
         val root = moshi.adapter(Any::class.java).fromJson(file.readText()) as Map<String, Any?>
+
         @Suppress("UNCHECKED_CAST")
         val database = root["database"] as Map<String, Any?>
 
@@ -147,7 +148,7 @@ object ShippedSchemas {
             version = (database["version"] as Double).toInt(),
             identityHash = database["identityHash"] as String,
             setupQueries = strings(database["setupQueries"]),
-            tables = entities.map { entity -> entity.toExportedTable() },
+            tables = entities.map { entity -> entity.toExportedTable() }
         )
     }
 
@@ -158,39 +159,40 @@ object ShippedSchemas {
             name = name,
             createSql = this["createSql"] as String,
             columns =
-                (this["fields"] as List<Map<String, Any?>>).map { field ->
-                    ExportedColumn(
-                        name = field["columnName"] as String,
-                        affinity = field["affinity"] as String,
-                        notNull = field["notNull"] as Boolean? ?: false,
-                        defaultValue = field["defaultValue"] as String?,
-                    )
-                },
+            (this["fields"] as List<Map<String, Any?>>).map { field ->
+                ExportedColumn(
+                    name = field["columnName"] as String,
+                    affinity = field["affinity"] as String,
+                    notNull = field["notNull"] as Boolean? ?: false,
+                    defaultValue = field["defaultValue"] as String?
+                )
+            },
             primaryKey = strings((this["primaryKey"] as Map<String, Any?>)["columnNames"]),
             indices =
-                (this["indices"] as List<Map<String, Any?>>? ?: emptyList()).map { index ->
-                    ExportedIndex(
-                        name = index["name"] as String,
-                        unique = index["unique"] as Boolean? ?: false,
-                        columns = strings(index["columnNames"]),
-                        createSql = index["createSql"] as String,
-                    )
-                },
+            (this["indices"] as List<Map<String, Any?>>? ?: emptyList()).map { index ->
+                ExportedIndex(
+                    name = index["name"] as String,
+                    unique = index["unique"] as Boolean? ?: false,
+                    columns = strings(index["columnNames"]),
+                    createSql = index["createSql"] as String
+                )
+            },
             foreignKeys =
-                (this["foreignKeys"] as List<Map<String, Any?>>? ?: emptyList()).map { key ->
-                    ExportedForeignKey(
-                        table = key["table"] as String,
-                        onDelete = key["onDelete"] as String,
-                        onUpdate = key["onUpdate"] as String,
-                        columns = strings(key["columns"]),
-                        referencedColumns = strings(key["referencedColumns"]),
-                    )
-                },
+            (this["foreignKeys"] as List<Map<String, Any?>>? ?: emptyList()).map { key ->
+                ExportedForeignKey(
+                    table = key["table"] as String,
+                    onDelete = key["onDelete"] as String,
+                    onUpdate = key["onUpdate"] as String,
+                    columns = strings(key["columns"]),
+                    referencedColumns = strings(key["referencedColumns"])
+                )
+            }
         )
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun strings(value: Any?): List<String> = (value as List<Any?>? ?: emptyList()).map { it as String }
+    private fun strings(value: Any?): List<String> =
+        (value as List<Any?>? ?: emptyList()).map { it as String }
 }
 
 // ---- Reading a live database back the way Room reads it ---------------------
@@ -211,7 +213,7 @@ class LiveDatabase(private val connection: Connection) {
         val affinity: String,
         val notNull: Boolean,
         val primaryKeyPosition: Int,
-        val defaultValue: String?,
+        val defaultValue: String?
     )
 
     data class Index(val name: String, val unique: Boolean, val columns: List<String>)
@@ -221,14 +223,14 @@ class LiveDatabase(private val connection: Connection) {
         val onDelete: String,
         val onUpdate: String,
         val columns: List<String>,
-        val referencedColumns: List<String>,
+        val referencedColumns: List<String>
     )
 
     data class Table(
         val name: String,
         val columns: Map<String, Column>,
         val indices: Set<Index>,
-        val foreignKeys: Set<ForeignKey>,
+        val foreignKeys: Set<ForeignKey>
     )
 
     /** Tables Room does not model but the platform or Room itself creates. */
@@ -236,26 +238,29 @@ class LiveDatabase(private val connection: Connection) {
 
     val tables: Map<String, Table> by lazy { readTables() }
 
-    fun identityHash(): String? =
-        connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT identity_hash FROM room_master_table WHERE id = 42").use { rs ->
-                if (rs.next()) rs.getString(1) else null
-            }
+    fun identityHash(): String? = connection.createStatement().use { statement ->
+        statement.executeQuery(
+            "SELECT identity_hash FROM room_master_table WHERE id = 42"
+        ).use { rs ->
+            if (rs.next()) rs.getString(1) else null
         }
+    }
 
-    fun userVersion(): Int =
-        connection.createStatement().use { statement ->
-            statement.executeQuery("PRAGMA user_version").use { rs ->
-                rs.next()
-                rs.getInt(1)
-            }
+    fun userVersion(): Int = connection.createStatement().use { statement ->
+        statement.executeQuery("PRAGMA user_version").use { rs ->
+            rs.next()
+            rs.getInt(1)
         }
+    }
 
     private fun readTables(): Map<String, Table> {
         val names = mutableListOf<String>()
         connection.createStatement().use { statement ->
             statement
-                .executeQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+                .executeQuery(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT " +
+                        "LIKE 'sqlite_%'"
+                )
                 .use { rs ->
                     while (rs.next()) names.add(rs.getString(1))
                 }
@@ -275,7 +280,7 @@ class LiveDatabase(private val connection: Connection) {
                             affinity = affinityOf(declaredType),
                             notNull = rs.getInt("notnull") != 0,
                             primaryKeyPosition = rs.getInt("pk"),
-                            defaultValue = rs.getString("dflt_value"),
+                            defaultValue = rs.getString("dflt_value")
                         )
                     columns[column.name] = column
                 }
@@ -305,7 +310,11 @@ class LiveDatabase(private val connection: Connection) {
                     statement.executeQuery("PRAGMA index_list(`$name`)").use { rs ->
                         var isUnique = false
                         while (rs.next()) {
-                            if (rs.getString("name") == indexName) isUnique = rs.getInt("unique") != 0
+                            if (rs.getString("name") ==
+                                indexName
+                            ) {
+                                isUnique = rs.getInt("unique") != 0
+                            }
                         }
                         isUnique
                     }
@@ -337,7 +346,7 @@ class LiveDatabase(private val connection: Connection) {
                     onDelete = onDeleteById.getValue(id),
                     onUpdate = onUpdateById.getValue(id),
                     columns = pairs.map { it[0] },
-                    referencedColumns = pairs.map { it[1] },
+                    referencedColumns = pairs.map { it[1] }
                 )
             }.toSet()
 
@@ -355,7 +364,10 @@ class LiveDatabase(private val connection: Connection) {
             problems += "user_version is ${userVersion()}, expected ${expected.version}"
         }
 
-        expected.tableNames.filterNot { it in tables }.forEach { problems += "table '$it' is missing" }
+        expected.tableNames.filterNot { it in tables }.forEach {
+            problems +=
+                "table '$it' is missing"
+        }
         tables.keys
             .filterNot { it in expected.tableNames || it in infrastructureTables }
             .forEach { problems += "table '$it' was left behind by the migration" }
@@ -382,16 +394,19 @@ class LiveDatabase(private val connection: Connection) {
             }
             if (actual.affinity != column.affinity) {
                 problems +=
-                    "${expected.name}.${column.name} has affinity ${actual.affinity}, expected ${column.affinity}"
+                    "${expected.name}.${column.name} has affinity ${actual.affinity}, " +
+                    "expected ${column.affinity}"
             }
             if (actual.notNull != column.notNull) {
                 problems +=
-                    "${expected.name}.${column.name} notNull=${actual.notNull}, expected ${column.notNull}"
+                    "${expected.name}.${column.name} notNull=${actual.notNull}, " +
+                    "expected ${column.notNull}"
             }
             val expectedPkPosition = expected.primaryKey.indexOf(column.name) + 1
             if (actual.primaryKeyPosition != expectedPkPosition) {
                 problems +=
-                    "${expected.name}.${column.name} primary key position ${actual.primaryKeyPosition}, " +
+                    "${expected.name}.${column.name} primary key position " +
+                    "${actual.primaryKeyPosition}, " +
                     "expected $expectedPkPosition"
             }
             // Room only compares a default when the entity declares one. A column added by an
@@ -400,7 +415,9 @@ class LiveDatabase(private val connection: Connection) {
             // and skips the comparison when the expected default is absent. Enforcing it anyway
             // would fail a database the app opens happily -- the *values* those defaults put into
             // existing rows are what matters, and the upgrade test checks them directly.
-            if (column.defaultValue != null && !defaultsMatch(actual.defaultValue, column.defaultValue)) {
+            if (column.defaultValue != null &&
+                !defaultsMatch(actual.defaultValue, column.defaultValue)
+            ) {
                 problems +=
                     "${expected.name}.${column.name} default '${actual.defaultValue}', " +
                     "expected '${column.defaultValue}'"
@@ -416,8 +433,12 @@ class LiveDatabase(private val connection: Connection) {
     private fun diffIndices(expected: ExportedTable, live: Table): List<String> {
         val expectedIndices =
             expected.indices.map { Index(it.name, it.unique, it.columns) }.toSet()
-        return (expectedIndices - live.indices).map { "${expected.name} is missing index ${it.name}" } +
-            (live.indices - expectedIndices).map { "${expected.name} has an unexpected index ${it.name}" }
+        return (expectedIndices - live.indices).map {
+            "${expected.name} is missing index ${it.name}"
+        } +
+            (live.indices - expectedIndices).map {
+                "${expected.name} has an unexpected index ${it.name}"
+            }
     }
 
     private fun diffForeignKeys(expected: ExportedTable, live: Table): List<String> {
@@ -427,9 +448,11 @@ class LiveDatabase(private val connection: Connection) {
                     ForeignKey(it.table, it.onDelete, it.onUpdate, it.columns, it.referencedColumns)
                 }.toSet()
         return (expectedKeys - live.foreignKeys).map {
-            "${expected.name} is missing foreign key ${it.columns} -> ${it.table}${it.referencedColumns}"
+            "${expected.name} is missing foreign key ${it.columns} -> " +
+                "${it.table}${it.referencedColumns}"
         } + (live.foreignKeys - expectedKeys).map {
-            "${expected.name} has an unexpected foreign key ${it.columns} -> ${it.table}${it.referencedColumns}"
+            "${expected.name} has an unexpected foreign key ${it.columns} -> " +
+                "${it.table}${it.referencedColumns}"
         }
     }
 

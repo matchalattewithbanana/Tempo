@@ -2,6 +2,12 @@ package me.avinas.tempo.data.local
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.sql.Statement
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,12 +15,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import java.lang.reflect.InvocationHandler
-import java.lang.reflect.Proxy
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.ResultSet
-import java.sql.Statement
 
 /**
  * The upgrade every existing user is about to take, from every schema that ever shipped to the
@@ -55,7 +55,9 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "schema {0} -> ${AppDatabase.VERSION}")
-        fun shippedSchemas(): List<Array<Any>> = ShippedSchemas.shippedVersions.map { arrayOf<Any>(it) }
+        fun shippedSchemas(): List<Array<Any>> = ShippedSchemas.shippedVersions.map {
+            arrayOf<Any>(it)
+        }
     }
 
     private lateinit var connection: Connection
@@ -69,7 +71,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     /** The re-saves the 54 -> 55 dedupe is allowed to remove, identified before it runs. */
     private lateinit var redundantSaveIds: Set<Int>
 
-    /** The challenge rows the 53 -> 54 dedupe is allowed to remove. Empty once the index enforces it. */
+    /** The challenge rows the 53 ->
+     54 dedupe is allowed to remove. Empty once the index enforces it. */
     private lateinit var challengeDuplicateIds: Set<Int>
 
     /**
@@ -94,8 +97,15 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             // A real schema-58 library may already carry frozen offsets and the
             // optional runtime title index. Exercise both without rerunning 55->58.
             connection.createStatement().use {
-                it.execute("UPDATE listening_events SET tz_offset_minutes = (strftime('%s', datetime(timestamp / 1000, 'unixepoch', 'localtime')) - timestamp / 1000) / 60")
-                it.execute("CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)")
+                it.execute(
+                    "UPDATE listening_events SET tz_offset_minutes = (strftime('%s', " +
+                        "datetime(timestamp / 1000, 'unixepoch', 'localtime')) - " +
+                        "timestamp / 1000) / 60"
+                )
+                it.execute(
+                    "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON " +
+                        "tracks(title COLLATE NOCASE)"
+                )
             }
         }
         before = snapshot()
@@ -118,12 +128,12 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         assertEquals(
             "the path must begin at the schema the install is on",
             startVersion,
-            steps.first().first,
+            steps.first().first
         )
         assertEquals(
             "the path must land on the schema this build compiles",
             AppDatabase.VERSION,
-            steps.last().second,
+            steps.last().second
         )
         steps.zipWithNext { (_, to), (nextFrom, _) ->
             assertEquals("gap in the upgrade path after schema $to", to, nextFrom)
@@ -145,10 +155,14 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         upgrade()
 
         tablesNotExpectedToShrink().forEach { table ->
-            val lost = missingRows(before.rows.getValue(table), rowsOf(table, before.columns.getValue(table)))
+            val lost =
+                missingRows(
+                    before.rows.getValue(table),
+                    rowsOf(table, before.columns.getValue(table))
+                )
             assertTrue(
                 "$table lost ${lost.size} row(s) to the upgrade, e.g. ${lost.firstOrNull()}",
-                lost.isEmpty(),
+                lost.isEmpty()
             )
         }
     }
@@ -157,22 +171,33 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     fun `listening history keeps every play except redundant re-saves`() {
         upgrade()
         val columns = before.columns.getValue("listening_events")
-        val dropped = if (dedupesListening) redundantSaveIds.map { it.toString() }.toSet() else emptySet()
+        val dropped = if (dedupesListening) {
+            redundantSaveIds.map {
+                it.toString()
+            }.toSet()
+        } else {
+            emptySet()
+        }
         val survivingIds = idsOf("listening_events")
 
         // Every play that was not a redundant re-save has to be here afterwards, unchanged: a play
         // that quietly disappears takes its streak, its badges and its statistics with it.
         assertEquals(
             "listening history lost or rewrote plays it should have kept",
-            sortedImages(beforeById.getValue("listening_events").filterKeys { it !in dropped }.values),
-            rowsOf("listening_events", columns),
+            sortedImages(
+                beforeById.getValue("listening_events").filterKeys {
+                    it !in dropped
+                }.values
+            ),
+            rowsOf("listening_events", columns)
         )
 
         if (dedupesListening) {
             assertTrue("the fixture must contain redundant re-saves", redundantSaveIds.isNotEmpty())
             assertTrue(
-                "expected the redundant re-saves to be removed, but ${redundantSaveIds.size} are still there",
-                redundantSaveIds.none { it in survivingIds },
+                "expected the redundant re-saves to be removed, but " +
+                    "${redundantSaveIds.size} are still there",
+                redundantSaveIds.none { it in survivingIds }
             )
             // A re-save is only ever dropped in favour of the first, accurate record of that session.
             firstEventIdsPerSessionGroup().forEach { (group, firstId) ->
@@ -181,7 +206,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         } else {
             assertTrue(
                 "an install whose schema already carries the dedupe must lose no play at all",
-                redundantSaveIds.all { it in survivingIds },
+                redundantSaveIds.all { it in survivingIds }
             )
         }
     }
@@ -197,7 +222,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         assertEquals(
             "plays with no session id must all survive: they are not re-saves of anything",
             sessionless,
-            sessionless.filter { it in survivors },
+            sessionless.filter { it in survivors }
         )
     }
 
@@ -208,7 +233,10 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         val groups = mutableMapOf<String, MutableList<Triple<Int, Int, Int>>>()
         connection.createStatement().use { statement ->
             statement
-                .executeQuery("SELECT id, challenge_id || '|' || date, is_completed, current_progress FROM daily_challenges")
+                .executeQuery(
+                    "SELECT id, challenge_id || '|' || date, is_completed, " +
+                        "current_progress FROM daily_challenges"
+                )
                 .use { rs ->
                     while (rs.next()) {
                         groups.getOrPut(rs.getString(2)) { mutableListOf() }
@@ -229,7 +257,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             assertEquals(
                 "$group kept the wrong row: $survivor instead of $expected",
                 expected,
-                survivor,
+                survivor
             )
         }
     }
@@ -239,8 +267,15 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         upgrade()
 
         tablesNotExpectedToShrink().forEach { table ->
-            val added = missingRows(rowsOf(table, before.columns.getValue(table)), before.rows.getValue(table))
-            assertTrue("$table gained ${added.size} unexpected row(s), e.g. ${added.firstOrNull()}", added.isEmpty())
+            val added =
+                missingRows(
+                    rowsOf(table, before.columns.getValue(table)),
+                    before.rows.getValue(table)
+                )
+            assertTrue(
+                "$table gained ${added.size} unexpected row(s), e.g. ${added.firstOrNull()}",
+                added.isEmpty()
+            )
         }
     }
 
@@ -251,29 +286,54 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         upgrade()
 
         tablesNotExpectedToShrink().forEach { table ->
-            assertEquals("$table was rewritten by the upgrade", before.rows.getValue(table), rowsOf(table, before.columns.getValue(table)))
+            assertEquals(
+                "$table was rewritten by the upgrade",
+                before.rows.getValue(table),
+                rowsOf(table, before.columns.getValue(table))
+            )
         }
 
         // The deduped tables are checked value by value too: what is left has to be exactly the
         // pre-upgrade rows whose id the dedupe is allowed to drop, with every column unchanged.
         // A table the upgrade was not allowed to dedupe has to come through whole.
-        val droppedEventIds = if (dedupesListening) redundantSaveIds.map { it.toString() }.toSet() else emptySet()
-        val droppedChallengeIds = if (dedupesChallenges) challengeDuplicateIds.map { it.toString() }.toSet() else emptySet()
+        val droppedEventIds = if (dedupesListening) {
+            redundantSaveIds.map {
+                it.toString()
+            }.toSet()
+        } else {
+            emptySet()
+        }
+        val droppedChallengeIds = if (dedupesChallenges) {
+            challengeDuplicateIds.map {
+                it.toString()
+            }.toSet()
+        } else {
+            emptySet()
+        }
 
         assertEquals(
             "listening history was rewritten by the upgrade",
-            sortedImages(beforeById.getValue("listening_events").filterKeys { it !in droppedEventIds }.values),
-            rowsOf("listening_events", before.columns.getValue("listening_events")),
+            sortedImages(
+                beforeById.getValue("listening_events").filterKeys {
+                    it !in droppedEventIds
+                }.values
+            ),
+            rowsOf("listening_events", before.columns.getValue("listening_events"))
         )
         assertEquals(
             "daily challenges were rewritten by the upgrade",
-            sortedImages(beforeById.getValue("daily_challenges").filterKeys { it !in droppedChallengeIds }.values),
-            rowsOf("daily_challenges", before.columns.getValue("daily_challenges")),
+            sortedImages(
+                beforeById.getValue("daily_challenges").filterKeys {
+                    it !in
+                        droppedChallengeIds
+                }.values
+            ),
+            rowsOf("daily_challenges", before.columns.getValue("daily_challenges"))
         )
     }
 
     @Test
-    fun `every column the upgrade adds to an existing row lands on the value the release intends`() {
+    fun `upgrade added columns use the intended release values`() {
         upgrade()
 
         val report = mutableListOf<String>()
@@ -283,7 +343,11 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             if (added.isEmpty()) return@forEach
 
             connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT `${added.joinToString("`, `") { it.name }}` FROM `${table.name}`").use { rs ->
+                statement.executeQuery(
+                    "SELECT `${added.joinToString("`, `") {
+                        it.name
+                    }}` FROM `${table.name}`"
+                ).use { rs ->
                     var row = 0
                     while (rs.next()) {
                         added.forEachIndexed { index, column ->
@@ -294,7 +358,9 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                             if (intended != NotChecked) {
                                 val actual = rs.getObject(index + 1)
                                 if (!valuesEqual(actual, intended)) {
-                                    report += "${table.name}.${column.name} row ${row + 1}: '$actual', expected '$intended'"
+                                    report +=
+                                        "${table.name}.${column.name} row ${row + 1}: " +
+                                        "'$actual', expected '$intended'"
                                 }
                             }
                         }
@@ -307,7 +373,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         assertTrue(
             "columns the upgrade added to existing rows did not land on the intended value:\n" +
                 report.take(10).joinToString("\n"),
-            report.isEmpty(),
+            report.isEmpty()
         )
     }
 
@@ -329,7 +395,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     @Test
     fun `the timezone backfill reproduces the local day and hour of every existing play`() {
         val beforeDays = renderedLocalValues("date(timestamp / 1000, 'unixepoch', 'localtime')")
-        val beforeHours = renderedLocalValues("strftime('%H', timestamp / 1000, 'unixepoch', 'localtime')")
+        val beforeHours =
+            renderedLocalValues("strftime('%H', timestamp / 1000, 'unixepoch', 'localtime')")
 
         upgrade()
 
@@ -343,19 +410,24 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         assertEquals(
             "local days moved during the upgrade",
             beforeDays.filterKeys { it in surviving },
-            renderedLocalValues(LocalTimeSql.LOCAL_DAY).filterKeys { it in surviving },
+            renderedLocalValues(LocalTimeSql.LOCAL_DAY).filterKeys { it in surviving }
         )
         assertEquals(
             "local hours moved during the upgrade",
             beforeHours.filterKeys { it in surviving },
-            renderedLocalValues("strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch')").filterKeys { it in surviving },
+            renderedLocalValues(
+                "strftime('%H', ${LocalTimeSql.LOCAL_EPOCH}, 'unixepoch')"
+            ).filterKeys {
+                it in
+                    surviving
+            }
         )
 
         assertEquals(
             "every play must leave the upgrade with an offset; a NULL renders through whatever " +
                 "zone the phone is in now, which is the bug the column exists to fix",
             0,
-            scalarLong("SELECT COUNT(*) FROM listening_events WHERE tz_offset_minutes IS NULL"),
+            scalarLong("SELECT COUNT(*) FROM listening_events WHERE tz_offset_minutes IS NULL")
         )
     }
 
@@ -369,12 +441,12 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         assertTrue(
             "Room's open-time schema validation would fail on this database:\n" +
                 problems.take(20).joinToString("\n"),
-            problems.isEmpty(),
+            problems.isEmpty()
         )
         assertEquals(
             "the database must report the schema version this build compiles",
             AppDatabase.VERSION,
-            LiveDatabase(connection).userVersion(),
+            LiveDatabase(connection).userVersion()
         )
     }
 
@@ -384,8 +456,14 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
 
         assertEquals("ok", scalarString("PRAGMA integrity_check"))
         assertEquals("", foreignKeyViolations())
-        assertTrue("history must survive the upgrade", scalarLong("SELECT COUNT(*) FROM listening_events") > 100)
-        assertTrue("tracks must survive the upgrade", scalarLong("SELECT COUNT(*) FROM tracks") >= 5)
+        assertTrue(
+            "history must survive the upgrade",
+            scalarLong("SELECT COUNT(*) FROM listening_events") > 100
+        )
+        assertTrue(
+            "tracks must survive the upgrade",
+            scalarLong("SELECT COUNT(*) FROM tracks") >= 5
+        )
     }
 
     // ---- Interrupted upgrades ----------------------------------------------
@@ -406,35 +484,39 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
 
     // ---- Harness -----------------------------------------------------------
 
-    private fun migrationsFrom(version: Int) = AppDatabase.ALL_MIGRATIONS.filter { it.startVersion >= version }
+    private fun migrationsFrom(version: Int) = AppDatabase.ALL_MIGRATIONS.filter {
+        it.startVersion >=
+            version
+    }
 
     private fun upgrade() {
         migrationsFrom(startVersion).forEach { it.migrate(proxyDatabase()) }
         // The migration objects do not stamp the version -- Room does, right after the path runs
         // and the schema validates (RoomOpenHelper.onUpgrade). Without it the database would still
         // claim the old version and every later assertion would be about a half-finished upgrade.
-        connection.createStatement().use { it.execute("PRAGMA user_version = ${AppDatabase.VERSION}") }
+        connection.createStatement().use {
+            it.execute("PRAGMA user_version = ${AppDatabase.VERSION}")
+        }
     }
 
-    private fun tablesNotExpectedToShrink() =
-        listOf(
-            "tracks",
-            "artists",
-            "albums",
-            "track_artists",
-            "enriched_metadata",
-            "scrobbles_archive",
-            "user_preferences",
-            "app_preferences",
-            "badges",
-            "user_level",
-            "track_aliases",
-            "artist_aliases",
-            "manual_content_marks",
-            "lastfm_import_metadata",
-            "user_known_artists",
-            "desktop_pairing_sessions",
-        )
+    private fun tablesNotExpectedToShrink() = listOf(
+        "tracks",
+        "artists",
+        "albums",
+        "track_artists",
+        "enriched_metadata",
+        "scrobbles_archive",
+        "user_preferences",
+        "app_preferences",
+        "badges",
+        "user_level",
+        "track_aliases",
+        "artist_aliases",
+        "manual_content_marks",
+        "lastfm_import_metadata",
+        "user_known_artists",
+        "desktop_pairing_sessions"
+    )
 
     /**
      * What a column the upgrade adds to an *existing* row must hold afterwards.
@@ -459,7 +541,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "artists.country_manually_set" to 0L,
             "artists.artist_type_manually_set" to 0L,
             "albums.release_year_manually_set" to 0L,
-            "albums.release_type_manually_set" to 0L,
+            "albums.release_type_manually_set" to 0L
         )
 
     /** Columns whose post-upgrade value is asserted somewhere else, or by a different rule. */
@@ -474,7 +556,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
 
     private data class Snapshot(
         val columns: Map<String, List<String>>,
-        val rows: Map<String, List<List<Any?>>>,
+        val rows: Map<String, List<List<Any?>>>
     )
 
     private fun snapshot(): Snapshot {
@@ -530,16 +612,17 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
 
     private fun render(row: List<Any?>) = row.joinToString(" | ") { it?.toString() ?: "<null>" }
 
-    private fun endState(): String =
-        listOf(
-            "rows=" + start.tableNames.sorted().map { "$it:${scalarLong("SELECT COUNT(*) FROM `$it`")}" },
-            "events=" + scalarLong("SELECT COUNT(*) FROM listening_events"),
-            "offsets=" + scalarLong("SELECT COUNT(*) FROM listening_events WHERE tz_offset_minutes IS NULL"),
-            "inbox=" + scalarLong("SELECT COUNT(*) FROM detected_apps"),
-            "identity=" + LiveDatabase(connection).identityHash(),
-            "columns(listening_events)=" + columnNames("listening_events"),
-            "columns(user_preferences)=" + columnNames("user_preferences"),
-        ).joinToString("\n")
+    private fun endState(): String = listOf(
+        "rows=" +
+            start.tableNames.sorted().map { "$it:${scalarLong("SELECT COUNT(*) FROM `$it`")}" },
+        "events=" + scalarLong("SELECT COUNT(*) FROM listening_events"),
+        "offsets=" +
+            scalarLong("SELECT COUNT(*) FROM listening_events WHERE tz_offset_minutes IS NULL"),
+        "inbox=" + scalarLong("SELECT COUNT(*) FROM detected_apps"),
+        "identity=" + LiveDatabase(connection).identityHash(),
+        "columns(listening_events)=" + columnNames("listening_events"),
+        "columns(user_preferences)=" + columnNames("user_preferences")
+    ).joinToString("\n")
 
     // ---- Dedupe expectations ----------------------------------------------
 
@@ -555,7 +638,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return ids
     }
 
-    /** Ids of rows the 54 -> 55 dedupe is allowed to remove: later saves of a session already stored. */
+    /** Ids of rows the 54 ->
+     55 dedupe is allowed to remove: later saves of a session already stored. */
     private fun findRedundantSaveIds(): Set<Int> {
         val ids = mutableSetOf<Int>()
         connection.createStatement().use { statement ->
@@ -569,7 +653,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                           WHERE session_id IS NOT NULL
                           GROUP BY session_id, track_id, timestamp
                       )
-                    """.trimIndent(),
+                    """.trimIndent()
                 ).use { rs ->
                     while (rs.next()) ids.add(rs.getInt(1))
                 }
@@ -590,7 +674,11 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         val projection = columns.joinToString(", ") { "`$it`" }
         val images = linkedMapOf<String, List<Any?>>()
         connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT ${key.joinToString(", ") { "`$it`" }}, $projection FROM `$table`").use { rs ->
+            statement.executeQuery(
+                "SELECT ${key.joinToString(", ") {
+                    "`$it`"
+                }}, $projection FROM `$table`"
+            ).use { rs ->
                 while (rs.next()) {
                     val id = key.indices.joinToString("|") { rs.getString(it + 1) ?: "<null>" }
                     images[id] = columns.indices.map { normalize(rs.getObject(it + 1 + key.size)) }
@@ -600,19 +688,30 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return images
     }
 
-    /** Ids of challenge rows the 53 -> 54 dedupe is allowed to remove: a worse row for the same day. */
+    /** Ids of challenge rows the 53 ->
+     54 dedupe is allowed to remove: a worse row for the same day. */
     private fun duplicateChallengeIds(): Set<Int> {
         // id, group, completed, progress -- the three keys the dedupe ranks on, so the "best" row
         // per group can be identified independently of the migration's own SQL.
-        data class ChallengeRow(val id: Int, val group: String, val completed: Int, val progress: Int)
+        data class ChallengeRow(
+            val id: Int,
+            val group: String,
+            val completed: Int,
+            val progress: Int
+        )
 
         val rows = mutableListOf<ChallengeRow>()
         connection.createStatement().use { statement ->
             statement
-                .executeQuery("SELECT id, challenge_id || '|' || date, is_completed, current_progress FROM daily_challenges")
+                .executeQuery(
+                    "SELECT id, challenge_id || '|' || date, is_completed, " +
+                        "current_progress FROM daily_challenges"
+                )
                 .use { rs ->
                     while (rs.next()) {
-                        rows.add(ChallengeRow(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getInt(4)))
+                        rows.add(
+                            ChallengeRow(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getInt(4))
+                        )
                     }
                 }
         }
@@ -623,7 +722,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 group.sortedWith(
                     compareByDescending<ChallengeRow> { it.completed }
                         .thenByDescending { it.progress }
-                        .thenByDescending { it.id },
+                        .thenByDescending { it.id }
                 ).drop(1)
             }
             .map { it.id }
@@ -641,7 +740,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                     FROM listening_events
                     WHERE session_id IS NOT NULL
                     GROUP BY session_id, track_id, timestamp
-                    """.trimIndent(),
+                    """.trimIndent()
                 ).use { rs ->
                     while (rs.next()) groups[rs.getString(2)] = rs.getInt(1)
                 }
@@ -649,12 +748,14 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return groups
     }
 
-    /** The row the 53 -> 54 dedupe is documented to keep: completed, then progress, then newest id. */
+    /** The row the 53 ->
+     54 dedupe is documented to keep: completed, then progress, then newest id. */
     private fun bestChallengeRow(group: String): Triple<Int, Int, Int> {
         val (challengeId, date) = group.split("|")
         val rows = mutableListOf<Triple<Int, Int, Int>>()
         connection.prepareStatement(
-            "SELECT id, is_completed, current_progress FROM daily_challenges WHERE challenge_id = ? AND date = ?",
+            "SELECT id, is_completed, current_progress FROM daily_challenges " +
+                "WHERE challenge_id = ? AND date = ?"
         ).use { ps ->
             ps.setString(1, challengeId)
             ps.setString(2, date)
@@ -665,7 +766,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return rows.minWithOrNull(
             compareByDescending<Triple<Int, Int, Int>> { it.second }
                 .thenByDescending { it.third }
-                .thenByDescending { it.first },
+                .thenByDescending { it.first }
         ) ?: throw AssertionError("no challenge rows for $group")
     }
 
@@ -674,7 +775,9 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
     private fun renderedLocalValues(expression: String): Map<Int, String> {
         val rendered = sortedMapOf<Int, String>()
         connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT id, $expression FROM listening_events ORDER BY id").use { rs ->
+            statement.executeQuery(
+                "SELECT id, $expression FROM listening_events ORDER BY id"
+            ).use { rs ->
                 while (rs.next()) rendered[rs.getInt(1)] = rs.getString(2) ?: "<null>"
             }
         }
@@ -691,32 +794,29 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         return violations.take(5).joinToString("; ")
     }
 
-    private fun scalarLong(sql: String): Long =
-        connection.createStatement().use { statement ->
-            statement.executeQuery(sql).use { rs ->
-                rs.next()
-                rs.getLong(1)
-            }
+    private fun scalarLong(sql: String): Long = connection.createStatement().use { statement ->
+        statement.executeQuery(sql).use { rs ->
+            rs.next()
+            rs.getLong(1)
         }
+    }
 
-    private fun scalarString(sql: String): String =
-        connection.createStatement().use { statement ->
-            statement.executeQuery(sql).use { rs ->
-                rs.next()
-                rs.getString(1)
-            }
+    private fun scalarString(sql: String): String = connection.createStatement().use { statement ->
+        statement.executeQuery(sql).use { rs ->
+            rs.next()
+            rs.getString(1)
         }
+    }
 
-    private fun normalize(value: Any?): Any? =
-        when (value) {
-            null -> null
-            is ByteArray -> value.joinToString("") { "%02x".format(it) }
-            is Int -> value.toLong()
-            is Long -> value
-            is Double -> if (value == value.toLong().toDouble()) value.toLong() else value
-            is Float -> value.toDouble()
-            else -> value
-        }
+    private fun normalize(value: Any?): Any? = when (value) {
+        null -> null
+        is ByteArray -> value.joinToString("") { "%02x".format(it) }
+        is Int -> value.toLong()
+        is Long -> value
+        is Double -> if (value == value.toLong().toDouble()) value.toLong() else value
+        is Float -> value.toDouble()
+        else -> value
+    }
 
     private fun valuesEqual(actual: Any?, expected: Any?): Boolean {
         val left = normalize(actual)
@@ -763,7 +863,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "normalized_name" to "beyonce",
             "genres" to "pop,r&b",
             "country" to "US",
-            "artist_type" to "PERSONALITY",
+            "artist_type" to "PERSONALITY"
         )
         row(
             "artists",
@@ -772,7 +872,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "normalized_name" to "坂本龍一",
             "genres" to "ambient,electronic",
             "country" to "JP",
-            "artist_type" to "PERSONALITY",
+            "artist_type" to "PERSONALITY"
         )
         row(
             "artists",
@@ -781,11 +881,25 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "normalized_name" to "florence + the machine",
             "genres" to "indie rock",
             "country" to "GB",
-            "artist_type" to "GROUP",
+            "artist_type" to "GROUP"
         )
 
-        row("albums", "id" to 1, "title" to "RENAISSANCE", "artist_id" to 1, "release_year" to 2022, "release_type" to "ALBUM")
-        row("albums", "id" to 2, "title" to "async", "artist_id" to 2, "release_year" to 2017, "release_type" to "ALBUM")
+        row(
+            "albums",
+            "id" to 1,
+            "title" to "RENAISSANCE",
+            "artist_id" to 1,
+            "release_year" to 2022,
+            "release_type" to "ALBUM"
+        )
+        row(
+            "albums",
+            "id" to 2,
+            "title" to "async",
+            "artist_id" to 2,
+            "release_year" to 2017,
+            "release_type" to "ALBUM"
+        )
 
         row(
             "tracks",
@@ -795,7 +909,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "album" to "RENAISSANCE",
             "duration" to 225_000L,
             "primary_artist_id" to 1,
-            "content_type" to "MUSIC",
+            "content_type" to "MUSIC"
         )
         row(
             "tracks",
@@ -805,7 +919,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "album" to "RENAISSANCE",
             "duration" to 278_000L,
             "primary_artist_id" to 1,
-            "content_type" to "MUSIC",
+            "content_type" to "MUSIC"
         )
         row(
             "tracks",
@@ -815,7 +929,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "album" to "async",
             "duration" to 261_000L,
             "primary_artist_id" to 2,
-            "content_type" to "MUSIC",
+            "content_type" to "MUSIC"
         )
         // Apostrophes and ampersands reach SQL through the real writers; a migration that
         // concatenates SQL by hand rather than binding values fails on exactly these rows.
@@ -827,7 +941,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "album" to "Lungs",
             "duration" to 252_000L,
             "primary_artist_id" to 3,
-            "content_type" to "MUSIC",
+            "content_type" to "MUSIC"
         )
         row(
             "tracks",
@@ -836,12 +950,30 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "artist" to "Tempo Weekly",
             "album" to null,
             "duration" to 3_600_000L,
-            "content_type" to "PODCAST",
+            "content_type" to "PODCAST"
         )
 
-        row("track_artists", "track_id" to 1, "artist_id" to 1, "role" to "PRIMARY", "credit_order" to 0)
-        row("track_artists", "track_id" to 3, "artist_id" to 2, "role" to "PRIMARY", "credit_order" to 0)
-        row("track_artists", "track_id" to 4, "artist_id" to 3, "role" to "PRIMARY", "credit_order" to 0)
+        row(
+            "track_artists",
+            "track_id" to 1,
+            "artist_id" to 1,
+            "role" to "PRIMARY",
+            "credit_order" to 0
+        )
+        row(
+            "track_artists",
+            "track_id" to 3,
+            "artist_id" to 2,
+            "role" to "PRIMARY",
+            "credit_order" to 0
+        )
+        row(
+            "track_artists",
+            "track_id" to 4,
+            "artist_id" to 3,
+            "role" to "PRIMARY",
+            "credit_order" to 0
+        )
 
         row(
             "enriched_metadata",
@@ -856,7 +988,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "audio_features_source" to "NONE",
             "spotify_enrichment_status" to "SUCCESS",
             "enrichment_status" to "COMPLETE",
-            "retry_count" to 0,
+            "retry_count" to 0
         )
         row(
             "enriched_metadata",
@@ -871,7 +1003,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "audio_features_source" to "NONE",
             "spotify_enrichment_status" to "NONE",
             "enrichment_status" to "PARTIAL",
-            "retry_count" to 1,
+            "retry_count" to 1
         )
 
         // 60 days of listening, three to six plays a day, across the sources a real library has.
@@ -896,7 +1028,9 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                     "listening_events",
                     "id" to eventId,
                     "track_id" to trackId,
-                    "timestamp" to firstDay + day * dayMs + play * 3_600_000L + (play * 1_337_000L) % 3_600_000L,
+                    "timestamp" to
+                        firstDay + day * dayMs + play * 3_600_000L +
+                        (play * 1_337_000L) % 3_600_000L,
                     "playDuration" to (60_000L + (play * 17_000L)),
                     "completionPercentage" to (40 + (play * 9) % 60),
                     "source" to source,
@@ -911,14 +1045,17 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                     "position_updates_count" to 10 + play,
                     "was_interrupted" to if (play == 3) 1 else 0,
                     "volume_level" to 7 + (play % 5),
-                    "content_fingerprint" to "fp-$eventId",
+                    "content_fingerprint" to "fp-$eventId"
                 )
                 eventId++
             }
         }
 
         // Imported history: no session id at all, so the session dedupe must never reach it.
-        listOf("lastfm:import.json", "desktop:abc123", "spotify.import.json").forEachIndexed { index, source ->
+        listOf("lastfm:import.json", "desktop:abc123", "spotify.import.json").forEachIndexed {
+                index,
+                source
+            ->
             row(
                 "listening_events",
                 "id" to eventId++,
@@ -934,7 +1071,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 "total_pause_duration_ms" to 0L,
                 "seek_count" to 0,
                 "position_updates_count" to 0,
-                "was_interrupted" to 0,
+                "was_interrupted" to 0
             )
         }
 
@@ -958,7 +1095,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 "total_pause_duration_ms" to 0L,
                 "seek_count" to 0,
                 "position_updates_count" to 0,
-                "was_interrupted" to 0,
+                "was_interrupted" to 0
             )
         }
 
@@ -980,7 +1117,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 "total_pause_duration_ms" to 0L,
                 "seek_count" to 0,
                 "position_updates_count" to 0,
-                "was_interrupted" to 0,
+                "was_interrupted" to 0
             )
         }
 
@@ -1001,7 +1138,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 "total_pause_duration_ms" to 0L,
                 "seek_count" to 0,
                 "position_updates_count" to 0,
-                "was_interrupted" to 0,
+                "was_interrupted" to 0
             )
         }
 
@@ -1022,7 +1159,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                 "total_pause_duration_ms" to 0L,
                 "seek_count" to 0,
                 "position_updates_count" to 0,
-                "was_interrupted" to 0,
+                "was_interrupted" to 0
             )
         }
 
@@ -1040,7 +1177,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "was_loved" to 1,
             "import_id" to 1,
             "created_at" to 1_700_000_000_000L,
-            "updated_at" to 1_700_000_100_000L,
+            "updated_at" to 1_700_000_100_000L
         )
         row(
             "scrobbles_archive",
@@ -1057,7 +1194,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "was_loved" to 0,
             "import_id" to 1,
             "created_at" to 1_650_000_000_000L,
-            "updated_at" to 1_650_000_000_000L,
+            "updated_at" to 1_650_000_000_000L
         )
 
         row(
@@ -1088,7 +1225,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "smartChallengeNotifCalcTime" to 1_735_000_000_000L,
             "isGamificationEnabled" to 1,
             "pauseTrackingOnLowBattery" to 1,
-            "lastSpotlightStoryViewed" to "M2026-08",
+            "lastSpotlightStoryViewed" to "M2026-08"
         )
 
         row(
@@ -1099,7 +1236,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "isUserAdded" to 0,
             "isBlocked" to 0,
             "category" to "MUSIC",
-            "addedAt" to 1_700_000_000_000L,
+            "addedAt" to 1_700_000_000_000L
         )
         row(
             "app_preferences",
@@ -1109,7 +1246,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "isUserAdded" to 1,
             "isBlocked" to 0,
             "category" to "MUSIC",
-            "addedAt" to 1_700_000_500_000L,
+            "addedAt" to 1_700_000_500_000L
         )
         row(
             "app_preferences",
@@ -1119,7 +1256,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "isUserAdded" to 0,
             "isBlocked" to 1,
             "category" to "OTHER",
-            "addedAt" to 1_700_001_000_000L,
+            "addedAt" to 1_700_001_000_000L
         )
 
         row(
@@ -1135,7 +1272,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "max_progress" to 1,
             "is_earned" to 1,
             "stars" to 3,
-            "is_acknowledged" to 1,
+            "is_acknowledged" to 1
         )
         row(
             "badges",
@@ -1150,7 +1287,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "max_progress" to 10,
             "is_earned" to 0,
             "stars" to 0,
-            "is_acknowledged" to 0,
+            "is_acknowledged" to 0
         )
 
         row(
@@ -1163,7 +1300,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "last_xp_awarded_at" to 1_735_700_000_000L,
             "current_streak" to 41,
             "longest_streak" to 110,
-            "last_streak_date" to "2026-01-31",
+            "last_streak_date" to "2026-01-31"
         )
 
         // Two challenge groups for the 53 -> 54 dedupe to collapse, one where completion outranks
@@ -1184,24 +1321,24 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "completed_at" to 0L,
             "category" to "PLAYBACK",
             "difficulty" to "EASY",
-            "target_metadata" to "{\"plays\":10}",
+            "target_metadata" to "{\"plays\":10}"
         )
         if (dedupesChallenges) {
             row(
                 "daily_challenges",
                 "id" to 11,
-            "challenge_id" to "daily_plays",
-            "date" to "2026-01-05",
-            "title" to "Play 10 songs",
-            "description" to "Listen to ten songs today",
-            "xp_reward" to 50,
-            "target_value" to 10,
-            "current_progress" to 9,
-            "is_completed" to 0,
-            "completed_at" to 0L,
+                "challenge_id" to "daily_plays",
+                "date" to "2026-01-05",
+                "title" to "Play 10 songs",
+                "description" to "Listen to ten songs today",
+                "xp_reward" to 50,
+                "target_value" to 10,
+                "current_progress" to 9,
+                "is_completed" to 0,
+                "completed_at" to 0L,
                 "category" to "PLAYBACK",
                 "difficulty" to "EASY",
-                "target_metadata" to "{\"plays\":10}",
+                "target_metadata" to "{\"plays\":10}"
             )
         }
         row(
@@ -1218,24 +1355,24 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "completed_at" to 1_735_700_000_000L,
             "category" to "DISCOVERY",
             "difficulty" to "MEDIUM",
-            "target_metadata" to null,
+            "target_metadata" to null
         )
         if (dedupesChallenges) {
             row(
                 "daily_challenges",
                 "id" to 13,
-            "challenge_id" to "daily_discovery",
-            "date" to "2026-01-06",
-            "title" to "Discover an artist",
-            "description" to "Play an artist for the first time",
-            "xp_reward" to 80,
-            "target_value" to 1,
-            "current_progress" to 1,
-            "is_completed" to 0,
-            "completed_at" to 0L,
+                "challenge_id" to "daily_discovery",
+                "date" to "2026-01-06",
+                "title" to "Discover an artist",
+                "description" to "Play an artist for the first time",
+                "xp_reward" to 80,
+                "target_value" to 1,
+                "current_progress" to 1,
+                "is_completed" to 0,
+                "completed_at" to 0L,
                 "category" to "DISCOVERY",
                 "difficulty" to "MEDIUM",
-                "target_metadata" to null,
+                "target_metadata" to null
             )
         }
         row(
@@ -1252,7 +1389,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "completed_at" to 1_735_800_000_000L,
             "category" to "STREAK",
             "difficulty" to "EASY",
-            "target_metadata" to null,
+            "target_metadata" to null
         )
 
         row(
@@ -1261,7 +1398,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "target_track_id" to 4,
             "original_title" to "Dog Days Are Over",
             "original_artist" to "Florence + The Machine",
-            "created_at" to 1_735_000_000_000L,
+            "created_at" to 1_735_000_000_000L
         )
         row(
             "artist_aliases",
@@ -1269,7 +1406,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "target_artist_id" to 2,
             "original_name" to "Ryuichi Sakamoto",
             "original_name_normalized" to "ryuichi sakamoto",
-            "created_at" to 1_735_000_000_000L,
+            "created_at" to 1_735_000_000_000L
         )
         row(
             "manual_content_marks",
@@ -1280,7 +1417,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "original_artist" to "Tempo Weekly",
             "pattern_value" to "tempo weekly",
             "content_type" to "PODCAST",
-            "marked_at" to 1_735_000_000_000L,
+            "marked_at" to 1_735_000_000_000L
         )
         row(
             "lastfm_import_metadata",
@@ -1305,21 +1442,21 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "last_sync_timestamp" to 1_735_000_000_000L,
             "import_started_at" to 1_734_000_000_000L,
             "import_completed_at" to 1_735_000_000_000L,
-            "error_message" to null,
+            "error_message" to null
         )
         row(
             "user_known_artists",
             "id" to 1,
             "name" to "Ryuichi Sakamoto",
             "normalized_name" to "ryuichi sakamoto",
-            "created_at" to 1_735_000_000_000L,
+            "created_at" to 1_735_000_000_000L
         )
         row(
             "user_known_artists",
             "id" to 2,
             "name" to "Florence + The Machine",
             "normalized_name" to "florence + the machine",
-            "created_at" to 1_735_000_100_000L,
+            "created_at" to 1_735_000_100_000L
         )
         row(
             "desktop_pairing_sessions",
@@ -1333,7 +1470,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             "desktop_port" to 8420,
             "phone_public_key" to "phone-key",
             "desktop_public_key" to "desktop-key",
-            "token_version" to 2,
+            "token_version" to 2
         )
 
         return rows
@@ -1382,7 +1519,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         val name: String,
         val affinity: String,
         val notNull: Boolean,
-        val defaultValue: String?,
+        val defaultValue: String?
     )
 
     private val tableInfoCache = mutableMapOf<String, Map<String, ColumnInfo>?>()
@@ -1401,7 +1538,7 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                                 name = name,
                                 affinity = LiveDatabase.affinityOf(rs.getString("type") ?: ""),
                                 notNull = rs.getInt("notnull") != 0,
-                                defaultValue = rs.getString("dflt_value"),
+                                defaultValue = rs.getString("dflt_value")
                             )
                     }
                     if (!any) return@getOrPut null
@@ -1410,16 +1547,17 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             info
         }
 
-    private fun typeDefault(affinity: String): Any? =
-        when (affinity) {
-            "INTEGER", "REAL", "NUMERIC" -> 0L
-            "BLOB" -> ByteArray(0)
-            else -> ""
-        }
+    private fun typeDefault(affinity: String): Any? = when (affinity) {
+        "INTEGER", "REAL", "NUMERIC" -> 0L
+        "BLOB" -> ByteArray(0)
+        else -> ""
+    }
 
     // ---- JDBC-backed SupportSQLiteDatabase ---------------------------------
 
-    private fun proxyDatabase(): SupportSQLiteDatabase = proxy { sql -> connection.createStatement().use { it.execute(sql) } }
+    private fun proxyDatabase(): SupportSQLiteDatabase = proxy { sql ->
+        connection.createStatement().use { it.execute(sql) }
+    }
 
     /** Minimal [SupportSQLiteDatabase] proxy over JDBC, as the other migration tests use. */
     private fun proxy(onExecSql: (String) -> Unit): SupportSQLiteDatabase {
@@ -1441,21 +1579,18 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                     "isDbLockedByCurrentThread" -> false
                     "isOpen" -> true
                     else -> throw UnsupportedOperationException(
-                        "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'",
+                        "Test adapter: unexpected SupportSQLiteDatabase call '${method.name}'"
                     )
                 }
             }
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(SupportSQLiteDatabase::class.java),
-            handler,
+            handler
         ) as SupportSQLiteDatabase
     }
 
-    private fun cursorProxy(
-        statement: Statement,
-        resultSet: ResultSet,
-    ): Cursor {
+    private fun cursorProxy(statement: Statement, resultSet: ResultSet): Cursor {
         val handler =
             InvocationHandler { _, method, args ->
                 when (method.name) {
@@ -1481,14 +1616,14 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
                     "isClosed" -> resultSet.isClosed
                     "getCount" -> 0
                     else -> throw UnsupportedOperationException(
-                        "Test adapter: unexpected Cursor call '${method.name}'",
+                        "Test adapter: unexpected Cursor call '${method.name}'"
                     )
                 }
             }
         return Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(Cursor::class.java),
-            handler,
+            handler
         ) as Cursor
     }
 }

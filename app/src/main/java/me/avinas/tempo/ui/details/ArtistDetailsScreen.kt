@@ -2,11 +2,6 @@
 
 package me.avinas.tempo.ui.details
 
-import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
-
 /* Tempo · ArtistDetails · Listening Profile.
  * Mirrors the SongDetails editorial system:
  * - Frosted header with collapsed title on scroll + gradient scrim
@@ -26,7 +21,22 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -42,14 +52,24 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.*
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.runtime.*
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +84,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,21 +92,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
+import me.avinas.tempo.ui.components.ArtistShareCard
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.components.ArtistShareCard
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import me.avinas.tempo.ui.effects.tempoListMotion
+import me.avinas.tempo.ui.effects.tempoTiltSurface
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.premiumClickable
 
 @Composable
 fun ArtistDetailsScreen(
@@ -120,7 +150,7 @@ fun ArtistDetailsScreen(
                 onRefreshImage = { viewModel.refreshArtistImage() },
                 onShowRenameDialog = { viewModel.showRenameDialog() },
                 onShowSplitDialog = { viewModel.showSplitDialog() },
-                onShowMetadataEditor = { viewModel.showMetadataEditor() },
+                onShowMetadataEditor = { viewModel.showMetadataEditor() }
             )
         } else {
             // Error state with retry
@@ -133,7 +163,7 @@ fun ArtistDetailsScreen(
                         imageVector = Icons.Rounded.MusicNote,
                         contentDescription = null,
                         tint = TempoError.copy(alpha = 0.7f),
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
@@ -148,7 +178,9 @@ fun ArtistDetailsScreen(
                         onClick = { viewModel.retry() },
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = appearancePalette.onSurface
+                        )
                     ) {
                         Text(stringResource(R.string.common_retry))
                     }
@@ -159,8 +191,11 @@ fun ArtistDetailsScreen(
 
     uiState.metadataEditor?.let { original ->
         ArtistMetadataEditorDialog(
-            original, uiState.isSavingManualMetadata, uiState.manualMetadataError,
-            viewModel::saveMetadataEditor, viewModel::dismissMetadataEditor,
+            original,
+            uiState.isSavingManualMetadata,
+            uiState.manualMetadataError,
+            viewModel::saveMetadataEditor,
+            viewModel::dismissMetadataEditor
         )
     }
 
@@ -211,7 +246,7 @@ private fun ArtistDetailsLoadingSkeleton() {
             .fillMaxSize()
             .statusBarsPadding()
             .padding(top = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SkeletonBlock(modifier = Modifier.size(232.dp), cornerRadius = 116.dp)
         Spacer(modifier = Modifier.height(24.dp))
@@ -224,7 +259,7 @@ private fun ArtistDetailsLoadingSkeleton() {
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
                 .height(152.dp),
-            cornerRadius = 22.dp,
+            cornerRadius = 22.dp
         )
     }
 }
@@ -238,7 +273,7 @@ fun ArtistDetailsContent(
     onRefreshImage: () -> Unit,
     onShowRenameDialog: () -> Unit = {},
     onShowSplitDialog: () -> Unit = {},
-    onShowMetadataEditor: () -> Unit = {},
+    onShowMetadataEditor: () -> Unit = {}
 ) {
     val appearancePalette = LocalTempoPalette.current
     var showMenu by remember { mutableStateOf(false) }
@@ -258,14 +293,14 @@ fun ArtistDetailsContent(
     val headerScrimAlpha by animateFloatAsState(
         targetValue = if (showCollapsedTitle) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
-        label = "headerScrim",
+        label = "headerScrim"
     )
 
     Box(modifier = Modifier.fillMaxSize().tempoAmbientBackdrop()) {
         // The room recolors per artist: blurred image wash behind all content.
         ArtAtmosphereLayer(
             artUrl = artistDetails.artist.imageUrl?.takeIf { it.isNotBlank() },
-            tint = accent,
+            tint = accent
         )
 
         LazyColumn(
@@ -275,7 +310,7 @@ fun ArtistDetailsContent(
             contentPadding = PaddingValues(
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 60.dp,
                 bottom = 64.dp
-            ),
+            )
         ) {
             // 1. Hero Stage
             item(key = "hero_section") {
@@ -290,7 +325,7 @@ fun ArtistDetailsContent(
                         if (collapsed != showCollapsedTitle) {
                             showCollapsedTitle = collapsed
                         }
-                    },
+                    }
                 )
             }
 
@@ -303,18 +338,32 @@ fun ArtistDetailsContent(
 
             // 3. Fan Standing
             item(key = "fan_status") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+                Box(
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 10.dp,
+                        bottom = 6.dp
+                    )
+                ) {
                     FanStandingCard(
                         playCount = artistDetails.personalPlayCount,
                         percentile = uiState.artistPercentile,
-                        accent = accent,
+                        accent = accent
                     )
                 }
             }
 
             // 4. Listening Journey & Milestones
             item(key = "listening_journey") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 26.dp)) {
+                Box(
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 24.dp,
+                        bottom = 26.dp
+                    )
+                ) {
                     ListeningJourneySection(artistDetails = artistDetails, tint = accent)
                 }
             }
@@ -322,11 +371,18 @@ fun ArtistDetailsContent(
             // 5. Top Songs
             if (artistDetails.topSongs.isNotEmpty()) {
                 item(key = "top_songs_section") {
-                    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+                    Box(
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 10.dp,
+                            bottom = 6.dp
+                        )
+                    ) {
                         TopSongsPanel(
                             songs = artistDetails.topSongs.take(5),
                             onNavigateToSong = onNavigateToSong,
-                            accent = accent,
+                            accent = accent
                         )
                     }
                 }
@@ -342,7 +398,7 @@ fun ArtistDetailsContent(
                     ) {
                         SectionCatalogKicker(
                             number = "03",
-                            label = stringResource(R.string.details_top_albums),
+                            label = stringResource(R.string.details_top_albums)
                         )
                     }
                 }
@@ -371,7 +427,14 @@ fun ArtistDetailsContent(
 
             // 7. Footer
             item(key = "footer") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 32.dp)) {
+                Box(
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 20.dp,
+                        bottom = 32.dp
+                    )
+                ) {
                     ArtistDetailsFooter()
                 }
             }
@@ -390,7 +453,7 @@ fun ArtistDetailsContent(
                         colors = listOf(
                             appearancePalette.background.copy(alpha = 0.94f),
                             appearancePalette.background.copy(alpha = 0.60f),
-                            Color.Transparent,
+                            Color.Transparent
                         )
                     )
                 )
@@ -404,7 +467,7 @@ fun ArtistDetailsContent(
                 ?: artistDetails.artist.genres.firstOrNull(),
             onNavigateBack = onNavigateBack,
             onShare = { showShareDialog = true },
-            onMenuClick = { showMenu = true },
+            onMenuClick = { showMenu = true }
         )
 
         // Overflow Menu
@@ -456,14 +519,27 @@ fun ArtistDetailsContent(
         }
 
         if (showShareDialog) {
-            val count = stringResource(R.string.stats_period_number, artistDetails.personalPlayCount)
-            val plays = stringResource(R.string.share_text_metric, stringResource(R.string.stats_period_plays), count)
+            val count =
+                stringResource(R.string.stats_period_number, artistDetails.personalPlayCount)
+            val plays =
+                stringResource(
+                    R.string.share_text_metric,
+                    stringResource(R.string.stats_period_plays),
+                    count
+                )
             SharePreviewDialog(
                 onDismiss = { showShareDialog = false },
-                text = (listOf(artistDetails.artist.name, plays) + artistDetails.topSongs.take(5).map { it.title })
+                text = (
+                    listOf(artistDetails.artist.name, plays) +
+                        artistDetails.topSongs.take(5).map { it.title }
+                    )
                     .joinToString("\n"),
                 contentToShare = { theme ->
-                    ArtistShareCard(artistDetails = artistDetails, percentile = uiState.artistPercentile, theme = theme)
+                    ArtistShareCard(
+                        artistDetails = artistDetails,
+                        percentile = uiState.artistPercentile,
+                        theme = theme
+                    )
                 }
             )
         }
@@ -493,7 +569,7 @@ private fun ArtistTopBarNavigation(
     subtitle: String?,
     onNavigateBack: () -> Unit,
     onShare: () -> Unit,
-    onMenuClick: () -> Unit,
+    onMenuClick: () -> Unit
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
@@ -502,20 +578,28 @@ private fun ArtistTopBarNavigation(
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         FrostedHeaderButton(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.details_action_back),
-            onClick = onNavigateBack,
+            onClick = onNavigateBack
         )
 
         AnimatedVisibility(
             visible = showCollapsedTitle,
             enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                    slideInVertically(MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()) { -10 },
+                slideInVertically(
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) {
+                    -10
+                },
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                    slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()) { -10 },
+                slideOutVertically(
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) {
+                    -10
+                },
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -547,18 +631,18 @@ private fun ArtistTopBarNavigation(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilledTonalIconButton(onClick = onShare) {
                 Icon(
                     painter = painterResource(R.drawable.material_symbol_share),
-                    contentDescription = stringResource(R.string.share_content_description),
+                    contentDescription = stringResource(R.string.share_content_description)
                 )
             }
             FrostedHeaderButton(
                 icon = Icons.Default.MoreVert,
                 contentDescription = stringResource(R.string.details_action_song_options),
-                onClick = onMenuClick,
+                onClick = onMenuClick
             )
         }
     }
@@ -568,7 +652,7 @@ private fun ArtistTopBarNavigation(
 private fun FrostedHeaderButton(
     icon: ImageVector,
     contentDescription: String,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val appearancePalette = LocalTempoPalette.current
     Box(
@@ -578,13 +662,13 @@ private fun FrostedHeaderButton(
             .background(GlassFrostMedium)
             .border(0.8.dp, appearancePalette.border.copy(alpha = 0.45f), CircleShape)
             .premiumClickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = appearancePalette.onSurface,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -592,4 +676,3 @@ private fun FrostedHeaderButton(
 // ──────────────────────────────────────────────────────────────
 // 1. Hero Stage
 // ──────────────────────────────────────────────────────────────
-

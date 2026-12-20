@@ -12,56 +12,57 @@ data class UserPreferences(
     // Extended audio analysis downloads 30s preview audio for mood/energy analysis
     // Default false to save data usage - only ReccoBeats DB lookup is used by default
     val extendedAudioAnalysis: Boolean = false,
-    
+
     // Smart Metadata: Merge "Live", "Remix", etc. with studio versions by default
     // True = Cleaner library (User request), False = Precise separation
     val mergeAlternateVersions: Boolean = true,
-    
+
     // Content Filtering: Filter podcasts from tracking by default
     // True = Only track music, False = Track all audio content
     val filterPodcasts: Boolean = true,
-    
+
     // Content Filtering: Filter audiobooks from tracking by default
     // True = Only track music, False = Track all audio content
     val filterAudiobooks: Boolean = true,
-    
+
     // Onboarding: Track if user has seen the "long press" coach mark in History
     val hasSeenHistoryCoachMark: Boolean = false,
-    
+
     // Walkthrough Flags (Passive Game)
     val hasSeenSpotlightTutorial: Boolean = false,
     val hasSeenStatsSortTutorial: Boolean = false,
     val hasSeenStatsItemClickTutorial: Boolean = false,
-    
+
     // Spotlight Story Reminders: Track when reminders were last shown (YYYY-MM-DD format)
-    val lastWeeklyReminderShown: String? = null,  // Last date weekly reminder was shown
+    val lastWeeklyReminderShown: String? = null, // Last date weekly reminder was shown
     val lastMonthlyReminderShown: String? = null, // Last date monthly reminder was shown
-    val lastYearlyReminderShown: String? = null,  // Last date yearly reminder was shown
-    val lastAllTimeReminderShown: String? = null,  // Last date all-time reminder was shown (6-month milestone)
-    
+    val lastYearlyReminderShown: String? = null, // Last date yearly reminder was shown
+    // Last date all-time reminder was shown (6-month milestone)
+    val lastAllTimeReminderShown: String? = null,
+
     // Spotify Import Feature
     val spotifyApiOnlyMode: Boolean = false,
     // Connection owner and timestamp encoded together for atomic replacement.
     val spotifyImportCursor: String? = null,
     val lastSpotifyImportTimestamp: Long? = null,
-    
+
     // Last.fm Import Feature
     val lastfmUsername: String? = null,
     val lastfmConnected: Boolean = false,
     val lastfmSyncFrequency: String = "NONE",
-    
+
     // Smart Notification Timing
     val smartChallengeNotifHour: Int? = null,
     val smartChallengeNotifCalcTime: Long? = null,
-    
+
     // Feature Toggles
-    
+
     /**
      * Whether gamification features (levels, badges, XP, challenges) are enabled.
      * When false, these features are hidden from the UI and background processing is stopped.
      */
     val isGamificationEnabled: Boolean = true,
-    
+
     /**
      * Whether music tracking is automatically paused when battery falls below the low threshold
      * (defined by BatteryUtils.CRITICAL_BATTERY_LEVEL, currently 20%).
@@ -96,4 +97,3 @@ data class UserPreferences(
      */
     val hideStreaks: Boolean = false
 )
-

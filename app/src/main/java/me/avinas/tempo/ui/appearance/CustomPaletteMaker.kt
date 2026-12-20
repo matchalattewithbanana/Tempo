@@ -1,12 +1,25 @@
 package me.avinas.tempo.ui.appearance
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,10 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
-import androidx.compose.ui.res.stringResource
 
 /**
  * Three-seed editor works with the existing Appearance Studio draft. The
@@ -30,17 +43,17 @@ internal fun CustomPaletteMaker(
     draft: AppearanceSettings,
     enabled: Boolean,
     onSecondaryChange: (String?) -> Unit,
-    onTertiaryChange: (String?) -> Unit,
+    onTertiaryChange: (String?) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.appearance_palette_maker_title),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
         Text(
             stringResource(R.string.appearance_palette_maker_description),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // Text fields need enough width for a six-digit hex value and a swatch.
         // Never force two minimum-width Material text fields into a phone row.
@@ -52,13 +65,13 @@ internal fun CustomPaletteMaker(
                         value = draft.customSecondary,
                         label = stringResource(R.string.appearance_palette_secondary),
                         onValidChange = onSecondaryChange,
-                        enabled = enabled,
+                        enabled = enabled
                     )
                     PaletteSeedField(
                         value = draft.customTertiary,
                         label = stringResource(R.string.appearance_palette_tertiary),
                         onValidChange = onTertiaryChange,
-                        enabled = enabled,
+                        enabled = enabled
                     )
                 }
             } else {
@@ -68,14 +81,14 @@ internal fun CustomPaletteMaker(
                         label = stringResource(R.string.appearance_palette_secondary),
                         onValidChange = onSecondaryChange,
                         enabled = enabled,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     PaletteSeedField(
                         value = draft.customTertiary,
                         label = stringResource(R.string.appearance_palette_tertiary),
                         onValidChange = onTertiaryChange,
                         enabled = enabled,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -83,11 +96,11 @@ internal fun CustomPaletteMaker(
         Text(
             stringResource(R.string.appearance_palette_tone_preview),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(AppearanceTone.LIGHT, AppearanceTone.DARK, AppearanceTone.OLED)
                 .forEach { tone ->
@@ -99,27 +112,35 @@ internal fun CustomPaletteMaker(
                         modifier = Modifier.weight(1f),
                         color = scheme.surfaceContainerHigh,
                         contentColor = scheme.onSurface,
-                        shape = MaterialTheme.shapes.large,
+                        shape = MaterialTheme.shapes.large
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
                                 stringResource(appearanceToneLabel(tone)),
                                 color = scheme.onSurface,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach { color ->
+                                listOf(
+                                    scheme.primary,
+                                    scheme.secondary,
+                                    scheme.tertiary
+                                ).forEach { color ->
                                     Box(
                                         Modifier.weight(1f).height(20.dp)
-                                            .background(color, MaterialTheme.shapes.small),
+                                            .background(color, MaterialTheme.shapes.small)
                                     )
                                 }
                             }
-                            Icon(Icons.Rounded.Album, contentDescription = null,
-                                tint = scheme.primary, modifier = Modifier.size(22.dp))
+                            Icon(
+                                Icons.Rounded.Album,
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 }
@@ -127,7 +148,7 @@ internal fun CustomPaletteMaker(
         Text(
             stringResource(R.string.appearance_palette_preview_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -138,7 +159,7 @@ private fun PaletteSeedField(
     label: String,
     enabled: Boolean,
     onValidChange: (String?) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     var input by remember(value) { mutableStateOf(value?.let { "#$it" } ?: "") }
     val valid = normalizeAccentHex(input)
@@ -148,8 +169,11 @@ private fun PaletteSeedField(
             onValueChange = { next ->
                 input = next.take(7)
                 val normalized = normalizeAccentHex(next)
-                if (next.isBlank()) onValidChange(null)
-                else if (normalized != null) onValidChange(normalized)
+                if (next.isBlank()) {
+                    onValidChange(null)
+                } else if (normalized != null) {
+                    onValidChange(normalized)
+                }
             },
             enabled = enabled,
             singleLine = true,
@@ -160,14 +184,20 @@ private fun PaletteSeedField(
                 val color = valid?.toLong(16)?.let { Color(0xFF000000L or it) }
                 Box(
                     modifier = Modifier.size(18.dp)
-                        .background(color ?: MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                        .background(
+                            color ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+                            CircleShape
+                        )
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
         TextButton(
             enabled = enabled && value != null,
-            onClick = { input = ""; onValidChange(null) },
+            onClick = {
+                input = ""
+                onValidChange(null)
+            }
         ) { Text(stringResource(R.string.appearance_palette_auto)) }
     }
 }

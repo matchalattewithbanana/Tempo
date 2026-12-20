@@ -1,8 +1,10 @@
 package me.avinas.tempo.data.musicolet
 
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -135,6 +137,22 @@ class MusicoletArchiveReaderTest {
         assertNotNull(archive.songLog)
         assertTrue(archive.periodFiles.isEmpty())
         assertEquals("TABLE_SONGS", opener.openSingleTable(archive.songLog!!)!!.name)
+    }
+
+    @Test
+    fun `ignored zip entries count toward the archive size limit`() {
+        val backup = temp.newFile("oversized.zip")
+        MusicoletFixtures.zip(
+            backup,
+            mapOf("settings" to ByteArray(40), "playlists" to ByteArray(40))
+        )
+        val workDir = temp.newFolder("work-oversized")
+        assertThrows(IOException::class.java) {
+            backup.inputStream().use {
+                MusicoletArchiveReader.readZip(it, workDir, maxTotalBytes = 64)
+            }
+        }
+        assertTrue(workDir.listFiles().orEmpty().isEmpty())
     }
 
     /** A zip with nothing recognizable in it must not report a song database. */

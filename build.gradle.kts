@@ -15,7 +15,6 @@ plugins {
 }
 
 spotless {
-    ratchetFrom(providers.gradleProperty("tempo.formatBase").orElse("origin/main").get())
     kotlin {
         target("**/src/**/*.kt")
         targetExclude("**/build/**")

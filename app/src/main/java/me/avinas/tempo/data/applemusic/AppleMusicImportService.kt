@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
+import java.nio.file.Files
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -16,9 +19,6 @@ import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.repository.ArtistLinkingService
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackResolver
-import java.nio.file.Files
-import java.io.IOException
-import javax.inject.Inject
 
 class AppleMusicImportService @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -26,14 +26,14 @@ class AppleMusicImportService @Inject constructor(
     private val trackResolver: TrackResolver,
     private val artistLinkingService: ArtistLinkingService,
     private val listeningEventDao: ListeningEventDao,
-    private val statsRepository: StatsRepository,
+    private val statsRepository: StatsRepository
 ) {
     data class Summary(
         val imported: Int = 0,
         val duplicates: Int = 0,
         val shortPlays: Int = 0,
         val missingArtist: Int = 0,
-        val invalid: Int = 0,
+        val invalid: Int = 0
     )
 
     enum class Problem { MISSING_ACTIVITY, UNSUPPORTED_COLUMNS, TOO_LARGE, UNREADABLE }
@@ -41,7 +41,10 @@ class AppleMusicImportService @Inject constructor(
 
     suspend fun importHistory(uris: List<Uri>, onProgress: (Summary) -> Unit): Summary =
         withContext(Dispatchers.IO) {
-            val directory = Files.createTempDirectory(context.cacheDir.toPath(), "apple-music-").toFile()
+            val directory = Files.createTempDirectory(
+                context.cacheDir.toPath(),
+                "apple-music-"
+            ).toFile()
 
             val checkActive = { coroutineContext.ensureActive() }
             var summary = Summary()
@@ -54,20 +57,22 @@ class AppleMusicImportService @Inject constructor(
                 val result = database.withTransaction {
                     val trackIds = mutableMapOf<TrackResolver.Query, Long>()
                     val events = pending.map { play ->
-                        val trackId = trackIds[play.track] ?: trackResolver.resolve(play.track).let { resolved ->
-                            if (resolved.track.primaryArtistId == null) {
-                                artistLinkingService.linkUnlinkedTrack(resolved.trackId)
-                            }
-                            trackIds[play.track] = resolved.trackId
-                            resolved.trackId
-                        }
+                        val trackId =
+                            trackIds[play.track]
+                                ?: trackResolver.resolve(play.track).let { resolved ->
+                                    if (resolved.track.primaryArtistId == null) {
+                                        artistLinkingService.linkUnlinkedTrack(resolved.trackId)
+                                    }
+                                    trackIds[play.track] = resolved.trackId
+                                    resolved.trackId
+                                }
                         play.toEvent(trackId)
                     }
                     listeningEventDao.insertAllBatchedWithDedup(events)
                 }
                 summary = summary.copy(
                     imported = summary.imported + result.newlyAdded,
-                    duplicates = summary.duplicates + result.skipped,
+                    duplicates = summary.duplicates + result.skipped
                 )
                 pending.clear()
                 onProgress(summary)
@@ -82,7 +87,11 @@ class AppleMusicImportService @Inject constructor(
                 files.activity.forEach { file ->
                     file.bufferedReader().use { reader ->
                         AppleMusicCsv(reader).use { csv ->
-                            if (!csv.isPlayActivity()) throw ImportException(Problem.UNSUPPORTED_COLUMNS)
+                            if (!csv.isPlayActivity()) {
+                                throw ImportException(
+                                    Problem.UNSUPPORTED_COLUMNS
+                                )
+                            }
                         }
                     }
                 }
@@ -116,7 +125,9 @@ class AppleMusicImportService @Inject constructor(
                                 val duration = row.playedMs()
                                 val start = duration?.let { row.startMs(it) }
                                 val title = row.title()
-                                if (duration == null || start == null || start < EARLIEST_TIMESTAMP ||
+                                if (
+                                    duration == null || start == null ||
+                                    start < EARLIEST_TIMESTAMP ||
                                     start > System.currentTimeMillis() || title.isBlank()
                                 ) {
                                     summary = summary.copy(invalid = summary.invalid + 1)
@@ -128,7 +139,8 @@ class AppleMusicImportService @Inject constructor(
                                 }
                                 val artist = artists.resolve(row)
                                 if (artist.isNullOrBlank()) {
-                                    summary = summary.copy(missingArtist = summary.missingArtist + 1)
+                                    summary =
+                                        summary.copy(missingArtist = summary.missingArtist + 1)
                                     continue
                                 }
 
@@ -137,13 +149,13 @@ class AppleMusicImportService @Inject constructor(
                                         title = title,
                                         artist = artist,
                                         album = row.album().ifBlank { null },
-                                        duration = row.trackMs(),
+                                        duration = row.trackMs()
                                     ),
                                     start = start,
                                     duration = duration,
                                     end = row.endMs()?.takeIf { it >= start },
                                     offsetMinutes = row.offsetMinutes(),
-                                    endReason = row.get("End Reason Type"),
+                                    endReason = row.get("End Reason Type")
                                 )
                                 if (pending.size == BATCH_SIZE) flush()
                             }
@@ -167,10 +179,18 @@ class AppleMusicImportService @Inject constructor(
         fun add(row: AppleMusicCsv.Row) {
             val artist = usableArtist(row.artist()) ?: return
             val title = row.title().lowercase()
-            if (title.isBlank() || title.length > MAX_NAME_LENGTH || artist.length > MAX_NAME_LENGTH) return
+            if (title.isBlank() || title.length > MAX_NAME_LENGTH ||
+                artist.length > MAX_NAME_LENGTH
+            ) {
+                return
+            }
             remember(byTitle, title, artist)
             val album = row.album().lowercase()
-            if (album.isNotBlank() && album.length <= MAX_NAME_LENGTH) remember(byAlbumAndTitle, album to title, artist)
+            if (album.isNotBlank() &&
+                album.length <= MAX_NAME_LENGTH
+            ) {
+                remember(byAlbumAndTitle, album to title, artist)
+            }
         }
 
         fun resolve(row: AppleMusicCsv.Row): String? {
@@ -199,7 +219,7 @@ class AppleMusicImportService @Inject constructor(
         val duration: Long,
         val end: Long?,
         val offsetMinutes: Int?,
-        val endReason: String,
+        val endReason: String
     ) {
         fun toEvent(trackId: Long): ListeningEvent {
             val completion = when {
@@ -216,7 +236,7 @@ class AppleMusicImportService @Inject constructor(
                 wasSkipped = endReason.startsWith("TRACK_SKIPPED", ignoreCase = true) ||
                     completion in 1..29,
                 endTimestamp = end ?: (start + duration),
-                tzOffsetMinutes = offsetMinutes ?: DeviceTimeZone.offsetMinutesAt(start),
+                tzOffsetMinutes = offsetMinutes ?: DeviceTimeZone.offsetMinutesAt(start)
             )
         }
     }

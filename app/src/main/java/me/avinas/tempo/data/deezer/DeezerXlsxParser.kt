@@ -1,7 +1,7 @@
 package me.avinas.tempo.data.deezer
 
-import java.io.FilterInputStream
 import java.io.File
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.io.StringReader
@@ -33,7 +33,9 @@ object DeezerXlsxParser {
     private const val MAX_COLUMNS_PER_ROW = 128
     private const val MIN_PARSE_MEMORY_BUDGET_BYTES = 16L * 1024 * 1024
     private const val MAX_PARSE_MEMORY_BUDGET_BYTES = 160L * 1024 * 1024
-    private const val EXCEL_1900_EPOCH_MILLIS = -2209161600000L // 1899-12-30 00:00:00 UTC (Excel 1900 leap-year bug compensation)
+
+    // 1899-12-30 00:00:00 UTC (Excel 1900 leap-year bug compensation)
+    private const val EXCEL_1900_EPOCH_MILLIS = -2209161600000L
     private const val EXCEL_1904_EPOCH_MILLIS = -2082844800000L // 1904-01-01 00:00:00 UTC
     private const val MILLIS_PER_DAY = 86_400_000.0
 
@@ -74,28 +76,16 @@ object DeezerXlsxParser {
         val albumName: String?,
         val isrc: String?,
         val listenedAtMillis: Long,
-        val msPlayed: Long,
+        val msPlayed: Long
     )
 
-    data class ParseResult(
-        val entries: List<Entry>,
-        val malformedRows: Int,
-    )
+    data class ParseResult(val entries: List<Entry>, val malformedRows: Int)
 
-    private data class SharedStringsResult(
-        val values: List<String>,
-        val estimatedBytes: Long,
-    )
+    private data class SharedStringsResult(val values: List<String>, val estimatedBytes: Long)
 
-    private data class WorkbookMetadata(
-        val historySheetPath: String,
-        val is1904DateSystem: Boolean,
-    )
+    private data class WorkbookMetadata(val historySheetPath: String, val is1904DateSystem: Boolean)
 
-    fun parse(
-        file: File,
-        cancellationCheck: (() -> Unit)? = null,
-    ): ParseResult {
+    fun parse(file: File, cancellationCheck: (() -> Unit)? = null): ParseResult {
         assertArchiveWithinLimits(file)
         ZipFile(file).use { zip ->
             cancellationCheck?.invoke()
@@ -113,7 +103,7 @@ object DeezerXlsxParser {
                     cancellationCheck,
                     memoryBudgetBytes,
                     sharedStrings.estimatedBytes,
-                    workbookMetadata.is1904DateSystem,
+                    workbookMetadata.is1904DateSystem
                 )
             }
         }
@@ -128,41 +118,52 @@ object DeezerXlsxParser {
         var fallbackRelationshipId: String? = null
         var is1904DateSystem = false
         zip.getInputStream(workbook).use { raw ->
-            parseXml(LimitedInputStream(raw, MAX_XML_ENTRY_BYTES), object : DefaultHandler() {
-                override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
-                    val name = localName ?: qName
-                    if (name == "workbookPr") {
-                        val date1904Attr = attributes.getValue("date1904")
-                        if (date1904Attr == "1" || date1904Attr.equals("true", ignoreCase = true)) {
-                            is1904DateSystem = true
-                        }
-                    } else if (name == "sheet") {
-                        val sheetName = attributes.getValue("name")?.trim().orEmpty()
-                        val id =
-                            attributes.getValue(
-                                "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-                                "id",
-                            ) ?: attributes.getValue("r:id")
+            parseXml(
+                LimitedInputStream(raw, MAX_XML_ENTRY_BYTES),
+                object : DefaultHandler() {
+                    override fun startElement(
+                        uri: String?,
+                        localName: String?,
+                        qName: String?,
+                        attributes: Attributes
+                    ) {
+                        val name = localName ?: qName
+                        if (name == "workbookPr") {
+                            val date1904Attr = attributes.getValue("date1904")
+                            if (date1904Attr == "1" ||
+                                date1904Attr.equals("true", ignoreCase = true)
+                            ) {
+                                is1904DateSystem = true
+                            }
+                        } else if (name == "sheet") {
+                            val sheetName = attributes.getValue("name")?.trim().orEmpty()
+                            val id =
+                                attributes.getValue(
+                                    "http://schemas.openxmlformats.org/officeDocument/2006/" +
+                                        "relationships",
+                                    "id"
+                                ) ?: attributes.getValue("r:id")
 
-                        if (sheetName.equals(HISTORY_SHEET, ignoreCase = true)) {
-                            exactRelationshipId = id
-                        } else if (
-                            fallbackRelationshipId == null &&
-                            sheetName.endsWith("_listeningHistory", ignoreCase = true)
-                        ) {
-                            // Deezer currently calls the sheet 10_listeningHistory. Match the
-                            // semantic suffix too so a future sheet-order change (e.g. 11_) does
-                            // not break otherwise identical official exports.
-                            fallbackRelationshipId = id
+                            if (sheetName.equals(HISTORY_SHEET, ignoreCase = true)) {
+                                exactRelationshipId = id
+                            } else if (
+                                fallbackRelationshipId == null &&
+                                sheetName.endsWith("_listeningHistory", ignoreCase = true)
+                            ) {
+                                // Deezer currently calls the sheet 10_listeningHistory. Match the
+                                // semantic suffix too so a future sheet-order change (e.g. 11_) does
+                                // not break otherwise identical official exports.
+                                fallbackRelationshipId = id
+                            }
                         }
                     }
                 }
-            })
+            )
         }
 
         val targetId = exactRelationshipId ?: fallbackRelationshipId
             ?: throw IllegalArgumentException(
-                "This XLSX does not contain Deezer's $HISTORY_SHEET listening-history sheet",
+                "This XLSX does not contain Deezer's $HISTORY_SHEET listening-history sheet"
             )
 
         val rels = zip.getEntry("xl/_rels/workbook.xml.rels")
@@ -171,19 +172,29 @@ object DeezerXlsxParser {
 
         var target: String? = null
         zip.getInputStream(rels).use { raw ->
-            parseXml(LimitedInputStream(raw, MAX_XML_ENTRY_BYTES), object : DefaultHandler() {
-                override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
-                    if ((localName == "Relationship" || qName == "Relationship") &&
-                        attributes.getValue("Id") == targetId
+            parseXml(
+                LimitedInputStream(raw, MAX_XML_ENTRY_BYTES),
+                object : DefaultHandler() {
+                    override fun startElement(
+                        uri: String?,
+                        localName: String?,
+                        qName: String?,
+                        attributes: Attributes
                     ) {
-                        target = attributes.getValue("Target")
+                        if ((localName == "Relationship" || qName == "Relationship") &&
+                            attributes.getValue("Id") == targetId
+                        ) {
+                            target = attributes.getValue("Target")
+                        }
                     }
                 }
-            })
+            )
         }
 
         val rawTarget = target
-            ?: throw IllegalArgumentException("Invalid XLSX: listening-history relationship is missing")
+            ?: throw IllegalArgumentException(
+                "Invalid XLSX: listening-history relationship is missing"
+            )
         val normalized = rawTarget.replace('\\', '/').removePrefix("/")
         if (normalized.split('/').any { it == ".." }) {
             throw IllegalArgumentException("Invalid XLSX worksheet path")
@@ -195,7 +206,7 @@ object DeezerXlsxParser {
     private fun readSharedStrings(
         zip: ZipFile,
         cancellationCheck: (() -> Unit)?,
-        memoryBudgetBytes: Long,
+        memoryBudgetBytes: Long
     ): SharedStringsResult {
         val entry = zip.getEntry("xl/sharedStrings.xml")
             ?: return SharedStringsResult(emptyList(), 0L)
@@ -208,49 +219,61 @@ object DeezerXlsxParser {
             var insideText = false
             var builder: StringBuilder? = null
 
-            parseXml(LimitedInputStream(raw, MAX_XML_ENTRY_BYTES), object : DefaultHandler() {
-                override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
-                    when (localName ?: qName) {
-                        "si" -> {
-                            if (strings.size % 1_000 == 0) cancellationCheck?.invoke()
-                            if (strings.size >= MAX_SHARED_STRINGS) {
-                                throw IllegalArgumentException("Deezer XLSX contains too many shared strings")
+            parseXml(
+                LimitedInputStream(raw, MAX_XML_ENTRY_BYTES),
+                object : DefaultHandler() {
+                    override fun startElement(
+                        uri: String?,
+                        localName: String?,
+                        qName: String?,
+                        attributes: Attributes
+                    ) {
+                        when (localName ?: qName) {
+                            "si" -> {
+                                if (strings.size % 1_000 == 0) cancellationCheck?.invoke()
+                                if (strings.size >= MAX_SHARED_STRINGS) {
+                                    throw IllegalArgumentException(
+                                        "Deezer XLSX contains too many shared strings"
+                                    )
+                                }
+                                insideItem = true
+                                builder = StringBuilder()
                             }
-                            insideItem = true
-                            builder = StringBuilder()
+                            "t" -> if (insideItem) insideText = true
                         }
-                        "t" -> if (insideItem) insideText = true
                     }
-                }
 
-                override fun characters(ch: CharArray, start: Int, length: Int) {
-                    if (insideItem && insideText) {
-                        val target = builder ?: return
-                        if (target.length + length > MAX_CELL_TEXT_LENGTH) {
-                            throw IllegalArgumentException("XLSX text cell exceeds safe size limit")
-                        }
-                        target.append(ch, start, length)
-                    }
-                }
-
-                override fun endElement(uri: String?, localName: String?, qName: String?) {
-                    when (localName ?: qName) {
-                        "t" -> insideText = false
-                        "si" -> {
-                            val value = builder?.toString().orEmpty()
-                            estimatedBytes += estimateStringMemoryBytes(value)
-                            if (estimatedBytes > memoryBudgetBytes) {
+                    override fun characters(ch: CharArray, start: Int, length: Int) {
+                        if (insideItem && insideText) {
+                            val target = builder ?: return
+                            if (target.length + length > MAX_CELL_TEXT_LENGTH) {
                                 throw IllegalArgumentException(
-                                    "Deezer export is too large to parse safely on this device",
+                                    "XLSX text cell exceeds safe size limit"
                                 )
                             }
-                            strings.add(value)
-                            builder = null
-                            insideItem = false
+                            target.append(ch, start, length)
+                        }
+                    }
+
+                    override fun endElement(uri: String?, localName: String?, qName: String?) {
+                        when (localName ?: qName) {
+                            "t" -> insideText = false
+                            "si" -> {
+                                val value = builder?.toString().orEmpty()
+                                estimatedBytes += estimateStringMemoryBytes(value)
+                                if (estimatedBytes > memoryBudgetBytes) {
+                                    throw IllegalArgumentException(
+                                        "Deezer export is too large to parse safely on this device"
+                                    )
+                                }
+                                strings.add(value)
+                                builder = null
+                                insideItem = false
+                            }
                         }
                     }
                 }
-            })
+            )
         }
         return SharedStringsResult(strings, estimatedBytes)
     }
@@ -261,7 +284,7 @@ object DeezerXlsxParser {
         cancellationCheck: (() -> Unit)?,
         memoryBudgetBytes: Long,
         initialEstimatedBytes: Long,
-        is1904DateSystem: Boolean = false,
+        is1904DateSystem: Boolean = false
     ): ParseResult {
         val entries = ArrayList<Entry>()
         var estimatedBytes = initialEstimatedBytes
@@ -275,84 +298,99 @@ object DeezerXlsxParser {
         var collectingValue = false
         var cellValue = StringBuilder()
 
-        parseXml(input, object : DefaultHandler() {
-            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
-                when (localName ?: qName) {
-                    "row" -> {
-                        rowCount++
-                        if (rowCount % 100 == 0) cancellationCheck?.invoke()
-                        if (rowCount > MAX_HISTORY_ROWS) {
-                            throw IllegalArgumentException("Deezer listening history is too large")
+        parseXml(
+            input,
+            object : DefaultHandler() {
+                override fun startElement(
+                    uri: String?,
+                    localName: String?,
+                    qName: String?,
+                    attributes: Attributes
+                ) {
+                    when (localName ?: qName) {
+                        "row" -> {
+                            rowCount++
+                            if (rowCount % 100 == 0) cancellationCheck?.invoke()
+                            if (rowCount > MAX_HISTORY_ROWS) {
+                                throw IllegalArgumentException(
+                                    "Deezer listening history is too large"
+                                )
+                            }
+                            currentRow = LinkedHashMap()
                         }
-                        currentRow = LinkedHashMap()
-                    }
-                    "c" -> {
-                        val column = columnIndex(attributes.getValue("r").orEmpty())
-                        currentCellColumn =
-                            if (column in 0 until MAX_COLUMNS_PER_ROW) column else -1
-                        currentCellType = attributes.getValue("t")
-                        cellValue = StringBuilder()
-                    }
-                    "v", "t" -> collectingValue = currentCellColumn >= 0
-                }
-            }
-
-            override fun characters(ch: CharArray, start: Int, length: Int) {
-                if (collectingValue) {
-                    if (cellValue.length + length > MAX_CELL_TEXT_LENGTH) {
-                        throw IllegalArgumentException("XLSX text cell exceeds safe size limit")
-                    }
-                    cellValue.append(ch, start, length)
-                }
-            }
-
-            override fun endElement(uri: String?, localName: String?, qName: String?) {
-                when (localName ?: qName) {
-                    "v", "t" -> collectingValue = false
-                    "c" -> {
-                        if (currentCellColumn >= 0) {
-                            currentRow[currentCellColumn] = decodeCell(
-                                cellValue.toString(),
-                                currentCellType,
-                                sharedStrings,
-                            )
+                        "c" -> {
+                            val column = columnIndex(attributes.getValue("r").orEmpty())
+                            currentCellColumn =
+                                if (column in 0 until MAX_COLUMNS_PER_ROW) column else -1
+                            currentCellType = attributes.getValue("t")
+                            cellValue = StringBuilder()
                         }
-                        currentCellColumn = -1
-                        currentCellType = null
+                        "v", "t" -> collectingValue = currentCellColumn >= 0
                     }
-                    "row" -> {
-                        val activeHeaders = headers
-                        if (activeHeaders == null) {
-                            val candidate = currentRow.entries
-                                .associate { normalizeHeader(it.value) to it.key }
-                            if (REQUIRED_HEADER_GROUPS.all { aliases ->
-                                    aliases.any { normalizeHeader(it) in candidate }
+                }
+
+                override fun characters(ch: CharArray, start: Int, length: Int) {
+                    if (collectingValue) {
+                        if (cellValue.length + length > MAX_CELL_TEXT_LENGTH) {
+                            throw IllegalArgumentException("XLSX text cell exceeds safe size limit")
+                        }
+                        cellValue.append(ch, start, length)
+                    }
+                }
+
+                override fun endElement(uri: String?, localName: String?, qName: String?) {
+                    when (localName ?: qName) {
+                        "v", "t" -> collectingValue = false
+                        "c" -> {
+                            if (currentCellColumn >= 0) {
+                                currentRow[currentCellColumn] = decodeCell(
+                                    cellValue.toString(),
+                                    currentCellType,
+                                    sharedStrings
+                                )
+                            }
+                            currentCellColumn = -1
+                            currentCellType = null
+                        }
+                        "row" -> {
+                            val activeHeaders = headers
+                            if (activeHeaders == null) {
+                                val candidate = currentRow.entries
+                                    .associate { normalizeHeader(it.value) to it.key }
+                                if (REQUIRED_HEADER_GROUPS.all { aliases ->
+                                        aliases.any { normalizeHeader(it) in candidate }
+                                    }
+                                ) {
+                                    headers = candidate
                                 }
+                            } else if (currentRow.isNotEmpty() &&
+                                currentRow.values.any { it.isNotBlank() }
                             ) {
-                                headers = candidate
-                            }
-                        } else if (currentRow.isNotEmpty() && currentRow.values.any { it.isNotBlank() }) {
-                            val parsed = parseDataRow(currentRow, activeHeaders, is1904DateSystem)
-                            if (parsed != null) {
-                                estimatedBytes += estimateEntryMemoryBytes(parsed)
-                                if (estimatedBytes > memoryBudgetBytes) {
-                                    throw IllegalArgumentException(
-                                        "Deezer listening history is too large to import safely on this device",
-                                    )
+                                val parsed =
+                                    parseDataRow(currentRow, activeHeaders, is1904DateSystem)
+                                if (parsed != null) {
+                                    estimatedBytes += estimateEntryMemoryBytes(parsed)
+                                    if (estimatedBytes > memoryBudgetBytes) {
+                                        throw IllegalArgumentException(
+                                            "Deezer listening history is too large to import " +
+                                                "safely on this " +
+                                                "device"
+                                        )
+                                    }
+                                    entries.add(parsed)
+                                } else {
+                                    malformedRows++
                                 }
-                                entries.add(parsed)
-                            } else {
-                                malformedRows++
                             }
                         }
                     }
                 }
             }
-        })
+        )
 
         if (headers == null) {
             throw IllegalArgumentException(
-                "Deezer listening-history columns were not found in $HISTORY_SHEET",
+                "Deezer listening-history columns were not found in $HISTORY_SHEET"
             )
         }
         return ParseResult(entries, malformedRows)
@@ -361,7 +399,7 @@ object DeezerXlsxParser {
     private fun parseDataRow(
         row: Map<Int, String>,
         headers: Map<String, Int>,
-        is1904DateSystem: Boolean = false,
+        is1904DateSystem: Boolean = false
     ): Entry? {
         fun value(vararg aliases: String): String {
             val column = aliases
@@ -372,16 +410,18 @@ object DeezerXlsxParser {
             return column?.let { row[it] }.orEmpty().trim()
         }
 
-        val title = sanitize(value("Song Title", "Titre", "Titre du morceau", "Titre de la chanson"))
+        val title =
+            sanitize(value("Song Title", "Titre", "Titre du morceau", "Titre de la chanson"))
         val artist = sanitize(value("Artist", "Artiste", "Artists", "Artistes"))
         if (title.isBlank() || artist.isBlank()) return null
 
-        val dateValue = value("Date", "Date d'écoute", "Date de l'écoute", "Date d'ecoute", "Date de l'ecoute")
+        val dateValue =
+            value("Date", "Date d'écoute", "Date de l'écoute", "Date d'ecoute", "Date de l'ecoute")
         val timestamp = parseDate(dateValue, is1904DateSystem)
         if (timestamp <= 0L) return null
 
         val listeningSeconds = parseListeningSeconds(
-            value("Listening Time", "Temps d'écoute", "Durée d'écoute", "Duree d'ecoute", "Écoute"),
+            value("Listening Time", "Temps d'écoute", "Durée d'écoute", "Duree d'ecoute", "Écoute")
         ) ?: return null
         if (!listeningSeconds.isFinite()) return null
         val normalizedListeningSeconds =
@@ -402,10 +442,12 @@ object DeezerXlsxParser {
         return Entry(
             trackName = title,
             artistName = artist,
-            albumName = sanitize(value("Album Title", "Album", "Titre de l'album")).takeIf { it.isNotBlank() },
+            albumName = sanitize(value("Album Title", "Album", "Titre de l'album")).takeIf {
+                it.isNotBlank()
+            },
             isrc = normalizeIsrc(value("ISRC")),
             listenedAtMillis = timestamp,
-            msPlayed = msPlayed,
+            msPlayed = msPlayed
         )
     }
 
@@ -413,12 +455,11 @@ object DeezerXlsxParser {
         val heapFraction = Runtime.getRuntime().maxMemory() * 2L / 5L
         return heapFraction.coerceIn(
             MIN_PARSE_MEMORY_BUDGET_BYTES,
-            MAX_PARSE_MEMORY_BUDGET_BYTES,
+            MAX_PARSE_MEMORY_BUDGET_BYTES
         )
     }
 
-    private fun estimateStringMemoryBytes(value: String): Long =
-        48L + value.length.toLong() * 2L
+    private fun estimateStringMemoryBytes(value: String): Long = 48L + value.length.toLong() * 2L
 
     private fun estimateEntryMemoryBytes(entry: Entry): Long {
         val stringChars =
@@ -493,7 +534,7 @@ object DeezerXlsxParser {
     private fun decodeCell(
         rawValue: String,
         cellType: String?,
-        sharedStrings: List<String>,
+        sharedStrings: List<String>
     ): String = when (cellType) {
         "s" -> rawValue.toIntOrNull()?.let { sharedStrings.getOrNull(it) }.orEmpty()
         else -> rawValue
@@ -542,17 +583,16 @@ object DeezerXlsxParser {
      */
     private fun assertArchiveWithinLimits(file: File) {
         val end = readEndOfCentralDirectory(file) ?: return
-        if (end.entryCount > MAX_ZIP_ENTRIES || end.centralDirectoryBytes > MAX_CENTRAL_DIRECTORY_BYTES) {
+        if (end.entryCount > MAX_ZIP_ENTRIES ||
+            end.centralDirectoryBytes > MAX_CENTRAL_DIRECTORY_BYTES
+        ) {
             throw IllegalArgumentException(
-                "Deezer XLSX is too large to import safely: too many entries",
+                "Deezer XLSX is too large to import safely: too many entries"
             )
         }
     }
 
-    private data class EndOfCentralDirectory(
-        val entryCount: Int,
-        val centralDirectoryBytes: Long,
-    )
+    private data class EndOfCentralDirectory(val entryCount: Int, val centralDirectoryBytes: Long)
 
     private fun readEndOfCentralDirectory(file: File): EndOfCentralDirectory? {
         val length = file.length()
@@ -599,8 +639,12 @@ object DeezerXlsxParser {
             isNamespaceAware = true
             runCatching { isXIncludeAware = false }
             runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
-            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            runCatching {
+                setFeature("http://xml.org/sax/features/external-general-entities", false)
+            }
+            runCatching {
+                setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            }
             runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
         }
         val reader = factory.newSAXParser().xmlReader
@@ -612,10 +656,8 @@ object DeezerXlsxParser {
         reader.parse(InputSource(input))
     }
 
-    private class LimitedInputStream(
-        input: InputStream,
-        private val maxBytes: Long,
-    ) : FilterInputStream(input) {
+    private class LimitedInputStream(input: InputStream, private val maxBytes: Long) :
+        FilterInputStream(input) {
         private var readBytes = 0L
 
         private fun account(count: Int) {
@@ -636,6 +678,6 @@ object DeezerXlsxParser {
         listOf("Song Title", "Titre", "Titre du morceau", "Titre de la chanson"),
         listOf("Artist", "Artiste", "Artists", "Artistes"),
         listOf("Listening Time", "Temps d'écoute", "Durée d'écoute", "Duree d'ecoute", "Écoute"),
-        listOf("Date", "Date d'écoute", "Date de l'écoute", "Date d'ecoute", "Date de l'ecoute"),
+        listOf("Date", "Date d'écoute", "Date de l'écoute", "Date d'ecoute", "Date de l'ecoute")
     )
 }

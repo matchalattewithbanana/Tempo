@@ -11,15 +11,6 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.drive.Drive
 import com.google.api.services.drive.model.File as DriveFile
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import me.avinas.tempo.BuildConfig
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -30,10 +21,21 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import me.avinas.tempo.BuildConfig
 
 sealed class DriveException(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Auth(message: String = "Authorization failed", cause: Throwable? = null) : DriveException(message, cause)
-    class Network(message: String = "Network error", cause: Throwable? = null) : DriveException(message, cause)
+    class Auth(message: String = "Authorization failed", cause: Throwable? = null) :
+        DriveException(message, cause)
+    class Network(message: String = "Network error", cause: Throwable? = null) :
+        DriveException(message, cause)
     class Server(message: String, cause: Throwable? = null) : DriveException(message, cause)
     class Unknown(message: String, cause: Throwable? = null) : DriveException(message, cause)
 }
@@ -51,6 +53,7 @@ class GoogleDriveService @Inject constructor(
         const val MAX_BACKUPS = 5
         private const val MIME_TYPE_FOLDER = "application/vnd.google-apps.folder"
         private const val MIME_TYPE_ZIP = "application/zip"
+
         // Transient-failure retry policy for executeWithRetry
         private const val MAX_TRANSIENT_RETRIES = 3
         private const val RETRY_BASE_DELAY_MS = 2000L
@@ -68,20 +71,16 @@ class GoogleDriveService @Inject constructor(
             "appNotAuthorizedToFile"
         )
 
-        internal fun hasEnoughDownloadSpace(
-            expectedSize: Long,
-            usableSpace: Long
-        ): Boolean = usableSpace <= 0L ||
-            expectedSize <= (usableSpace - DOWNLOAD_FREE_SPACE_BUFFER_BYTES).coerceAtLeast(0L)
+        internal fun hasEnoughDownloadSpace(expectedSize: Long, usableSpace: Long): Boolean =
+            usableSpace <= 0L ||
+                expectedSize <= (usableSpace - DOWNLOAD_FREE_SPACE_BUFFER_BYTES).coerceAtLeast(0L)
     }
-    
-    private data class CachedDriveClient(
-        val service: Drive,
-        val accessToken: String
-    )
+
+    private data class CachedDriveClient(val service: Drive, val accessToken: String)
 
     @Volatile
     private var driveClient: CachedDriveClient? = null
+
     @Volatile
     private var backupFolderId: String? = null
 
@@ -92,7 +91,7 @@ class GoogleDriveService @Inject constructor(
 
     // Mutex to prevent race conditions when creating backup folder
     private val folderCreationMutex = Mutex()
-    
+
     /** Drive client for the current access token, or null when there is no usable token. */
     private suspend fun getDriveClient(): CachedDriveClient? = withContext(Dispatchers.IO) {
         val accessToken = authManager.getAccessToken()
@@ -100,12 +99,12 @@ class GoogleDriveService @Inject constructor(
             Log.w(TAG, "No access token available - authorization may be incomplete")
             return@withContext null
         }
-        
+
         if (accessToken.isBlank()) {
             Log.w(TAG, "Access token is empty - authorization failed")
             return@withContext null
         }
-        
+
         driveServiceMutex.withLock {
             driveClient?.takeIf { it.accessToken == accessToken }?.let {
                 return@withLock it
@@ -145,7 +144,7 @@ class GoogleDriveService @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Execute a Drive API operation with automatic retry on 401 Unauthorized,
      * transient server errors (429/5xx) and network errors.
@@ -162,7 +161,7 @@ class GoogleDriveService @Inject constructor(
         val client = getDriveClient() ?: throw DriveException.Auth(
             "Google Drive authorization incomplete. Please sign out and sign in again."
         )
-        
+
         return try {
             block(client.service)
         } catch (e: GoogleJsonResponseException) {
@@ -170,7 +169,7 @@ class GoogleDriveService @Inject constructor(
                 401 -> {
                     Log.w(TAG, "Authorization failed (401) - attempting refresh")
                     clearDriveClient(client.accessToken)
-                    
+
                     if (authRetryCount < 1 &&
                         authManager.refreshAccessTokenAfterFailure(client.accessToken)
                     ) {
@@ -225,12 +224,14 @@ class GoogleDriveService @Inject constructor(
                         "activeItemCreationLimitExceeded",
                         "numChildrenInNonRootLimitExceeded",
                         "teamDriveFileLimitExceeded" -> throw DriveException.Server(
-                            "Google Drive cannot create another backup because an item or folder limit was reached. $detail",
+                            "Google Drive cannot create another backup because an item or " +
+                                "folder limit was reached. $detail",
                             e
                         )
 
                         "domainPolicy" -> throw DriveException.Server(
-                            "Google Drive access is blocked by your account or organization policy. $detail",
+                            "Google Drive access is blocked by your account or organization " +
+                                "policy. $detail",
                             e
                         )
                     }
@@ -242,7 +243,11 @@ class GoogleDriveService @Inject constructor(
                             client.accessToken
                         )
                         if (!invalidated && authRetryCount < 1) {
-                            Log.i(TAG, "Authorization changed during the failed request; retrying with the current token")
+                            Log.i(
+                                TAG,
+                                "Authorization changed during the failed request; retrying with " +
+                                    "the current token"
+                            )
                             return executeWithRetry(
                                 transientRetryCount = transientRetryCount,
                                 authRetryCount = authRetryCount + 1,
@@ -250,7 +255,8 @@ class GoogleDriveService @Inject constructor(
                             )
                         }
                         throw DriveException.Auth(
-                            "Google Drive permission is missing. Sign in again to restore Drive access.",
+                            "Google Drive permission is missing. Sign in again to restore " +
+                                "Drive access.",
                             e
                         )
                     }
@@ -286,7 +292,11 @@ class GoogleDriveService @Inject constructor(
                             block = block
                         )
                     }
-                    throw DriveException.Server("Drive is temporarily unavailable (${e.statusCode}). Please try again later.", e)
+                    throw DriveException.Server(
+                        "Drive is temporarily unavailable (${e.statusCode}). Please try " +
+                            "again later.",
+                        e
+                    )
                 }
                 else -> throw DriveException.Server("Drive Error: ${e.message}", e)
             }
@@ -295,7 +305,8 @@ class GoogleDriveService @Inject constructor(
                 val backoffMs = RETRY_BASE_DELAY_MS * (1L shl transientRetryCount)
                 Log.w(
                     TAG,
-                    "Network error (attempt ${transientRetryCount + 1}), retrying in ${backoffMs}ms..."
+                    "Network error (attempt ${transientRetryCount + 1}), retrying in " +
+                        "${backoffMs}ms..."
                 )
                 delay(backoffMs)
                 return executeWithRetry(
@@ -317,50 +328,51 @@ class GoogleDriveService @Inject constructor(
     private suspend fun getOrCreateBackupFolder(): String = withContext(Dispatchers.IO) {
         // Return cached folder ID if available and valid
         backupFolderId?.let { return@withContext it }
-        
+
         // Use mutex to prevent race condition where two concurrent operations
         // might both create a backup folder
         folderCreationMutex.withLock {
             // Double-check after acquiring lock
             backupFolderId?.let { return@withContext it }
-        
-        val folderId = executeWithRetry { service ->
-            // Search for existing folder
-            val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$MIME_TYPE_FOLDER' and trashed = false"
-            Log.d(TAG, "Searching for existing backup folder")
-            
-            val result = service.files().list()
-                .setQ(query)
-                .setSpaces("drive")
-                .setFields("files(id, name)")
-                .execute()
-            
-            val existingFolder = result.files?.firstOrNull()
-            if (existingFolder != null) {
-                Log.i(TAG, "Found existing backup folder: ${existingFolder.id}")
-                return@executeWithRetry existingFolder.id
+
+            val folderId = executeWithRetry { service ->
+                // Search for existing folder
+                val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$MIME_TYPE_FOLDER' " +
+                    "and trashed = false"
+                Log.d(TAG, "Searching for existing backup folder")
+
+                val result = service.files().list()
+                    .setQ(query)
+                    .setSpaces("drive")
+                    .setFields("files(id, name)")
+                    .execute()
+
+                val existingFolder = result.files?.firstOrNull()
+                if (existingFolder != null) {
+                    Log.i(TAG, "Found existing backup folder: ${existingFolder.id}")
+                    return@executeWithRetry existingFolder.id
+                }
+
+                // Create new folder
+                Log.i(TAG, "Creating new backup folder in Drive")
+                val folderMetadata = DriveFile().apply {
+                    name = BACKUP_FOLDER_NAME
+                    mimeType = MIME_TYPE_FOLDER
+                }
+
+                val folder = service.files().create(folderMetadata)
+                    .setFields("id")
+                    .execute()
+
+                Log.i(TAG, "Successfully created backup folder: ${folder.id}")
+                folder.id
             }
-            
-            // Create new folder
-            Log.i(TAG, "Creating new backup folder in Drive")
-            val folderMetadata = DriveFile().apply {
-                name = BACKUP_FOLDER_NAME
-                mimeType = MIME_TYPE_FOLDER
-            }
-            
-            val folder = service.files().create(folderMetadata)
-                .setFields("id")
-                .execute()
-            
-            Log.i(TAG, "Successfully created backup folder: ${folder.id}")
-            folder.id
-        }
-        
+
             backupFolderId = folderId
             folderId
         }
     }
-    
+
     /**
      * Upload a backup ZIP to the "Tempo Backups" folder. [progressCallback] receives upload
      * progress from 0.0 to 1.0.
@@ -376,28 +388,28 @@ class GoogleDriveService @Inject constructor(
                 Log.e(TAG, "Backup file does not exist: ${localFile.absolutePath}")
                 return@withContext DriveBackupResult.Error("Backup file not found")
             }
-            
+
             if (localFile.length() == 0L) {
                 Log.e(TAG, "Backup file is empty: ${localFile.absolutePath}")
                 return@withContext DriveBackupResult.Error("Backup file is empty")
             }
-            
+
             val validExtensions = listOf(".tempo", ".zip")
             if (!validExtensions.any { localFile.name.endsWith(it, ignoreCase = true) }) {
                 Log.w(TAG, "Unexpected file extension for backup: ${localFile.name}")
             }
-            
+
             Log.d(TAG, "Uploading backup file: ${localFile.name} (${localFile.length()} bytes)")
             progressCallback?.invoke(0.05f)
 
             val sourceSize = localFile.length()
             val sourceMd5 = md5Hex(localFile)
-            
+
             // This handles auth checks via getOrCreateBackupFolder -> executeWithRetry
             val folderId = getOrCreateBackupFolder()
-            
+
             progressCallback?.invoke(0.15f)
-            
+
             // Keep a stable key for the whole logical upload. The scheduled worker
             // passes a stable logical run ID, so the key also survives WorkManager
             // retries. If Google created the file but the response was lost, the
@@ -411,7 +423,8 @@ class GoogleDriveService @Inject constructor(
                 val existingFiles = service.files().list()
                     .setQ(
                         "'$folderId' in parents and trashed = false and " +
-                            "appProperties has { key='backup_run_id' and value='$safeIdempotencyKey' }"
+                            "appProperties has { key='backup_run_id' and value=" +
+                            "'$safeIdempotencyKey' }"
                     )
                     .setFields("files(id, name, size, md5Checksum, createdTime)")
                     .setPageSize(100)
@@ -432,7 +445,11 @@ class GoogleDriveService @Inject constructor(
                         .forEach { duplicate ->
                             runCatching { service.files().delete(duplicate.id).execute() }
                                 .onFailure { error ->
-                                    Log.w(TAG, "Could not remove duplicate same-run Drive backup", error)
+                                    Log.w(
+                                        TAG,
+                                        "Could not remove duplicate same-run Drive backup",
+                                        error
+                                    )
                                 }
                         }
                     Log.i(TAG, "Reusing already-created Drive backup for run $safeIdempotencyKey")
@@ -461,8 +478,8 @@ class GoogleDriveService @Inject constructor(
                 // Generate backup filename with timestamp
                 val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
                 val deviceName = "${Build.MANUFACTURER}_${Build.MODEL}".replace(" ", "_")
-                val fileName = "${BACKUP_FILE_PREFIX}${timestamp}_${deviceName}.tempo"
-                
+                val fileName = "${BACKUP_FILE_PREFIX}${timestamp}_$deviceName.tempo"
+
                 // Create file metadata with custom properties
                 val fileMetadata = DriveFile().apply {
                     name = fileName
@@ -475,13 +492,13 @@ class GoogleDriveService @Inject constructor(
                         "backup_run_id" to safeIdempotencyKey
                     )
                 }
-                
+
                 progressCallback?.invoke(0.25f)
-                
+
                 // Upload file with progress tracking
                 val mediaContent = FileContent(MIME_TYPE_ZIP, localFile)
                 progressCallback?.invoke(0.3f)
-                
+
                 val uploadedFile = service.files().create(fileMetadata, mediaContent)
                     .setFields("id, name, size, md5Checksum, createdTime")
                     .execute()
@@ -529,20 +546,25 @@ class GoogleDriveService @Inject constructor(
             DriveBackupResult.Error("Upload failed: ${e.message}", e)
         }
     }
-    
+
     /** Backups in Drive, newest first. Returns a failure instead of throwing on network/auth errors. */
     suspend fun listBackups(): Result<List<DriveBackupInfo>> = withContext(Dispatchers.IO) {
         try {
             val folderId = getOrCreateBackupFolder()
-            
+
             val backups = executeWithRetry { service ->
                 buildList {
                     var pageToken: String? = null
                     do {
                         currentCoroutineContext().ensureActive()
                         val result = service.files().list()
-                            .setQ("'$folderId' in parents and name contains '$BACKUP_FILE_PREFIX' and trashed = false")
-                            .setFields("nextPageToken, files(id, name, size, createdTime, appProperties)")
+                            .setQ(
+                                "'$folderId' in parents and name contains " +
+                                    "'$BACKUP_FILE_PREFIX' and trashed = false"
+                            )
+                            .setFields(
+                                "nextPageToken, files(id, name, size, createdTime, appProperties)"
+                            )
                             .setOrderBy("createdTime desc")
                             .setPageToken(pageToken)
                             .execute()
@@ -572,7 +594,6 @@ class GoogleDriveService @Inject constructor(
         }
     }
 
-    
     /** Downloads a backup into the local `drive_downloads` cache directory. */
     suspend fun downloadBackup(
         fileId: String,
@@ -581,14 +602,14 @@ class GoogleDriveService @Inject constructor(
         try {
             val localFile = executeWithRetry { service ->
                 progressCallback?.invoke(0.1f)
-                
+
                 // Get file metadata first
                 val driveFile = service.files().get(fileId)
                     .setFields("id, name, size, md5Checksum")
                     .execute()
-                
+
                 progressCallback?.invoke(0.2f)
-                
+
                 val cacheDir = File(context.cacheDir, "drive_downloads")
                 if ((!cacheDir.exists() && !cacheDir.mkdirs()) || !cacheDir.isDirectory) {
                     throw IOException("Unable to create the Drive download cache")
@@ -627,7 +648,8 @@ class GoogleDriveService @Inject constructor(
                                 }
                                 output.write(buffer, 0, read)
                                 digest.update(buffer, 0, read)
-                                val percent = 20 + (79 * downloaded.toDouble() / expectedSize).toInt()
+                                val percent =
+                                    20 + (79 * downloaded.toDouble() / expectedSize).toInt()
                                 if (percent > reportedPercent) {
                                     reportedPercent = percent
                                     progressCallback?.invoke(percent / 100f)
@@ -635,8 +657,12 @@ class GoogleDriveService @Inject constructor(
                             }
                         }
                     }
-                    val downloadedMd5 = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-                    if (downloaded != expectedSize || !downloadedMd5.equals(expectedMd5, ignoreCase = true)) {
+                    val downloadedMd5 = digest.digest().joinToString("") { byte ->
+                        "%02x".format(byte)
+                    }
+                    if (downloaded != expectedSize ||
+                        !downloadedMd5.equals(expectedMd5, ignoreCase = true)
+                    ) {
                         throw IOException("Downloaded backup failed its integrity check")
                     }
 
@@ -673,7 +699,7 @@ class GoogleDriveService @Inject constructor(
         }
         return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
-    
+
     suspend fun deleteBackup(fileId: String): Boolean = withContext(Dispatchers.IO) {
         try {
             executeWithRetry { service ->
@@ -688,15 +714,15 @@ class GoogleDriveService @Inject constructor(
             false
         }
     }
-    
+
     /** Deletes all but the newest [MAX_BACKUPS] backups. */
     suspend fun cleanupOldBackups() = withContext(Dispatchers.IO) {
         try {
             val backups = listBackups().getOrNull() ?: return@withContext
-            
+
             if (backups.size > MAX_BACKUPS) {
                 Log.i(TAG, "Cleaning up old backups (${backups.size} > $MAX_BACKUPS)")
-                
+
                 // Delete oldest backups beyond MAX_BACKUPS
                 val toDelete = backups.drop(MAX_BACKUPS)
                 toDelete.forEach { backup ->
@@ -710,9 +736,9 @@ class GoogleDriveService @Inject constructor(
             Log.e(TAG, "Failed to cleanup old backups", e)
         }
     }
-    
+
     suspend fun isAvailable(): Boolean = getDriveClient() != null
-    
+
     suspend fun clearCache() {
         // Match getOrCreateBackupFolder's lock order. Waiting for an in-flight
         // folder lookup prevents it from repopulating an old account's folder ID
@@ -724,7 +750,7 @@ class GoogleDriveService @Inject constructor(
             }
         }
     }
-    
+
     /** Deletes the local `drive_downloads` cache. */
     fun cleanupDownloadCache() {
         try {

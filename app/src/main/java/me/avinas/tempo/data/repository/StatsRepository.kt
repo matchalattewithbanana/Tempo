@@ -1,7 +1,7 @@
 package me.avinas.tempo.data.repository
 
 import kotlinx.coroutines.flow.Flow
-import me.avinas.tempo.data.local.dao.*
+import me.avinas.tempo.data.local.dao.HistoryItem
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.ArtistLoyalty
@@ -48,11 +48,14 @@ interface StatsRepository {
      */
     suspend fun getListeningOverview(
         timeRange: TimeRange,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): ListeningOverview
 
     /** Aggregate listening totals without scanning individual sessions. */
-    suspend fun getListeningTotals(timeRange: TimeRange, withLeeway: Boolean = true): CombinedBasicStats
+    suspend fun getListeningTotals(
+        timeRange: TimeRange,
+        withLeeway: Boolean = true
+    ): CombinedBasicStats
 
     /** Signals history or content-filter changes without calculating an overview. */
     fun observeListeningStatsChanges(): Flow<Unit>
@@ -79,7 +82,7 @@ interface StatsRepository {
         sortBy: SortBy = SortBy.PLAY_COUNT,
         page: Int = 0,
         pageSize: Int = 20,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): PaginatedResult<TopTrack>
 
     /**
@@ -90,7 +93,7 @@ interface StatsRepository {
         sortBy: SortBy = SortBy.PLAY_COUNT,
         page: Int = 0,
         pageSize: Int = 20,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): PaginatedResult<TopArtist>
 
     /**
@@ -101,7 +104,7 @@ interface StatsRepository {
         sortBy: SortBy = SortBy.PLAY_COUNT,
         page: Int = 0,
         pageSize: Int = 20,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): PaginatedResult<TopAlbum>
 
     /**
@@ -110,7 +113,7 @@ interface StatsRepository {
     suspend fun getTopGenres(
         timeRange: TimeRange,
         limit: Int = 10,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): List<TopGenre>
 
     // Ranking Search
@@ -125,7 +128,7 @@ interface StatsRepository {
         sortBy: SortBy,
         query: String,
         limit: Int = 100,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): List<TopTrack>
 
     /**
@@ -137,7 +140,7 @@ interface StatsRepository {
         sortBy: SortBy,
         query: String,
         limit: Int = 100,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): List<TopArtist>
 
     /**
@@ -149,7 +152,7 @@ interface StatsRepository {
         sortBy: SortBy = SortBy.PLAY_COUNT,
         query: String,
         limit: Int = 100,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): List<TopAlbum>
 
     // Temporal Analysis
@@ -170,24 +173,18 @@ interface StatsRepository {
     suspend fun getDailyListening(
         timeRange: TimeRange,
         limit: Int = 30,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): List<DailyListening>
 
     /**
      * Get active days count in a time range.
      */
-    suspend fun getActiveDaysCount(
-        timeRange: TimeRange,
-        withLeeway: Boolean = true,
-    ): Int
+    suspend fun getActiveDaysCount(timeRange: TimeRange, withLeeway: Boolean = true): Int
 
     /**
      * Get peak daily listening duration in milliseconds within a time range.
      */
-    suspend fun getPeakDayListeningMs(
-        timeRange: TimeRange,
-        withLeeway: Boolean = true,
-    ): Long
+    suspend fun getPeakDayListeningMs(timeRange: TimeRange, withLeeway: Boolean = true): Long
 
     /**
      * Get monthly listening trends.
@@ -204,7 +201,7 @@ interface StatsRepository {
      */
     suspend fun getMostActiveHour(
         timeRange: TimeRange,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): HourlyDistribution?
 
     /**
@@ -217,10 +214,7 @@ interface StatsRepository {
     /**
      * Get discovery stats for a time range.
      */
-    suspend fun getDiscoveryStats(
-        timeRange: TimeRange,
-        withLeeway: Boolean = true,
-    ): DiscoveryStats
+    suspend fun getDiscoveryStats(timeRange: TimeRange, withLeeway: Boolean = true): DiscoveryStats
 
     /**
      * Get artist loyalty metrics.
@@ -228,7 +222,7 @@ interface StatsRepository {
     suspend fun getArtistLoyalty(
         timeRange: TimeRange,
         minPlays: Int = 5,
-        limit: Int = 10,
+        limit: Int = 10
     ): List<ArtistLoyalty>
 
     /**
@@ -270,16 +264,13 @@ interface StatsRepository {
     suspend fun getTrackCompletionStats(
         timeRange: TimeRange,
         minPlays: Int = 3,
-        limit: Int = 20,
+        limit: Int = 20
     ): List<TrackCompletion>
 
     /**
      * Get most skipped tracks.
      */
-    suspend fun getMostSkippedTracks(
-        timeRange: TimeRange,
-        limit: Int = 10,
-    ): List<TrackCompletion>
+    suspend fun getMostSkippedTracks(timeRange: TimeRange, limit: Int = 10): List<TrackCompletion>
 
     // Spotify Audio Features
 
@@ -288,7 +279,7 @@ interface StatsRepository {
      */
     suspend fun getAudioFeaturesStats(
         timeRange: TimeRange,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): AudioFeaturesStats?
 
     /**
@@ -313,7 +304,7 @@ interface StatsRepository {
      */
     suspend fun getPeriodComparison(
         timeRange: TimeRange,
-        withLeeway: Boolean = true,
+        withLeeway: Boolean = true
     ): PeriodComparison
 
     // Cache Management
@@ -327,10 +318,7 @@ interface StatsRepository {
     fun invalidateMetadataCache() = invalidateCache()
 
     /** Compute listening insights for a time range. */
-    suspend fun getInsights(
-        timeRange: TimeRange,
-        withLeeway: Boolean = true,
-    ): List<InsightCardData>
+    suspend fun getInsights(timeRange: TimeRange, withLeeway: Boolean = true): List<InsightCardData>
 
     fun invalidateCache(timeRange: TimeRange)
 
@@ -342,7 +330,8 @@ interface StatsRepository {
      * `filterPodcasts` and `filterAudiobooks` exclude those content types when true.
      */
     suspend fun getHistory(
-        timeRange: TimeRange? = null, // Made nullable to support custom ranges if needed, or handle inside implementation
+        // Made nullable to support custom ranges if needed, or handle inside implementation
+        timeRange: TimeRange? = null,
         searchQuery: String? = null,
         startTime: Long? = null,
         endTime: Long? = null,
@@ -350,7 +339,7 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20,
+        pageSize: Int = 20
     ): PaginatedResult<HistoryItem>
 
     /**
@@ -365,7 +354,7 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20,
+        pageSize: Int = 20
     ): PaginatedResult<HistoryItem>
 
     /**
@@ -379,7 +368,7 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20,
+        pageSize: Int = 20
     ): PaginatedResult<HistoryItem>
 
     // Detail Screens
@@ -408,10 +397,7 @@ interface StatsRepository {
     /**
      * Get listening history for a specific track (for trends chart).
      */
-    suspend fun getTrackListeningHistory(
-        trackId: Long,
-        timeRange: TimeRange,
-    ): List<DailyListening>
+    suspend fun getTrackListeningHistory(trackId: Long, timeRange: TimeRange): List<DailyListening>
 
     /**
      * Get artist ID by name. Returns null if not found.
@@ -421,28 +407,19 @@ interface StatsRepository {
     /**
      * Get album ID by title and artist name. Returns null if not found.
      */
-    suspend fun getAlbumIdByTitleAndArtist(
-        albumTitle: String,
-        artistName: String,
-    ): Long?
+    suspend fun getAlbumIdByTitleAndArtist(albumTitle: String, artistName: String): Long?
 
     /** Reassign a track's album column to this album's title. Only tracks whose
      *  primary artist matches the album's artist are affected. */
-    suspend fun addTrackToAlbum(
-        albumId: Long,
-        trackId: Long,
-    )
+    suspend fun addTrackToAlbum(albumId: Long, trackId: Long)
 
     /** Clear a track's album association. Listening history is preserved. */
-    suspend fun removeTrackFromAlbum(
-        albumId: Long,
-        trackId: Long,
-    )
+    suspend fun removeTrackFromAlbum(albumId: Long, trackId: Long)
 
     /** Tracks by the album's artist that are not currently on the album. */
     suspend fun getCandidateTracksForAlbum(
         albumId: Long,
-        query: String,
+        query: String
     ): List<me.avinas.tempo.data.local.entities.Track>
 
     /**
@@ -480,10 +457,7 @@ interface StatsRepository {
      * Returns a value between 0.0 (Top 0%) and 100.0 (Top 100%).
      * Lower is better (e.g. 1.0 means Top 1%).
      */
-    suspend fun getArtistRankPercentile(
-        playCount: Int,
-        timeRange: TimeRange,
-    ): Double
+    suspend fun getArtistRankPercentile(playCount: Int, timeRange: TimeRange): Double
 
     /**
      * Get the exact timestamp of when an artist was first discovered (first listen).
@@ -533,7 +507,7 @@ data class TrackAudioFeatures(
     val loudness: Float,
     val key: Int,
     val mode: Int, // 1 = major, 0 = minor
-    val timeSignature: Int,
+    val timeSignature: Int
 ) {
     // Human-readable descriptions
     val energyDescription: String
@@ -630,5 +604,5 @@ data class TrackAudioFeatures(
 enum class SortBy {
     PLAY_COUNT,
     TOTAL_TIME,
-    COMBINED_SCORE, // Weighted combination of play count + total time (50/50)
+    COMBINED_SCORE // Weighted combination of play count + total time (50/50)
 }

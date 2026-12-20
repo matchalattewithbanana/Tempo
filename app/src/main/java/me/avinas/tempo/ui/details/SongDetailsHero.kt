@@ -1,10 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
-
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -13,8 +9,6 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Human musical translations paired with precision data
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
-
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -29,27 +23,27 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +51,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
@@ -77,9 +70,19 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,14 +90,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -115,8 +118,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.palette.graphics.Palette
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -130,19 +140,31 @@ import me.avinas.tempo.data.stats.TrackEngagement
 import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.SharePreviewDialog
 import me.avinas.tempo.ui.components.SongShareCard
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTextField
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.premiumClickable
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 fun SongHeroEditorialStage(
@@ -162,14 +184,14 @@ fun SongHeroEditorialStage(
     genre: String? = null,
     releaseDate: String? = null,
     releaseYear: Int? = null,
-    recordLabel: String? = null,
+    recordLabel: String? = null
 ) {
     val appearancePalette = LocalTempoPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Soft dominant-color halo — ties the extracted tint to the hero
         // and gives the art depth beyond its shadow.
@@ -177,14 +199,14 @@ fun SongHeroEditorialStage(
             Brush.radialGradient(
                 colors = listOf(
                     dominantColor.copy(alpha = 0.20f),
-                    dominantColor.copy(alpha = 0.0f),
+                    dominantColor.copy(alpha = 0.0f)
                 )
             )
         }
         // Artwork Box
         Box(
             modifier = Modifier.size(240.dp).tempoTiltSurface(),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
@@ -198,20 +220,21 @@ fun SongHeroEditorialStage(
                         elevation = 22.dp,
                         shape = RoundedCornerShape(22.dp),
                         ambientColor = appearancePalette.surfaceSunken.copy(alpha = 0.30f),
-                        spotColor = dominantColor.copy(alpha = 0.22f),
+                        spotColor = dominantColor.copy(alpha = 0.22f)
                     )
                     .clip(RoundedCornerShape(22.dp))
                     .background(appearancePalette.surfaceSunken)
-                    .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp)),
+                    .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp))
             ) {
                 AlbumArtImage(
                     albumArtUrl = trackDetails.track.albumArtUrl,
                     localArtUrl = trackDetails.localBackupArtUrl,
                     contentDescription = stringResource(
-                        R.string.details_cover_artwork_cd, trackDetails.track.title
+                        R.string.details_cover_artwork_cd,
+                        trackDetails.track.title
                     ),
                     modifier = Modifier.fillMaxSize(),
-                    onHotlinkSuccess = { onHotlinkSuccess() },
+                    onHotlinkSuccess = { onHotlinkSuccess() }
                 )
 
                 // Favorite Badge
@@ -223,7 +246,11 @@ fun SongHeroEditorialStage(
                             .size(32.dp)
                             .clip(CircleShape)
                             .background(appearancePalette.surface.copy(alpha = 0.85f))
-                            .border(0.6.dp, appearancePalette.border.copy(alpha = 0.45f), CircleShape),
+                            .border(
+                                0.6.dp,
+                                appearancePalette.border.copy(alpha = 0.45f),
+                                CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -244,13 +271,13 @@ fun SongHeroEditorialStage(
                     shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = stringResource(R.string.details_change_cover),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -263,7 +290,7 @@ fun SongHeroEditorialStage(
                 isPlaying = isPlayingPreview,
                 progress = previewProgress,
                 positionMs = previewPositionMs,
-                onToggle = onTogglePreview,
+                onToggle = onTogglePreview
             )
         }
 
@@ -277,13 +304,13 @@ fun SongHeroEditorialStage(
                     onTitlePositioned(coordinates.boundsInWindow().top)
                 },
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = trackDetails.track.title,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = DisplayFontFamily,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = (-0.5).sp
                 ),
                 fontWeight = FontWeight.Bold,
                 color = appearancePalette.onSurface,
@@ -292,19 +319,19 @@ fun SongHeroEditorialStage(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .premiumClickable(onClick = onEditTitle),
+                    .premiumClickable(onClick = onEditTitle)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
             FilledTonalIconButton(
                 onClick = onEditTitle,
                 modifier = Modifier.size(48.dp),
-                shapes = IconButtonDefaults.shapes(),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = stringResource(R.string.details_edit_title),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -312,7 +339,9 @@ fun SongHeroEditorialStage(
         Spacer(modifier = Modifier.height(6.dp))
 
         // Artist link
-        val artistIdentifier = if (trackDetails.track.primaryArtistId != null && trackDetails.track.primaryArtistId > 0) {
+        val artistIdentifier = if (trackDetails.track.primaryArtistId != null &&
+            trackDetails.track.primaryArtistId > 0
+        ) {
             "id:${trackDetails.track.primaryArtistId}"
         } else {
             trackDetails.track.artist
@@ -321,7 +350,7 @@ fun SongHeroEditorialStage(
             text = trackDetails.track.artist,
             style = MaterialTheme.typography.titleMedium,
             tint = appearancePalette.onSurface,
-            onClick = { onNavigateToArtist(artistIdentifier) },
+            onClick = { onNavigateToArtist(artistIdentifier) }
         )
 
         // Album link
@@ -331,7 +360,9 @@ fun SongHeroEditorialStage(
                 text = trackDetails.track.album!!,
                 style = MaterialTheme.typography.bodyMedium,
                 tint = appearancePalette.mutedText,
-                onClick = { onNavigateToAlbum(trackDetails.track.album!!, trackDetails.track.artist) },
+                onClick = {
+                    onNavigateToAlbum(trackDetails.track.album!!, trackDetails.track.artist)
+                }
             )
         }
 
@@ -339,19 +370,19 @@ fun SongHeroEditorialStage(
         val metaParts = listOfNotNull(
             releaseDate?.let { formatReleaseDate(it) } ?: releaseYear?.toString(),
             genre?.takeIf { it.isNotBlank() },
-            recordLabel?.takeIf { it.isNotBlank() },
+            recordLabel?.takeIf { it.isNotBlank() }
         )
         if (metaParts.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -361,14 +392,14 @@ fun SongHeroEditorialStage(
                     letterSpacing = 1.4.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .width(28.dp)
                         .height(0.8.dp)
-                        .background(appearancePalette.border.copy(alpha = 0.65f)),
+                        .background(appearancePalette.border.copy(alpha = 0.65f))
                 )
             }
         }
@@ -382,7 +413,7 @@ private fun AudioPreviewPill(
     isPlaying: Boolean,
     progress: Float,
     positionMs: Long,
-    onToggle: () -> Unit,
+    onToggle: () -> Unit
 ) {
     val secondsElapsed = (positionMs / 1000).toInt().coerceIn(0, 30)
     val timecode = stringResource(R.string.details_preview_timecode, secondsElapsed)
@@ -390,12 +421,12 @@ private fun AudioPreviewPill(
     val background by androidx.compose.animation.animateColorAsState(
         targetValue = if (isPlaying) scheme.primaryContainer else scheme.surfaceContainerHigh,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "previewPillBackground",
+        label = "previewPillBackground"
     )
     val foreground by androidx.compose.animation.animateColorAsState(
         targetValue = if (isPlaying) scheme.onPrimaryContainer else scheme.onSurface,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "previewPillForeground",
+        label = "previewPillForeground"
     )
     // Display the actual preview position. A chasing spring introduced visual
     // latency on frequent updates even though the playback clock was correct.
@@ -405,28 +436,40 @@ private fun AudioPreviewPill(
         modifier = Modifier.heightIn(min = 48.dp),
         shape = CircleShape,
         color = background,
-        contentColor = foreground,
+        contentColor = foreground
     ) {
         Box {
             Row(
                 modifier = Modifier.padding(
-                    start = 16.dp, end = 16.dp, top = 10.dp,
-                    bottom = if (isPlaying || fraction > 0f) 12.dp else 10.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 10.dp,
+                    bottom = if (isPlaying || fraction > 0f) 12.dp else 10.dp
                 ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(
-                        if (isPlaying) R.string.details_preview_pause_cd else R.string.details_preview_play_cd,
+                        if (isPlaying) {
+                            R.string.details_preview_pause_cd
+                        } else {
+                            R.string.details_preview_play_cd
+                        }
                     ),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = if (isPlaying) timecode else stringResource(R.string.details_preview_label),
+                    text = if (isPlaying) {
+                        timecode
+                    } else {
+                        stringResource(
+                            R.string.details_preview_label
+                        )
+                    },
                     style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = foreground,
+                    color = foreground
                 )
                 if (isPlaying) MiniEqualizer(color = foreground)
             }
@@ -434,11 +477,11 @@ private fun AudioPreviewPill(
                 Box(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth().height(3.dp)
-                        .background(foreground.copy(alpha = 0.15f)),
+                        .background(foreground.copy(alpha = 0.15f))
                 ) {
                     Box(
                         modifier = Modifier.fillMaxHeight().fillMaxWidth(fraction)
-                            .background(foreground),
+                            .background(foreground)
                     )
                 }
             }
@@ -447,10 +490,7 @@ private fun AudioPreviewPill(
 }
 
 @Composable
-private fun MiniEqualizer(
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
+private fun MiniEqualizer(color: Color, modifier: Modifier = Modifier) {
     // A stable playing indicator is legible without perpetual drawing work.
     Canvas(modifier = modifier.size(width = 12.dp, height = 12.dp)) {
         val barWidth = 2.5.dp.toPx()
@@ -462,19 +502,14 @@ private fun MiniEqualizer(
                 color = color,
                 topLeft = Offset(index * (barWidth + gap), (size.height - barHeight) / 2f),
                 size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
             )
         }
     }
 }
 
 @Composable
-internal fun ClickableEntityRow(
-    text: String,
-    style: TextStyle,
-    tint: Color,
-    onClick: () -> Unit,
-) {
+internal fun ClickableEntityRow(text: String, style: TextStyle, tint: Color, onClick: () -> Unit) {
     val appearancePalette = LocalTempoPalette.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -483,7 +518,7 @@ internal fun ClickableEntityRow(
             .clip(MaterialTheme.shapes.medium)
             .premiumClickable(onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp)
     ) {
         Text(
             text = text,
@@ -491,13 +526,13 @@ internal fun ClickableEntityRow(
             fontWeight = FontWeight.SemiBold,
             color = tint,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
             tint = appearancePalette.mutedText,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(15.dp)
         )
     }
 }
@@ -505,4 +540,3 @@ internal fun ClickableEntityRow(
 // ──────────────────────────────────────────────────────────────
 // 2. High-Contrast Master Stats
 // ──────────────────────────────────────────────────────────────
-

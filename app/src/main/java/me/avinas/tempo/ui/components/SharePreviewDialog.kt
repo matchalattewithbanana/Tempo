@@ -1,28 +1,44 @@
 package me.avinas.tempo.ui.components
 
-import me.avinas.tempo.ui.theme.LocalTempoPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -30,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import me.avinas.tempo.R
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /** Fixed design resolution for the share card. Both the hidden capture source and the
  * visible preview are laid out at this size so the captured bitmap is WYSIWYG with the
@@ -57,9 +74,11 @@ fun SharePreviewDialog(
     val resources = LocalContext.current.resources
     val themeNames = ShareTheme.entries.associateWith { resources.getString(shareThemeLabel(it)) }
     val captureController = rememberCaptureController()
-    val defaultTheme = initialTheme ?: me.avinas.tempo.ui.theme.LocalTempoAppearance.current.defaultShareTheme
+    val defaultTheme =
+        initialTheme ?: me.avinas.tempo.ui.theme.LocalTempoAppearance.current.defaultShareTheme
     var theme by remember(defaultTheme) { mutableStateOf(defaultTheme) }
-    val actions = rememberCardShareActions(captureController, fileName = fileName, onShared = { onDismiss() })
+    val actions =
+        rememberCardShareActions(captureController, fileName = fileName, onShared = { onDismiss() })
 
     Dialog(
         onDismissRequest = { if (!actions.busy) onDismiss() },
@@ -156,15 +175,20 @@ fun SharePreviewDialog(
                     val scaleX = maxWidth / CardDesignWidth
                     val scaleY = maxHeight / cardHeight
                     val scale = minOf(scaleX, scaleY).coerceAtMost(1f)
-                    
+
                     val scaledWidth = CardDesignWidth * scale
                     val scaledHeight = cardHeight * scale
                     val cardShape = RoundedCornerShape((20 * scale).dp)
-                    
+
                     Box(
                         modifier = Modifier
                             .size(scaledWidth, scaledHeight)
-                            .shadow(24.dp, cardShape, spotColor = Color.Black.copy(alpha = 0.7f), ambientColor = Color.Black.copy(alpha = 0.4f))
+                            .shadow(
+                                24.dp,
+                                cardShape,
+                                spotColor = Color.Black.copy(alpha = 0.7f),
+                                ambientColor = Color.Black.copy(alpha = 0.4f)
+                            )
                             .clip(cardShape)
                             .border(1.dp, palette.border, cardShape),
                         contentAlignment = Alignment.Center
@@ -195,7 +219,9 @@ fun SharePreviewDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${stringResource(R.string.share_theme_label).uppercase()} • ${stringResource(shareThemeLabel(theme))}",
+                        text = "${stringResource(
+                            R.string.share_theme_label
+                        ).uppercase()} • ${stringResource(shareThemeLabel(theme))}",
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.mutedText,
                         letterSpacing = 1.2.sp,
@@ -215,7 +241,7 @@ fun SharePreviewDialog(
                                 },
                                 modifier = Modifier.semantics {
                                     contentDescription = themeNames.getValue(t)
-                                },
+                                }
                             )
                         }
                     }
@@ -226,7 +252,7 @@ fun SharePreviewDialog(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     text = text,
                     links = links,
-                    enabled = exportEnabled,
+                    enabled = exportEnabled
                 )
             }
         }

@@ -1,21 +1,42 @@
 package me.avinas.tempo.ui.settings
 
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,7 +46,8 @@ import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.theme.GlassBorderSoft
 
 /**
  * Enrichment Report screen.
@@ -66,7 +88,12 @@ fun EnrichmentReportScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.enrichment_report_title), color = MaterialTheme.colorScheme.onSurface) },
+                title = {
+                    Text(
+                        stringResource(R.string.enrichment_report_title),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -118,18 +145,45 @@ fun EnrichmentReportScreen(
                 // Breakdown
                 GlassCard(variant = GlassCardVariant.LowProminence) {
                     Column {
-                        BreakdownRow(stringResource(R.string.enrichment_report_total_tracks), stats.totalTracks)
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_total_tracks),
+                            stats.totalTracks
+                        )
                         Divider()
-                        BreakdownRow(stringResource(R.string.enrichment_report_with_art), stats.withAlbumArt)
-                        BreakdownRow(stringResource(R.string.enrichment_report_without_art), stats.withoutAlbumArt)
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_with_art),
+                            stats.withAlbumArt
+                        )
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_without_art),
+                            stats.withoutAlbumArt
+                        )
                         Divider()
-                        BreakdownRow(stringResource(R.string.enrichment_report_enriched), stats.enriched)
-                        BreakdownRow(stringResource(R.string.enrichment_report_pending), stats.pending)
-                        BreakdownRow(stringResource(R.string.enrichment_report_failed), stats.failed)
-                        BreakdownRow(stringResource(R.string.enrichment_report_skipped), stats.skipped)
-                        BreakdownRow(stringResource(R.string.enrichment_report_not_found), stats.notFound)
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_enriched),
+                            stats.enriched
+                        )
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_pending),
+                            stats.pending
+                        )
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_failed),
+                            stats.failed
+                        )
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_skipped),
+                            stats.skipped
+                        )
+                        BreakdownRow(
+                            stringResource(R.string.enrichment_report_not_found),
+                            stats.notFound
+                        )
                         if (stats.notQueued > 0) {
-                            BreakdownRow(stringResource(R.string.enrichment_report_not_queued), stats.notQueued)
+                            BreakdownRow(
+                                stringResource(R.string.enrichment_report_not_queued),
+                                stats.notQueued
+                            )
                         }
                     }
                 }
@@ -141,7 +195,11 @@ fun EnrichmentReportScreen(
                             Text(
                                 text = when {
                                     progress.total > 0 ->
-                                        stringResource(R.string.enrichment_report_progress, progress.processed, progress.total)
+                                        stringResource(
+                                            R.string.enrichment_report_progress,
+                                            progress.processed,
+                                            progress.total
+                                        )
                                     progress.isWaiting ->
                                         stringResource(R.string.enrichment_report_waiting)
                                     else -> stringResource(R.string.enrichment_report_starting)
@@ -152,7 +210,7 @@ fun EnrichmentReportScreen(
                             if (progress.total > 0) {
                                 TempoLinearLoadingIndicator(
                                     modifier = Modifier.fillMaxWidth(),
-                                    progress = { progress.processed.toFloat() / progress.total },
+                                    progress = { progress.processed.toFloat() / progress.total }
                                 )
                             } else {
                                 TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
@@ -162,7 +220,7 @@ fun EnrichmentReportScreen(
                                     Text(
                                         "${progress.percent}%",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f)
                                     )
                                 } else {
                                     Spacer(modifier = Modifier.weight(1f))
@@ -191,7 +249,9 @@ fun EnrichmentReportScreen(
                             if (nothingToDo) {
                                 Text(
                                     text = stringResource(R.string.enrichment_report_nothing_to_do),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                        alpha = 0.78f
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             } else {
@@ -199,7 +259,12 @@ fun EnrichmentReportScreen(
                                     onClick = { viewModel.startEnrichAll() },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(stringResource(R.string.enrichment_report_enrich_all_button, stats.unenriched))
+                                    Text(
+                                        stringResource(
+                                            R.string.enrichment_report_enrich_all_button,
+                                            stats.unenriched
+                                        )
+                                    )
                                 }
                             }
                             // Songs that failed every lookup recently are skipped by the
@@ -207,8 +272,13 @@ fun EnrichmentReportScreen(
                             // instead of leaving them wondering why the count doesn't move.
                             if (blockedNotFound > 0) {
                                 Text(
-                                    text = stringResource(R.string.enrichment_report_blocked, blockedNotFound),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                    text = stringResource(
+                                        R.string.enrichment_report_blocked,
+                                        blockedNotFound
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                        alpha = 0.78f
+                                    ),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -233,7 +303,11 @@ private fun CoverageBar(label: String, percent: Int, summary: String) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(
+                summary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         LinearProgressIndicator(
             progress = { (percent / 100f).coerceIn(0f, 1f) },

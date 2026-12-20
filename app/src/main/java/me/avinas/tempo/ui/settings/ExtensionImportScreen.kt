@@ -1,8 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,16 +36,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.desktop.ExtensionPlaysImportService
 import me.avinas.tempo.ui.components.DeepOceanBackground
@@ -68,7 +68,7 @@ import me.avinas.tempo.ui.theme.TextSecondary
 @Composable
 fun ExtensionImportScreen(
     onNavigateBack: () -> Unit,
-    viewModel: ExtensionImportViewModel = hiltViewModel(),
+    viewModel: ExtensionImportViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
@@ -78,7 +78,7 @@ fun ExtensionImportScreen(
 
     val filePicker =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.OpenMultipleDocuments(),
+            contract = ActivityResultContracts.OpenMultipleDocuments()
         ) { uris ->
             if (uris.isNotEmpty()) {
                 // Persist read permissions for selected documents across process restarts.
@@ -86,7 +86,7 @@ fun ExtensionImportScreen(
                     try {
                         appContext.contentResolver.takePersistableUriPermission(
                             uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
                     } catch (_: SecurityException) {
                     }
@@ -106,14 +106,14 @@ fun ExtensionImportScreen(
                                 imageVector = Icons.Default.Extension,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
                             Text(
                                 text = stringResource(R.string.extension_import_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
@@ -122,27 +122,27 @@ fun ExtensionImportScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.settings_back),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
                     colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
-            },
+            }
         ) { padding ->
             Column(
                 modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -155,11 +155,11 @@ fun ExtensionImportScreen(
                                     arrayOf(
                                         "application/json",
                                         "text/plain",
-                                        "application/octet-stream",
-                                    ),
+                                        "application/octet-stream"
+                                    )
                                 )
                             },
-                            onImport = { viewModel.startImport() },
+                            onImport = { viewModel.startImport() }
                         )
                     }
 
@@ -173,7 +173,7 @@ fun ExtensionImportScreen(
                             onDone = {
                                 viewModel.resetState()
                                 onNavigateBack()
-                            },
+                            }
                         )
                     }
 
@@ -181,7 +181,7 @@ fun ExtensionImportScreen(
                         ErrorContent(
                             message = state.message,
                             onRetry = viewModel::resetState,
-                            onNavigateBack = onNavigateBack,
+                            onNavigateBack = onNavigateBack
                         )
                     }
                 }
@@ -193,21 +193,17 @@ fun ExtensionImportScreen(
 }
 
 @Composable
-private fun IdleContent(
-    selectedCount: Int,
-    onChooseFiles: () -> Unit,
-    onImport: () -> Unit,
-) {
+private fun IdleContent(selectedCount: Int, onChooseFiles: () -> Unit, onImport: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(20.dp)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 imageVector = Icons.Default.Extension,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -217,7 +213,7 @@ private fun IdleContent(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -225,19 +221,19 @@ private fun IdleContent(
             Text(
                 text = stringResource(R.string.extension_import_how_to),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             OutlinedButton(
                 onClick = onChooseFiles,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
                     imageVector = Icons.Default.FileOpen,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(stringResource(R.string.extension_import_choose_file))
@@ -249,7 +245,7 @@ private fun IdleContent(
                 Text(
                     text = stringResource(R.string.extension_import_selected_files, selectedCount),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TempoSuccessBright,
+                    color = TempoSuccessBright
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -257,11 +253,11 @@ private fun IdleContent(
                 Button(
                     onClick = onImport,
                     colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.extension_import_button))
                 }
@@ -275,11 +271,11 @@ private fun ImportingContent(importState: ExtensionPlaysImportService.ImportStat
     GlassCard(contentPadding = PaddingValues(24.dp)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             CircularProgressIndicator(
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -288,7 +284,7 @@ private fun ImportingContent(importState: ExtensionPlaysImportService.ImportStat
                 text = stringResource(R.string.extension_import_running),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -296,38 +292,47 @@ private fun ImportingContent(importState: ExtensionPlaysImportService.ImportStat
             when (importState) {
                 is ExtensionPlaysImportService.ImportState.Parsing -> {
                     Text(
-                        text = stringResource(R.string.extension_import_parsing, importState.fileName),
+                        text = stringResource(
+                            R.string.extension_import_parsing,
+                            importState.fileName
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                     if (importState.fileCount > 1) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text =
-                                stringResource(
-                                    R.string.extension_import_file_counter,
-                                    importState.fileIndex + 1,
-                                    importState.fileCount,
-                                ),
+                            stringResource(
+                                R.string.extension_import_file_counter,
+                                importState.fileIndex + 1,
+                                importState.fileCount
+                            ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 is ExtensionPlaysImportService.ImportState.Importing -> {
                     Text(
-                        text = stringResource(R.string.extension_import_progress, importState.processed),
+                        text = stringResource(
+                            R.string.extension_import_progress,
+                            importState.processed
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.extension_import_progress_added, importState.imported),
+                        text = stringResource(
+                            R.string.extension_import_progress_added,
+                            importState.imported
+                        ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TempoSuccessBright,
+                        color = TempoSuccessBright
                     )
                 }
 
@@ -339,27 +344,24 @@ private fun ImportingContent(importState: ExtensionPlaysImportService.ImportStat
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = GlassFrostSoft,
+                trackColor = GlassFrostSoft
             )
         }
     }
 }
 
 @Composable
-private fun CompletedContent(
-    result: ExtensionPlaysImportService.ImportResult,
-    onDone: () -> Unit,
-) {
+private fun CompletedContent(result: ExtensionPlaysImportService.ImportResult, onDone: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(20.dp)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = TempoSuccessBright,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -368,17 +370,29 @@ private fun CompletedContent(
                 text = stringResource(R.string.extension_import_result_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Column(modifier = Modifier.fillMaxWidth()) {
-                StatRow(stringResource(R.string.extension_import_stat_imported), result.eventsImported)
-                StatRow(stringResource(R.string.extension_import_stat_duplicates), result.duplicatesSkipped)
+                StatRow(
+                    stringResource(R.string.extension_import_stat_imported),
+                    result.eventsImported
+                )
+                StatRow(
+                    stringResource(R.string.extension_import_stat_duplicates),
+                    result.duplicatesSkipped
+                )
                 StatRow(stringResource(R.string.extension_import_stat_tracks), result.tracksCreated)
-                StatRow(stringResource(R.string.extension_import_stat_too_short), result.tooShortSkipped)
-                StatRow(stringResource(R.string.extension_import_stat_unreadable), result.malformedSkipped)
+                StatRow(
+                    stringResource(R.string.extension_import_stat_too_short),
+                    result.tooShortSkipped
+                )
+                StatRow(
+                    stringResource(R.string.extension_import_stat_unreadable),
+                    result.malformedSkipped
+                )
                 StatRow(stringResource(R.string.extension_import_stat_files), result.filesProcessed)
             }
 
@@ -387,7 +401,7 @@ private fun CompletedContent(
                 Text(
                     text = stringResource(R.string.extension_import_truncated),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TempoWarningBright,
+                    color = TempoWarningBright
                 )
             }
 
@@ -395,13 +409,13 @@ private fun CompletedContent(
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     result.errors.forEach { warning ->
                         Text(
                             text = warning,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TempoWarningBright,
+                            color = TempoWarningBright
                         )
                     }
                 }
@@ -412,11 +426,11 @@ private fun CompletedContent(
             Button(
                 onClick = onDone,
                 colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                modifier = Modifier.fillMaxWidth(),
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.extension_import_done))
             }
@@ -425,21 +439,17 @@ private fun CompletedContent(
 }
 
 @Composable
-private fun ErrorContent(
-    message: String,
-    onRetry: () -> Unit,
-    onNavigateBack: () -> Unit,
-) {
+private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(20.dp)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 imageVector = Icons.Default.Error,
                 contentDescription = null,
                 tint = TempoError,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -448,7 +458,7 @@ private fun ErrorContent(
                 text = stringResource(R.string.extension_import_failed_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -458,18 +468,18 @@ private fun ErrorContent(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onNavigateBack,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(stringResource(R.string.settings_cancel))
                 }
@@ -477,11 +487,11 @@ private fun ErrorContent(
                 Button(
                     onClick = onRetry,
                     colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    modifier = Modifier.weight(1f),
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(stringResource(R.string.extension_import_retry))
                 }
@@ -494,23 +504,21 @@ private fun ErrorContent(
 private fun StatRow(label: String, value: Int) {
     Row(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value.toString(),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
-
-

@@ -6,14 +6,34 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,7 +61,7 @@ import me.avinas.tempo.ui.utils.scaledSize
 fun BatteryOptimizationScreen(
     onOptimize: () -> Unit,
     onSkip: () -> Unit,
-    onBack: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -74,10 +94,10 @@ fun BatteryOptimizationScreen(
 
     me.avinas.tempo.ui.components.DeepOceanBackground(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top bar — back left, skip right; footer stays button-only.
@@ -100,7 +120,7 @@ fun BatteryOptimizationScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White,
+                            tint = Color.White
                         )
                     }
                 }
@@ -115,18 +135,18 @@ fun BatteryOptimizationScreen(
                     Text(
                         text = stringResource(R.string.battery_skip),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
             // Scrollable explainer content — never clips on small screens.
             Column(
                 modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = adaptiveSizeByCategory(24.dp, 20.dp, 16.dp)),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -134,13 +154,17 @@ fun BatteryOptimizationScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = stringResource(R.string.battery_title),
-                            style = if (isSmallScreen()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                            style = if (isSmallScreen()) {
+                                MaterialTheme.typography.titleLarge
+                            } else {
+                                MaterialTheme.typography.headlineSmall
+                            },
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             lineHeight = adaptiveTextUnitByCategory(32.sp, 28.sp, 26.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(modifier = Modifier.height(rememberScreenHeightPercentage(0.02f)))
@@ -152,7 +176,7 @@ fun BatteryOptimizationScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = adaptiveTextUnitByCategory(24.sp, 22.sp, 20.sp),
                             fontSize = adaptiveTextUnitByCategory(16.sp, 15.sp, 14.sp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -166,7 +190,7 @@ fun BatteryOptimizationScreen(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             requestBatteryOptimizationExemption(context)
-                        },
+                        }
                     ) {
                         BatteryUsageMockup()
                     }

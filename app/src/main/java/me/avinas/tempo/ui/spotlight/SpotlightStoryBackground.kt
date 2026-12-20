@@ -1,9 +1,11 @@
 package me.avinas.tempo.ui.spotlight
 
-import me.avinas.tempo.ui.theme.TempoDarkBackground
-
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import me.avinas.tempo.ui.theme.TempoDarkBackground
 
 @Composable
 fun SpotlightStoryBackground(
@@ -42,41 +45,47 @@ fun SpotlightStoryBackground(
     )
 
     // Infinite transitions for "Living" feel
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "SpotlightBg")
+    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+        label = "SpotlightBg"
+    )
 
     // Slow Drift Animations
-    val driftP_X by infiniteTransition.animateFloat(
+    val driftPX by infiniteTransition.animateFloat(
         initialValue = -30f,
         targetValue = 30f,
         animationSpec = infiniteRepeatable(
-             animation = tween(8000, easing = EaseInOutSine),
-             repeatMode = RepeatMode.Reverse
-        ), label = "DriftPX"
+            animation = tween(8000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "DriftPX"
     )
-    val driftP_Y by infiniteTransition.animateFloat(
+    val driftPY by infiniteTransition.animateFloat(
         initialValue = -20f,
         targetValue = 20f,
         animationSpec = infiniteRepeatable(
-             animation = tween(11000, easing = EaseInOutSine),
-             repeatMode = RepeatMode.Reverse
-        ), label = "DriftPY"
+            animation = tween(11000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "DriftPY"
     )
 
-    val driftS_X by infiniteTransition.animateFloat(
+    val driftSX by infiniteTransition.animateFloat(
         initialValue = 40f,
         targetValue = -40f,
         animationSpec = infiniteRepeatable(
-             animation = tween(13000, easing = EaseInOutSine),
-             repeatMode = RepeatMode.Reverse
-        ), label = "DriftSX"
+            animation = tween(13000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "DriftSX"
     )
-    val driftS_Y by infiniteTransition.animateFloat(
+    val driftSY by infiniteTransition.animateFloat(
         initialValue = 20f,
         targetValue = -20f,
         animationSpec = infiniteRepeatable(
-             animation = tween(9000, easing = EaseInOutSine),
-             repeatMode = RepeatMode.Reverse
-        ), label = "DriftSY"
+            animation = tween(9000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "DriftSY"
     )
 
     Box(
@@ -88,29 +97,29 @@ fun SpotlightStoryBackground(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val width = size.width
             val height = size.height
-            
+
             // Top-left blob (Primary) - Drifting
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(animatedPrimary.copy(alpha = 0.3f), Color.Transparent),
-                    center = Offset(driftP_X, driftP_Y),
+                    center = Offset(driftPX, driftPY),
                     radius = width * 0.8f
                 ),
-                center = Offset(driftP_X, driftP_Y),
+                center = Offset(driftPX, driftPY),
                 radius = width * 0.8f
             )
-            
+
             // Bottom-right blob (Secondary) - Drifting
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(animatedSecondary.copy(alpha = 0.2f), Color.Transparent),
-                    center = Offset(width + driftS_X, height + driftS_Y),
+                    center = Offset(width + driftSX, height + driftSY),
                     radius = width * 0.9f
                 ),
-                center = Offset(width + driftS_X, height + driftS_Y),
+                center = Offset(width + driftSX, height + driftSY),
                 radius = width * 0.9f
             )
-            
+
             // Center blob (Tertiary) - Static Anchor
             drawCircle(
                 brush = Brush.radialGradient(
@@ -122,7 +131,7 @@ fun SpotlightStoryBackground(
                 radius = width * 0.6f
             )
         }
-        
+
         content()
     }
 }

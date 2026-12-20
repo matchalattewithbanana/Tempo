@@ -3,24 +3,24 @@ package me.avinas.tempo.di
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
-import dagger.hilt.android.qualifiers.ApplicationContext
-import me.avinas.tempo.data.remote.spotify.SpotifyQuotaDeadline
-import me.avinas.tempo.data.remote.spotify.SpotifyQuotaInterceptor
-import me.avinas.tempo.data.remote.spotify.SpotifyRequestBudget
 import com.squareup.moshi.Moshi
-import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
+import javax.inject.Named
+import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
+import me.avinas.tempo.data.remote.spotify.SpotifyApi
+import me.avinas.tempo.data.remote.spotify.SpotifyQuotaDeadline
+import me.avinas.tempo.data.remote.spotify.SpotifyQuotaInterceptor
+import me.avinas.tempo.data.remote.spotify.SpotifyRequestBudget
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
-import java.util.concurrent.TimeUnit
-import javax.inject.Named
-import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -38,9 +38,11 @@ object SpotifyModule {
                         SpotifyQuotaDeadline(
                             wall = quotaPrefs.getLong("next_request_at_ms", 0L),
                             elapsed = quotaPrefs.getLong("next_request_elapsed_ms", 0L),
-                            bootCount = quotaPrefs.getInt("boot_count", -1),
+                            bootCount = quotaPrefs.getInt("boot_count", -1)
                         )
-                    } else null
+                    } else {
+                        null
+                    }
                 },
                 writeDeadline = { deadline ->
                     quotaPrefs.edit()
@@ -51,7 +53,11 @@ object SpotifyModule {
                 },
                 nowMs = System::currentTimeMillis,
                 elapsedMs = SystemClock::elapsedRealtime,
-                bootCount = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1),
+                bootCount = Settings.Global.getInt(
+                    context.contentResolver,
+                    Settings.Global.BOOT_COUNT,
+                    -1
+                )
             )
         )
         val logging = HttpLoggingInterceptor().apply {
@@ -83,20 +89,17 @@ object SpotifyModule {
     fun provideSpotifyRetrofit(
         moshi: Moshi,
         @Named("spotify") okHttpClient: OkHttpClient
-    ): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(SpotifyApi.BASE_URL)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .client(okHttpClient)
-            .build()
-    }
+    ): Retrofit = Retrofit.Builder()
+        .baseUrl(SpotifyApi.BASE_URL)
+        .addConverterFactory(MoshiConverterFactory.create(moshi))
+        .client(okHttpClient)
+        .build()
 
     /**
      * Spotify API service.
      */
     @Provides
     @Singleton
-    fun provideSpotifyApi(@Named("spotify") retrofit: Retrofit): SpotifyApi {
-        return retrofit.create(SpotifyApi::class.java)
-    }
+    fun provideSpotifyApi(@Named("spotify") retrofit: Retrofit): SpotifyApi =
+        retrofit.create(SpotifyApi::class.java)
 }

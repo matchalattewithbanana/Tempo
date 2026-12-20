@@ -5,6 +5,11 @@ import android.os.Environment
 import android.os.StatFs
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import me.avinas.tempo.data.local.dao.TrackAliasDao
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
@@ -13,16 +18,11 @@ import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.data.repository.ListeningRepository
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import me.avinas.tempo.data.repository.StatsRepository
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.utils.ArtistParser
 import me.avinas.tempo.utils.BatteryUtils
 import me.avinas.tempo.worker.EnrichmentWorker
 import org.json.JSONObject
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Processes incoming desktop play payloads: validates the auth token via [DesktopPairingManager],
@@ -52,7 +52,7 @@ class DesktopPlayIngestionService @Inject constructor(
     companion object {
         private const val TAG = "DesktopIngestion"
 
-          // Without a catalog duration, completion is unknown, not 90% verified.
+        // Without a catalog duration, completion is unknown, not 90% verified.
         private const val UNKNOWN_COMPLETION_PERCENT = 0
     }
 
@@ -77,7 +77,10 @@ class DesktopPlayIngestionService @Inject constructor(
             Long.MAX_VALUE // Assume enough space if we can't check
         }
         if (availableBytes < 100 * 1024 * 1024) { // < 100MB
-            Log.w(TAG, "Rejecting play ingestion: low storage (${availableBytes / (1024 * 1024)}MB available)")
+            Log.w(
+                TAG,
+                "Rejecting play ingestion: low storage (${availableBytes / (1024 * 1024)}MB available)"
+            )
             return IngestionResult.Error("low_storage")
         }
 
@@ -109,7 +112,8 @@ class DesktopPlayIngestionService @Inject constructor(
             // Catalog duration is NOT verified listening time. Legacy clients lacking
             // listened_ms still contribute a play, but zero invented listening minutes.
             val observedMs = DesktopListeningEvidence.observedMs(
-                entry.has("listened_ms"), entry.optLong("listened_ms", -1L)
+                entry.has("listened_ms"),
+                entry.optLong("listened_ms", -1L)
             )
             val listenedMs = observedMs ?: 0L
             val sourceApp = entry.optString("source_app", "Desktop").trim()
@@ -175,7 +179,7 @@ class DesktopPlayIngestionService @Inject constructor(
                     resolvedId
                 }
 
-                 val completionPct = if (durationMs > 0L) {
+                val completionPct = if (durationMs > 0L) {
                     ((listenedMs.toDouble() / durationMs) * 100).toInt().coerceIn(0, 100)
                 } else {
                     UNKNOWN_COMPLETION_PERCENT
@@ -199,7 +203,6 @@ class DesktopPlayIngestionService @Inject constructor(
                     // same play from another source. Don't count it as saved.
                     duplicates++
                 }
-
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -245,7 +248,10 @@ class DesktopPlayIngestionService @Inject constructor(
             refreshCoordinator.notifyNewTrackRecorded()
         }
 
-        Log.i(TAG, "Ingestion complete: $accepted accepted, $duplicates duplicates (device: $deviceName)")
+        Log.i(
+            TAG,
+            "Ingestion complete: $accepted accepted, $duplicates duplicates (device: $deviceName)"
+        )
         return IngestionResult.Success(accepted, duplicates, nextToken = rotatedTokenStr)
     }
 
@@ -298,11 +304,7 @@ class DesktopPlayIngestionService @Inject constructor(
         return TrackResolution(id = id, isNew = true, track = newTrack.copy(id = id))
     }
 
-    private data class TrackResolution(
-        val id: Long,
-        val isNew: Boolean,
-        val track: Track? = null
-    )
+    private data class TrackResolution(val id: Long, val isNew: Boolean, val track: Track? = null)
 
     private fun artistsOverlap(storedArtist: String, incomingArtist: String): Boolean {
         val separator = Regex(
@@ -314,9 +316,8 @@ class DesktopPlayIngestionService @Inject constructor(
             .filter { it.isNotBlank() }
             .toSet()
 
-        val stored   = tokens(storedArtist)
+        val stored = tokens(storedArtist)
         val incoming = tokens(incomingArtist)
         return stored.any { it in incoming }
     }
-
- }
+}

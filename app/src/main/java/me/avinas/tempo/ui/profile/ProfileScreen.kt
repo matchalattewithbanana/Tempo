@@ -5,51 +5,77 @@ package me.avinas.tempo.ui.profile
  * daily challenges, and earned badges.
  */
 
-import androidx.compose.ui.res.painterResource
-import androidx.compose.runtime.saveable.rememberSaveable
-import me.avinas.tempo.ui.appearance.AppearanceProfileTab
-import me.avinas.tempo.ui.theme.LocalTempoAppearance
-import me.avinas.tempo.ui.components.ShareSnapshot
-import me.avinas.tempo.ui.components.SnapshotShareDialog
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import me.avinas.tempo.data.repository.observeClockChanges
-import java.time.Instant
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.data.repository.observeClockChanges
+import me.avinas.tempo.ui.appearance.AppearanceProfileTab
 import me.avinas.tempo.ui.components.BadgeShareCard
 import me.avinas.tempo.ui.components.LiveNowPlayingCard
-import me.avinas.tempo.ui.components.TempoWidthClass
-import me.avinas.tempo.ui.components.tempoAdaptiveLayout
 import me.avinas.tempo.ui.components.MilestoneShareCard
 import me.avinas.tempo.ui.components.SharePreviewDialog
-import me.avinas.tempo.ui.theme.*
-import java.time.ZoneId
+import me.avinas.tempo.ui.components.ShareSnapshot
+import me.avinas.tempo.ui.components.SnapshotShareDialog
+import me.avinas.tempo.ui.components.TempoWidthClass
+import me.avinas.tempo.ui.components.tempoAdaptiveLayout
+import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
 // Widest the scrolling content ever gets — expanded widths (tablets, landscape,
 // foldables) keep a readable measure instead of stretching cards edge to edge.
@@ -65,7 +91,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
     onBack: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
-    onEditProfile: () -> Unit = onNavigateToSettings,
+    onEditProfile: () -> Unit = onNavigateToSettings
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -81,7 +107,8 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val appearance = LocalTempoAppearance.current
     var tabOverride by rememberSaveable { mutableStateOf<Int?>(null) }
-    val selectedTab = tabOverride ?: if (appearance.profileTab == AppearanceProfileTab.BADGES) 1 else 0
+    val selectedTab =
+        tabOverride ?: if (appearance.profileTab == AppearanceProfileTab.BADGES) 1 else 0
     var showProfileShare by rememberSaveable { mutableStateOf(false) }
     var includeIdentity by rememberSaveable { mutableStateOf(false) }
     var shareChallenge by remember { mutableStateOf<DailyChallenge?>(null) }
@@ -100,11 +127,16 @@ fun ProfileScreen(
             }
         }
     }
-    val streak = if (hideStreaks) ProfileStreakStatus() else ProfileStreakStatus.at(
-        uiState.userLevel, streakNow, uiState.streakAnchorZone ?: ZoneId.systemDefault()
-    )
+    val streak = if (hideStreaks) {
+        ProfileStreakStatus()
+    } else {
+        ProfileStreakStatus.at(
+            uiState.userLevel,
+            streakNow,
+            uiState.streakAnchorZone ?: ZoneId.systemDefault()
+        )
+    }
     val streakMinutes = streak.minutesUntilExpiry
-
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -114,7 +146,9 @@ fun ProfileScreen(
             val sidePadding = adaptiveLayout.contentMarginDp.dp
             val contentModifier =
                 Modifier
-                    .then(if (expanded) Modifier.widthIn(max = ProfileMaxContentWidth) else Modifier)
+                    .then(
+                        if (expanded) Modifier.widthIn(max = ProfileMaxContentWidth) else Modifier
+                    )
                     .fillMaxWidth()
                     .padding(horizontal = sidePadding)
             val badgeColumns =
@@ -129,37 +163,47 @@ fun ProfileScreen(
             val groupedBadges = remember(filteredBadges) { filteredBadges.groupBy { it.category } }
             val tabs = listOf(
                 stringResource(R.string.profile_challenges),
-                stringResource(R.string.profile_badges),
+                stringResource(R.string.profile_badges)
             )
-            val heroTopClearance = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp
-            val bottomClearance = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp
+            val heroTopClearance =
+                WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp
+            val bottomClearance =
+                WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp
 
             Box(modifier = Modifier.fillMaxSize()) {
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = { scope.launch { viewModel.refresh() } },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     if (uiState.isLoading) {
                         ProfileLoadingSkeleton(
                             compact = compact,
-                            contentModifier = Modifier.align(Alignment.TopCenter).then(contentModifier),
-                            heroTopClearance = heroTopClearance,
+                            contentModifier = Modifier.align(
+                                Alignment.TopCenter
+                            ).then(contentModifier),
+                            heroTopClearance = heroTopClearance
                         )
                     } else {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = bottomClearance),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             item(key = "hero") {
-                                Column(modifier = contentModifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(
+                                    modifier = contentModifier,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
                                     Spacer(modifier = Modifier.height(heroTopClearance))
-                                    if (uiState.problems.any { it != ProfileProblem.ACKNOWLEDGEMENT }) {
+                                    if (uiState.problems.any {
+                                            it != ProfileProblem.ACKNOWLEDGEMENT
+                                        }
+                                    ) {
                                         ProfileRetryMessage(
                                             onRetry = { scope.launch { viewModel.refresh() } },
-                                            retryEnabled = !uiState.isRefreshing,
+                                            retryEnabled = !uiState.isRefreshing
                                         )
                                     }
                                     if (uiState.levelLoaded) {
@@ -169,7 +213,7 @@ fun ProfileScreen(
                                             userName = uiState.userName,
                                             profileImagePath = uiState.profileImagePath,
                                             compact = compact,
-                                            onEditProfile = onEditProfile,
+                                            onEditProfile = onEditProfile
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -179,27 +223,31 @@ fun ProfileScreen(
                             item(key = "stats_tabs") {
                                 Column(
                                     modifier = contentModifier,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    if (appearance.showProfileStreakWarning && streakMinutes != null) {
+                                    if (appearance.showProfileStreakWarning &&
+                                        streakMinutes != null
+                                    ) {
                                         StreakRiskBanner(
-                                            minutesRemaining = streakMinutes,
+                                            minutesRemaining = streakMinutes
                                         )
                                     }
 
-                                    if (appearance.showProfileProgress && uiState.levelLoaded && !hideStreaks) {
+                                    if (appearance.showProfileProgress && uiState.levelLoaded &&
+                                        !hideStreaks
+                                    ) {
                                         MasterStatMasthead(
                                             userLevel = uiState.userLevel,
                                             currentStreak = streak.days,
                                             streakAtRisk = streakMinutes != null,
-                                            hideStreaks = hideStreaks,
+                                            hideStreaks = hideStreaks
                                         )
                                     }
 
                                     TabSwitcher(
                                         tabs = tabs,
                                         selectedTab = selectedTab,
-                                        onTabSelected = { tabOverride = it },
+                                        onTabSelected = { tabOverride = it }
                                     )
                                 }
                             }
@@ -210,7 +258,7 @@ fun ProfileScreen(
                                         challenges = uiState.challenges,
                                         totalXpAvailable = uiState.challengeXpTotal,
                                         onShareChallenge = { shareChallenge = it },
-                                        contentModifier = contentModifier,
+                                        contentModifier = contentModifier
                                     )
                                 } else if (uiState.challengesLoaded &&
                                     ProfileProblem.CHALLENGE_REFRESH !in uiState.problems
@@ -233,16 +281,17 @@ fun ProfileScreen(
                                     },
                                     contentModifier = contentModifier,
                                     badgeColumns = badgeColumns,
-                                    groupedBadges = groupedBadges,
+                                    groupedBadges = groupedBadges
                                 )
                             }
-                            if (appearance.showProfileNowPlaying) item(key = "now_playing") {
-                                Box(modifier = contentModifier) {
-                                    LiveNowPlayingCard()
+                            if (appearance.showProfileNowPlaying) {
+                                item(key = "now_playing") {
+                                    Box(modifier = contentModifier) {
+                                        LiveNowPlayingCard()
+                                    }
+                                    Spacer(modifier = Modifier.height(18.dp))
                                 }
-                                Spacer(modifier = Modifier.height(18.dp))
                             }
-
                         }
                     }
                 }
@@ -254,7 +303,7 @@ fun ProfileScreen(
                         IconButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.settings_back),
+                                contentDescription = stringResource(R.string.settings_back)
                             )
                         }
                     },
@@ -266,21 +315,21 @@ fun ProfileScreen(
                             }) {
                                 Icon(
                                     painterResource(R.drawable.material_symbol_share),
-                                    contentDescription = stringResource(R.string.share_profile),
+                                    contentDescription = stringResource(R.string.share_profile)
                                 )
                             }
                         }
                         IconButton(onClick = onNavigateToSettings) {
                             Icon(
                                 painterResource(R.drawable.material_symbol_settings),
-                                contentDescription = stringResource(R.string.settings_title),
+                                contentDescription = stringResource(R.string.settings_title)
                             )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
                 )
             }
 
@@ -295,58 +344,78 @@ fun ProfileScreen(
                     totalXp = uiState.userLevel.totalXp,
                     currentStreak = uiState.userLevel.currentStreak,
                     onDismiss = viewModel::dismissLevelUpCelebration,
-                    onShareMilestone = { showMilestoneShare = true },
+                    onShareMilestone = { showMilestoneShare = true }
                 )
             }
 
-            if (!showProfileShare && shareChallenge == null && selectedBadge == null && uiState.unacknowledgedBadges.isNotEmpty() &&
+            if (!showProfileShare && shareChallenge == null && selectedBadge == null &&
+                uiState.unacknowledgedBadges.isNotEmpty() &&
                 (!uiState.showLevelUpCelebration || shareBadgeTarget != null)
             ) {
                 BadgeCelebrationOverlay(
                     badges = uiState.unacknowledgedBadges,
                     userName = uiState.userName,
                     profileImagePath = uiState.profileImagePath,
-                    onDismiss = { viewModel.acknowledgeBadges(uiState.unacknowledgedBadges.map { it.badgeId }) },
+                    onDismiss = {
+                        viewModel.acknowledgeBadges(uiState.unacknowledgedBadges.map { it.badgeId })
+                    },
                     onShareBadge = { badgeToShare -> shareBadgeTarget = badgeToShare },
                     acknowledging = uiState.acknowledgingBadges,
-                    acknowledgementFailed = ProfileProblem.ACKNOWLEDGEMENT in uiState.problems,
+                    acknowledgementFailed = ProfileProblem.ACKNOWLEDGEMENT in uiState.problems
                 )
             }
 
             if (selectedBadge != null) {
                 val badge = selectedBadge!!
-                val liveBadge = uiState.allBadges.firstOrNull { it.badgeId == badge.badgeId } ?: badge
+                val liveBadge =
+                    uiState.allBadges.firstOrNull { it.badgeId == badge.badgeId } ?: badge
                 BadgeDetailsOverlay(
                     badge = liveBadge,
                     onDismiss = {
                         selectedBadge = null
                     },
-                    onShareBadge = { badgeToShare -> shareBadgeTarget = badgeToShare },
+                    onShareBadge = { badgeToShare -> shareBadgeTarget = badgeToShare }
                 )
             }
 
             if (showProfileShare && uiState.levelLoaded) {
-                val level = stringResource(R.string.stats_period_number, uiState.userLevel.currentLevel)
+                val level =
+                    stringResource(R.string.stats_period_number, uiState.userLevel.currentLevel)
                 SnapshotShareDialog(
                     snapshot = ShareSnapshot(
-                        title = if (includeIdentity) uiState.userName
-                            else stringResource(R.string.share_profile_title),
+                        title = if (includeIdentity) {
+                            uiState.userName
+                        } else {
+                            stringResource(R.string.share_profile_title)
+                        },
                         subtitle = uiState.userTitle,
                         artUrl = uiState.profileImagePath.takeIf { includeIdentity },
                         metrics = buildList {
                             add(stringResource(R.string.share_profile_level_label) to level)
                             if (uiState.badgesLoaded) {
-                                add(stringResource(R.string.profile_badges) to stringResource(R.string.stats_period_number, uiState.earnedCount))
+                                add(
+                                    stringResource(R.string.profile_badges) to
+                                        stringResource(
+                                            R.string.stats_period_number,
+                                            uiState.earnedCount
+                                        )
+                                )
                             }
-                        },
+                        }
                     ),
                     onDismiss = { showProfileShare = false },
                     settings = {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-                            Checkbox(checked = includeIdentity, onCheckedChange = { includeIdentity = it })
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            Checkbox(checked = includeIdentity, onCheckedChange = {
+                                includeIdentity =
+                                    it
+                            })
                             Text(stringResource(R.string.share_profile_include_identity))
                         }
-                    },
+                    }
                 )
             }
 
@@ -355,9 +424,12 @@ fun ProfileScreen(
                     snapshot = ShareSnapshot(
                         title = challenge.title.withoutLeadingEmoji(),
                         subtitle = stringResource(R.string.share_challenge_completed),
-                        metrics = listOf(stringResource(R.string.share_challenge_reward) to stringResource(R.string.share_challenge_xp, challenge.xpReward)),
+                        metrics = listOf(
+                            stringResource(R.string.share_challenge_reward) to
+                                stringResource(R.string.share_challenge_xp, challenge.xpReward)
+                        )
                     ),
-                    onDismiss = { shareChallenge = null },
+                    onDismiss = { shareChallenge = null }
                 )
             }
 
@@ -365,20 +437,27 @@ fun ProfileScreen(
             if (badgeToShare != null) {
                 SharePreviewDialog(
                     onDismiss = { shareBadgeTarget = null },
-                    text = listOf(badgeToShare.name, badgeToShare.description, badgeToShare.starLabel).joinToString("\n"),
+                    text = listOf(
+                        badgeToShare.name,
+                        badgeToShare.description,
+                        badgeToShare.starLabel
+                    ).joinToString("\n")
                 ) { theme ->
                     BadgeShareCard(
                         badge = badgeToShare,
                         userName = uiState.userName,
                         profileImagePath = uiState.profileImagePath,
-                        theme = theme,
+                        theme = theme
                     )
                 }
             } else if (showMilestoneShare) {
                 SharePreviewDialog(
                     onDismiss = { showMilestoneShare = false },
-                    text = listOf(uiState.userTitle, stringResource(R.string.share_profile_level, uiState.userLevel.currentLevel))
-                        .joinToString("\n"),
+                    text = listOf(
+                        uiState.userTitle,
+                        stringResource(R.string.share_profile_level, uiState.userLevel.currentLevel)
+                    )
+                        .joinToString("\n")
                 ) { theme ->
                     MilestoneShareCard(
                         level = uiState.userLevel.currentLevel,
@@ -387,7 +466,7 @@ fun ProfileScreen(
                         profileImagePath = uiState.profileImagePath,
                         totalXp = uiState.userLevel.totalXp,
                         streak = if (hideStreaks) 0 else uiState.userLevel.currentStreak,
-                        theme = theme,
+                        theme = theme
                     )
                 }
             }

@@ -32,7 +32,7 @@ data class UserLevel(
      * recomputeXpAndLevel() sums xpReward only from live challenge rows, so pruned rows' XP is
      * banked here and added back on every recompute to keep total XP invariant.
      */
-    @ColumnInfo(name = "banked_challenge_xp") val bankedChallengeXp: Long = 0,
+    @ColumnInfo(name = "banked_challenge_xp") val bankedChallengeXp: Long = 0
 ) {
     /** Progress percentage toward next level (0.0 to 1.0) */
     val levelProgress: Float
@@ -74,8 +74,8 @@ data class UserLevel(
     indices = [
         Index(value = ["badge_id"], unique = true),
         Index(value = ["category"]),
-        Index(value = ["is_earned"]),
-    ],
+        Index(value = ["is_earned"])
+    ]
 )
 data class Badge(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -89,7 +89,8 @@ data class Badge(
     @ColumnInfo(name = "max_progress") val maxProgress: Int = 1, // Threshold for next star
     @ColumnInfo(name = "is_earned") val isEarned: Boolean = false,
     val stars: Int = 0, // Star count: 0=locked, 1-5=earned stars
-    @ColumnInfo(name = "is_acknowledged") val isAcknowledged: Boolean = false, // Track if the user has seen the new star tier
+    // Track if the user has seen the new star tier
+    @ColumnInfo(name = "is_acknowledged") val isAcknowledged: Boolean = false
 ) {
     /** Progress toward next star as a fraction 0.0 to 1.0 */
     val progressFraction: Float
@@ -113,8 +114,8 @@ data class Badge(
         Index(value = ["date", "is_completed"]),
         // One row per challenge per day: makes generation idempotent (INSERT OR IGNORE) and
         // prevents the midnight worker/UI race from creating duplicate rows that double-count XP.
-        Index(value = ["challenge_id", "date"], unique = true),
-    ],
+        Index(value = ["challenge_id", "date"], unique = true)
+    ]
 )
 data class DailyChallenge(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -129,8 +130,14 @@ data class DailyChallenge(
     @ColumnInfo(name = "completed_at") val completedAt: Long = 0,
     val category: String,
     val difficulty: String,
-    @ColumnInfo(name = "target_metadata") val targetMetadata: String? = null,
+    @ColumnInfo(name = "target_metadata") val targetMetadata: String? = null
 ) {
     val progressFraction: Float
-        get() = if (targetValue > 0) (currentProgress.toFloat() / targetValue).coerceIn(0f, 1f) else 0f
+        get() = if (targetValue >
+            0
+        ) {
+            (currentProgress.toFloat() / targetValue).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
 }

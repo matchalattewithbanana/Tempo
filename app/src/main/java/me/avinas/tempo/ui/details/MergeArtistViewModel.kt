@@ -3,18 +3,18 @@ package me.avinas.tempo.ui.details
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.repository.ArtistMergeRepository
-import javax.inject.Inject
 
 /**
  * UI state for artist merge dialog.
@@ -24,7 +24,8 @@ data class MergeArtistUiState(
     val searchResults: List<Artist> = emptyList(),
     val isSearching: Boolean = false,
     val mergeStatus: ArtistMergeStatus = ArtistMergeStatus.Idle,
-    val pendingMergeTarget: Artist? = null  // For confirmation before merge
+    // For confirmation before merge
+    val pendingMergeTarget: Artist? = null
 )
 
 /**
@@ -39,7 +40,7 @@ sealed class ArtistMergeStatus {
 
 /**
  * ViewModel for merging artists.
- * 
+ *
  * Allows users to search for a target artist and merge the source artist into it.
  * After merge:
  * - All tracks from source artist are re-linked to target artist
@@ -80,14 +81,20 @@ class MergeArtistViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             query = query,
             searchResults = emptyList(),
-            isSearching = eligible,
+            isSearching = eligible
         )
         if (!eligible) return
         val sourceId = sourceArtistId
         searchJob = viewModelScope.launch {
             try {
                 delay(200)
-                val results = artistMergeRepository.searchArtists(query, excludeArtistId = sourceId.takeIf { it > 0 }).take(20)
+                val results = artistMergeRepository.searchArtists(
+                    query,
+                    excludeArtistId = sourceId.takeIf {
+                        it >
+                            0
+                    }
+                ).take(20)
                 currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(searchResults = results, isSearching = false)
             } catch (cancelled: CancellationException) {
@@ -96,7 +103,7 @@ class MergeArtistViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
-                    mergeStatus = ArtistMergeStatus.Error(e.message ?: "Search failed"),
+                    mergeStatus = ArtistMergeStatus.Error(e.message ?: "Search failed")
                 )
             }
         }
@@ -112,27 +119,27 @@ class MergeArtistViewModel @Inject constructor(
     /**
      * Select an artist as the merge target, showing confirmation first.
      * This is the first step - does NOT execute the merge yet.
-     * 
+     *
      * @param targetArtist The artist to potentially merge INTO
      */
     fun selectArtistForMerge(targetArtist: Artist) {
         _uiState.value = _uiState.value.copy(pendingMergeTarget = targetArtist)
     }
-    
+
     /**
      * Cancel the pending merge and clear selection.
      */
     fun cancelMerge() {
         _uiState.value = _uiState.value.copy(pendingMergeTarget = null)
     }
-    
+
     /**
      * Confirm and execute the merge with the pending target.
      * This is the second step - actually performs the merge.
      */
     fun confirmMerge() {
         val targetArtist = _uiState.value.pendingMergeTarget ?: return
-        
+
         if (sourceArtistId <= 0) {
             _uiState.value = _uiState.value.copy(
                 mergeStatus = ArtistMergeStatus.Error("Source artist not set"),
@@ -140,7 +147,7 @@ class MergeArtistViewModel @Inject constructor(
             )
             return
         }
-        
+
         // Prevent merging while already processing
         if (_uiState.value.mergeStatus is ArtistMergeStatus.Processing) {
             return
@@ -171,7 +178,7 @@ class MergeArtistViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Legacy method for direct merge without confirmation.
      * @deprecated Use selectArtistForMerge + confirmMerge instead

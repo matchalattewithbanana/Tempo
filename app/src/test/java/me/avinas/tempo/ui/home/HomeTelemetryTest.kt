@@ -1,13 +1,13 @@
 package me.avinas.tempo.ui.home
 
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 class HomeTelemetryTest {
 
@@ -42,7 +42,8 @@ class HomeTelemetryTest {
 
     @Test
     fun `test elapsed days calculation for time ranges`() {
-        val today = LocalDate.of(2026, 9, 3) // Thursday (dayOfWeek = 4), Sep 3 (dayOfMonth = 3), dayOfYear = 246
+        // Thursday (dayOfWeek = 4), Sep 3 (dayOfMonth = 3), dayOfYear = 246
+        val today = LocalDate.of(2026, 9, 3)
 
         val todayElapsed = 1
         assertEquals(1, todayElapsed)
@@ -58,7 +59,8 @@ class HomeTelemetryTest {
 
         // Earliest timestamp 100 days ago
         val earliestDate = today.minusDays(99)
-        val allTimeElapsed = java.time.temporal.ChronoUnit.DAYS.between(earliestDate, today).toInt() + 1
+        val allTimeElapsed =
+            java.time.temporal.ChronoUnit.DAYS.between(earliestDate, today).toInt() + 1
         assertEquals(100, allTimeElapsed)
     }
 

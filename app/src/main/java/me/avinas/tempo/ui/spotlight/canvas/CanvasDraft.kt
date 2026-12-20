@@ -13,14 +13,20 @@ private const val CARD_WIDTH_DP = 320f
 private const val CARD_HEIGHT_DP = 560f
 
 internal data class CanvasViewport(val width: Float, val height: Float, val density: Float) {
-    fun normalize(x: Float, y: Float, scale: Float, rotation: Float, isCard: Boolean): CanvasPlacement {
+    fun normalize(
+        x: Float,
+        y: Float,
+        scale: Float,
+        rotation: Float,
+        isCard: Boolean
+    ): CanvasPlacement {
         val originX = if (isCard) CARD_WIDTH_DP * density / 2 else 0f
         val originY = if (isCard) CARD_HEIGHT_DP * density / 2 else 0f
         return CanvasPlacement(
             (x + originX) / width,
             (y + originY) / height,
             scale * density / width,
-            rotation,
+            rotation
         )
     }
 
@@ -31,16 +37,26 @@ internal data class CanvasViewport(val width: Float, val height: Float, val dens
             value.x * width - originX,
             value.y * height - originY,
             value.scale * width / density,
-            value.rotation,
+            value.rotation
         )
     }
 }
 
 @JsonClass(generateAdapter = true)
-internal data class CanvasPlacement(val x: Float, val y: Float, val scale: Float, val rotation: Float)
+internal data class CanvasPlacement(
+    val x: Float,
+    val y: Float,
+    val scale: Float,
+    val rotation: Float
+)
 
 @JsonClass(generateAdapter = true)
-internal data class DraftCard(val id: String, val cardId: String, val position: CanvasPlacement, val order: Int)
+internal data class DraftCard(
+    val id: String,
+    val cardId: String,
+    val position: CanvasPlacement,
+    val order: Int
+)
 
 @JsonClass(generateAdapter = true)
 internal data class DraftText(
@@ -48,7 +64,7 @@ internal data class DraftText(
     val text: String,
     val position: CanvasPlacement,
     val order: Int,
-    val style: DraftTextStyle,
+    val style: DraftTextStyle
 )
 
 @JsonClass(generateAdapter = true)
@@ -63,7 +79,7 @@ internal data class DraftTextStyle(
     val shadow: Boolean,
     val alignment: String,
     val hasBackground: Boolean,
-    val background: Int,
+    val background: Int
 ) {
     fun restore() = TextStyle(
         fontPreset = FontPreset.entries.firstOrNull { it.name == font } ?: FontPreset.Modern,
@@ -80,19 +96,23 @@ internal data class DraftTextStyle(
             else -> TextAlign.Center
         },
         hasBackground = hasBackground,
-        backgroundColor = Color(background),
+        backgroundColor = Color(background)
     )
 
     companion object {
         fun from(style: TextStyle) = DraftTextStyle(
-            style.fontPreset.name, style.fontSize, style.color.toArgb(), style.isBold, style.isItalic,
+            style.fontPreset.name,
+            style.fontSize,
+            style.color.toArgb(),
+            style.isBold,
+            style.isItalic,
             style.hasOutline, style.outlineColor.toArgb(), style.hasShadow,
             when (style.alignment) {
                 TextAlign.Left -> "left"
                 TextAlign.Right -> "right"
                 else -> "center"
             },
-            style.hasBackground, style.backgroundColor.toArgb(),
+            style.hasBackground, style.backgroundColor.toArgb()
         )
     }
 }
@@ -102,13 +122,22 @@ internal data class CanvasDraft(
     val backgroundId: String,
     val cards: List<DraftCard>,
     val texts: List<DraftText>,
-    val editingTextId: String? = null,
+    val editingTextId: String? = null
 ) {
     fun restore(viewport: CanvasViewport, availableCards: List<SpotlightCardData>): CanvasState {
         val byId = availableCards.associateBy { it.id }
         val restoredText = texts.map { text ->
             val item = viewport.project(text.position, isCard = false)
-            CanvasTextItem(text.id, text.text, item.x, item.y, item.scale, item.rotation, text.order, text.style.restore())
+            CanvasTextItem(
+                text.id,
+                text.text,
+                item.x,
+                item.y,
+                item.scale,
+                item.rotation,
+                text.order,
+                text.style.restore()
+            )
         }
         val editing = editingTextId?.takeIf { id -> restoredText.any { it.id == id } }
         return CanvasState(
@@ -121,7 +150,7 @@ internal data class CanvasDraft(
             textItems = restoredText,
             availableCards = availableCards,
             showTextEditor = editing != null,
-            editingTextId = editing,
+            editingTextId = editing
         )
     }
 
@@ -129,13 +158,23 @@ internal data class CanvasDraft(
         fun from(state: CanvasState, viewport: CanvasViewport) = CanvasDraft(
             backgroundId = state.selectedBackground.id,
             cards = state.canvasItems.take(state.maxCardLimit).map {
-                DraftCard(it.id, it.cardData.id, viewport.normalize(it.offsetX, it.offsetY, it.scale, it.rotation, true), it.zIndex)
+                DraftCard(
+                    it.id,
+                    it.cardData.id,
+                    viewport.normalize(it.offsetX, it.offsetY, it.scale, it.rotation, true),
+                    it.zIndex
+                )
             },
             texts = state.textItems.take(state.maxTextLimit).map {
-                DraftText(it.id, it.text.take(MAX_CANVAS_TEXT_LENGTH),
-                    viewport.normalize(it.offsetX, it.offsetY, it.scale, it.rotation, false), it.zIndex, DraftTextStyle.from(it.style))
+                DraftText(
+                    it.id,
+                    it.text.take(MAX_CANVAS_TEXT_LENGTH),
+                    viewport.normalize(it.offsetX, it.offsetY, it.scale, it.rotation, false),
+                    it.zIndex,
+                    DraftTextStyle.from(it.style)
+                )
             },
-            editingTextId = state.editingTextId.takeIf { state.showTextEditor },
+            editingTextId = state.editingTextId.takeIf { state.showTextEditor }
         )
     }
 }
@@ -149,6 +188,9 @@ internal object CanvasDraftCodec {
     fun decode(json: String?): CanvasDraft? {
         if (json == null || json.length > MAX_DRAFT_CHARS) return null
         return runCatching { adapter.fromJson(json) }.getOrNull()
-            ?.takeIf { it.cards.size <= 5 && it.texts.size <= 5 && it.texts.all { text -> text.text.length <= MAX_CANVAS_TEXT_LENGTH } }
+            ?.takeIf {
+                it.cards.size <= 5 && it.texts.size <= 5 &&
+                    it.texts.all { text -> text.text.length <= MAX_CANVAS_TEXT_LENGTH }
+            }
     }
 }

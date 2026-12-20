@@ -1,21 +1,30 @@
 package me.avinas.tempo.ui.spotlight.canvas
 
-import me.avinas.tempo.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.*
-import androidx.compose.ui.input.key.*
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.semantics.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -24,14 +33,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key as keyboardKey
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.backgroundColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.shape
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import me.avinas.tempo.R
 
 /**
  * A draggable, editable text element on the canvas.
@@ -57,16 +82,16 @@ fun CanvasText(
     val removeLabel = stringResource(R.string.common_remove)
     val step = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
     val hapticFeedback = LocalHapticFeedback.current
-    
+
     // Track if user is actively interacting
     var isTransforming by remember { mutableStateOf(false) }
-    
+
     // Local transform state
     var offsetX by remember(item.id) { mutableFloatStateOf(item.offsetX) }
     var offsetY by remember(item.id) { mutableFloatStateOf(item.offsetY) }
     var scale by remember(item.id) { mutableFloatStateOf(item.scale) }
     var rotation by remember(item.id) { mutableFloatStateOf(item.rotation) }
-    
+
     // Sync with external state only when NOT transforming
     LaunchedEffect(item.offsetX, item.offsetY, item.scale, item.rotation) {
         if (!isTransforming) {
@@ -88,22 +113,73 @@ fun CanvasText(
             // Transform gestures
             .semantics {
                 selected = isSelected
-                onClick { onSelect(); true }
+                onClick {
+                    onSelect()
+                    true
+                }
                 customActions = listOf(
-                    CustomAccessibilityAction(moveLeftLabel) { onTransform(offsetX - step, offsetY, scale, rotation); true },
-                    CustomAccessibilityAction(moveRightLabel) { onTransform(offsetX + step, offsetY, scale, rotation); true },
-                    CustomAccessibilityAction(moveUpLabel) { onTransform(offsetX, offsetY - step, scale, rotation); true },
-                    CustomAccessibilityAction(moveDownLabel) { onTransform(offsetX, offsetY + step, scale, rotation); true },
-                    CustomAccessibilityAction(rotateLabel) { onTransform(offsetX, offsetY, scale, rotation + 15f); true },
-                    CustomAccessibilityAction(enlargeLabel) { onTransform(offsetX, offsetY, (scale + 0.1f).coerceAtMost(3f), rotation); true },
-                    CustomAccessibilityAction(shrinkLabel) { onTransform(offsetX, offsetY, (scale - 0.1f).coerceAtLeast(0.5f), rotation); true },
-                    CustomAccessibilityAction(editTextLabel) { onEdit(); true },
-                    CustomAccessibilityAction(removeLabel) { onDelete(); true },
+                    CustomAccessibilityAction(moveLeftLabel) {
+                        onTransform(offsetX - step, offsetY, scale, rotation)
+                        true
+                    },
+                    CustomAccessibilityAction(moveRightLabel) {
+                        onTransform(offsetX + step, offsetY, scale, rotation)
+                        true
+                    },
+                    CustomAccessibilityAction(moveUpLabel) {
+                        onTransform(offsetX, offsetY - step, scale, rotation)
+                        true
+                    },
+                    CustomAccessibilityAction(moveDownLabel) {
+                        onTransform(offsetX, offsetY + step, scale, rotation)
+                        true
+                    },
+                    CustomAccessibilityAction(rotateLabel) {
+                        onTransform(
+                            offsetX,
+                            offsetY,
+                            scale,
+                            rotation + 15f
+                        )
+                        true
+                    },
+                    CustomAccessibilityAction(enlargeLabel) {
+                        onTransform(
+                            offsetX,
+                            offsetY,
+                            (
+                                scale +
+                                    0.1f
+                                ).coerceAtMost(3f),
+                            rotation
+                        )
+                        true
+                    },
+                    CustomAccessibilityAction(shrinkLabel) {
+                        onTransform(
+                            offsetX,
+                            offsetY,
+                            (
+                                scale -
+                                    0.1f
+                                ).coerceAtLeast(0.5f),
+                            rotation
+                        )
+                        true
+                    },
+                    CustomAccessibilityAction(editTextLabel) {
+                        onEdit()
+                        true
+                    },
+                    CustomAccessibilityAction(removeLabel) {
+                        onDelete()
+                        true
+                    }
                 )
             }
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                when (event.key) {
+                when (event.keyboardKey) {
                     Key.DirectionLeft -> onTransform(offsetX - step, offsetY, scale, rotation)
                     Key.DirectionRight -> onTransform(offsetX + step, offsetY, scale, rotation)
                     Key.DirectionUp -> onTransform(offsetX, offsetY - step, scale, rotation)
@@ -152,7 +228,9 @@ fun CanvasText(
                         color = Color(0xFF60A5FA),
                         shape = RoundedCornerShape(8.dp)
                     )
-                } else Modifier
+                } else {
+                    Modifier
+                }
             )
             .padding(if (isSelected) 4.dp else 0.dp)
     ) {
@@ -165,13 +243,17 @@ fun CanvasText(
             fontStyle = style.fontStyle,
             color = style.color,
             textAlign = style.alignment,
-            shadow = if (style.hasShadow) Shadow(
-                color = Color.Black.copy(alpha = 0.5f),
-                offset = Offset(2f, 2f),
-                blurRadius = 4f
-            ) else null
+            shadow = if (style.hasShadow) {
+                Shadow(
+                    color = Color.Black.copy(alpha = 0.5f),
+                    offset = Offset(2f, 2f),
+                    blurRadius = 4f
+                )
+            } else {
+                null
+            }
         )
-        
+
         Box(
             modifier = Modifier
                 .then(
@@ -182,7 +264,9 @@ fun CanvasText(
                                 RoundedCornerShape(6.dp)
                             )
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                    } else Modifier
+                    } else {
+                        Modifier
+                    }
                 )
         ) {
             if (style.hasOutline) {
@@ -222,7 +306,7 @@ fun CanvasText(
                 )
             }
         }
-        
+
         // Control buttons (only when selected)
         if (isSelected) {
             // Delete button

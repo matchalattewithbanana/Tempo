@@ -6,10 +6,45 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import me.avinas.tempo.data.local.dao.*
+import me.avinas.tempo.data.local.dao.AlbumDao
+import me.avinas.tempo.data.local.dao.AppPreferenceDao
+import me.avinas.tempo.data.local.dao.ArtistAliasDao
+import me.avinas.tempo.data.local.dao.ArtistDao
 import me.avinas.tempo.data.local.dao.DesktopPairingDao
-import me.avinas.tempo.data.local.entities.*
+import me.avinas.tempo.data.local.dao.DetectedAppDao
+import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
+import me.avinas.tempo.data.local.dao.GamificationDao
+import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
+import me.avinas.tempo.data.local.dao.ListeningEventDao
+import me.avinas.tempo.data.local.dao.ManualContentMarkDao
+import me.avinas.tempo.data.local.dao.ScrobbleArchiveDao
+import me.avinas.tempo.data.local.dao.StatsDao
+import me.avinas.tempo.data.local.dao.TrackAliasDao
+import me.avinas.tempo.data.local.dao.TrackArtistDao
+import me.avinas.tempo.data.local.dao.TrackDao
+import me.avinas.tempo.data.local.dao.UserKnownArtistDao
+import me.avinas.tempo.data.local.dao.UserPreferencesDao
+import me.avinas.tempo.data.local.entities.Album
+import me.avinas.tempo.data.local.entities.AlbumAlias
+import me.avinas.tempo.data.local.entities.AppPreference
+import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.data.local.entities.ArtistAlias
+import me.avinas.tempo.data.local.entities.Badge
+import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.DesktopPairingSession
+import me.avinas.tempo.data.local.entities.DetectedApp
+import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.LastFmImportMetadata
+import me.avinas.tempo.data.local.entities.ListeningEvent
+import me.avinas.tempo.data.local.entities.ListeningObservation
+import me.avinas.tempo.data.local.entities.ManualContentMark
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackAlias
+import me.avinas.tempo.data.local.entities.TrackArtist
+import me.avinas.tempo.data.local.entities.UserKnownArtist
+import me.avinas.tempo.data.local.entities.UserLevel
+import me.avinas.tempo.data.local.entities.UserPreferences
 
 @Database(
     entities = [
@@ -33,10 +68,12 @@ import me.avinas.tempo.data.local.entities.DesktopPairingSession
         UserKnownArtist::class, // User-defined known artist names (anti-split)
         DailyChallenge::class, // Gamification: daily challenges
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
-        DetectedApp::class, // Default-deny inbox: media apps rejected as unrecognized
+        DetectedApp::class // Default-deny inbox: media apps rejected as unrecognized
     ],
     version = 63, // Migration 62->63: independent metadata overrides
-    exportSchema = true, // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build time
+    // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build
+    // time
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -88,16 +125,41 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_6_7 =
             object : Migration(6, 7) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN was_skipped INTEGER NOT NULL DEFAULT 0")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN is_replay INTEGER NOT NULL DEFAULT 0")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN estimated_duration_ms INTEGER DEFAULT NULL")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN pause_count INTEGER NOT NULL DEFAULT 0")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN session_id TEXT DEFAULT NULL")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN end_timestamp INTEGER DEFAULT NULL")
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN was_skipped INTEGER NOT " +
+                            "NULL DEFAULT 0"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN is_replay INTEGER NOT " +
+                            "NULL DEFAULT 0"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN estimated_duration_ms " +
+                            "INTEGER DEFAULT NULL"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN pause_count INTEGER NOT " +
+                            "NULL DEFAULT 0"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN session_id TEXT DEFAULT NULL"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE listening_events ADD COLUMN end_timestamp INTEGER DEFAULT NULL"
+                    )
 
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_events_session_id ON listening_events(session_id)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_events_was_skipped ON listening_events(was_skipped)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_events_is_replay ON listening_events(is_replay)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_listening_events_session_id ON " +
+                            "listening_events(session_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_listening_events_was_skipped ON " +
+                            "listening_events(was_skipped)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_listening_events_is_replay ON " +
+                            "listening_events(is_replay)"
+                    )
                 }
             }
 
@@ -114,7 +176,9 @@ abstract class AppDatabase : RoomDatabase() {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     Log.i(TAG, "Starting migration from version 7 to 8")
 
-                    db.execSQL("ALTER TABLE artists ADD COLUMN normalized_name TEXT NOT NULL DEFAULT ''")
+                    db.execSQL(
+                        "ALTER TABLE artists ADD COLUMN normalized_name TEXT NOT NULL DEFAULT ''"
+                    )
                     db.execSQL("ALTER TABLE artists ADD COLUMN country TEXT DEFAULT NULL")
                     db.execSQL("ALTER TABLE artists ADD COLUMN artist_type TEXT DEFAULT NULL")
 
@@ -123,19 +187,31 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     UPDATE artists SET normalized_name = LOWER(TRIM(name))
                     WHERE normalized_name = ''
-                """,
+                """
                     )
 
                     // Create index on normalized_name (can't be unique during migration due to potential duplicates)
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_artists_normalized_name ON artists(normalized_name)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_artists_normalized_name ON " +
+                            "artists(normalized_name)"
+                    )
                     db.execSQL("CREATE INDEX IF NOT EXISTS index_artists_name ON artists(name)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_artists_spotify_id ON artists(spotify_id)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_artists_spotify_id ON artists(spotify_id)"
+                    )
 
                     db.execSQL(
-                        "ALTER TABLE tracks ADD COLUMN primary_artist_id INTEGER DEFAULT NULL REFERENCES artists(id) ON DELETE SET NULL",
+                        "ALTER TABLE tracks ADD COLUMN primary_artist_id INTEGER DEFAULT " +
+                            "NULL REFERENCES artists(id) ON DELETE SET NULL"
                     )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_tracks_primary_artist_id ON tracks(primary_artist_id)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_tracks_title_artist ON tracks(title, artist)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_tracks_primary_artist_id ON " +
+                            "tracks(primary_artist_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_tracks_title_artist ON " +
+                            "tracks(title, artist)"
+                    )
 
                     db.execSQL(
                         """
@@ -148,14 +224,26 @@ abstract class AppDatabase : RoomDatabase() {
                         FOREIGN KEY(track_id) REFERENCES tracks(id) ON DELETE CASCADE,
                         FOREIGN KEY(artist_id) REFERENCES artists(id) ON DELETE CASCADE
                     )
-                """,
+                """
                     )
 
                     // Create indices on track_artists
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_track_artists_track_id ON track_artists(track_id)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_track_artists_artist_id ON track_artists(artist_id)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_track_artists_track_id_role ON track_artists(track_id, role)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_track_artists_artist_id_role ON track_artists(artist_id, role)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_track_artists_track_id ON " +
+                            "track_artists(track_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_track_artists_artist_id ON " +
+                            "track_artists(artist_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_track_artists_track_id_role ON " +
+                            "track_artists(track_id, role)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_track_artists_artist_id_role ON " +
+                            "track_artists(artist_id, role)"
+                    )
 
                     // Step 4: Migrate existing data
                     // Create artists from unique artist names in tracks table
@@ -173,7 +261,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AND NOT EXISTS (
                         SELECT 1 FROM artists WHERE LOWER(TRIM(name)) = LOWER(TRIM(tracks.artist))
                     )
-                """,
+                """
                     )
 
                     // Link tracks to their primary artists
@@ -187,7 +275,7 @@ abstract class AppDatabase : RoomDatabase() {
                     )
                     WHERE primary_artist_id IS NULL
                     AND artist IS NOT NULL AND artist != ''
-                """,
+                """
                     )
 
                     // Create track_artists relationships for primary artists
@@ -202,7 +290,7 @@ abstract class AppDatabase : RoomDatabase() {
                     FROM tracks
                     INNER JOIN artists ON tracks.primary_artist_id = artists.id
                     WHERE tracks.primary_artist_id IS NOT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 7 to 8 completed successfully")
@@ -216,21 +304,24 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_8_9 =
             object : Migration(8, 9) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 8 to 9 - Adding performance indexes")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 8 to 9 - Adding performance indexes"
+                    )
 
                     // Composite indexes for listening_events time-range queries
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_timestamp_track_id 
                     ON listening_events(timestamp, track_id)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_track_id_timestamp 
                     ON listening_events(track_id, timestamp DESC)
-                """,
+                """
                     )
 
                     // Covering index for common stats queries
@@ -238,7 +329,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_stats 
                     ON listening_events(timestamp, track_id, playDuration, completionPercentage)
-                """,
+                """
                     )
 
                     // Index for enriched_metadata lookups
@@ -246,7 +337,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_enriched_metadata_status_timestamp 
                     ON enriched_metadata(enrichment_status, last_enrichment_attempt)
-                """,
+                """
                     )
 
                     // Index for track title search
@@ -254,7 +345,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_tracks_title_lower 
                     ON tracks(title COLLATE NOCASE)
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 8 to 9 completed successfully")
@@ -268,13 +359,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_9_10 =
             object : Migration(9, 10) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 9 to 10 - Adding ReccoBeats support")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 9 to 10 - Adding ReccoBeats support"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN reccobeats_id TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     // Values: NONE, SPOTIFY, RECCOBEATS, RECCOBEATS_ANALYSIS, LOCAL_ANALYSIS
@@ -282,7 +376,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN audio_features_source TEXT NOT NULL DEFAULT 'NONE'
-                """,
+                """
                     )
 
                     // Update existing records that have audio features from Spotify
@@ -292,7 +386,7 @@ abstract class AppDatabase : RoomDatabase() {
                     SET audio_features_source = 'SPOTIFY' 
                     WHERE audio_features_json IS NOT NULL 
                     AND spotify_id IS NOT NULL
-                """,
+                """
                     )
 
                     // Create index for ReccoBeats ID lookups
@@ -300,7 +394,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_enriched_metadata_reccobeats_id 
                     ON enriched_metadata(reccobeats_id)
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 9 to 10 completed successfully")
@@ -316,13 +410,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_10_11 =
             object : Migration(10, 11) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 10 to 11 - Adding Spotify preview URL")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 10 to 11 - Adding Spotify preview URL"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN spotify_preview_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 10 to 11 completed successfully")
@@ -335,34 +432,37 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_11_12 =
             object : Migration(11, 12) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 11 to 12 - Adding enhanced tracking fields")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 11 to 12 - Adding enhanced tracking fields"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE listening_events 
                     ADD COLUMN total_pause_duration_ms INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE listening_events 
                     ADD COLUMN seek_count INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE listening_events 
                     ADD COLUMN position_updates_count INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE listening_events 
                     ADD COLUMN was_interrupted INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 11 to 12 completed successfully")
@@ -376,27 +476,30 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_12_13 =
             object : Migration(12, 13) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 12 to 13 - Adding iTunes and music links")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 12 to 13 - Adding iTunes and music links"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN itunes_artist_image_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN apple_music_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN spotify_track_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     // Add full release date (ISO 8601 format)
@@ -404,7 +507,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN release_date_full TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     // Populate release_date_full from existing release_date where available
@@ -415,7 +518,7 @@ abstract class AppDatabase : RoomDatabase() {
                     SET release_date_full = release_date 
                     WHERE release_date IS NOT NULL 
                     AND LENGTH(release_date) >= 10
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 12 to 13 completed successfully")
@@ -435,7 +538,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN preview_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 13 to 14 completed successfully")
@@ -451,20 +554,24 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_14_15 =
             object : Migration(14, 15) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 14 to 15 - Adding Deezer/Last.fm artist images")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 14 to 15 - Adding Deezer/Last.fm " +
+                            "artist images"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN deezer_artist_image_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN lastfm_artist_image_url TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 14 to 15 completed successfully")
@@ -483,13 +590,17 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_15_16 =
             object : Migration(15, 16) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 15 to 16 - Adding album art source tracking")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 15 to 16 - Adding album art " +
+                            "source tracking"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE enriched_metadata 
                     ADD COLUMN album_art_source TEXT NOT NULL DEFAULT 'NONE'
-                """,
+                """
                     )
 
                     // For existing records with album art, infer the source:
@@ -503,7 +614,7 @@ abstract class AppDatabase : RoomDatabase() {
                     SET album_art_source = 'MUSICBRAINZ' 
                     WHERE album_art_url IS NOT NULL 
                     AND musicbrainz_release_id IS NOT NULL
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -513,7 +624,7 @@ abstract class AppDatabase : RoomDatabase() {
                     WHERE album_art_url IS NOT NULL 
                     AND spotify_id IS NOT NULL
                     AND album_art_source = 'NONE'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -523,7 +634,7 @@ abstract class AppDatabase : RoomDatabase() {
                     WHERE album_art_url IS NOT NULL 
                     AND album_art_url LIKE 'file://%'
                     AND album_art_source = 'NONE'
-                """,
+                """
                     )
 
                     // Mark remaining API art as ITUNES (safe default for http URLs)
@@ -534,7 +645,7 @@ abstract class AppDatabase : RoomDatabase() {
                     WHERE album_art_url IS NOT NULL 
                     AND (album_art_url LIKE 'http://%' OR album_art_url LIKE 'https://%')
                     AND album_art_source = 'NONE'
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 15 to 16 completed successfully")
@@ -551,7 +662,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_16_17 =
             object : Migration(16, 17) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 16 to 17 - Fixing HTTP URLs to HTTPS")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 16 to 17 - Fixing HTTP URLs to HTTPS"
+                    )
 
                     // Fix Cover Art Archive URLs in enriched_metadata table
                     db.execSQL(
@@ -559,7 +673,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url = REPLACE(album_art_url, 'http://coverartarchive.org', 'https://coverartarchive.org')
                     WHERE album_art_url LIKE 'http://coverartarchive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -567,7 +681,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_small = REPLACE(album_art_url_small, 'http://coverartarchive.org', 'https://coverartarchive.org')
                     WHERE album_art_url_small LIKE 'http://coverartarchive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -575,7 +689,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_large = REPLACE(album_art_url_large, 'http://coverartarchive.org', 'https://coverartarchive.org')
                     WHERE album_art_url_large LIKE 'http://coverartarchive.org%'
-                """,
+                """
                     )
 
                     // Fix Internet Archive URLs (used by Cover Art Archive)
@@ -584,7 +698,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url = REPLACE(album_art_url, 'http://archive.org', 'https://archive.org')
                     WHERE album_art_url LIKE 'http://archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -592,7 +706,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_small = REPLACE(album_art_url_small, 'http://archive.org', 'https://archive.org')
                     WHERE album_art_url_small LIKE 'http://archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -600,7 +714,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_large = REPLACE(album_art_url_large, 'http://archive.org', 'https://archive.org')
                     WHERE album_art_url_large LIKE 'http://archive.org%'
-                """,
+                """
                     )
 
                     // Fix Internet Archive CDN URLs (ia*.us.archive.org)
@@ -610,7 +724,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url = 'https' || SUBSTR(album_art_url, 5)
                     WHERE album_art_url LIKE 'http://ia%.us.archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -618,7 +732,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_small = 'https' || SUBSTR(album_art_url_small, 5)
                     WHERE album_art_url_small LIKE 'http://ia%.us.archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -626,7 +740,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE enriched_metadata 
                     SET album_art_url_large = 'https' || SUBSTR(album_art_url_large, 5)
                     WHERE album_art_url_large LIKE 'http://ia%.us.archive.org%'
-                """,
+                """
                     )
 
                     // Also fix URLs in the tracks table
@@ -635,7 +749,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE tracks 
                     SET album_art_url = REPLACE(album_art_url, 'http://coverartarchive.org', 'https://coverartarchive.org')
                     WHERE album_art_url LIKE 'http://coverartarchive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -643,7 +757,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE tracks 
                     SET album_art_url = REPLACE(album_art_url, 'http://archive.org', 'https://archive.org')
                     WHERE album_art_url LIKE 'http://archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -651,7 +765,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE tracks 
                     SET album_art_url = 'https' || SUBSTR(album_art_url, 5)
                     WHERE album_art_url LIKE 'http://ia%.us.archive.org%'
-                """,
+                """
                     )
 
                     // Also fix URLs in albums table if present
@@ -660,7 +774,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE albums 
                     SET artwork_url = REPLACE(artwork_url, 'http://coverartarchive.org', 'https://coverartarchive.org')
                     WHERE artwork_url LIKE 'http://coverartarchive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -668,7 +782,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE albums 
                     SET artwork_url = REPLACE(artwork_url, 'http://archive.org', 'https://archive.org')
                     WHERE artwork_url LIKE 'http://archive.org%'
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -676,7 +790,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE albums 
                     SET artwork_url = 'https' || SUBSTR(artwork_url, 5)
                     WHERE artwork_url LIKE 'http://ia%.us.archive.org%'
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 16 to 17 completed successfully")
@@ -690,7 +804,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_17_18 =
             object : Migration(17, 18) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 17 to 18 - Adding track_aliases table")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 17 to 18 - Adding track_aliases table"
+                    )
 
                     db.execSQL(
                         """
@@ -702,16 +819,24 @@ abstract class AppDatabase : RoomDatabase() {
                         created_at INTEGER NOT NULL,
                         FOREIGN KEY(target_track_id) REFERENCES tracks(id) ON DELETE CASCADE
                     )
-                """,
+                """
                     )
 
                     db.execSQL(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS index_track_aliases_original_title_original_artist ON track_aliases(original_title, original_artist)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_track_aliases_original_title_original_artist ON " +
+                            "track_aliases(original_title, original_artist)"
                     )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_track_aliases_target_track_id ON track_aliases(target_track_id)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_track_aliases_target_track_id " +
+                            "ON track_aliases(target_track_id)"
+                    )
 
                     // Default to 1 (true) for cleaner library experience
-                    db.execSQL("ALTER TABLE user_preferences ADD COLUMN mergeAlternateVersions INTEGER NOT NULL DEFAULT 1")
+                    db.execSQL(
+                        "ALTER TABLE user_preferences ADD COLUMN mergeAlternateVersions " +
+                            "INTEGER NOT NULL DEFAULT 1"
+                    )
 
                     Log.i(TAG, "Migration from version 17 to 18 completed successfully")
                 }
@@ -725,13 +850,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_18_19 =
             object : Migration(18, 19) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 18 to 19 - Adding content filtering")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 18 to 19 - Adding content filtering"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE tracks 
                     ADD COLUMN content_type TEXT NOT NULL DEFAULT 'MUSIC'
-                """,
+                """
                     )
 
                     // Create index for content type filtering
@@ -739,21 +867,21 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_tracks_content_type 
                     ON tracks(content_type)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN filterPodcasts INTEGER NOT NULL DEFAULT 1
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN filterAudiobooks INTEGER NOT NULL DEFAULT 1
-                """,
+                """
                     )
 
                     db.execSQL(
@@ -769,7 +897,7 @@ abstract class AppDatabase : RoomDatabase() {
                         marked_at INTEGER NOT NULL,
                         FOREIGN KEY(target_track_id) REFERENCES tracks(id) ON DELETE CASCADE
                     )
-                """,
+                """
                     )
 
                     // Create indices for efficient pattern matching
@@ -777,21 +905,21 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE UNIQUE INDEX IF NOT EXISTS index_manual_content_marks_original_title_original_artist 
                     ON manual_content_marks(original_title, original_artist)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_manual_content_marks_target_track_id 
                     ON manual_content_marks(target_track_id)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_manual_content_marks_content_type 
                     ON manual_content_marks(content_type)
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 18 to 19 completed successfully")
@@ -813,7 +941,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN hasSeenHistoryCoachMark INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 19 to 20 completed successfully")
@@ -835,7 +963,10 @@ abstract class AppDatabase : RoomDatabase() {
                     Log.i(TAG, "Starting migration from version 20 to 21")
 
                     // Check if the old table exists (it should from migration 18->19)
-                    val cursor = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='manual_content_marks'")
+                    val cursor = db.query(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND " +
+                            "name='manual_content_marks'"
+                    )
                     val tableExists = cursor.moveToFirst()
                     cursor.close()
 
@@ -854,7 +985,7 @@ abstract class AppDatabase : RoomDatabase() {
                             content_type TEXT NOT NULL,
                             marked_at INTEGER NOT NULL DEFAULT 0
                         )
-                    """,
+                    """
                         )
                     } else {
                         // Table exists - migrate it to remove foreign key
@@ -876,7 +1007,7 @@ abstract class AppDatabase : RoomDatabase() {
                             content_type TEXT NOT NULL,
                             marked_at INTEGER NOT NULL DEFAULT 0
                         )
-                    """,
+                    """
                         )
 
                         // 2. Copy data from old table (preserving all user marks!)
@@ -886,26 +1017,38 @@ abstract class AppDatabase : RoomDatabase() {
                         SELECT id, target_track_id, pattern_type, original_title, 
                                original_artist, pattern_value, content_type, marked_at
                         FROM manual_content_marks
-                    """,
+                    """
                         )
 
                         // 3. Drop old table
                         db.execSQL("DROP TABLE manual_content_marks")
 
                         // 4. Rename new table
-                        db.execSQL("ALTER TABLE manual_content_marks_new RENAME TO manual_content_marks")
+                        db.execSQL(
+                            "ALTER TABLE manual_content_marks_new RENAME TO manual_content_marks"
+                        )
                     }
 
                     // 5. Recreate indices (safe with IF NOT EXISTS)
                     db.execSQL(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS index_manual_content_marks_original_title_original_artist ON manual_content_marks(original_title, original_artist)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_manual_content_marks_original_title_original_artist ON " +
+                            "manual_content_marks(original_title, original_artist)"
                     )
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_manual_content_marks_target_track_id ON manual_content_marks(target_track_id)",
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_manual_content_marks_target_track_id ON " +
+                            "manual_content_marks(target_track_id)"
                     )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_manual_content_marks_content_type ON manual_content_marks(content_type)")
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_manual_content_marks_pattern_type_original_artist ON manual_content_marks(pattern_type, original_artist)",
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_manual_content_marks_content_type ON " +
+                            "manual_content_marks(content_type)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_manual_content_marks_pattern_type_original_artist ON " +
+                            "manual_content_marks(pattern_type, original_artist)"
                     )
 
                     Log.i(TAG, "Migration from version 20 to 21 completed successfully")
@@ -929,21 +1072,21 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN hasSeenSpotlightTutorial INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN hasSeenStatsSortTutorial INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN hasSeenStatsItemClickTutorial INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 21 to 22 completed successfully")
@@ -957,7 +1100,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_22_23 =
             object : Migration(22, 23) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 22 to 23 - Adding artist_aliases table")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 22 to 23 - Adding artist_aliases table"
+                    )
 
                     db.execSQL(
                         """
@@ -969,13 +1115,18 @@ abstract class AppDatabase : RoomDatabase() {
                         created_at INTEGER NOT NULL DEFAULT 0,
                         FOREIGN KEY(target_artist_id) REFERENCES artists(id) ON DELETE CASCADE
                     )
-                """,
+                """
                     )
 
                     db.execSQL(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS index_artist_aliases_original_name_normalized ON artist_aliases(original_name_normalized)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_artist_aliases_original_name_normalized ON " +
+                            "artist_aliases(original_name_normalized)"
                     )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_artist_aliases_target_artist_id ON artist_aliases(target_artist_id)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_artist_aliases_target_artist_id " +
+                            "ON artist_aliases(target_artist_id)"
+                    )
 
                     Log.i(TAG, "Migration from version 22 to 23 completed successfully")
                 }
@@ -988,20 +1139,24 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_23_24 =
             object : Migration(23, 24) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 23 to 24 - Adding Spotlight reminder tracking")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 23 to 24 - Adding Spotlight " +
+                            "reminder tracking"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastMonthlyReminderShown TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastYearlyReminderShown TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 23 to 24 completed successfully")
@@ -1020,7 +1175,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_24_25 =
             object : Migration(24, 25) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 24 to 25 - Adding app_preferences table")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 24 to 25 - Adding app_preferences table"
+                    )
 
                     // NOTE: Do NOT use DEFAULT clauses or create indices here - the entity
                     // class doesn't declare @ColumnInfo(defaultValue=...) or @Index annotations,
@@ -1036,7 +1194,7 @@ abstract class AppDatabase : RoomDatabase() {
                         category TEXT NOT NULL,
                         addedAt INTEGER NOT NULL
                     )
-                """,
+                """
                     )
 
                     val currentTime = System.currentTimeMillis()
@@ -1070,7 +1228,10 @@ abstract class AppDatabase : RoomDatabase() {
                             Pair("com.miui.player", "Mi Music"),
                             // Revanced/Vanced Variants
                             Pair("app.revanced.android.youtube.music", "YouTube Music ReVanced"),
-                            Pair("app.revanced.android.apps.youtube.music", "YouTube Music ReVanced"),
+                            Pair(
+                                "app.revanced.android.apps.youtube.music",
+                                "YouTube Music ReVanced"
+                            ),
                             Pair("com.vanced.android.youtube.music", "YouTube Music Vanced"),
                             // Other Streaming
                             Pair("com.audiomack", "Audiomack"),
@@ -1116,7 +1277,7 @@ abstract class AppDatabase : RoomDatabase() {
                             Pair("ru.stellio.player", "Stellio"),
                             Pair("io.stellio.music", "Stellio (Alt)"),
                             Pair("com.frolo.musp", "Frolomuse"),
-                            Pair("com.rhmsoft.omnia", "Omnia"),
+                            Pair("com.rhmsoft.omnia", "Omnia")
                         )
 
                     musicApps.forEach { (pkg, name) ->
@@ -1125,7 +1286,7 @@ abstract class AppDatabase : RoomDatabase() {
                         INSERT OR IGNORE INTO app_preferences 
                         (packageName, displayName, isEnabled, isUserAdded, isBlocked, category, addedAt)
                         VALUES ('$pkg', '$name', 1, 0, 0, 'MUSIC', $currentTime)
-                    """,
+                    """
                         )
                     }
 
@@ -1141,7 +1302,7 @@ abstract class AppDatabase : RoomDatabase() {
                             Pair("com.stitcher.app", "Stitcher"),
                             Pair("com.castbox.player", "Castbox"),
                             Pair("com.apple.android.podcasts", "Apple Podcasts"),
-                            Pair("fm.castbox.audiobook.radio.podcast", "Castbox Variant"),
+                            Pair("fm.castbox.audiobook.radio.podcast", "Castbox Variant")
                         )
 
                     podcastApps.forEach { (pkg, name) ->
@@ -1150,7 +1311,7 @@ abstract class AppDatabase : RoomDatabase() {
                         INSERT OR IGNORE INTO app_preferences 
                         (packageName, displayName, isEnabled, isUserAdded, isBlocked, category, addedAt)
                         VALUES ('$pkg', '$name', 1, 0, 0, 'PODCAST', $currentTime)
-                    """,
+                    """
                         )
                     }
 
@@ -1163,7 +1324,7 @@ abstract class AppDatabase : RoomDatabase() {
                             Pair("com.scribd.app.reader0", "Scribd"),
                             Pair("com.storytel", "Storytel"),
                             Pair("fm.libro", "Libro.fm"),
-                            Pair("com.kobo.books.ereader", "Kobo Books"),
+                            Pair("com.kobo.books.ereader", "Kobo Books")
                         )
 
                     audiobookApps.forEach { (pkg, name) ->
@@ -1172,7 +1333,7 @@ abstract class AppDatabase : RoomDatabase() {
                         INSERT OR IGNORE INTO app_preferences 
                         (packageName, displayName, isEnabled, isUserAdded, isBlocked, category, addedAt)
                         VALUES ('$pkg', '$name', 1, 0, 0, 'AUDIOBOOK', $currentTime)
-                    """,
+                    """
                         )
                     }
 
@@ -1220,7 +1381,7 @@ abstract class AppDatabase : RoomDatabase() {
                             Triple("com.miui.videoplayer", "Mi Video", "VIDEO"),
                             Triple("com.miui.gallery", "Mi Gallery", "VIDEO"),
                             Triple("com.google.android.videos", "Google Play Movies", "VIDEO"),
-                            Triple("com.google.android.apps.youtube.kids", "YouTube Kids", "VIDEO"),
+                            Triple("com.google.android.apps.youtube.kids", "YouTube Kids", "VIDEO")
                         )
 
                     blockedApps.forEach { (pkg, name, category) ->
@@ -1229,13 +1390,13 @@ abstract class AppDatabase : RoomDatabase() {
                         INSERT OR IGNORE INTO app_preferences 
                         (packageName, displayName, isEnabled, isUserAdded, isBlocked, category, addedAt)
                         VALUES ('$pkg', '$name', 0, 0, 1, '$category', $currentTime)
-                    """,
+                    """
                         )
                     }
 
                     Log.i(
                         TAG,
-                        "Migration from version 24 to 25 completed successfully - seeded ${musicApps.size} music, ${podcastApps.size} podcast, ${audiobookApps.size} audiobook, ${blockedApps.size} blocked apps",
+                        "Migration from version 24 to 25 completed successfully - seeded ${musicApps.size} music, ${podcastApps.size} podcast, ${audiobookApps.size} audiobook, ${blockedApps.size} blocked apps"
                     )
                 }
             }
@@ -1246,7 +1407,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_25_26 =
             object : Migration(25, 26) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 25 to 26 - Adding Spotify Import fields")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 25 to 26 - Adding Spotify Import fields"
+                    )
 
                     // Add Spotify-API-Only mode flag
                     // Default 0 (false) = use notification tracking for all apps including Spotify
@@ -1254,7 +1418,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN spotifyApiOnlyMode INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     // Add cursor for incremental polling
@@ -1262,7 +1426,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN spotifyImportCursor TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     // Add last import timestamp
@@ -1270,7 +1434,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastSpotifyImportTimestamp INTEGER DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 25 to 26 completed successfully")
@@ -1284,14 +1448,18 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_26_27 =
             object : Migration(26, 27) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 26 to 27 - Adding All-Time story reminder tracking")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 26 to 27 - Adding All-Time story " +
+                            "reminder tracking"
+                    )
 
                     // Add All-Time story reminder tracking column
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastAllTimeReminderShown TEXT DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 26 to 27 completed successfully")
@@ -1308,7 +1476,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_27_28 =
             object : Migration(27, 28) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 27 to 28 - Adding Last.fm import support")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 27 to 28 - Adding Last.fm import support"
+                    )
 
                     // NOTE: Do NOT use DEFAULT clauses - the entity class doesn't declare
                     // @ColumnInfo(defaultValue=...) so Room expects no defaults in schema
@@ -1338,7 +1509,7 @@ abstract class AppDatabase : RoomDatabase() {
                         import_completed_at INTEGER,
                         error_message TEXT
                     )
-                """,
+                """
                     )
 
                     // NOTE: Do NOT create indices here - the entity class doesn't declare
@@ -1364,17 +1535,33 @@ abstract class AppDatabase : RoomDatabase() {
                         created_at INTEGER NOT NULL,
                         updated_at INTEGER NOT NULL
                     )
-                """,
+                """
                     )
 
                     // Create indices for scrobbles_archive (matching @Index annotations in entity)
-                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_scrobbles_archive_track_hash ON scrobbles_archive(track_hash)")
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_scrobbles_archive_artist_name_normalized ON scrobbles_archive(artist_name_normalized)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_scrobbles_archive_track_hash ON " +
+                            "scrobbles_archive(track_hash)"
                     )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_scrobbles_archive_first_scrobble ON scrobbles_archive(first_scrobble)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_scrobbles_archive_last_scrobble ON scrobbles_archive(last_scrobble)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_scrobbles_archive_play_count ON scrobbles_archive(play_count)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_scrobbles_archive_artist_name_normalized ON " +
+                            "scrobbles_archive(artist_name_normalized)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_scrobbles_archive_first_scrobble ON " +
+                            "scrobbles_archive(first_scrobble)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_scrobbles_archive_last_scrobble " +
+                            "ON scrobbles_archive(last_scrobble)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_scrobbles_archive_play_count ON " +
+                            "scrobbles_archive(play_count)"
+                    )
 
                     // NOTE: These use DEFAULT because the entity has default values in Kotlin
                     // and Room handles this differently for ALTER TABLE vs CREATE TABLE
@@ -1384,7 +1571,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastfmUsername TEXT
-                """,
+                """
                     )
 
                     // Whether Last.fm is connected
@@ -1392,7 +1579,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastfmConnected INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     // Auto-sync frequency: NONE, DAILY, WEEKLY
@@ -1400,7 +1587,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN lastfmSyncFrequency TEXT NOT NULL DEFAULT 'NONE'
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 27 to 28 completed successfully")
@@ -1420,14 +1607,17 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_28_29 =
             object : Migration(28, 29) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 28 to 29 - Adding listening_events indices")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 28 to 29 - Adding listening_events indices"
+                    )
 
                     // Index for filtering by source (Last.fm vs live tracking)
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_source 
                     ON listening_events(source)
-                """,
+                """
                     )
 
                     // Composite index for source + timestamp queries (must be ASC,ASC to match entity)
@@ -1437,7 +1627,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX index_listening_events_source_timestamp 
                     ON listening_events(source ASC, timestamp ASC)
-                """,
+                """
                     )
 
                     // Composite index for timestamp + track_id queries
@@ -1445,7 +1635,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_timestamp_track_id 
                     ON listening_events(timestamp ASC, track_id ASC)
-                """,
+                """
                     )
 
                     // Composite index for track_id + timestamp queries
@@ -1453,7 +1643,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_track_id_timestamp 
                     ON listening_events(track_id ASC, timestamp ASC)
-                """,
+                """
                     )
 
                     // Composite index for stats queries
@@ -1461,7 +1651,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_stats 
                     ON listening_events(timestamp ASC, track_id ASC, playDuration ASC, completionPercentage ASC)
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 28 to 29 completed successfully")
@@ -1481,7 +1671,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_29_30 =
             object : Migration(29, 30) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 29 to 30 - Repairing listening_events indices")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 29 to 30 - Repairing " +
+                            "listening_events indices"
+                    )
 
                     // Drop potentially broken source_timestamp index and recreate with correct order
                     db.execSQL("DROP INDEX IF EXISTS index_listening_events_source_timestamp")
@@ -1489,14 +1683,14 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_source_timestamp 
                     ON listening_events(source ASC, timestamp ASC)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_source 
                     ON listening_events(source)
-                """,
+                """
                     )
 
                     // Add any missing composite indices (these were missing in broken 28->29)
@@ -1504,24 +1698,27 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_timestamp_track_id 
                     ON listening_events(timestamp ASC, track_id ASC)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_track_id_timestamp 
                     ON listening_events(track_id ASC, timestamp ASC)
-                """,
+                """
                     )
 
                     db.execSQL(
                         """
                     CREATE INDEX IF NOT EXISTS index_listening_events_stats 
                     ON listening_events(timestamp ASC, track_id ASC, playDuration ASC, completionPercentage ASC)
-                """,
+                """
                     )
 
-                    Log.i(TAG, "Migration from version 29 to 30 completed successfully - Indices repaired")
+                    Log.i(
+                        TAG,
+                        "Migration from version 29 to 30 completed successfully - Indices repaired"
+                    )
                 }
             }
 
@@ -1548,7 +1745,7 @@ abstract class AppDatabase : RoomDatabase() {
                         longest_streak INTEGER NOT NULL DEFAULT 0,
                         last_streak_date TEXT NOT NULL DEFAULT ''
                     )
-                """,
+                """
                     )
 
                     // Create badges table
@@ -1566,13 +1763,20 @@ abstract class AppDatabase : RoomDatabase() {
                         max_progress INTEGER NOT NULL DEFAULT 1,
                         is_earned INTEGER NOT NULL DEFAULT 0
                     )
-                """,
+                """
                     )
 
                     // Create indices for badges
-                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_badges_badge_id ON badges(badge_id)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_badges_category ON badges(category)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_badges_is_earned ON badges(is_earned)")
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS index_badges_badge_id ON " +
+                            "badges(badge_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_badges_category ON badges(category)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_badges_is_earned ON badges(is_earned)"
+                    )
 
                     Log.i(TAG, "Migration from version 30 to 31 completed successfully")
                 }
@@ -1617,12 +1821,14 @@ abstract class AppDatabase : RoomDatabase() {
                         normalized_name TEXT NOT NULL,
                         created_at INTEGER NOT NULL DEFAULT 0
                     )
-                """,
+                """
                     )
 
                     // Create unique index on normalized_name for deduplication & fast lookup
                     db.execSQL(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS index_user_known_artists_normalized_name ON user_known_artists(normalized_name)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_user_known_artists_normalized_name ON " +
+                            "user_known_artists(normalized_name)"
                     )
 
                     Log.i(TAG, "Migration from version 32 to 33 completed successfully")
@@ -1656,12 +1862,17 @@ abstract class AppDatabase : RoomDatabase() {
                         difficulty TEXT NOT NULL,
                         target_metadata TEXT
                     )
-                """,
+                """
                     )
 
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_daily_challenges_date ON daily_challenges(date)")
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_daily_challenges_date_is_completed ON daily_challenges(date, is_completed)",
+                        "CREATE INDEX IF NOT EXISTS index_daily_challenges_date ON " +
+                            "daily_challenges(date)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_daily_challenges_date_is_completed ON " +
+                            "daily_challenges(date, is_completed)"
                     )
 
                     Log.i(TAG, "Migration from version 33 to 34 completed successfully")
@@ -1676,13 +1887,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_34_35 =
             object : Migration(34, 35) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 34 to 35 - Anti-gaming volume tracking")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 34 to 35 - Anti-gaming volume tracking"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE listening_events 
                     ADD COLUMN volume_level INTEGER DEFAULT NULL
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 34 to 35 completed successfully")
@@ -1698,13 +1912,17 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_35_36 =
             object : Migration(35, 36) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 35 to 36 - Adding is_acknowledged to badges")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 35 to 36 - Adding " +
+                            "is_acknowledged to badges"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE badges 
                     ADD COLUMN is_acknowledged INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     // Existing earned badges should be marked as acknowledged so
@@ -1714,7 +1932,7 @@ abstract class AppDatabase : RoomDatabase() {
                     UPDATE badges 
                     SET is_acknowledged = 1 
                     WHERE is_earned = 1
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 35 to 36 completed successfully")
@@ -1729,7 +1947,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_36_37 =
             object : Migration(36, 37) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 36 to 37 - Adding genre_source to enriched_metadata")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 36 to 37 - Adding genre_source " +
+                            "to enriched_metadata"
+                    )
 
                     // Inspect the current state of the genre_source column (if any).
                     var genreSourceExists = false
@@ -1740,7 +1962,8 @@ abstract class AppDatabase : RoomDatabase() {
                         while (cursor.moveToNext()) {
                             if (cursor.getString(nameIndex) == "genre_source") {
                                 genreSourceExists = true
-                                genreSourceHasCorrectDefault = cursor.getString(dfltValueIndex) == "'NONE'"
+                                genreSourceHasCorrectDefault =
+                                    cursor.getString(dfltValueIndex) == "'NONE'"
                                 break
                             }
                         }
@@ -1753,7 +1976,7 @@ abstract class AppDatabase : RoomDatabase() {
                                 """
                             ALTER TABLE enriched_metadata
                             ADD COLUMN genre_source TEXT NOT NULL DEFAULT 'NONE'
-                        """,
+                        """
                             )
                         }
 
@@ -1815,7 +2038,7 @@ abstract class AppDatabase : RoomDatabase() {
                                 `cache_version` INTEGER NOT NULL,
                                 FOREIGN KEY(`track_id`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                             )
-                        """,
+                        """
                             )
 
                             db.execSQL(
@@ -1850,18 +2073,25 @@ abstract class AppDatabase : RoomDatabase() {
                                 `deezer_artist_image_url`, `lastfm_artist_image_url`, `spotify_track_url`,
                                 `preview_url`, `album_art_source`, `cache_timestamp`, `cache_version`
                             FROM `enriched_metadata`
-                        """,
+                        """
                             )
 
                             db.execSQL("DROP TABLE `enriched_metadata`")
-                            db.execSQL("ALTER TABLE `enriched_metadata_new` RENAME TO `enriched_metadata`")
-
-                            db.execSQL("CREATE UNIQUE INDEX `index_enriched_metadata_track_id` ON `enriched_metadata` (`track_id`)")
                             db.execSQL(
-                                "CREATE INDEX `index_enriched_metadata_musicbrainz_recording_id` ON `enriched_metadata` (`musicbrainz_recording_id`)",
+                                "ALTER TABLE `enriched_metadata_new` RENAME TO `enriched_metadata`"
+                            )
+
+                            db.execSQL(
+                                "CREATE UNIQUE INDEX `index_enriched_metadata_track_id` ON " +
+                                    "`enriched_metadata` (`track_id`)"
                             )
                             db.execSQL(
-                                "CREATE INDEX `index_enriched_metadata_enrichment_status` ON `enriched_metadata` (`enrichment_status`)",
+                                "CREATE INDEX `index_enriched_metadata_musicbrainz_recording_id` " +
+                                    "ON `enriched_metadata` (`musicbrainz_recording_id`)"
+                            )
+                            db.execSQL(
+                                "CREATE INDEX `index_enriched_metadata_enrichment_status` ON " +
+                                    "`enriched_metadata` (`enrichment_status`)"
                             )
 
                             db.execSQL("PRAGMA foreign_keys = ON")
@@ -1882,7 +2112,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_37_38 =
             object : Migration(37, 38) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 37 to 38 - Adding desktop_pairing_sessions")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 37 to 38 - Adding desktop_pairing_sessions"
+                    )
                     db.execSQL(
                         """
                     CREATE TABLE IF NOT EXISTS `desktop_pairing_sessions` (
@@ -1893,13 +2126,17 @@ abstract class AppDatabase : RoomDatabase() {
                         `last_seen_ms` INTEGER DEFAULT NULL,
                         `is_active` INTEGER NOT NULL DEFAULT 1
                     )
-                """,
+                """
                     )
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS `index_desktop_pairing_sessions_auth_token` ON `desktop_pairing_sessions` (`auth_token`)",
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "`index_desktop_pairing_sessions_auth_token` ON " +
+                            "`desktop_pairing_sessions` (`auth_token`)"
                     )
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS `index_desktop_pairing_sessions_is_active` ON `desktop_pairing_sessions` (`is_active`)",
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "`index_desktop_pairing_sessions_is_active` ON " +
+                            "`desktop_pairing_sessions` (`is_active`)"
                     )
                     Log.i(TAG, "Migration from version 37 to 38 completed successfully")
                 }
@@ -1915,8 +2152,14 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_38_39 =
             object : Migration(38, 39) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL("ALTER TABLE desktop_pairing_sessions ADD COLUMN desktop_ip TEXT DEFAULT NULL")
-                    db.execSQL("ALTER TABLE desktop_pairing_sessions ADD COLUMN desktop_port INTEGER DEFAULT NULL")
+                    db.execSQL(
+                        "ALTER TABLE desktop_pairing_sessions ADD COLUMN desktop_ip TEXT " +
+                            "DEFAULT NULL"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE desktop_pairing_sessions ADD COLUMN desktop_port " +
+                            "INTEGER DEFAULT NULL"
+                    )
                     Log.i(TAG, "Migration from version 38 to 39 completed successfully")
                 }
             }
@@ -1931,9 +2174,19 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_39_40 =
             object : Migration(39, 40) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 39 to 40 - Adding smart challenge notification columns to user_preferences")
-                    db.execSQL("ALTER TABLE user_preferences ADD COLUMN smartChallengeNotifHour INTEGER DEFAULT NULL")
-                    db.execSQL("ALTER TABLE user_preferences ADD COLUMN smartChallengeNotifCalcTime INTEGER DEFAULT NULL")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 39 to 40 - Adding smart " +
+                            "challenge notification columns to user_preferences"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE user_preferences ADD COLUMN smartChallengeNotifHour " +
+                            "INTEGER DEFAULT NULL"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE user_preferences ADD COLUMN " +
+                            "smartChallengeNotifCalcTime INTEGER DEFAULT NULL"
+                    )
                     Log.i(TAG, "Migration from version 39 to 40 completed successfully")
                 }
             }
@@ -1955,7 +2208,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_40_41 =
             object : Migration(40, 41) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 40 to 41 - Fixing schema mismatches")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 40 to 41 - Fixing schema mismatches"
+                    )
 
                     // Fix 1: artists.normalized_name → UNIQUE index
                     // Before recreating the unique index, collapse any duplicate normalized names
@@ -1966,10 +2222,13 @@ abstract class AppDatabase : RoomDatabase() {
                     WHERE id NOT IN (
                         SELECT MIN(id) FROM artists GROUP BY normalized_name
                     )
-                """,
+                """
                     )
                     db.execSQL("DROP INDEX IF EXISTS index_artists_normalized_name")
-                    db.execSQL("CREATE UNIQUE INDEX index_artists_normalized_name ON artists(normalized_name)")
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX index_artists_normalized_name ON " +
+                            "artists(normalized_name)"
+                    )
 
                     // Fix 2: albums.musicbrainz_id → UNIQUE index
                     // Keep the album with the lowest id for each musicbrainz_id duplicate.
@@ -1982,10 +2241,12 @@ abstract class AppDatabase : RoomDatabase() {
                         WHERE musicbrainz_id IS NOT NULL
                         GROUP BY musicbrainz_id
                     )
-                """,
+                """
                     )
                     db.execSQL("DROP INDEX IF EXISTS index_albums_musicbrainz_id")
-                    db.execSQL("CREATE UNIQUE INDEX index_albums_musicbrainz_id ON albums(musicbrainz_id)")
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX index_albums_musicbrainz_id ON albums(musicbrainz_id)"
+                    )
 
                     // Fix 3: enriched_metadata.tags / .genres → NOT NULL via table rebuild
                     db.execSQL("PRAGMA foreign_keys = OFF")
@@ -2042,7 +2303,7 @@ abstract class AppDatabase : RoomDatabase() {
                         `cache_version` INTEGER NOT NULL DEFAULT 1,
                         FOREIGN KEY(`track_id`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
                     )
-                """,
+                """
                     )
                     db.execSQL(
                         """
@@ -2064,15 +2325,22 @@ abstract class AppDatabase : RoomDatabase() {
                         release_date_full, deezer_artist_image_url, lastfm_artist_image_url,
                         spotify_track_url, preview_url, album_art_source, cache_timestamp, cache_version
                     FROM enriched_metadata
-                """,
+                """
                     )
                     db.execSQL("DROP TABLE enriched_metadata")
                     db.execSQL("ALTER TABLE enriched_metadata_v41 RENAME TO enriched_metadata")
-                    db.execSQL("CREATE UNIQUE INDEX `index_enriched_metadata_track_id` ON `enriched_metadata` (`track_id`)")
                     db.execSQL(
-                        "CREATE INDEX `index_enriched_metadata_musicbrainz_recording_id` ON `enriched_metadata` (`musicbrainz_recording_id`)",
+                        "CREATE UNIQUE INDEX `index_enriched_metadata_track_id` ON " +
+                            "`enriched_metadata` (`track_id`)"
                     )
-                    db.execSQL("CREATE INDEX `index_enriched_metadata_enrichment_status` ON `enriched_metadata` (`enrichment_status`)")
+                    db.execSQL(
+                        "CREATE INDEX `index_enriched_metadata_musicbrainz_recording_id` " +
+                            "ON `enriched_metadata` (`musicbrainz_recording_id`)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX `index_enriched_metadata_enrichment_status` ON " +
+                            "`enriched_metadata` (`enrichment_status`)"
+                    )
                     db.execSQL("PRAGMA foreign_keys = ON")
 
                     Log.i(TAG, "Migration from version 40 to 41 completed successfully")
@@ -2087,13 +2355,16 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_41_42 =
             object : Migration(41, 42) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 41 to 42 - Adding isGamificationEnabled")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 41 to 42 - Adding isGamificationEnabled"
+                    )
 
                     db.execSQL(
                         """
                     ALTER TABLE user_preferences 
                     ADD COLUMN isGamificationEnabled INTEGER NOT NULL DEFAULT 1
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 41 to 42 completed successfully")
@@ -2115,12 +2386,15 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_42_43 =
             object : Migration(42, 43) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 42 to 43 - Backfilling new music apps")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 42 to 43 - Backfilling new music apps"
+                    )
                     val currentTime = System.currentTimeMillis()
 
                     val newApps =
                         listOf(
-                            Triple("com.vivi.vivimusic", "Vivi Music", "MUSIC"),
+                            Triple("com.vivi.vivimusic", "Vivi Music", "MUSIC")
                             // Add future new apps here in subsequent migrations
                         )
 
@@ -2130,13 +2404,13 @@ abstract class AppDatabase : RoomDatabase() {
                         INSERT OR IGNORE INTO app_preferences
                         (packageName, displayName, isEnabled, isUserAdded, isBlocked, category, addedAt)
                         VALUES ('$pkg', '$name', 1, 0, 0, '$cat', $currentTime)
-                    """,
+                    """
                         )
                     }
 
                     Log.i(
                         TAG,
-                        "Migration from version 42 to 43 completed — inserted ${newApps.size} new app(s) (skipped if already present)",
+                        "Migration from version 42 to 43 completed — inserted ${newApps.size} new app(s) (skipped if already present)"
                     )
                 }
             }
@@ -2166,7 +2440,7 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE user_preferences
                     ADD COLUMN pauseTrackingOnLowBattery INTEGER NOT NULL DEFAULT 1
-                """,
+                """
                     )
 
                     // 2. desktop_pairing_sessions: add ECDH key columns
@@ -2174,19 +2448,19 @@ abstract class AppDatabase : RoomDatabase() {
                         """
                     ALTER TABLE desktop_pairing_sessions
                     ADD COLUMN phone_public_key TEXT DEFAULT NULL
-                """,
+                """
                     )
                     db.execSQL(
                         """
                     ALTER TABLE desktop_pairing_sessions
                     ADD COLUMN desktop_public_key TEXT DEFAULT NULL
-                """,
+                """
                     )
                     db.execSQL(
                         """
                     ALTER TABLE desktop_pairing_sessions
                     ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
-                """,
+                """
                     )
 
                     Log.i(TAG, "Migration from version 43 to 44 completed successfully")
@@ -2205,7 +2479,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_44_45 =
             object : Migration(44, 45) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 44 to 45 - ECDH key exchange fields (idempotent)")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 44 to 45 - ECDH key exchange " +
+                            "fields (idempotent)"
+                    )
 
                     val existingColumns = mutableSetOf<String>()
                     db.query("PRAGMA table_info(desktop_pairing_sessions)").use { cursor ->
@@ -2216,13 +2494,22 @@ abstract class AppDatabase : RoomDatabase() {
                     }
 
                     if (!existingColumns.contains("phone_public_key")) {
-                        db.execSQL("ALTER TABLE desktop_pairing_sessions ADD COLUMN phone_public_key TEXT DEFAULT NULL")
+                        db.execSQL(
+                            "ALTER TABLE desktop_pairing_sessions ADD COLUMN phone_public_key " +
+                                "TEXT DEFAULT NULL"
+                        )
                     }
                     if (!existingColumns.contains("desktop_public_key")) {
-                        db.execSQL("ALTER TABLE desktop_pairing_sessions ADD COLUMN desktop_public_key TEXT DEFAULT NULL")
+                        db.execSQL(
+                            "ALTER TABLE desktop_pairing_sessions ADD COLUMN " +
+                                "desktop_public_key TEXT DEFAULT NULL"
+                        )
                     }
                     if (!existingColumns.contains("token_version")) {
-                        db.execSQL("ALTER TABLE desktop_pairing_sessions ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
+                        db.execSQL(
+                            "ALTER TABLE desktop_pairing_sessions ADD COLUMN token_version " +
+                                "INTEGER NOT NULL DEFAULT 0"
+                        )
                     }
 
                     Log.i(TAG, "Migration from version 44 to 45 completed successfully")
@@ -2237,13 +2524,24 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_45_46 =
             object : Migration(45, 46) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 45 to 46 - Add spotify indexes to enriched_metadata")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_enriched_metadata_spotify_id ON enriched_metadata(spotify_id)")
-                    db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_enriched_metadata_spotify_artist_id ON enriched_metadata(spotify_artist_id)",
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 45 to 46 - Add spotify indexes " +
+                            "to enriched_metadata"
                     )
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_enriched_metadata_spotify_enrichment_status ON enriched_metadata(spotify_enrichment_status)",
+                        "CREATE INDEX IF NOT EXISTS index_enriched_metadata_spotify_id ON " +
+                            "enriched_metadata(spotify_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_enriched_metadata_spotify_artist_id ON " +
+                            "enriched_metadata(spotify_artist_id)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_enriched_metadata_spotify_enrichment_status ON " +
+                            "enriched_metadata(spotify_enrichment_status)"
                     )
                     Log.i(TAG, "Migration from version 45 to 46 completed successfully")
                 }
@@ -2252,7 +2550,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_46_47 =
             object : Migration(46, 47) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 46 to 47 - Remove redundant timestamp index")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 46 to 47 - Remove redundant " +
+                            "timestamp index"
+                    )
                     db.execSQL("DROP INDEX IF EXISTS index_listening_events_timestamp")
                     Log.i(TAG, "Migration from version 46 to 47 completed successfully")
                 }
@@ -2261,8 +2563,14 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_47_48 =
             object : Migration(47, 48) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 47 to 48 - Add lastWeeklyReminderShown to user_preferences")
-                    db.execSQL("ALTER TABLE user_preferences ADD COLUMN lastWeeklyReminderShown TEXT")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 47 to 48 - Add " +
+                            "lastWeeklyReminderShown to user_preferences"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE user_preferences ADD COLUMN lastWeeklyReminderShown TEXT"
+                    )
                     Log.i(TAG, "Migration from version 47 to 48 completed successfully")
                 }
             }
@@ -2270,9 +2578,15 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_48_49 =
             object : Migration(48, 49) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 48 to 49 - Add youtube_id column to tracks")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 48 to 49 - Add youtube_id column to tracks"
+                    )
                     db.execSQL("ALTER TABLE tracks ADD COLUMN youtube_id TEXT")
-                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_tracks_youtube_id ON tracks(youtube_id)")
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS index_tracks_youtube_id ON " +
+                            "tracks(youtube_id)"
+                    )
                     Log.i(TAG, "Migration from version 48 to 49 completed successfully")
                 }
             }
@@ -2293,10 +2607,19 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_49_50 =
             object : Migration(49, 50) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 49 to 50 - Add content_fingerprint to listening_events")
-                    db.execSQL("ALTER TABLE listening_events ADD COLUMN content_fingerprint TEXT DEFAULT NULL")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 49 to 50 - Add " +
+                            "content_fingerprint to listening_events"
+                    )
                     db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS index_listening_events_content_fingerprint ON listening_events(content_fingerprint)",
+                        "ALTER TABLE listening_events ADD COLUMN content_fingerprint TEXT " +
+                            "DEFAULT NULL"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS " +
+                            "index_listening_events_content_fingerprint ON " +
+                            "listening_events(content_fingerprint)"
                     )
                     Log.i(TAG, "Migration from version 49 to 50 completed successfully")
                 }
@@ -2310,8 +2633,15 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_50_51 =
             object : Migration(50, 51) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 50 to 51 - Add lastSpotlightStoryViewed to user_preferences")
-                    db.execSQL("ALTER TABLE user_preferences ADD COLUMN lastSpotlightStoryViewed TEXT DEFAULT NULL")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 50 to 51 - Add " +
+                            "lastSpotlightStoryViewed to user_preferences"
+                    )
+                    db.execSQL(
+                        "ALTER TABLE user_preferences ADD COLUMN lastSpotlightStoryViewed " +
+                            "TEXT DEFAULT NULL"
+                    )
                     Log.i(TAG, "Migration from version 50 to 51 completed successfully")
                 }
             }
@@ -2347,7 +2677,7 @@ abstract class AppDatabase : RoomDatabase() {
                 "smartChallengeNotifHour",
                 "smartChallengeNotifCalcTime",
                 "isGamificationEnabled",
-                "pauseTrackingOnLowBattery",
+                "pauseTrackingOnLowBattery"
             )
 
         /**
@@ -2371,7 +2701,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_51_52 =
             object : Migration(51, 52) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 51 to 52 - Reconcile schema-51 lineages (user_preferences)")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 51 to 52 - Reconcile schema-51 " +
+                            "lineages (user_preferences)"
+                    )
 
                     val columns = mutableListOf<String>()
                     db.query("PRAGMA table_info(user_preferences)").use { cursor ->
@@ -2387,7 +2721,7 @@ abstract class AppDatabase : RoomDatabase() {
                         TAG,
                         "Schema-51 shape probe: columns=${columns.size}, " +
                             "lastViewedSpotlightPeriod=$hasPublicColumn, " +
-                            "lastSpotlightStoryViewed=$hasCanonicalColumn",
+                            "lastSpotlightStoryViewed=$hasCanonicalColumn"
                     )
 
                     if (hasCanonicalColumn && !hasPublicColumn) {
@@ -2411,9 +2745,28 @@ abstract class AppDatabase : RoomDatabase() {
         private fun rebuildUserPreferencesToCanonical(db: SupportSQLiteDatabase) {
             val sharedColumns = USER_PREFERENCES_SHARED_COLUMNS.joinToString(", ")
             db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `user_preferences_new` (`id` INTEGER NOT NULL, `theme` TEXT NOT NULL, `notifications` INTEGER NOT NULL, `spotifyLinked` INTEGER NOT NULL, `extendedAudioAnalysis` INTEGER NOT NULL, `mergeAlternateVersions` INTEGER NOT NULL, `filterPodcasts` INTEGER NOT NULL, `filterAudiobooks` INTEGER NOT NULL, `hasSeenHistoryCoachMark` INTEGER NOT NULL, `hasSeenSpotlightTutorial` INTEGER NOT NULL, `hasSeenStatsSortTutorial` INTEGER NOT NULL, `hasSeenStatsItemClickTutorial` INTEGER NOT NULL, `lastWeeklyReminderShown` TEXT, `lastMonthlyReminderShown` TEXT, `lastYearlyReminderShown` TEXT, `lastAllTimeReminderShown` TEXT, `spotifyApiOnlyMode` INTEGER NOT NULL, `spotifyImportCursor` TEXT, `lastSpotifyImportTimestamp` INTEGER, `lastfmUsername` TEXT, `lastfmConnected` INTEGER NOT NULL, `lastfmSyncFrequency` TEXT NOT NULL, `smartChallengeNotifHour` INTEGER, `smartChallengeNotifCalcTime` INTEGER, `isGamificationEnabled` INTEGER NOT NULL, `pauseTrackingOnLowBattery` INTEGER NOT NULL, `lastSpotlightStoryViewed` TEXT, PRIMARY KEY(`id`))",
+                "CREATE TABLE IF NOT EXISTS `user_preferences_new` (`id` INTEGER " +
+                    "NOT NULL, `theme` TEXT NOT NULL, `notifications` INTEGER NOT " +
+                    "NULL, `spotifyLinked` INTEGER NOT NULL, `extendedAudioAnalysis` " +
+                    "INTEGER NOT NULL, `mergeAlternateVersions` INTEGER NOT NULL, " +
+                    "`filterPodcasts` INTEGER NOT NULL, `filterAudiobooks` INTEGER " +
+                    "NOT NULL, `hasSeenHistoryCoachMark` INTEGER NOT NULL, " +
+                    "`hasSeenSpotlightTutorial` INTEGER NOT NULL, " +
+                    "`hasSeenStatsSortTutorial` INTEGER NOT NULL, " +
+                    "`hasSeenStatsItemClickTutorial` INTEGER NOT NULL, " +
+                    "`lastWeeklyReminderShown` TEXT, `lastMonthlyReminderShown` TEXT, " +
+                    "`lastYearlyReminderShown` TEXT, `lastAllTimeReminderShown` TEXT, " +
+                    "`spotifyApiOnlyMode` INTEGER NOT NULL, `spotifyImportCursor` " +
+                    "TEXT, `lastSpotifyImportTimestamp` INTEGER, `lastfmUsername` " +
+                    "TEXT, `lastfmConnected` INTEGER NOT NULL, `lastfmSyncFrequency` " +
+                    "TEXT NOT NULL, `smartChallengeNotifHour` INTEGER, " +
+                    "`smartChallengeNotifCalcTime` INTEGER, `isGamificationEnabled` " +
+                    "INTEGER NOT NULL, `pauseTrackingOnLowBattery` INTEGER NOT NULL, " +
+                    "`lastSpotlightStoryViewed` TEXT, PRIMARY KEY(`id`))"
             )
-            db.execSQL("INSERT INTO user_preferences_new ($sharedColumns) SELECT $sharedColumns FROM user_preferences")
+            db.execSQL(
+                "INSERT INTO user_preferences_new ($sharedColumns) SELECT $sharedColumns FROM user_preferences"
+            )
             db.execSQL("DROP TABLE user_preferences")
             db.execSQL("ALTER TABLE user_preferences_new RENAME TO user_preferences")
         }
@@ -2433,8 +2786,14 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_52_53 =
             object : Migration(52, 53) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 52 to 53 - index tracks.musicbrainz_id")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_tracks_musicbrainz_id ON tracks(musicbrainz_id)")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 52 to 53 - index tracks.musicbrainz_id"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_tracks_musicbrainz_id ON " +
+                            "tracks(musicbrainz_id)"
+                    )
                     Log.i(TAG, "Migration from version 52 to 53 completed successfully")
                 }
             }
@@ -2453,7 +2812,11 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_53_54 =
             object : Migration(53, 54) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 53 to 54 - challenge dedupe + banked_challenge_xp")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 53 to 54 - challenge dedupe + " +
+                            "banked_challenge_xp"
+                    )
                     db.execSQL(
                         """
                         DELETE FROM daily_challenges
@@ -2472,11 +2835,12 @@ abstract class AppDatabase : RoomDatabase() {
                                   )
                               )
                         )
-                        """.trimIndent(),
+                        """.trimIndent()
                     )
                     db.execSQL(
-                        "CREATE UNIQUE INDEX IF NOT EXISTS index_daily_challenges_challenge_id_date " +
-                            "ON daily_challenges(challenge_id, date)",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                            "index_daily_challenges_challenge_id_date " +
+                            "ON daily_challenges(challenge_id, date)"
                     )
 
                     // Check column existence first for migration idempotency.
@@ -2489,7 +2853,8 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                     if (!userLevelColumns.contains("banked_challenge_xp")) {
                         db.execSQL(
-                            "ALTER TABLE user_level ADD COLUMN banked_challenge_xp INTEGER NOT NULL DEFAULT 0",
+                            "ALTER TABLE user_level ADD COLUMN banked_challenge_xp INTEGER " +
+                                "NOT NULL DEFAULT 0"
                         )
                     } else {
                         Log.i(TAG, "user_level.banked_challenge_xp already present; skipping ALTER")
@@ -2505,7 +2870,10 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_54_55 =
             object : Migration(54, 55) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    Log.i(TAG, "Starting migration from version 54 to 55 - listening_events session dedupe")
+                    Log.i(
+                        TAG,
+                        "Starting migration from version 54 to 55 - listening_events session dedupe"
+                    )
                     db.execSQL(
                         """
                         DELETE FROM listening_events
@@ -2515,7 +2883,7 @@ abstract class AppDatabase : RoomDatabase() {
                               WHERE session_id IS NOT NULL
                               GROUP BY session_id, track_id, timestamp
                           )
-                        """.trimIndent(),
+                        """.trimIndent()
                     )
                     Log.i(TAG, "Migration from version 54 to 55 completed successfully")
                 }
@@ -2570,11 +2938,11 @@ abstract class AppDatabase : RoomDatabase() {
                             "`detectionCount` INTEGER NOT NULL DEFAULT 1, " +
                             "`firstSeenAt` INTEGER NOT NULL DEFAULT 0, " +
                             "`lastSeenAt` INTEGER NOT NULL DEFAULT 0, " +
-                            "PRIMARY KEY(`packageName`))",
+                            "PRIMARY KEY(`packageName`))"
                     )
                     db.execSQL(
                         "CREATE INDEX IF NOT EXISTS `index_detected_apps_lastSeenAt` " +
-                            "ON `detected_apps` (`lastSeenAt`)",
+                            "ON `detected_apps` (`lastSeenAt`)"
                     )
 
                     // Seed the inbox from real usage so an upgrade never silently drops a player.
@@ -2599,7 +2967,7 @@ abstract class AppDatabase : RoomDatabase() {
                           AND source NOT LIKE '%lastfm%'
                           AND source NOT LIKE '%last.fm%'
                         GROUP BY source
-                        """.trimIndent(),
+                        """.trimIndent()
                     )
 
                     // --- 56 -> 57: freeze the timezone each play happened in -----------------
@@ -2617,7 +2985,8 @@ abstract class AppDatabase : RoomDatabase() {
                     // whole upgrade, so the column is probed first.
                     if (!db.hasColumn("listening_events", "tz_offset_minutes")) {
                         db.execSQL(
-                            "ALTER TABLE listening_events ADD COLUMN tz_offset_minutes INTEGER DEFAULT NULL",
+                            "ALTER TABLE listening_events ADD COLUMN tz_offset_minutes " +
+                                "INTEGER DEFAULT NULL"
                         )
                     }
 
@@ -2638,7 +3007,7 @@ abstract class AppDatabase : RoomDatabase() {
                                 - timestamp / 1000
                         ) / 60
                         WHERE tz_offset_minutes IS NULL
-                        """.trimIndent(),
+                        """.trimIndent()
                     )
 
                     // --- 57 -> 58: hide-streaks display preference ---------------------------
@@ -2648,7 +3017,8 @@ abstract class AppDatabase : RoomDatabase() {
                     // interrupted upgrade can be re-entered.
                     if (!db.hasColumn("user_preferences", "hideStreaks")) {
                         db.execSQL(
-                            "ALTER TABLE user_preferences ADD COLUMN hideStreaks INTEGER NOT NULL DEFAULT 0",
+                            "ALTER TABLE user_preferences ADD COLUMN hideStreaks INTEGER NOT " +
+                                "NULL DEFAULT 0"
                         )
                     }
 
@@ -2670,7 +3040,10 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL("DROP INDEX IF EXISTS index_listening_events_timestamp_track_id")
                     db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
                     if (!db.hasColumn("tracks", "album_manually_set")) {
-                        db.execSQL("ALTER TABLE tracks ADD COLUMN album_manually_set INTEGER NOT NULL DEFAULT 0")
+                        db.execSQL(
+                            "ALTER TABLE tracks ADD COLUMN album_manually_set INTEGER NOT " +
+                                "NULL DEFAULT 0"
+                        )
                     }
                 }
             }
@@ -2680,10 +3053,16 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
                 if (!db.hasColumn("albums", "release_year_manually_set")) {
-                    db.execSQL("ALTER TABLE albums ADD COLUMN release_year_manually_set INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE albums ADD COLUMN release_year_manually_set INTEGER " +
+                            "NOT NULL DEFAULT 0"
+                    )
                 }
                 if (!db.hasColumn("albums", "release_type_manually_set")) {
-                    db.execSQL("ALTER TABLE albums ADD COLUMN release_type_manually_set INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE albums ADD COLUMN release_type_manually_set INTEGER " +
+                            "NOT NULL DEFAULT 0"
+                    )
                 }
             }
         }
@@ -2692,7 +3071,8 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_60_61 = object : Migration(60, 61) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
-                db.execSQL("""
+                db.execSQL(
+                    """
                     CREATE TABLE IF NOT EXISTS listening_observations (
                         event_id INTEGER NOT NULL,
                         observation_key TEXT NOT NULL,
@@ -2706,9 +3086,17 @@ abstract class AppDatabase : RoomDatabase() {
                         FOREIGN KEY(event_id) REFERENCES listening_events(id) ON UPDATE NO ACTION ON DELETE CASCADE,
                         FOREIGN KEY(track_id) REFERENCES tracks(id) ON UPDATE NO ACTION ON DELETE CASCADE
                     )
-                """.trimIndent())
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_observations_observation_key ON listening_observations(observation_key)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_listening_observations_track_id ON listening_observations(track_id)")
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "index_listening_observations_observation_key ON " +
+                        "listening_observations(observation_key)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_listening_observations_track_id " +
+                        "ON listening_observations(track_id)"
+                )
             }
         }
 
@@ -2717,7 +3105,8 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Some older installs retain the optional runtime title index.
                 db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
-                db.execSQL("""
+                db.execSQL(
+                    """
                     CREATE TABLE IF NOT EXISTS album_aliases (
                         artist_id INTEGER NOT NULL,
                         original_title TEXT NOT NULL,
@@ -2727,8 +3116,12 @@ abstract class AppDatabase : RoomDatabase() {
                         FOREIGN KEY(artist_id) REFERENCES artists(id) ON UPDATE NO ACTION ON DELETE CASCADE,
                         FOREIGN KEY(target_album_id) REFERENCES albums(id) ON UPDATE NO ACTION ON DELETE CASCADE
                     )
-                """.trimIndent())
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_album_aliases_target_album_id ON album_aliases(target_album_id)")
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_album_aliases_target_album_id " +
+                        "ON album_aliases(target_album_id)"
+                )
             }
         }
 
@@ -2737,11 +3130,20 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
                 if (!db.hasColumn("tracks", "duration_manually_set")) {
-                    db.execSQL("ALTER TABLE tracks ADD COLUMN duration_manually_set INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL(
+                        "ALTER TABLE tracks ADD COLUMN duration_manually_set INTEGER NOT " +
+                            "NULL DEFAULT 0"
+                    )
                 }
-                for (column in listOf("genres_manually_set", "country_manually_set", "artist_type_manually_set")) {
+                for (column in listOf(
+                    "genres_manually_set",
+                    "country_manually_set",
+                    "artist_type_manually_set"
+                )) {
                     if (!db.hasColumn("artists", column)) {
-                        db.execSQL("ALTER TABLE artists ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+                        db.execSQL(
+                            "ALTER TABLE artists ADD COLUMN $column INTEGER NOT NULL DEFAULT 0"
+                        )
                     }
                 }
             }
@@ -2785,21 +3187,29 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_36_37, // Fix: add genre_source column to enriched_metadata
                 MIGRATION_37_38, // Desktop Satellite: add desktop_pairing_sessions table
                 MIGRATION_38_39, // Desktop Satellite v2: add desktop_ip / desktop_port
-                MIGRATION_39_40, // Fix: add smartChallengeNotifHour / smartChallengeNotifCalcTime to user_preferences
-                MIGRATION_40_41, // Fix: non-UNIQUE indices on artists/albums, nullable tags/genres in enriched_metadata
+                // Fix: add smartChallengeNotifHour / smartChallengeNotifCalcTime to
+                // user_preferences
+                MIGRATION_39_40,
+                // Fix: non-UNIQUE indices on artists/albums, nullable tags/genres in
+                // enriched_metadata
+                MIGRATION_40_41,
                 MIGRATION_41_42, // Add isGamificationEnabled to user_preferences
                 MIGRATION_42_43, // Backfill Vivi Music & new open-source apps into app_preferences
                 MIGRATION_43_44, // Add pauseTrackingOnLowBattery to user_preferences
-                MIGRATION_44_45, // ECDH key exchange: add phone_public_key, desktop_public_key, token_version
+                // ECDH key exchange: add phone_public_key, desktop_public_key, token_version
+                MIGRATION_44_45,
                 MIGRATION_45_46, // Add spotify indexes on enriched_metadata
                 MIGRATION_46_47, // Remove redundant timestamp index
                 MIGRATION_47_48, // Add lastWeeklyReminderShown to user_preferences
                 MIGRATION_48_49, // Add youtube_id column to tracks
                 MIGRATION_49_50, // Add content_fingerprint to listening_events (import idempotency)
-                MIGRATION_50_51, // Add lastSpotlightStoryViewed to user_preferences (spotlight ring viewed state)
-                MIGRATION_51_52, // Reconcile divergent schema-51 lineages (public 4.8.2 vs internal)
+                // Add lastSpotlightStoryViewed to user_preferences (spotlight ring viewed state)
+                MIGRATION_50_51,
+                // Reconcile divergent schema-51 lineages (public 4.8.2 vs internal)
+                MIGRATION_51_52,
                 MIGRATION_52_53, // Index tracks.musicbrainz_id (Last.fm/mbid track resolution)
-                MIGRATION_53_54, // Unique daily_challenges(challenge_id,date) + user_level.banked_challenge_xp
+                // Unique daily_challenges(challenge_id,date) + user_level.banked_challenge_xp
+                MIGRATION_53_54,
                 MIGRATION_54_55, // Dedupe listening_events by (session_id, track_id, timestamp)
                 // 56, 57 and 58 were never released, so the three steps that would have built
                 // them ship as one migration out of 55 -- the last schema v4.8.11 actually
@@ -2809,7 +3219,7 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_59_60, // Independent manual album release metadata
                 MIGRATION_60_61, // Durable source-observation ownership
                 MIGRATION_61_62, // Persistent album identities
-                MIGRATION_62_63, // Independent track and artist metadata overrides
+                MIGRATION_62_63 // Independent track and artist metadata overrides
             )
     }
 }
@@ -2820,10 +3230,7 @@ abstract class AppDatabase : RoomDatabase() {
  * Used by migrations that need to add a column so they can be re-entered after an interrupted
  * upgrade, since `ALTER TABLE ... ADD COLUMN` has no `IF NOT EXISTS` form.
  */
-private fun SupportSQLiteDatabase.hasColumn(
-    table: String,
-    column: String,
-): Boolean =
+private fun SupportSQLiteDatabase.hasColumn(table: String, column: String): Boolean =
     query("PRAGMA table_info(`$table`)").use { cursor ->
         val nameIndex = cursor.getColumnIndex("name")
         while (cursor.moveToNext()) {

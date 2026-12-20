@@ -1,20 +1,43 @@
 package me.avinas.tempo.ui.components
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
@@ -24,27 +47,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.ui.theme.TempoRed
-import javax.inject.Inject
-import javax.inject.Singleton
 
 enum class WalkthroughStep {
     NONE,
-    HOME_SPOTLIGHT,      // "Tap here to view your daily music story"
-    STATS_SORT,          // "Tap here to change how your stats are sorted"
-    STATS_ITEM_CLICK,    // "Tap an item to see more details"
-    HISTORY_FILTER       // "Long press to filter specific content"
+    HOME_SPOTLIGHT, // "Tap here to view your daily music story"
+    STATS_SORT, // "Tap here to change how your stats are sorted"
+    STATS_ITEM_CLICK, // "Tap an item to see more details"
+    HISTORY_FILTER // "Long press to filter specific content"
 }
 
 // CompositionLocal to allow screens to register targets
@@ -85,11 +108,11 @@ class WalkthroughController @Inject constructor(
         mutex.withLock {
             // Don't interrupt existing
             if (_currentStep.value != WalkthroughStep.NONE) return@withLock
-            
+
             if (cachedPrefs == null) {
                 cachedPrefs = userPreferencesDao.getSync() ?: UserPreferences()
             }
-            
+
             val shouldShow = when (step) {
                 WalkthroughStep.HOME_SPOTLIGHT -> !(cachedPrefs?.hasSeenSpotlightTutorial ?: false)
                 WalkthroughStep.STATS_SORT -> !(cachedPrefs?.hasSeenStatsSortTutorial ?: false)
@@ -106,8 +129,11 @@ class WalkthroughController @Inject constructor(
             }
         }
     }
+
     // Scope for background tasks (fire-and-forget UI updates)
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
+    private val scope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.Dispatchers.Main + kotlinx.coroutines.SupervisorJob()
+    )
 
     // Non-suspend helper for UI callbacks
     fun dismiss() {
@@ -128,12 +154,14 @@ class WalkthroughController @Inject constructor(
             when (finishingStep) {
                 WalkthroughStep.HOME_SPOTLIGHT -> current.copy(hasSeenSpotlightTutorial = true)
                 WalkthroughStep.STATS_SORT -> current.copy(hasSeenStatsSortTutorial = true)
-                WalkthroughStep.STATS_ITEM_CLICK -> current.copy(hasSeenStatsItemClickTutorial = true)
+                WalkthroughStep.STATS_ITEM_CLICK -> current.copy(
+                    hasSeenStatsItemClickTutorial = true
+                )
                 WalkthroughStep.HISTORY_FILTER -> current.copy(hasSeenHistoryCoachMark = true)
                 WalkthroughStep.NONE -> current
             }
         }
-        
+
         // Reset state
         _currentStep.value = WalkthroughStep.NONE
         _targetRect.value = null
@@ -141,19 +169,16 @@ class WalkthroughController @Inject constructor(
 }
 
 @Composable
-fun WalkthroughOverlay(
-    controller: WalkthroughController,
-    content: @Composable () -> Unit
-) {
+fun WalkthroughOverlay(controller: WalkthroughController, content: @Composable () -> Unit) {
     val currentStep by controller.currentStep.collectAsState()
     val targetRect by controller.targetRect.collectAsState()
     val scope = rememberCoroutineScope()
-    
+
     // Provide the controller to children
     CompositionLocalProvider(LocalWalkthroughController provides controller) {
         Box(modifier = Modifier.fillMaxSize()) {
             content()
-            
+
             // The Overlay
             if (currentStep != WalkthroughStep.NONE && targetRect != null) {
                 SpotlightLayer(
@@ -162,7 +187,7 @@ fun WalkthroughOverlay(
                     onBackgroundClick = {
                         // User tapped outside -> Dismiss forever (Skip)
                         // Using Launch here because onBackgroundClick is a callback
-                        scope.launch { 
+                        scope.launch {
                             controller.dismissCurrent()
                         }
                     }
@@ -173,19 +198,17 @@ fun WalkthroughOverlay(
 }
 
 @Composable
-fun SpotlightLayer(
-    rect: Rect,
-    step: WalkthroughStep,
-    onBackgroundClick: () -> Unit
-) {
+fun SpotlightLayer(rect: Rect, step: WalkthroughStep, onBackgroundClick: () -> Unit) {
     val density = LocalDensity.current
-    
+
     // Animation for the "Hole" entry
     val transition = updateTransition(targetState = true, label = "SpotlightEntry")
     val alpha by transition.animateFloat(label = "alpha") { if (it) 1f else 0f }
-    
+
     // Pulse animation
-    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(label = "Pulse")
+    val infiniteTransition = me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition(
+        label = "Pulse"
+    )
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.05f,
@@ -204,7 +227,7 @@ fun SpotlightLayer(
         // 1. The Dark Background (With Hole)
         // We use 4 boxes to create a "Hollow" rect.
         // All these boxes have onBackgroundClick to allow dismissal.
-        
+
         val bgColor = Color.Black.copy(alpha = 0.8f * alpha)
         val interactionSource = remember { MutableInteractionSource() }
 
@@ -220,7 +243,7 @@ fun SpotlightLayer(
                     onClick = onBackgroundClick
                 )
         )
-        
+
         // Bottom
         Box(
             modifier = Modifier
@@ -234,7 +257,7 @@ fun SpotlightLayer(
                     onClick = onBackgroundClick
                 )
         )
-        
+
         // Left
         Box(
             modifier = Modifier
@@ -248,7 +271,7 @@ fun SpotlightLayer(
                     onClick = onBackgroundClick
                 )
         )
-        
+
         // Right
         Box(
             modifier = Modifier
@@ -263,12 +286,12 @@ fun SpotlightLayer(
                     onClick = onBackgroundClick
                 )
         )
-        
+
         // 2. The Visual Pulse Ring (Drawn over the hole, passes touches through)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = rect.center
             val radius = maxOf(rect.width, rect.height) / 2f + 16.dp.toPx()
-            
+
             drawCircle(
                 color = TempoRed,
                 radius = radius * pulseScale,
@@ -277,7 +300,7 @@ fun SpotlightLayer(
                 alpha = 0.6f * alpha
             )
         }
-        
+
         // 3. Instruction Text
         // Position text below target when in top half of screen, above when in bottom half
         val isTopHalf = rect.center.y < (this.constraints.maxHeight / 2)
@@ -286,7 +309,7 @@ fun SpotlightLayer(
         } else {
             rect.top - 100.dp.value * density.density
         }
-        
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -312,22 +335,18 @@ fun SpotlightLayer(
     }
 }
 
-fun getInstructionText(step: WalkthroughStep): String {
-    return when(step) {
-        WalkthroughStep.HOME_SPOTLIGHT -> "Your Daily Story"
-        WalkthroughStep.STATS_SORT -> "Analyze Your Data"
-        WalkthroughStep.STATS_ITEM_CLICK -> "Go Deeper"
-        WalkthroughStep.HISTORY_FILTER -> "Filter Your History"
-        WalkthroughStep.NONE -> ""
-    }
+fun getInstructionText(step: WalkthroughStep): String = when (step) {
+    WalkthroughStep.HOME_SPOTLIGHT -> "Your Daily Story"
+    WalkthroughStep.STATS_SORT -> "Analyze Your Data"
+    WalkthroughStep.STATS_ITEM_CLICK -> "Go Deeper"
+    WalkthroughStep.HISTORY_FILTER -> "Filter Your History"
+    WalkthroughStep.NONE -> ""
 }
 
-fun getSubInstructionText(step: WalkthroughStep): String {
-    return when(step) {
-        WalkthroughStep.HOME_SPOTLIGHT -> "Tap here to watch your music journey unfold."
-        WalkthroughStep.STATS_SORT -> "Change how your stats are sorted to see new patterns."
-        WalkthroughStep.STATS_ITEM_CLICK -> "Tap any item to reveal detailed analytics and moods."
-        WalkthroughStep.HISTORY_FILTER -> "Long press any song to tag it as a Podcast or Audiobook."
-        WalkthroughStep.NONE -> ""
-    }
+fun getSubInstructionText(step: WalkthroughStep): String = when (step) {
+    WalkthroughStep.HOME_SPOTLIGHT -> "Tap here to watch your music journey unfold."
+    WalkthroughStep.STATS_SORT -> "Change how your stats are sorted to see new patterns."
+    WalkthroughStep.STATS_ITEM_CLICK -> "Tap any item to reveal detailed analytics and moods."
+    WalkthroughStep.HISTORY_FILTER -> "Long press any song to tag it as a Podcast or Audiobook."
+    WalkthroughStep.NONE -> ""
 }

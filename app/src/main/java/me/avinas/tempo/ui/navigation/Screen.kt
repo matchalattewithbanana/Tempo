@@ -4,9 +4,7 @@ import android.net.Uri
 import me.avinas.tempo.data.stats.TimeRange
 
 /** Stable route identifiers and builders shared by navigation callers. */
-sealed class Screen(
-    val route: String,
-) {
+sealed class Screen(val route: String) {
     object Home : Screen("home")
 
     object Stats : Screen("stats")
@@ -19,10 +17,7 @@ sealed class Screen(
     object UpdateCenter : Screen("update_center")
 
     object Spotlight : Screen("spotlight?timeRange={timeRange}&directLaunch={directLaunch}") {
-        fun createRoute(
-            timeRange: String? = null,
-            directLaunch: Boolean = false,
-        ): String {
+        fun createRoute(timeRange: String? = null, directLaunch: Boolean = false): String {
             val params = mutableListOf<String>()
             if (timeRange != null) params.add("timeRange=$timeRange")
             if (directLaunch) params.add("directLaunch=true")
@@ -38,7 +33,8 @@ sealed class Screen(
     object ArtistDetails : Screen("artist_details/{artistId}?artistName={artistName}") {
         fun createRouteById(artistId: Long) = "artist_details/$artistId"
 
-        fun createRouteByName(artistName: String) = "artist_details/0?artistName=${Uri.encode(artistName)}"
+        fun createRouteByName(artistName: String) =
+            "artist_details/0?artistName=${Uri.encode(artistName)}"
 
         // Legacy method for backwards compatibility
         fun createRoute(artistName: String) = createRouteByName(artistName)

@@ -40,11 +40,11 @@ object BitmapGenerator {
 
     // Genre gradient colors
     private val GENRE_COLORS = listOf(
-        intArrayOf(Color.parseColor("#13ECA4"), Color.parseColor("#0FB885")),  // Green (primary)
-        intArrayOf(Color.parseColor("#2DD4BF"), Color.parseColor("#0EA5E9")),  // Teal→Blue
-        intArrayOf(Color.parseColor("#818CF8"), Color.parseColor("#6366F1")),  // Indigo
-        intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#1E3A8A")),  // Blue
-        intArrayOf(Color.parseColor("#A855F7"), Color.parseColor("#7C3AED")),  // Purple
+        intArrayOf(Color.parseColor("#13ECA4"), Color.parseColor("#0FB885")), // Green (primary)
+        intArrayOf(Color.parseColor("#2DD4BF"), Color.parseColor("#0EA5E9")), // Teal→Blue
+        intArrayOf(Color.parseColor("#818CF8"), Color.parseColor("#6366F1")), // Indigo
+        intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#1E3A8A")), // Blue
+        intArrayOf(Color.parseColor("#A855F7"), Color.parseColor("#7C3AED")) // Purple
     )
 
     // Widget 1: Artist Spotlight ("Top Pick")
@@ -67,9 +67,12 @@ object BitmapGenerator {
         // 2. Subtle green glow top-right
         val glowPaint = Paint().apply {
             shader = RadialGradient(
-                width * 0.85f, height * 0.1f, width * 0.5f,
+                width * 0.85f,
+                height * 0.1f,
+                width * 0.5f,
                 ColorUtils.setAlphaComponent(TEAL_PRIMARY, 100),
-                Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(width * 0.85f, height * 0.1f, width * 0.5f, glowPaint)
@@ -77,8 +80,12 @@ object BitmapGenerator {
         // 3. Bottom gradient overlay for text readability
         val overlayPaint = Paint().apply {
             shader = LinearGradient(
-                0f, height * 0.35f, 0f, height.toFloat(),
-                Color.TRANSPARENT, ColorUtils.setAlphaComponent(Color.BLACK, 230),
+                0f,
+                height * 0.35f,
+                0f,
+                height.toFloat(),
+                Color.TRANSPARENT,
+                ColorUtils.setAlphaComponent(Color.BLACK, 230),
                 Shader.TileMode.CLAMP
             )
         }
@@ -91,8 +98,13 @@ object BitmapGenerator {
             isAntiAlias = true
         }
         canvas.drawRoundRect(
-            pad, pad, pad + iconSize, pad + iconSize,
-            iconSize * 0.25f, iconSize * 0.25f, iconPaint
+            pad,
+            pad,
+            pad + iconSize,
+            pad + iconSize,
+            iconSize * 0.25f,
+            iconSize * 0.25f,
+            iconPaint
         )
         // Eq bars inside the icon
         val barPaint = Paint().apply {
@@ -153,9 +165,12 @@ object BitmapGenerator {
         // Glow ring behind image
         val ringGlow = Paint().apply {
             shader = RadialGradient(
-                imgCx, imgCy, imgSize * 0.6f,
+                imgCx,
+                imgCy,
+                imgSize * 0.6f,
                 ColorUtils.setAlphaComponent(TEAL_PRIMARY, 80),
-                Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(imgCx, imgCy, imgSize * 0.6f, ringGlow)
@@ -207,7 +222,7 @@ object BitmapGenerator {
             textAlign = Paint.Align.CENTER
             isAntiAlias = true
         }
-        val clockText = "⏱ ${hoursListened} listened"
+        val clockText = "⏱ $hoursListened listened"
         canvas.drawText(clockText, width / 2f, nameY + width * 0.1f, hoursTextPaint)
 
         return bitmap
@@ -234,9 +249,12 @@ object BitmapGenerator {
         // 2. Subtle green glow top-right
         val glowPaint = Paint().apply {
             shader = RadialGradient(
-                width * 0.9f, height * 0.1f, width * 0.35f,
+                width * 0.9f,
+                height * 0.1f,
+                width * 0.35f,
                 ColorUtils.setAlphaComponent(TEAL_PRIMARY, 50),
-                Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(width * 0.9f, height * 0.1f, width * 0.35f, glowPaint)
@@ -248,7 +266,15 @@ object BitmapGenerator {
             strokeWidth = 2f
             isAntiAlias = true
         }
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), width * 0.08f, width * 0.08f, borderPaint)
+        canvas.drawRoundRect(
+            0f,
+            0f,
+            width.toFloat(),
+            height.toFloat(),
+            width * 0.08f,
+            width * 0.08f,
+            borderPaint
+        )
 
         // 3. Album art thumbnail (rounded corners, top-left)
         val artSize = height * 0.4f
@@ -256,7 +282,8 @@ object BitmapGenerator {
         val artY = pad
         if (imagePath != null) {
             try {
-                val artBitmap = decodeBitmapSafe(imagePath, (artSize * 2).toInt().coerceAtLeast(256))
+                val artBitmap =
+                    decodeBitmapSafe(imagePath, (artSize * 2).toInt().coerceAtLeast(256))
                 if (artBitmap != null) {
                     val cropped = cropBitmap(artBitmap, artSize.toInt(), artSize.toInt())
                     val artRect = RectF(artX, artY, artX + artSize, artY + artSize)
@@ -267,7 +294,7 @@ object BitmapGenerator {
                     canvas.clipPath(clipPath)
                     canvas.drawBitmap(cropped, artX, artY, null)
                     canvas.restoreToCount(layerId)
-                    
+
                     // Shadow under art
                     val shadowPaint = Paint().apply {
                         color = Color.BLACK
@@ -280,15 +307,28 @@ object BitmapGenerator {
         if (imagePath == null) {
             val artPaint = Paint().apply {
                 shader = LinearGradient(
-                    artX, artY, artX + artSize, artY + artSize,
-                    intArrayOf(Color.parseColor("#FF6B6B"), Color.parseColor("#4ECDC4"), Color.parseColor("#45B7D1")),
-                    null, Shader.TileMode.CLAMP
+                    artX,
+                    artY,
+                    artX + artSize,
+                    artY + artSize,
+                    intArrayOf(
+                        Color.parseColor("#FF6B6B"),
+                        Color.parseColor("#4ECDC4"),
+                        Color.parseColor("#45B7D1")
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP
                 )
                 isAntiAlias = true
             }
             canvas.drawRoundRect(
-                artX, artY, artX + artSize, artY + artSize,
-                artSize * 0.15f, artSize * 0.15f, artPaint
+                artX,
+                artY,
+                artX + artSize,
+                artY + artSize,
+                artSize * 0.15f,
+                artSize * 0.15f,
+                artPaint
             )
         }
 
@@ -327,14 +367,25 @@ object BitmapGenerator {
             val h = maxBarH * (value / maxVal).coerceIn(0f, 1f)
 
             val barPaint = Paint().apply {
-                shader = LinearGradient(0f, barsY - h, 0f, barsY,
-                    TEAL_PRIMARY, ColorUtils.setAlphaComponent(TEAL_PRIMARY, 20),
-                    Shader.TileMode.CLAMP)
+                shader = LinearGradient(
+                    0f,
+                    barsY - h,
+                    0f,
+                    barsY,
+                    TEAL_PRIMARY,
+                    ColorUtils.setAlphaComponent(TEAL_PRIMARY, 20),
+                    Shader.TileMode.CLAMP
+                )
                 isAntiAlias = true
             }
             canvas.drawRoundRect(
-                x, barsY - h, x + barWidth, barsY,
-                barWidth / 2, barWidth / 2, barPaint
+                x,
+                barsY - h,
+                x + barWidth,
+                barsY,
+                barWidth / 2,
+                barWidth / 2,
+                barPaint
             )
         }
 
@@ -369,21 +420,28 @@ object BitmapGenerator {
 
         // Calculate percentages if not provided
         val total = topGenres.sumOf { it.second }.coerceAtLeast(1)
-        val percents = if (genrePercents.isNotEmpty()) genrePercents
-        else topGenres.map { (it.second * 100) / total }
+        val percents = if (genrePercents.isNotEmpty()) {
+            genrePercents
+        } else {
+            topGenres.map { (it.second * 100) / total }
+        }
 
         val genres = topGenres.take(5)
         val leftWidth = if (genres.size == 1) width.toFloat() else width * 0.52f
-        drawGenreBlock(context, canvas, 0f, 0f, leftWidth, height.toFloat(),
-            genres.first().first, percents.first(), GENRE_COLORS.first(), width, isLarge = true)
+        drawGenreBlock(
+            context, canvas, 0f, 0f, leftWidth, height.toFloat(),
+            genres.first().first, percents.first(), GENRE_COLORS.first(), width, isLarge = true
+        )
         val rightCount = genres.size - 1
         for (index in 1 until genres.size) {
             val top = height.toFloat() * (index - 1) / rightCount
             val bottom = height.toFloat() * index / rightCount
-            drawGenreBlock(context, canvas, leftWidth + gap, top, width.toFloat(),
+            drawGenreBlock(
+                context, canvas, leftWidth + gap, top, width.toFloat(),
                 if (index == rightCount) bottom else bottom - gap,
                 genres[index].first, percents[index], GENRE_COLORS[index % GENRE_COLORS.size],
-                width, isLarge = false)
+                width, isLarge = false
+            )
         }
 
         return bitmap
@@ -391,15 +449,27 @@ object BitmapGenerator {
 
     private fun drawGenreBlock(
         context: Context, // Added context if needed, but not used here yet
-        canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float,
-        genreName: String, percent: Int, colors: IntArray, totalWidth: Int,
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        genreName: String,
+        percent: Int,
+        colors: IntArray,
+        totalWidth: Int,
         isLarge: Boolean
     ) {
         val rect = RectF(left, top, right, bottom)
         val paint = Paint().apply {
             shader = LinearGradient(
-                left, top, right, bottom,
-                colors[0], colors[1], Shader.TileMode.CLAMP
+                left,
+                top,
+                right,
+                bottom,
+                colors[0],
+                colors[1],
+                Shader.TileMode.CLAMP
             )
             isAntiAlias = true
         }
@@ -420,12 +490,16 @@ object BitmapGenerator {
             }
             tx += step
         }
-        
+
         // Gradient overlay for text readability (bottom-up shadow)
         val overlayPaint = Paint().apply {
             shader = LinearGradient(
-                0f, bottom - (bottom - top) * 0.6f, 0f, bottom,
-                Color.TRANSPARENT, ColorUtils.setAlphaComponent(Color.BLACK, 100),
+                0f,
+                bottom - (bottom - top) * 0.6f,
+                0f,
+                bottom,
+                Color.TRANSPARENT,
+                ColorUtils.setAlphaComponent(Color.BLACK, 100),
                 Shader.TileMode.CLAMP
             )
         }
@@ -434,7 +508,7 @@ object BitmapGenerator {
         // Typography
         val textColor = if (isLarge) Color.parseColor("#10221C") else Color.WHITE
         val baseTextSize = if (isLarge) totalWidth * 0.076f else totalWidth * 0.048f
-        
+
         val namePaint = Paint().apply {
             color = textColor
             textSize = baseTextSize
@@ -455,9 +529,9 @@ object BitmapGenerator {
         if (isLarge) {
             val displayName = genreName.uppercase()
             val words = displayName.split(" ", "/")
-            
+
             var textY = bottom - padInner - percentPaint.textSize - padInner * 0.5f
-            
+
             words.reversed().forEach { word ->
                 // Shrink font size for long words
                 var currentTextSize = baseTextSize
@@ -466,28 +540,38 @@ object BitmapGenerator {
                     currentTextSize -= 2f
                     namePaint.textSize = currentTextSize
                 }
-                
+
                 canvas.drawText(word, left + padInner, textY, namePaint)
                 textY -= namePaint.textSize * 0.95f
-                
+
                 // Reset size for next word
-                namePaint.textSize = baseTextSize 
+                namePaint.textSize = baseTextSize
             }
-            canvas.drawText("${percent}%", left + padInner, bottom - padInner, percentPaint)
+            canvas.drawText("$percent%", left + padInner, bottom - padInner, percentPaint)
         } else {
             // Small blocks
             val blockH = bottom - top
-            
+
             // Check if block is very narrow -> vertical text
             if (blockW < totalWidth * 0.12f) {
                 canvas.save()
                 canvas.rotate(-90f, (left + right) / 2, (top + bottom) / 2)
-                canvas.drawText(genreName.uppercase(), (left + right) / 2 - namePaint.measureText(genreName.uppercase()) / 2, (top + bottom) / 2, namePaint)
+                canvas.drawText(
+                    genreName.uppercase(),
+                    (left + right) / 2 - namePaint.measureText(genreName.uppercase()) / 2,
+                    (top + bottom) / 2,
+                    namePaint
+                )
                 canvas.restore()
-                canvas.drawText("${percent}%", left + padInner * 0.5f, bottom - padInner * 0.5f, percentPaint)
+                canvas.drawText(
+                    "$percent%",
+                    left + padInner * 0.5f,
+                    bottom - padInner * 0.5f,
+                    percentPaint
+                )
             } else {
                 val displayName = genreName.uppercase()
-                
+
                 // Scale text to fit width
                 var currentTextSize = baseTextSize
                 namePaint.textSize = currentTextSize
@@ -495,9 +579,14 @@ object BitmapGenerator {
                     currentTextSize -= 2f
                     namePaint.textSize = currentTextSize
                 }
-                
-                canvas.drawText(displayName, left + padInner, bottom - padInner - percentPaint.textSize, namePaint)
-                canvas.drawText("${percent}%", left + padInner, bottom - padInner, percentPaint)
+
+                canvas.drawText(
+                    displayName,
+                    left + padInner,
+                    bottom - padInner - percentPaint.textSize,
+                    namePaint
+                )
+                canvas.drawText("$percent%", left + padInner, bottom - padInner, percentPaint)
             }
         }
     }
@@ -519,8 +608,15 @@ object BitmapGenerator {
 
         // 1. Generative purple background with header gradient
         val bgPaint = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
-               Color.parseColor("#2D2A35"), Color.parseColor("#1C1A22"), Shader.TileMode.CLAMP)
+            shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                height.toFloat(),
+                Color.parseColor("#2D2A35"),
+                Color.parseColor("#1C1A22"),
+                Shader.TileMode.CLAMP
+            )
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
@@ -530,18 +626,24 @@ object BitmapGenerator {
         // Radial glows
         val glow1 = Paint().apply {
             shader = RadialGradient(
-                width * 0.9f, height * 0.1f, width * 0.5f,
+                width * 0.9f,
+                height * 0.1f,
+                width * 0.5f,
                 ColorUtils.setAlphaComponent(Color.parseColor("#7C3AED"), 60),
-                Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(width * 0.9f, height * 0.1f, width * 0.5f, glow1)
 
         val glow2 = Paint().apply {
             shader = RadialGradient(
-                width * 0.15f, height * 0.85f, width * 0.4f,
+                width * 0.15f,
+                height * 0.85f,
+                width * 0.4f,
                 ColorUtils.setAlphaComponent(Color.parseColor("#6D28D9"), 50),
-                Color.TRANSPARENT, Shader.TileMode.CLAMP
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(width * 0.15f, height * 0.85f, width * 0.4f, glow2)
@@ -551,8 +653,8 @@ object BitmapGenerator {
         val dummyHistory = listOf(20f, 45f, 30f, 80f, 50f, 90f, 70f, 100f, 60f, 40f)
         val chartRect = RectF(0f, height * 0.65f, width.toFloat(), height.toFloat())
         drawWaveChart(
-            canvas, 
-            dummyHistory, 
+            canvas,
+            dummyHistory,
             chartRect,
             ColorUtils.setAlphaComponent(TEAL_PRIMARY, 10), // Very subtle fill
             ColorUtils.setAlphaComponent(TEAL_PRIMARY, 80)
@@ -561,8 +663,12 @@ object BitmapGenerator {
         // Gradient overlay bottom
         val bottomGrad = Paint().apply {
             shader = LinearGradient(
-                0f, height * 0.4f, 0f, height.toFloat(),
-                Color.TRANSPARENT, ColorUtils.setAlphaComponent(Color.BLACK, 220),
+                0f,
+                height * 0.4f,
+                0f,
+                height.toFloat(),
+                Color.TRANSPARENT,
+                ColorUtils.setAlphaComponent(Color.BLACK, 220),
                 Shader.TileMode.CLAMP
             )
         }
@@ -584,7 +690,10 @@ object BitmapGenerator {
         val icR = width * 0.035f
         val icCx = pad + icR
         val icCy = pad + icR
-        val icPaint = Paint().apply { color = PURPLE_PRIMARY; isAntiAlias = true }
+        val icPaint = Paint().apply {
+            color = PURPLE_PRIMARY
+            isAntiAlias = true
+        }
         canvas.drawCircle(icCx, icCy, icR, icPaint)
 
         // Eq bars in icon
@@ -599,7 +708,12 @@ object BitmapGenerator {
             val eh = icR * (if (i == 0) 0.8f else 0.5f)
             canvas.drawLine(ex, icCy - eh / 2, ex, icCy + eh / 2, eqPaint)
         }
-        canvas.drawText("Tempo", icCx + icR + pad * 0.4f, icCy + brandText.textSize * 0.35f, brandText)
+        canvas.drawText(
+            "Tempo",
+            icCx + icR + pad * 0.4f,
+            icCy + brandText.textSize * 0.35f,
+            brandText
+        )
 
         // 3. Album art centered
         val artSize = (width * 0.45f).coerceAtMost(height * 0.38f)
@@ -617,13 +731,19 @@ object BitmapGenerator {
             isAntiAlias = true
         }
         canvas.drawRoundRect(
-            artLeft - 3, artTop - 3, artLeft + artSize + 3, artTop + artSize + 3,
-            artRadius, artRadius, ringPaint
+            artLeft - 3,
+            artTop - 3,
+            artLeft + artSize + 3,
+            artTop + artSize + 3,
+            artRadius,
+            artRadius,
+            ringPaint
         )
 
         if (imagePath != null) {
             try {
-                val artBitmap = decodeBitmapSafe(imagePath, (artSize * 2).toInt().coerceAtLeast(256))
+                val artBitmap =
+                    decodeBitmapSafe(imagePath, (artSize * 2).toInt().coerceAtLeast(256))
                 if (artBitmap != null) {
                     val cropped = cropBitmap(artBitmap, artSize.toInt(), artSize.toInt())
                     val artRect = RectF(artLeft, artTop, artLeft + artSize, artTop + artSize)
@@ -640,13 +760,24 @@ object BitmapGenerator {
             // Swirl placeholder (Improved)
             val swirlPaint = Paint().apply {
                 shader = RadialGradient(
-                    artCx, artCy, artSize / 2,
-                    Color.parseColor("#F59E0B"), Color.parseColor("#7C3AED"),
+                    artCx,
+                    artCy,
+                    artSize / 2,
+                    Color.parseColor("#F59E0B"),
+                    Color.parseColor("#7C3AED"),
                     Shader.TileMode.CLAMP
                 )
                 isAntiAlias = true
             }
-            canvas.drawRoundRect(artLeft, artTop, artLeft + artSize, artTop + artSize, artRadius, artRadius, swirlPaint)
+            canvas.drawRoundRect(
+                artLeft,
+                artTop,
+                artLeft + artSize,
+                artTop + artSize,
+                artRadius,
+                artRadius,
+                swirlPaint
+            )
         }
 
         // 4. Track name + artist (centered below art)
@@ -672,8 +803,14 @@ object BitmapGenerator {
 
         // 5. Badge pill at bottom
         val isSpecialMilestone = badge.contains("Stream!")
-        val badgeColor = if (isSpecialMilestone) Color.parseColor("#FFF8E1") else Color.parseColor("#F3E5F5")
-        
+        val badgeColor = if (isSpecialMilestone) {
+            Color.parseColor(
+                "#FFF8E1"
+            )
+        } else {
+            Color.parseColor("#F3E5F5")
+        }
+
         val badgeTextPaint = Paint().apply {
             color = badgeColor
             textSize = width * 0.034f
@@ -687,25 +824,30 @@ object BitmapGenerator {
         val actualBadgeBg = if (isSpecialMilestone) {
             Paint().apply {
                 shader = LinearGradient(
-                    0f, 0f, width.toFloat(), 0f,
+                    0f,
+                    0f,
+                    width.toFloat(),
+                    0f,
                     Color.parseColor("#FFECB3"),
-                    Color.parseColor("#FFC107"), 
+                    Color.parseColor("#FFC107"),
                     Shader.TileMode.CLAMP
                 )
                 isAntiAlias = true
             }
         } else {
-             Paint().apply {
-                color = ColorUtils.setAlphaComponent(Color.parseColor("#7C3AED"), 40) // More subtle purple
+            Paint().apply {
+                // More subtle purple
+                color = ColorUtils.setAlphaComponent(Color.parseColor("#7C3AED"), 40)
                 isAntiAlias = true
             }
         }
-        
+
         // For special milestone, we want the text to be dark since bg is bright gold
         if (isSpecialMilestone) badgeTextPaint.color = Color.parseColor("#3E2723")
 
         val actualBadgeBorder = Paint().apply {
-            color = if (isSpecialMilestone) Color.parseColor("#FCD34D") else Color.parseColor("#D0BCFF")
+            color =
+                if (isSpecialMilestone) Color.parseColor("#FCD34D") else Color.parseColor("#D0BCFF")
             style = Paint.Style.STROKE
             strokeWidth = 2f
             isAntiAlias = true
@@ -723,7 +865,8 @@ object BitmapGenerator {
         canvas.drawRoundRect(badgeRect, badgePH, badgePH, actualBadgeBg)
         canvas.drawRoundRect(badgeRect, badgePH, badgePH, actualBadgeBorder)
         canvas.drawText(
-            displayBadge, width / 2f,
+            displayBadge,
+            width / 2f,
             badgeRect.centerY() - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2,
             badgeTextPaint
         )
@@ -733,11 +876,21 @@ object BitmapGenerator {
 
     // Keep old method name for compatibility
     fun generateMilestoneArtifact(
-        context: Context, width: Int, height: Int,
-        title: String, subtitle: String, imagePath: String?
-    ): Bitmap {
-        return generateMilestoneCard(context, width, height, title, subtitle, "#1 Most Played This Week", imagePath)
-    }
+        context: Context,
+        width: Int,
+        height: Int,
+        title: String,
+        subtitle: String,
+        imagePath: String?
+    ): Bitmap = generateMilestoneCard(
+        context,
+        width,
+        height,
+        title,
+        subtitle,
+        "#1 Most Played This Week",
+        imagePath
+    )
 
     private fun drawNoiseTexture(canvas: Canvas, width: Int, height: Int) {
         val paint = Paint().apply {
@@ -749,8 +902,8 @@ object BitmapGenerator {
         for (x in 0 until width step 4) {
             for (y in 0 until height step 4) {
                 if ((x + y) % 3 == 0) { // Random-ish pattern
-                     // Use drawPoint or small circle (circle is smoother)
-                     canvas.drawCircle(x.toFloat(), y.toFloat(), 0.8f, paint)
+                    // Use drawPoint or small circle (circle is smoother)
+                    canvas.drawCircle(x.toFloat(), y.toFloat(), 0.8f, paint)
                 }
             }
         }
@@ -763,19 +916,19 @@ object BitmapGenerator {
         val srcW = source.width
         val srcH = source.height
         val scale = (reqW.toFloat() / srcW).coerceAtLeast(reqH.toFloat() / srcH)
-        
+
         val scaledW = (srcW * scale).toInt()
         val scaledH = (srcH * scale).toInt()
-        
+
         val scaled = Bitmap.createScaledBitmap(source, scaledW, scaledH, true)
-        
+
         val x = (scaledW - reqW) / 2
         val y = (scaledH - reqH) / 2
-        
+
         // Clamp crop bounds within source dimensions
         val safeX = x.coerceIn(0, scaledW - reqW)
         val safeY = y.coerceIn(0, scaledH - reqH)
-        
+
         return Bitmap.createBitmap(scaled, safeX, safeY, reqW, reqH)
     }
 
@@ -795,14 +948,14 @@ object BitmapGenerator {
         val width = rect.width()
         val height = rect.height()
         val stepX = width / (data.size - 1).coerceAtLeast(1)
-        
+
         val maxVal = data.maxOrNull()?.coerceAtLeast(1f) ?: 1f
         val minVal = data.minOrNull() ?: 0f
         val range = (maxVal - minVal).coerceAtLeast(0.1f)
 
         // Start at bottom-left
         path.moveTo(rect.left, rect.bottom)
-        
+
         // Calculate points
         val points = data.mapIndexed { i, value ->
             val x = rect.left + i * stepX
@@ -818,13 +971,13 @@ object BitmapGenerator {
         for (i in 0 until points.size - 1) {
             val (p0x, p0y) = points[i]
             val (p1x, p1y) = points[i + 1]
-            
+
             val ck = 0.5f // tension
             val cp1x = p0x + (p1x - p0x) * ck
             val cp1y = p0y
             val cp2x = p1x - (p1x - p0x) * ck
             val cp2y = p1y
-            
+
             path.cubicTo(cp1x, cp1y, cp2x, cp2y, p1x, p1y)
         }
 
@@ -834,14 +987,19 @@ object BitmapGenerator {
 
         val paint = Paint().apply {
             shader = LinearGradient(
-                rect.left, rect.top, rect.left, rect.bottom,
-                startColor, endColor, Shader.TileMode.CLAMP
+                rect.left,
+                rect.top,
+                rect.left,
+                rect.bottom,
+                startColor,
+                endColor,
+                Shader.TileMode.CLAMP
             )
             isAntiAlias = true
         }
 
         canvas.drawPath(path, paint)
-        
+
         // Stroke on top
         val strokePaint = Paint().apply {
             color = ColorUtils.setAlphaComponent(startColor, 200)
@@ -873,7 +1031,8 @@ object BitmapGenerator {
                 val halfWidth = width / 2
                 val halfHeight = height / 2
                 while (halfWidth / inSampleSize >= maxDimension &&
-                    halfHeight / inSampleSize >= maxDimension) {
+                    halfHeight / inSampleSize >= maxDimension
+                ) {
                     inSampleSize *= 2
                 }
             }

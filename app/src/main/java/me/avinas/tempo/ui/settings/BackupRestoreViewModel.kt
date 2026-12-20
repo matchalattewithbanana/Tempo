@@ -5,41 +5,60 @@ import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.avinas.tempo.data.drive.*
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.BackupRun
+import me.avinas.tempo.data.analytics.BackupTarget
+import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.data.drive.BackupInterval
+import me.avinas.tempo.data.drive.BackupSettings
+import me.avinas.tempo.data.drive.BackupSettingsManager
+import me.avinas.tempo.data.drive.BackupStatus
+import me.avinas.tempo.data.drive.DriveBackupInfo
+import me.avinas.tempo.data.drive.DriveBackupResult
+import me.avinas.tempo.data.drive.DriveRestoreResult
+import me.avinas.tempo.data.drive.GoogleAccount
+import me.avinas.tempo.data.drive.GoogleAuthManager
+import me.avinas.tempo.data.drive.GoogleDriveService
+import me.avinas.tempo.data.drive.GoogleSignInResult
+import me.avinas.tempo.data.drive.LocalBackupFolderPickerActivity
+import me.avinas.tempo.data.drive.LocalBackupStorage
 import me.avinas.tempo.data.importexport.BackupExportFormat
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportManager
 import me.avinas.tempo.data.importexport.ImportExportProgress
 import me.avinas.tempo.data.importexport.ImportExportResult
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.BackupRun
-import me.avinas.tempo.data.analytics.BackupTarget
-import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.profile.ProfileIdentityManager
 import me.avinas.tempo.ui.onboarding.dataStore
 import me.avinas.tempo.utils.formatBytes
 import me.avinas.tempo.worker.DriveBackupWorker
 import me.avinas.tempo.worker.LocalBackupWorker
-import java.io.File
-import java.util.UUID
-import javax.inject.Inject
 
 /**
  * ViewModel for the dedicated Backup & Restore screen.
- * 
+ *
  * Handles:
  * - Local export/import with optional local image bundling
  * - Google Drive backup and restore
@@ -59,53 +78,53 @@ class BackupRestoreViewModel @Inject constructor(
     private val applicationScope: CoroutineScope,
     private val tracker: AnalyticsTracker
 ) : ViewModel() {
-    
+
     companion object {
         private val INCLUDE_LOCAL_IMAGES_KEY = booleanPreferencesKey("backup_include_local_images")
         private const val ALBUM_ART_DIR = "album_art"
     }
-    
+
     private val _uiState = MutableStateFlow(BackupRestoreUiState())
     val uiState: StateFlow<BackupRestoreUiState> = _uiState.asStateFlow()
-    
+
     // Progress from ImportExportManager
     val importExportProgress: StateFlow<ImportExportProgress?> = importExportManager.progress
-    
+
     private val _importExportResult = MutableStateFlow<ImportExportResult?>(null)
     val importExportResult: StateFlow<ImportExportResult?> = _importExportResult.asStateFlow()
-    
+
     private val _showConflictDialog = MutableStateFlow<Uri?>(null)
     val showConflictDialog: StateFlow<Uri?> = _showConflictDialog.asStateFlow()
-    
+
     // Google Drive states
     val googleAccount: StateFlow<GoogleAccount?> = googleAuthManager.currentAccount
     val isSignedIn: StateFlow<Boolean> = googleAuthManager.isSignedIn
     val needsDriveConsent: StateFlow<Boolean> = googleAuthManager.needsDriveConsent
     val backupSettings: StateFlow<BackupSettings> = backupSettingsManager.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackupSettings())
-    
+
     private val _driveBackups = MutableStateFlow<List<DriveBackupInfo>>(emptyList())
     val driveBackups: StateFlow<List<DriveBackupInfo>> = _driveBackups.asStateFlow()
-    
+
     private val _driveOperation = MutableStateFlow<DriveOperationState>(DriveOperationState.Idle)
     val driveOperation: StateFlow<DriveOperationState> = _driveOperation.asStateFlow()
-    
+
     private val _showDriveRestoreDialog = MutableStateFlow<DriveBackupInfo?>(null)
     val showDriveRestoreDialog: StateFlow<DriveBackupInfo?> = _showDriveRestoreDialog.asStateFlow()
-    
+
     // Flag to trigger sign-in with Activity context
     private val _signInRequested = MutableStateFlow(false)
     val signInRequested: StateFlow<Boolean> = _signInRequested.asStateFlow()
-    
+
     // Kept for UI compatibility. Automatic screen entry no longer toggles this;
     // session restoration is performed silently from persisted account/token data.
     private val _sessionRestoreRequested = MutableStateFlow(false)
     val sessionRestoreRequested: StateFlow<Boolean> = _sessionRestoreRequested.asStateFlow()
-    
+
     // Flag to trigger consent flow with Activity context
     private val _consentRequested = MutableStateFlow(false)
     val consentRequested: StateFlow<Boolean> = _consentRequested.asStateFlow()
-    
+
     init {
         loadSettings()
         calculateStats()
@@ -132,7 +151,9 @@ class BackupRestoreViewModel @Inject constructor(
             } catch (e: Exception) {
                 _driveOperation.compareAndSet(
                     DriveOperationState.Idle,
-                    DriveOperationState.Error(e.message ?: "Could not initialize automatic backup state")
+                    DriveOperationState.Error(
+                        e.message ?: "Could not initialize automatic backup state"
+                    )
                 )
             }
         }
@@ -180,13 +201,15 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     private fun loadSettings() {
         viewModelScope.launch {
             context.dataStore.data.collect { preferences ->
-                _uiState.update { it.copy(
-                    includeLocalImages = preferences[INCLUDE_LOCAL_IMAGES_KEY] ?: true
-                ) }
+                _uiState.update {
+                    it.copy(
+                        includeLocalImages = preferences[INCLUDE_LOCAL_IMAGES_KEY] ?: true
+                    )
+                }
             }
         }
     }
@@ -293,17 +316,17 @@ class BackupRestoreViewModel @Inject constructor(
                 val trackCount = database.trackDao().getCount()
                 val artistCount = database.artistDao().getCount()
                 val eventCount = database.listeningEventDao().getCount()
-                
+
                 // Collect local image URLs using targeted queries instead of loading entire tables
                 val localImageUrls = mutableSetOf<String>()
-                
+
                 localImageUrls.addAll(database.trackDao().getLocalImageUrls())
                 localImageUrls.addAll(database.artistDao().getLocalImageUrls())
                 localImageUrls.addAll(database.albumDao().getLocalImageUrls())
                 database.enrichedMetadataDao().getLocalImageUrls().forEach { url ->
                     if (url.startsWith("file://")) localImageUrls.add(url)
                 }
-                
+
                 // Calculate size of referenced local images only
                 var localImageSize = 0L
                 var localImageCount = 0
@@ -333,38 +356,42 @@ class BackupRestoreViewModel @Inject constructor(
                         // Ignore invalid file paths
                     }
                 }
-                
+
                 // Estimate export size
                 val estimatedJsonSize = (trackCount + artistCount + eventCount) * 500L
-                val estimatedTotalSize = estimatedJsonSize + if (_uiState.value.includeLocalImages) {
-                    localImageSize
-                } else {
-                    profileImageSize
+                val estimatedTotalSize =
+                    estimatedJsonSize + if (_uiState.value.includeLocalImages) {
+                        localImageSize
+                    } else {
+                        profileImageSize
+                    }
+
+                _uiState.update {
+                    it.copy(
+                        trackCount = trackCount,
+                        artistCount = artistCount,
+                        eventCount = eventCount,
+                        localImageCount = localImageCount,
+                        localImageSizeBytes = localImageSize,
+                        estimatedExportSizeBytes = estimatedTotalSize,
+                        isLoading = false
+                    )
                 }
-                
-                _uiState.update { it.copy(
-                    trackCount = trackCount,
-                    artistCount = artistCount,
-                    eventCount = eventCount,
-                    localImageCount = localImageCount,
-                    localImageSizeBytes = localImageSize,
-                    estimatedExportSizeBytes = estimatedTotalSize,
-                    isLoading = false
-                ) }
             }
         }
     }
-    
+
     fun toggleIncludeLocalImages(include: Boolean) {
         viewModelScope.launch {
             context.dataStore.edit { it[INCLUDE_LOCAL_IMAGES_KEY] = include }
             backupSettingsManager.setIncludeLocalImages(include)
-            _uiState.update { it.copy(includeLocalImages = include)
+            _uiState.update {
+                it.copy(includeLocalImages = include)
             }
             calculateStats()
         }
     }
-    
+
     // LOCAL BACKUP
 
     /**
@@ -373,7 +400,7 @@ class BackupRestoreViewModel @Inject constructor(
     fun chooseLocalBackupFolder() {
         LocalBackupFolderPickerActivity.launch(context)
     }
-    
+
     /**
      * Export all data to a ZIP file.
      */
@@ -388,7 +415,7 @@ class BackupRestoreViewModel @Inject constructor(
             calculateStats()
         }
     }
-    
+
     /**
      * Start import process - shows conflict resolution dialog only if
      * existing data could conflict. On a fresh install, imports directly.
@@ -403,12 +430,11 @@ class BackupRestoreViewModel @Inject constructor(
         }
     }
 
-    private suspend fun hasExistingData(): Boolean =
-        database.trackDao().getCount() > 0 ||
-            database.artistDao().getCount() > 0 ||
-            database.listeningEventDao().getCount() > 0 ||
-            database.scrobbleArchiveDao().getTotalCount() > 0
-    
+    private suspend fun hasExistingData(): Boolean = database.trackDao().getCount() > 0 ||
+        database.artistDao().getCount() > 0 ||
+        database.listeningEventDao().getCount() > 0 ||
+        database.scrobbleArchiveDao().getTotalCount() > 0
+
     /**
      * Proceed with import after user selects conflict strategy.
      */
@@ -421,21 +447,21 @@ class BackupRestoreViewModel @Inject constructor(
             calculateStats()
         }
     }
-    
+
     /**
      * Cancel import.
      */
     fun cancelImport() {
         _showConflictDialog.value = null
     }
-    
+
     /**
      * Clear the import/export result after showing to user.
      */
     fun clearImportExportResult() {
         _importExportResult.value = null
     }
-    
+
     /**
      * Refresh stats (useful for pull-to-refresh or manual refresh).
      */
@@ -443,9 +469,9 @@ class BackupRestoreViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true) }
         calculateStats()
     }
-    
+
     // GOOGLE DRIVE BACKUP
-    
+
     /**
      * Request sign in - sets flag for Composable to handle with Activity context.
      */
@@ -454,10 +480,12 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.SigningIn
             )
-        ) return
+        ) {
+            return
+        }
         _signInRequested.value = true
     }
-    
+
     /**
      * Cancel sign in request (e.g., when Activity is unavailable).
      */
@@ -468,14 +496,14 @@ class BackupRestoreViewModel @Inject constructor(
             DriveOperationState.Idle
         )
     }
-    
+
     /**
      * Called by the Composable when it has Activity context for sign-in.
      */
     fun onSignInReady(activity: Activity) {
         if (!_signInRequested.value) return
         _signInRequested.value = false
-        
+
         viewModelScope.launch {
             try {
                 when (val result = googleAuthManager.signIn(activity)) {
@@ -505,14 +533,16 @@ class BackupRestoreViewModel @Inject constructor(
                                 .onFailure { error ->
                                     _driveOperation.value = DriveOperationState.Error(
                                         error.message
-                                            ?: "Google Drive connected, but backups could not be loaded"
+                                            ?: "Google Drive connected, but backups could not " +
+                                            "be loaded"
                                     )
                                 }
                         } else {
                             backupSettingsManager.setGoogleDriveEnabled(false)
                             scheduleAutomaticBackups(backupSettingsManager.settings.first())
                             _driveOperation.value = DriveOperationState.Error(
-                                "Google account connected, but Drive authorization did not complete. Please try signing in again."
+                                "Google account connected, but Drive authorization did not " +
+                                    "complete. Please try signing in again."
                             )
                         }
                     }
@@ -533,18 +563,18 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Get the pending intent for Drive consent flow.
      */
     fun getDriveConsentPendingIntent() = googleAuthManager.getDriveAuthorizationPendingIntent()
-    
+
     /**
      * Called after user completes consent flow (either approved or denied).
      */
     fun onConsentComplete(approved: Boolean) {
         _consentRequested.value = false
-        
+
         if (approved) {
             viewModelScope.launch {
                 try {
@@ -565,7 +595,8 @@ class BackupRestoreViewModel @Inject constructor(
                                 .onFailure { error ->
                                     _driveOperation.value = DriveOperationState.Error(
                                         error.message
-                                            ?: "Google Drive connected, but backups could not be loaded"
+                                            ?: "Google Drive connected, but backups could not " +
+                                            "be loaded"
                                     )
                                 }
                         } else {
@@ -578,7 +609,9 @@ class BackupRestoreViewModel @Inject constructor(
                                 _driveOperation.value = DriveOperationState.SigningIn
                             } else {
                                 _driveOperation.value = DriveOperationState.Error(
-                                    "Authorization incomplete. Please try signing out and signing in again."
+                                    "Authorization incomplete. Please try signing out and " +
+                                        "signing in " +
+                                        "again."
                                 )
                             }
                         }
@@ -592,7 +625,8 @@ class BackupRestoreViewModel @Inject constructor(
                             _driveOperation.value = DriveOperationState.SigningIn
                         } else {
                             _driveOperation.value = DriveOperationState.Error(
-                                "Failed to authorize Google Drive access. Please try again or sign out and sign in again."
+                                "Failed to authorize Google Drive access. Please try again or " +
+                                    "sign out and sign in again."
                             )
                         }
                     }
@@ -611,20 +645,22 @@ class BackupRestoreViewModel @Inject constructor(
                     backupSettingsManager.setGoogleDriveEnabled(false)
                     scheduleAutomaticBackups(backupSettingsManager.settings.first())
                     _driveOperation.value = DriveOperationState.Error(
-                        "Google Drive access was denied. Sign out and sign in again when you want to enable Drive backups."
+                        "Google Drive access was denied. Sign out and sign in again when " +
+                            "you want to enable Drive backups."
                     )
                 } catch (e: CancellationException) {
                     _driveOperation.value = DriveOperationState.Idle
                     throw e
                 } catch (e: Exception) {
                     _driveOperation.value = DriveOperationState.Error(
-                        e.message ?: "Could not disable Google Drive backups after consent was denied"
+                        e.message
+                            ?: "Could not disable Google Drive backups after consent was denied"
                     )
                 }
             }
         }
     }
-    
+
     /**
      * Sign out from Google. Automatic device backups keep running when an
      * interval is configured; only the Drive portion is disabled.
@@ -634,7 +670,9 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.Loading
             )
-        ) return
+        ) {
+            return
+        }
 
         applicationScope.launch {
             try {
@@ -658,7 +696,7 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Load backups from Google Drive.
      */
@@ -667,7 +705,9 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.Loading
             )
-        ) return
+        ) {
+            return
+        }
 
         viewModelScope.launch {
             refreshDriveBackups()
@@ -688,15 +728,19 @@ class BackupRestoreViewModel @Inject constructor(
         return result
     }
 
-    
     /**
      * Backup to Google Drive NOW.
      */
+
     /**
      * Reports the run that just finished. A cancelled run leaves the operation Idle, which is
      * not a failure and is deliberately not reported.
      */
-    private fun reportDriveBackup(operation: DriveOperationState, sizeBytes: Long, startedAt: Long) {
+    private fun reportDriveBackup(
+        operation: DriveOperationState,
+        sizeBytes: Long,
+        startedAt: Long
+    ) {
         val success = when (operation) {
             is DriveOperationState.Success -> true
             is DriveOperationState.Error -> false
@@ -723,13 +767,16 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.Uploading(0f)
             )
-        ) return
-        
+        ) {
+            return
+        }
+
         applicationScope.launch {
             val settings = backupSettingsManager.settings.first()
             if (!settings.isGoogleDriveEnabled || googleAuthManager.getAccessToken() == null) {
                 _driveOperation.value = DriveOperationState.Error(
-                    "Google Drive is not authorized. Sign out and sign in again to enable Drive backups."
+                    "Google Drive is not authorized. Sign out and sign in again to " +
+                        "enable Drive backups."
                 )
                 return@launch
             }
@@ -740,32 +787,36 @@ class BackupRestoreViewModel @Inject constructor(
             )
             var statusStarted = false
             val startedAt = System.currentTimeMillis()
-            
+
             try {
                 updateLastBackupSafely(BackupStatus.IN_PROGRESS)
                 statusStarted = true
-                
+
                 val exportResult = importExportManager.exportToFile(
                     tempFile,
                     settings.includeLocalImages
                 )
-                
+
                 if (exportResult is ImportExportResult.Error) {
                     updateLastBackupSafely(BackupStatus.FAILED)
-                    _driveOperation.value = DriveOperationState.Error("Failed to create backup: ${exportResult.message}")
+                    _driveOperation.value =
+                        DriveOperationState.Error(
+                            "Failed to create backup: ${exportResult.message}"
+                        )
                     return@launch
                 }
-                
+
                 // Upload to Drive
                 val uploadResult = driveService.uploadBackup(tempFile) { progress ->
                     _driveOperation.value = DriveOperationState.Uploading(progress)
                 }
-                
+
                 when (uploadResult) {
                     is DriveBackupResult.Success -> {
                         updateLastBackupSafely(BackupStatus.SUCCESS)
                         refreshDriveBackups()
-                        _driveOperation.value = DriveOperationState.Success("Backup uploaded successfully")
+                        _driveOperation.value =
+                            DriveOperationState.Success("Backup uploaded successfully")
                     }
                     is DriveBackupResult.Error -> {
                         updateLastBackupSafely(BackupStatus.FAILED)
@@ -788,7 +839,7 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Start restore from Drive - shows confirmation dialog only if
      * existing data could conflict. On a fresh install, restores directly.
@@ -803,14 +854,14 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Cancel Drive restore.
      */
     fun cancelDriveRestore() {
         _showDriveRestoreDialog.value = null
     }
-    
+
     /**
      * Restore from Google Drive.
      */
@@ -821,15 +872,17 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.Downloading(0f)
             )
-        ) return
-        
+        ) {
+            return
+        }
+
         applicationScope.launch {
             try {
                 // Download backup
                 val downloadResult = driveService.downloadBackup(backup.fileId) { progress ->
                     _driveOperation.value = DriveOperationState.Downloading(progress)
                 }
-                
+
                 when (downloadResult) {
                     is DriveRestoreResult.Success -> {
                         _driveOperation.value = DriveOperationState.Restoring
@@ -842,7 +895,7 @@ class BackupRestoreViewModel @Inject constructor(
                         } finally {
                             downloadResult.localFile.delete()
                         }
-                        
+
                         // Import results already drive the Settings message and onboarding completion.
                         _importExportResult.value = importResult
                         _driveOperation.value = DriveOperationState.Idle
@@ -862,7 +915,7 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Delete a backup from Google Drive.
      */
@@ -871,7 +924,9 @@ class BackupRestoreViewModel @Inject constructor(
                 DriveOperationState.Idle,
                 DriveOperationState.Loading
             )
-        ) return
+        ) {
+            return
+        }
 
         viewModelScope.launch {
             val success = driveService.deleteBackup(backup.fileId)
@@ -890,7 +945,7 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }
     }
-    
+
     /**
      * Set backup interval and schedule the automatic device/Drive worker.
      */
@@ -907,7 +962,7 @@ class BackupRestoreViewModel @Inject constructor(
             scheduleAutomaticBackups(backupSettingsManager.settings.first())
         }
     }
-    
+
     /**
      * Set Wi-Fi only preference and update Drive constraints without disabling
      * the device-copy portion of automatic backups.
@@ -918,7 +973,7 @@ class BackupRestoreViewModel @Inject constructor(
             scheduleAutomaticBackups(backupSettingsManager.settings.first())
         }
     }
-    
+
     /**
      * Clear drive operation state.
      */
@@ -944,21 +999,21 @@ class BackupRestoreViewModel @Inject constructor(
 data class BackupRestoreUiState(
     val isLoading: Boolean = true,
     val includeLocalImages: Boolean = true,
-    
+
     // Data counts
     val trackCount: Int = 0,
     val artistCount: Int = 0,
     val eventCount: Int = 0,
-    
+
     // Local image stats
     val localImageCount: Int = 0,
     val localImageSizeBytes: Long = 0,
-    
+
     // Export estimation
     val estimatedExportSizeBytes: Long = 0
 ) {
     val totalRecords: Int get() = trackCount + artistCount + eventCount
-    
+
     val localImageSizeFormatted: String get() = localImageSizeBytes.formatBytes()
     val estimatedExportSizeFormatted: String get() = estimatedExportSizeBytes.formatBytes()
 }

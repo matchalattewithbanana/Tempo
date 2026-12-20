@@ -6,6 +6,14 @@ import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Singleton
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -13,28 +21,20 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.Response
-import java.io.IOException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONObject
-import java.security.MessageDigest
-import java.security.SecureRandom
-import javax.inject.Inject
-import javax.inject.Named
-import javax.inject.Singleton
 
 /**
  * Spotify OAuth 2.0 PKCE authentication flow manager.
@@ -47,15 +47,14 @@ class SpotifyAuthManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "SpotifyAuthManager"
-        
+
         // Set in local.properties
         val CLIENT_ID: String = me.avinas.tempo.BuildConfig.SPOTIFY_CLIENT_ID
 
-        
         // PKCE constants
         private const val CODE_VERIFIER_LENGTH = 64
         private const val CODE_CHALLENGE_METHOD = "S256"
-        
+
         // Buffer time before token expiry to refresh (5 minutes)
         private const val TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000L
     }
@@ -69,7 +68,7 @@ class SpotifyAuthManager @Inject constructor(
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.NotConnected)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
-    
+
     // Mutex to prevent race condition during token refresh
     private val tokenRefreshMutex = Mutex()
     private val sessions = AccountSessionGate<() -> Unit> { it() }
@@ -89,9 +88,7 @@ class SpotifyAuthManager @Inject constructor(
 
     fun isConfigured(): Boolean = effectiveClientId().matches(Regex("[0-9a-fA-F]{32}"))
 
-    fun isConnected(): Boolean {
-        return tokenStorage.getAccessToken() != null
-    }
+    fun isConnected(): Boolean = tokenStorage.getAccessToken() != null
 
     /** Null if not authenticated, invalidated while waiting, or if refresh fails. */
     suspend fun getValidAccessToken(): String? = getValidAccessToken(sessions.read { it })
@@ -102,13 +99,23 @@ class SpotifyAuthManager @Inject constructor(
     private suspend fun getValidAccessToken(generation: Long): String? =
         tokenRefreshMutex.withLock {
             val session = sessions.ifCurrent(generation) {
-                TokenSession(generation, effectiveClientId(), tokenStorage.getAccessToken(),
-                    tokenStorage.getRefreshToken(), tokenStorage.getTokenExpiresAt(), tokenStorage.getScope())
+                TokenSession(
+                    generation,
+                    effectiveClientId(),
+                    tokenStorage.getAccessToken(),
+                    tokenStorage.getRefreshToken(),
+                    tokenStorage.getTokenExpiresAt(),
+                    tokenStorage.getScope()
+                )
             } ?: return@withLock null
             if (session.accessToken == null) return@withLock null
-            if (session.expiresAt != null && System.currentTimeMillis() > session.expiresAt - TOKEN_REFRESH_BUFFER_MS) {
+            if (session.expiresAt != null &&
+                System.currentTimeMillis() > session.expiresAt - TOKEN_REFRESH_BUFFER_MS
+            ) {
                 refreshAccessToken(session)
-            } else sessions.ifCurrent(generation) { session.accessToken }
+            } else {
+                sessions.ifCurrent(generation) { session.accessToken }
+            }
         }
 
     internal data class ImportSession(val generation: Long, val cursorOwner: String)
@@ -124,34 +131,36 @@ class SpotifyAuthManager @Inject constructor(
      * Register before an import can wait on its mutex. Cancelling this child stops the
      * obsolete import without cancelling the worker or the caller's UI coroutine.
      */
-    internal suspend fun <T> withImportSession(
-        action: suspend (ImportSession) -> T,
-    ): T? = coroutineScope {
-        val generation = sessions.read { it }
-        val session = withContext(Dispatchers.IO) {
-            sessions.ifCurrent(generation) {
-                if (isConnected()) ImportSession(generation, tokenStorage.getOrCreateImportOwner())
-                else null
-            }
-        } ?: return@coroutineScope null
+    internal suspend fun <T> withImportSession(action: suspend (ImportSession) -> T): T? =
+        coroutineScope {
+            val generation = sessions.read { it }
+            val session = withContext(Dispatchers.IO) {
+                sessions.ifCurrent(generation) {
+                    if (isConnected()) {
+                        ImportSession(generation, tokenStorage.getOrCreateImportOwner())
+                    } else {
+                        null
+                    }
+                }
+            } ?: return@coroutineScope null
 
-        val task = async(start = CoroutineStart.LAZY) {
-            ensureImportSession(session)
-            action(session).also { ensureImportSession(session) }
+            val task = async(start = CoroutineStart.LAZY) {
+                ensureImportSession(session)
+                action(session).also { ensureImportSession(session) }
+            }
+            val cancel: () -> Unit = { task.cancel() }
+            if (!sessions.register(generation, cancel)) return@coroutineScope null
+            try {
+                val result = task.await()
+                sessions.ifCurrent(generation) { result }
+            } catch (cancelled: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                if (sessions.ifCurrent(generation) { true } == true) throw cancelled
+                null
+            } finally {
+                sessions.finish(cancel)
+            }
         }
-        val cancel: () -> Unit = { task.cancel() }
-        if (!sessions.register(generation, cancel)) return@coroutineScope null
-        try {
-            val result = task.await()
-            sessions.ifCurrent(generation) { result }
-        } catch (cancelled: CancellationException) {
-            currentCoroutineContext().ensureActive()
-            if (sessions.ifCurrent(generation) { true } == true) throw cancelled
-            null
-        } finally {
-            sessions.finish(cancel)
-        }
-    }
 
     /** Route client configuration through the same invalidation boundary as auth requests. */
     fun setClientId(clientId: String) = sessions.replace {
@@ -169,7 +178,10 @@ class SpotifyAuthManager @Inject constructor(
         val state = generateCodeVerifier()
         tokenStorage.savePendingAuth(verifier, state)
         _authState.value = AuthState.Connecting
-        Intent(Intent.ACTION_VIEW, Uri.parse(buildAuthorizationUrl(generateCodeChallenge(verifier), state)))
+        Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse(buildAuthorizationUrl(generateCodeChallenge(verifier), state))
+        )
     }
 
     /** Only a callback matching the current, single-use persisted state can alter auth state. */
@@ -183,8 +195,11 @@ class SpotifyAuthManager @Inject constructor(
             tokenStorage.clearPendingAuth()
             if (error != null || code == null) {
                 _authState.value = AuthState.Error(
-                    if (error == "access_denied") "You cancelled the Spotify login"
-                    else "Authentication failed. Please try again."
+                    if (error == "access_denied") {
+                        "You cancelled the Spotify login"
+                    } else {
+                        "Authentication failed. Please try again."
+                    }
                 )
                 return@read null
             }
@@ -193,77 +208,95 @@ class SpotifyAuthManager @Inject constructor(
         return exchangeCodeForTokens(requireNotNull(code), attempt)
     }
 
-    private suspend fun exchangeCodeForTokens(code: String, attempt: ExchangeAttempt): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val body = FormBody.Builder()
-                .add("client_id", attempt.clientId)
-                .add("grant_type", "authorization_code")
-                .add("code", code)
-                .add("redirect_uri", SpotifyApi.REDIRECT_URI)
-                .add("code_verifier", attempt.verifier).build()
-            val response = requestTokens(body, attempt.generation) ?: return@withContext false
-            currentCoroutineContext().ensureActive()
-            if (response.code in 200..299 && response.body != null) {
-                val json = JSONObject(response.body)
+    private suspend fun exchangeCodeForTokens(code: String, attempt: ExchangeAttempt): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val body = FormBody.Builder()
+                    .add("client_id", attempt.clientId)
+                    .add("grant_type", "authorization_code")
+                    .add("code", code)
+                    .add("redirect_uri", SpotifyApi.REDIRECT_URI)
+                    .add("code_verifier", attempt.verifier).build()
+                val response = requestTokens(body, attempt.generation) ?: return@withContext false
+                currentCoroutineContext().ensureActive()
+                if (response.code in 200..299 && response.body != null) {
+                    val json = JSONObject(response.body)
+                    sessions.ifCurrent(attempt.generation) {
+                        tokenStorage.saveTokens(
+                            json.getString("access_token"),
+                            json.optString("refresh_token"),
+                            System.currentTimeMillis() + json.getInt("expires_in") * 1000L,
+                            json.optString("scope")
+                        )
+                        _authState.value = AuthState.Connected(null)
+                        true
+                    } ?: false
+                } else {
+                    sessions.ifCurrent(attempt.generation) {
+                        _authState.value =
+                            AuthState.Error("Failed to get access token")
+                    }
+                    false
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // A cancelled/obsolete call must not overwrite a newer login or disconnected state.
                 sessions.ifCurrent(attempt.generation) {
-                    tokenStorage.saveTokens(
-                        json.getString("access_token"), json.optString("refresh_token"),
-                        System.currentTimeMillis() + json.getInt("expires_in") * 1000L,
-                        json.optString("scope")
-                    )
-                    _authState.value = AuthState.Connected(null)
-                    true
-                } ?: false
-            } else {
-                sessions.ifCurrent(attempt.generation) { _authState.value = AuthState.Error("Failed to get access token") }
+                    _authState.value =
+                        AuthState.Error("Spotify authentication failed")
+                }
+                Log.w(TAG, "Spotify token exchange failed")
                 false
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            // A cancelled/obsolete call must not overwrite a newer login or disconnected state.
-            sessions.ifCurrent(attempt.generation) { _authState.value = AuthState.Error("Spotify authentication failed") }
-            Log.w(TAG, "Spotify token exchange failed")
-            false
         }
-    }
 
-    private suspend fun refreshAccessToken(session: TokenSession): String? = withContext(Dispatchers.IO) {
-        try {
-            if (session.refreshToken == null) {
-                sessions.ifCurrent(session.generation) { disconnect() }
-                return@withContext null
-            }
-            val body = FormBody.Builder().add("client_id", session.clientId)
-                .add("grant_type", "refresh_token").add("refresh_token", session.refreshToken).build()
-            val response = requestTokens(body, session.generation) ?: return@withContext null
-            currentCoroutineContext().ensureActive()
-            if (response.code in 200..299 && response.body != null) {
-                val json = JSONObject(response.body)
-                sessions.ifCurrent(session.generation) {
-                    val token = json.getString("access_token")
-                    tokenStorage.saveTokens(token, json.optString("refresh_token", session.refreshToken),
-                        System.currentTimeMillis() + json.getInt("expires_in") * 1000L, session.scope)
-                    token
-                }
-            } else {
-                if (response.code == 400 || response.code == 401) {
+    private suspend fun refreshAccessToken(session: TokenSession): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                if (session.refreshToken == null) {
                     sessions.ifCurrent(session.generation) { disconnect() }
+                    return@withContext null
                 }
+                val body = FormBody.Builder().add("client_id", session.clientId)
+                    .add(
+                        "grant_type",
+                        "refresh_token"
+                    ).add("refresh_token", session.refreshToken).build()
+                val response = requestTokens(body, session.generation) ?: return@withContext null
+                currentCoroutineContext().ensureActive()
+                if (response.code in 200..299 && response.body != null) {
+                    val json = JSONObject(response.body)
+                    sessions.ifCurrent(session.generation) {
+                        val token = json.getString("access_token")
+                        tokenStorage.saveTokens(
+                            token,
+                            json.optString("refresh_token", session.refreshToken),
+                            System.currentTimeMillis() + json.getInt("expires_in") * 1000L,
+                            session.scope
+                        )
+                        token
+                    }
+                } else {
+                    if (response.code == 400 || response.code == 401) {
+                        sessions.ifCurrent(session.generation) { disconnect() }
+                    }
+                    null
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Spotify token refresh failed")
                 null
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Log.w(TAG, "Spotify token refresh failed")
-            null
         }
-    }
 
     /** Async OkHttp allows coroutine cancellation and disconnect to cancel outstanding calls. */
     private suspend fun requestTokens(body: FormBody, generation: Long): TokenResponse? {
-        val call = okHttpClient.newCall(Request.Builder().url(SpotifyApi.TOKEN_URL)
-            .post(body).header("Content-Type", "application/x-www-form-urlencoded").build())
+        val call = okHttpClient.newCall(
+            Request.Builder().url(SpotifyApi.TOKEN_URL)
+                .post(body).header("Content-Type", "application/x-www-form-urlencoded").build()
+        )
         val cancel: () -> Unit = { call.cancel() }
         if (!sessions.register(generation, cancel)) return null
         try {
@@ -292,20 +325,31 @@ class SpotifyAuthManager @Inject constructor(
         try {
             tokenStorage.clearTokens()
         } finally {
-            try { tokenStorage.clearPendingAuth() }
-            finally { _authState.value = AuthState.NotConnected }
+            try {
+                tokenStorage.clearPendingAuth()
+            } finally {
+                _authState.value = AuthState.NotConnected
+            }
         }
     }
 
-    private data class ExchangeAttempt(val generation: Long, val clientId: String, val verifier: String)
+    private data class ExchangeAttempt(
+        val generation: Long,
+        val clientId: String,
+        val verifier: String
+    )
     private data class TokenSession(
-        val generation: Long, val clientId: String, val accessToken: String?,
-        val refreshToken: String?, val expiresAt: Long?, val scope: String?
+        val generation: Long,
+        val clientId: String,
+        val accessToken: String?,
+        val refreshToken: String?,
+        val expiresAt: Long?,
+        val scope: String?
     )
     private data class TokenResponse(val code: Int, val body: String?)
 
-    private fun buildAuthorizationUrl(codeChallenge: String, state: String): String {
-        return Uri.parse(SpotifyApi.AUTH_URL).buildUpon()
+    private fun buildAuthorizationUrl(codeChallenge: String, state: String): String =
+        Uri.parse(SpotifyApi.AUTH_URL).buildUpon()
             .appendQueryParameter("client_id", effectiveClientId())
             .appendQueryParameter("response_type", "code")
             .appendQueryParameter("redirect_uri", SpotifyApi.REDIRECT_URI)
@@ -315,7 +359,6 @@ class SpotifyAuthManager @Inject constructor(
             .appendQueryParameter("scope", SpotifyApi.SCOPES)
             .build()
             .toString()
-    }
 
     /**
      * PKCE allows 43-128 characters from the unreserved URI set.

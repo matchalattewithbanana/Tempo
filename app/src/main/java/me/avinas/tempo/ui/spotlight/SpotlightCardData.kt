@@ -10,7 +10,7 @@ import java.io.Serializable
 @Immutable
 sealed class SpotlightCardData : Serializable {
     abstract val id: String
-    
+
     // 1. Cosmic Clock (Day vs Night) - Replaces basic time distribution
     @Immutable
     data class CosmicClock(
@@ -21,7 +21,8 @@ sealed class SpotlightCardData : Serializable {
         val nightTopGenre: String,
         val sunListenerType: String, // "Sun Chaser" or "Moon Owl"
         val hourlyLevels: List<Int>, // 24 values representing activity level 0-100 for each hour
-        val confidence: String = "MEDIUM" // Phase 3: HIGH/MEDIUM/LOW data quality
+        // Phase 3: HIGH/MEDIUM/LOW data quality
+        val confidence: String = "MEDIUM"
     ) : SpotlightCardData()
 
     // 2. Weekend Warrior (Weekday vs Weekend)
@@ -32,7 +33,8 @@ sealed class SpotlightCardData : Serializable {
         val weekendAverage: Int,
         val warriorType: String, // "Weekend Warrior", "Daily Grinder", "Consistent Vibez"
         val percentageDifference: Int,
-        val confidence: String = "MEDIUM" // Phase 3: HIGH/MEDIUM/LOW data quality
+        // Phase 3: HIGH/MEDIUM/LOW data quality
+        val confidence: String = "MEDIUM"
     ) : SpotlightCardData()
 
     // 3. The Forgotten Favorite (Nostalgia)
@@ -53,7 +55,8 @@ sealed class SpotlightCardData : Serializable {
         val durationMinutes: Int,
         val date: String,
         val timeOfDay: String, // "Tuesday Afternoon"
-        val topArtist: String? // Optional: who you were listening to
+        // Optional: who you were listening to
+        val topArtist: String?
     ) : SpotlightCardData()
 
     // 5. New Obsession (Discovery)
@@ -65,9 +68,10 @@ sealed class SpotlightCardData : Serializable {
         val playCount: Int,
         val daysKnown: Int,
         val percentOfListening: Int, // % of total listening since discovery
-        val confidence: String = "MEDIUM" // Phase 3: HIGH/MEDIUM/LOW data quality
+        // Phase 3: HIGH/MEDIUM/LOW data quality
+        val confidence: String = "MEDIUM"
     ) : SpotlightCardData()
-    
+
     // Enhanced Existing Cards
 
     @Immutable
@@ -76,7 +80,8 @@ sealed class SpotlightCardData : Serializable {
         val artistName: String,
         val artistImageUrl: String?,
         val discoveryDate: String,
-        val daysBeforeMainstream: Int // Mock metric or real if possible
+        // Mock metric or real if possible
+        val daysBeforeMainstream: Int
     ) : SpotlightCardData()
 
     @Immutable
@@ -86,7 +91,6 @@ sealed class SpotlightCardData : Serializable {
         val peakTimeRange: String, // "22:00 - 02:00"
         val totalMinutes: Int
     ) : SpotlightCardData()
-
 
     // 8. Artist Loyalty ("The Deep Cut") -> Replaces "The Stan Card" concept
     @Immutable

@@ -4,28 +4,42 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.unit.dp
 import androidx.glance.ExperimentalGlanceApi
+import androidx.glance.GlanceModifier
 import androidx.glance.action.Action
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
-import me.avinas.tempo.MainActivity
-import me.avinas.tempo.TempoApplication
-import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.widget.*
-import androidx.compose.ui.unit.dp
-import androidx.glance.GlanceModifier
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.layout.fillMaxSize
 import androidx.work.Constraints
-import androidx.work.workDataOf
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
-import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
+import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
+import me.avinas.tempo.MainActivity
+import me.avinas.tempo.TempoApplication
+import me.avinas.tempo.data.stats.TimeRange
+import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
+import me.avinas.tempo.widget.TempoAppWidget
+import me.avinas.tempo.widget.TempoArtistWidget
+import me.avinas.tempo.widget.TempoArtistWidgetReceiver
+import me.avinas.tempo.widget.TempoDashboardWidget
+import me.avinas.tempo.widget.TempoDashboardWidgetReceiver
+import me.avinas.tempo.widget.TempoDiscoveryWidget
+import me.avinas.tempo.widget.TempoDiscoveryWidgetReceiver
+import me.avinas.tempo.widget.TempoHeatmapWidget
+import me.avinas.tempo.widget.TempoHeatmapWidgetReceiver
+import me.avinas.tempo.widget.TempoMilestoneWidget
+import me.avinas.tempo.widget.TempoMilestoneWidgetReceiver
+import me.avinas.tempo.widget.TempoMixWidget
+import me.avinas.tempo.widget.TempoMixWidgetReceiver
+import me.avinas.tempo.widget.TempoWidgetReceiver
+import me.avinas.tempo.widget.WidgetWorker
 
 object WidgetHub {
     val CornerRadius = 24.dp
@@ -51,10 +65,8 @@ object WidgetHub {
     const val PREF_MIX_CHART_DATA = "mix_chart_data"
 }
 
-fun GlanceModifier.appWidgetBackground(): GlanceModifier {
-    return this.fillMaxSize()
-        .cornerRadius(WidgetHub.CornerRadius)
-}
+fun GlanceModifier.appWidgetBackground(): GlanceModifier = this.fillMaxSize()
+    .cornerRadius(WidgetHub.CornerRadius)
 
 private const val PERIODIC_WORK_NAME = "TempoWidgetPeriodicWork"
 
@@ -64,7 +76,7 @@ private const val HISTORY_WORK_NAME = "TempoWidgetHistoryWork"
 
 internal enum class WidgetType(
     val receiver: Class<out GlanceAppWidgetReceiver>,
-    val createWidget: () -> GlanceAppWidget,
+    val createWidget: () -> GlanceAppWidget
 ) {
     WEEKLY(TempoWidgetReceiver::class.java, ::TempoAppWidget),
     ARTIST(TempoArtistWidgetReceiver::class.java, ::TempoArtistWidget),
@@ -72,12 +84,14 @@ internal enum class WidgetType(
     DISCOVERY(TempoDiscoveryWidgetReceiver::class.java, ::TempoDiscoveryWidget),
     HEATMAP(TempoHeatmapWidgetReceiver::class.java, ::TempoHeatmapWidget),
     MILESTONE(TempoMilestoneWidgetReceiver::class.java, ::TempoMilestoneWidget),
-    MIX(TempoMixWidgetReceiver::class.java, ::TempoMixWidget),
+    MIX(TempoMixWidgetReceiver::class.java, ::TempoMixWidget)
 }
 
 internal fun placedWidgets(context: Context): Map<WidgetType, IntArray> {
     val manager = AppWidgetManager.getInstance(context) ?: return emptyMap()
-    return WidgetType.entries.associateWith { manager.getAppWidgetIds(ComponentName(context, it.receiver)) }
+    return WidgetType.entries.associateWith {
+        manager.getAppWidgetIds(ComponentName(context, it.receiver))
+    }
         .filterValues { it.isNotEmpty() }
 }
 
@@ -96,7 +110,10 @@ internal object WidgetNavigation {
         val destination = if (today) TODAY_STATS else WEEKLY_STATS
         val intent = Intent(context, MainActivity::class.java)
             .setAction("${context.packageName}.$destination")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
             .putExtra("navigate_to", destination)
         return actionStartActivity(intent)
     }
@@ -107,7 +124,9 @@ internal fun scheduleWidgetUpdateAfterHistoryChange(context: Context) {
         .setInputData(workDataOf(WidgetWorker.ALLOW_UNCHANGED_SKIP to true))
         .setInitialDelay(30, TimeUnit.SECONDS)
         .build()
-    WorkManager.getInstance(context).enqueueUniqueWork(HISTORY_WORK_NAME, ExistingWorkPolicy.KEEP, work)
+    WorkManager.getInstance(
+        context
+    ).enqueueUniqueWork(HISTORY_WORK_NAME, ExistingWorkPolicy.KEEP, work)
 }
 
 fun scheduleImmediateWidgetUpdate(context: Context) {
@@ -120,7 +139,7 @@ fun scheduleImmediateWidgetUpdate(context: Context) {
         // worker rebuilds every widget from current data. REPLACE would restart the work and
         // delay it each time another widget's onUpdate arrived.
         ExistingWorkPolicy.KEEP,
-        workRequest,
+        workRequest
     )
 }
 
@@ -132,7 +151,8 @@ fun schedulePeriodicWidgetUpdate(context: Context) {
 
     val periodicWork = PeriodicWorkRequest.Builder(
         WidgetWorker::class.java,
-        3, TimeUnit.HOURS
+        3,
+        TimeUnit.HOURS
     )
         .setConstraints(constraints)
         .build()
@@ -161,19 +181,19 @@ fun cancelPeriodicWidgetUpdateIfUnused(context: Context) {
     }
 }
 
-    /**
-     * Calculates the optimal pixel size for generating a widget bitmap.
-     * 
-     * We simply convert the DP size to Pixels using the device density.
-     * Previously invalidly scaled by 2.5x which caused RemoteViews memory crashes (20MB+ bitmaps).
-     * Now returns exact screen-density pixels.
-     */
-    fun getPixelSize(context: Context, size: androidx.compose.ui.unit.DpSize): android.util.Size {
-        val density = context.resources.displayMetrics.density
-        // Just convert DP to PX. No extra usage of "scaleFactor" needed as density already covers it.
-        // Clamped to the app-wide bitmap ceiling so a host reporting an absurd widget size cannot
-        // drive BitmapGenerator's createBitmap(width, height) allocations past it.
-        val widthPx = (size.width.value * density).toInt().coerceIn(100, MAX_SAFE_BITMAP_EDGE_PX)
-        val heightPx = (size.height.value * density).toInt().coerceIn(100, MAX_SAFE_BITMAP_EDGE_PX)
-        return android.util.Size(widthPx, heightPx)
-    }
+/**
+ * Calculates the optimal pixel size for generating a widget bitmap.
+ *
+ * We simply convert the DP size to Pixels using the device density.
+ * Previously invalidly scaled by 2.5x which caused RemoteViews memory crashes (20MB+ bitmaps).
+ * Now returns exact screen-density pixels.
+ */
+fun getPixelSize(context: Context, size: androidx.compose.ui.unit.DpSize): android.util.Size {
+    val density = context.resources.displayMetrics.density
+    // Just convert DP to PX. No extra usage of "scaleFactor" needed as density already covers it.
+    // Clamped to the app-wide bitmap ceiling so a host reporting an absurd widget size cannot
+    // drive BitmapGenerator's createBitmap(width, height) allocations past it.
+    val widthPx = (size.width.value * density).toInt().coerceIn(100, MAX_SAFE_BITMAP_EDGE_PX)
+    val heightPx = (size.height.value * density).toInt().coerceIn(100, MAX_SAFE_BITMAP_EDGE_PX)
+    return android.util.Size(widthPx, heightPx)
+}

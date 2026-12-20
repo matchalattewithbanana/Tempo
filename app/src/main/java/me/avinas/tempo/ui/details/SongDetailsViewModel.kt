@@ -1,7 +1,5 @@
 package me.avinas.tempo.ui.details
 
-import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
-
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -12,6 +10,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
+import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -23,6 +24,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.data.analytics.AnalyticsTracker
+import me.avinas.tempo.data.analytics.FeatureFirstUsed
+import me.avinas.tempo.data.analytics.TempoFeature
 import me.avinas.tempo.data.enrichment.CoverArtCandidate
 import me.avinas.tempo.data.enrichment.CoverArtLookupStatus
 import me.avinas.tempo.data.enrichment.CoverArtPickerService
@@ -30,30 +34,25 @@ import me.avinas.tempo.data.enrichment.CoverArtProvider
 import me.avinas.tempo.data.enrichment.UserCoverArtStore
 import me.avinas.tempo.data.enrichment.isUserCoverArtUrl
 import me.avinas.tempo.data.local.dao.ListeningEventDao
+import me.avinas.tempo.data.local.dao.isLocalBackupArtwork
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
-import me.avinas.tempo.data.repository.StatsRepository
-import me.avinas.tempo.data.repository.ManualMetadataRepository
 import me.avinas.tempo.data.repository.ManualField
+import me.avinas.tempo.data.repository.ManualMetadataRepository
+import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackAliasRepository
+import me.avinas.tempo.data.repository.TrackAudioFeatures
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
 import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.data.repository.TrackAudioFeatures
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.data.stats.TrackEngagement
 import me.avinas.tempo.worker.EnrichmentWorker
-import java.time.Instant
-import java.time.ZoneId
-import javax.inject.Inject
-import me.avinas.tempo.data.analytics.AnalyticsTracker
-import me.avinas.tempo.data.analytics.FeatureFirstUsed
-import me.avinas.tempo.data.analytics.TempoFeature
 
 /**
  * ViewModel for Song Details screen.
@@ -135,8 +134,12 @@ class SongDetailsViewModel @Inject constructor(
                 lateinit var events: List<ListeningEvent>
                 coroutineScope {
                     val detailsDeferred = async { statsRepository.getTrackDetails(trackId) }
-                    val historyDeferred = async { statsRepository.getTrackListeningHistory(trackId, TimeRange.ALL_TIME) }
-                    val enrichedDeferred = async { enrichedMetadataRepository.forTrackSync(trackId) }
+                    val historyDeferred =
+                        async {
+                            statsRepository.getTrackListeningHistory(trackId, TimeRange.ALL_TIME)
+                        }
+                    val enrichedDeferred =
+                        async { enrichedMetadataRepository.forTrackSync(trackId) }
                     val featuresDeferred = async { statsRepository.getTrackAudioFeatures(trackId) }
                     val engagementDeferred = async { statsRepository.getTrackEngagement(trackId) }
                     val eventsDeferred = async { listeningEventDao.getEventsForTrack(trackId) }
@@ -154,8 +157,12 @@ class SongDetailsViewModel @Inject constructor(
                     val genres = enrichedMetadata.genres
                     if (tags.isNotEmpty() || genres.isNotEmpty()) {
                         TagBasedMoodAnalyzer.getMoodSummary(tags, genres)
-                    } else null
-                } else null
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
 
                 // Reported only when a mood was actually derived, and not on the quiet reload that
                 // fires when metadata arrives late, so a user reading this track is counted once.
@@ -200,14 +207,14 @@ class SongDetailsViewModel @Inject constructor(
                 val previewUrl = enrichedMetadata?.previewUrl ?: enrichedMetadata?.spotifyPreviewUrl
 
                 // Streaming URLs
-                val spotifyTrackUrl = details.spotifyUrl 
-                    ?: enrichedMetadata?.spotifyTrackUrl 
+                val spotifyTrackUrl = details.spotifyUrl
+                    ?: enrichedMetadata?.spotifyTrackUrl
                     ?: enrichedMetadata?.spotifyId?.let { "https://open.spotify.com/track/$it" }
                 val appleMusicUrl = details.appleMusicUrl ?: enrichedMetadata?.appleMusicUrl
 
                 if (currentGeneration != trackDetailsLoadGeneration) return@launch
 
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
                         trackDetails = details,
@@ -215,9 +222,10 @@ class SongDetailsViewModel @Inject constructor(
                         moodSummary = moodSummary,
                         audioFeatures = audioFeatures,
                         engagement = engagement,
-                        genre = enrichedMetadata?.genres?.firstOrNull() 
+                        genre = enrichedMetadata?.genres?.firstOrNull()
                             ?: enrichedMetadata?.tags?.firstOrNull(),
-                        releaseDate = enrichedMetadata?.releaseDateFull ?: enrichedMetadata?.releaseDate,
+                        releaseDate =
+                        enrichedMetadata?.releaseDateFull ?: enrichedMetadata?.releaseDate,
                         releaseYear = enrichedMetadata?.releaseYear,
                         recordLabel = enrichedMetadata?.recordLabel,
                         previewUrl = previewUrl,
@@ -226,32 +234,39 @@ class SongDetailsViewModel @Inject constructor(
                         peakBingeDay = peakBinge,
                         habitualHour = habitualHour,
                         habitualHourOfDay = habitualHourOfDay,
-                        isManualCover = enrichedMetadata?.albumArtSource == AlbumArtSource.USER_SELECTED
-                    ) 
+                        isManualCover =
+                        enrichedMetadata?.albumArtSource == AlbumArtSource.USER_SELECTED
+                    )
                 }
 
                 // On-demand enrichment trigger
-                if (!hasTriggeredOnDemandEnrichment
-                    && (details.track.albumArtUrl.isNullOrBlank() || enrichedMetadata?.enrichmentStatus == EnrichmentStatus.PENDING)
-                    && enrichedMetadata?.enrichmentStatus != EnrichmentStatus.ENRICHED) {
+                if (!hasTriggeredOnDemandEnrichment &&
+                    (
+                        details.track.albumArtUrl.isNullOrBlank() ||
+                            enrichedMetadata?.enrichmentStatus == EnrichmentStatus.PENDING
+                        ) &&
+                    enrichedMetadata?.enrichmentStatus != EnrichmentStatus.ENRICHED
+                ) {
                     hasTriggeredOnDemandEnrichment = true
                     enrichedMetadataRepository.markForReEnrichment(trackId)
                     EnrichmentWorker.enqueueImmediate(context, trackId)
                 }
             } catch (e: Exception) {
                 if (currentGeneration != trackDetailsLoadGeneration) return@launch
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
                         error = e.message ?: "Failed to load track details"
-                    ) 
+                    )
                 }
             }
         }
     }
 
     fun showDurationEditor() {
-        _uiState.update { it.copy(durationEditor = it.trackDetails?.track, manualMetadataError = false) }
+        _uiState.update {
+            it.copy(durationEditor = it.trackDetails?.track, manualMetadataError = false)
+        }
     }
 
     fun dismissDurationEditor() {
@@ -267,19 +282,27 @@ class SongDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val saved = manualMetadataRepository.saveDuration(original, draft)
-                _uiState.update { state -> state.copy(
-                    durationEditor = null,
-                    isSavingManualMetadata = false,
-                    trackDetails = state.trackDetails?.let { details ->
-                        details.copy(track = details.track.copy(
-                            duration = saved.duration, durationManuallySet = saved.durationManuallySet))
-                    },
-                ) }
+                _uiState.update { state ->
+                    state.copy(
+                        durationEditor = null,
+                        isSavingManualMetadata = false,
+                        trackDetails = state.trackDetails?.let { details ->
+                            details.copy(
+                                track = details.track.copy(
+                                    duration = saved.duration,
+                                    durationManuallySet = saved.durationManuallySet
+                                )
+                            )
+                        }
+                    )
+                }
                 loadTrackDetails(quiet = true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update { it.copy(isSavingManualMetadata = false, manualMetadataError = true) }
+                _uiState.update {
+                    it.copy(isSavingManualMetadata = false, manualMetadataError = true)
+                }
             }
         }
     }
@@ -290,7 +313,9 @@ class SongDetailsViewModel @Inject constructor(
 
     fun resetManualAlbumMembership() {
         if (_uiState.value.isResettingAlbumMembership) return
-        _uiState.update { it.copy(isResettingAlbumMembership = true, albumMembershipResetFailed = false) }
+        _uiState.update {
+            it.copy(isResettingAlbumMembership = true, albumMembershipResetFailed = false)
+        }
         viewModelScope.launch {
             try {
                 check(trackRepository.resetManualAlbumMembership(trackId) == 1)
@@ -323,7 +348,7 @@ class SongDetailsViewModel @Inject constructor(
                 coverPickerError = null,
                 coverCandidates = emptyList(),
                 coverProviderStatuses = CoverArtPickerService.REMOTE_PROVIDERS
-                    .associateWith { CoverArtLookupStatus.LOADING },
+                    .associateWith { CoverArtLookupStatus.LOADING }
             )
         }
         loadCoverCandidates()
@@ -340,7 +365,7 @@ class SongDetailsViewModel @Inject constructor(
                 isSavingCover = false,
                 isResettingCover = false,
                 selectedCoverProvider = null,
-                coverPickerError = null,
+                coverPickerError = null
             )
         }
     }
@@ -360,7 +385,11 @@ class SongDetailsViewModel @Inject constructor(
                 val failedProviders = CoverArtPickerService.REMOTE_PROVIDERS.filter {
                     currentStatuses[it] == CoverArtLookupStatus.ERROR
                 }
-                if (failedProviders.isNotEmpty()) failedProviders else CoverArtPickerService.REMOTE_PROVIDERS
+                if (failedProviders.isNotEmpty()) {
+                    failedProviders
+                } else {
+                    CoverArtPickerService.REMOTE_PROVIDERS
+                }
             }
 
             _uiState.update { state ->
@@ -369,9 +398,18 @@ class SongDetailsViewModel @Inject constructor(
                 state.copy(
                     isLoadingCoverCandidates = true,
                     coverPickerError = null,
-                    selectedCoverProvider = if (state.selectedCoverProvider in providersToSearch) null else state.selectedCoverProvider,
-                    coverCandidates = state.coverCandidates.filterNot { it.provider in providersToSearch },
-                    coverProviderStatuses = newStatuses,
+                    selectedCoverProvider = if (state.selectedCoverProvider in
+                        providersToSearch
+                    ) {
+                        null
+                    } else {
+                        state.selectedCoverProvider
+                    },
+                    coverCandidates = state.coverCandidates.filterNot {
+                        it.provider in
+                            providersToSearch
+                    },
+                    coverProviderStatuses = newStatuses
                 )
             }
 
@@ -382,30 +420,47 @@ class SongDetailsViewModel @Inject constructor(
                         val current = coverArtPickerService.currentCandidate(track, metadata)
                         if (current != null) {
                             state.copy(coverCandidates = listOf(current) + state.coverCandidates)
-                        } else state
-                    } else state
+                        } else {
+                            state
+                        }
+                    } else {
+                        state
+                    }
                 }
                 coroutineScope {
                     providersToSearch.forEach { provider ->
                         launch {
-                            val result = coverArtPickerService.searchProvider(provider, track, metadata)
+                            val result = coverArtPickerService.searchProvider(
+                                provider,
+                                track,
+                                metadata
+                            )
                             _uiState.update { state ->
                                 val candidates = result.candidate?.let { candidate ->
-                                    (state.coverCandidates.filterNot { it.provider == provider } + candidate)
+                                    (
+                                        state.coverCandidates.filterNot {
+                                            it.provider == provider
+                                        } +
+                                            candidate
+                                        )
                                         .sortedBy { item ->
                                             when (item.provider) {
                                                 CoverArtProvider.CURRENT -> -1
-                                                else -> CoverArtPickerService.REMOTE_PROVIDERS.indexOf(item.provider)
+                                                else ->
+                                                    CoverArtPickerService.REMOTE_PROVIDERS.indexOf(
+                                                        item.provider
+                                                    )
                                             }
                                         }
                                 } ?: state.coverCandidates.filterNot { it.provider == provider }
 
-                                val statuses = state.coverProviderStatuses + (provider to result.status)
+                                val statuses =
+                                    state.coverProviderStatuses + (provider to result.status)
                                 state.copy(
                                     coverCandidates = candidates,
                                     coverProviderStatuses = statuses,
                                     isLoadingCoverCandidates =
-                                        statuses.values.any { it == CoverArtLookupStatus.LOADING },
+                                    statuses.values.any { it == CoverArtLookupStatus.LOADING }
                                 )
                             }
                         }
@@ -417,14 +472,16 @@ class SongDetailsViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(
                         isLoadingCoverCandidates = false,
-                        coverPickerError = e.message ?: context.getString(R.string.details_cover_load_error),
-                        coverProviderStatuses = state.coverProviderStatuses.mapValues { (_, status) ->
+                        coverPickerError =
+                        e.message ?: context.getString(R.string.details_cover_load_error),
+                        coverProviderStatuses =
+                        state.coverProviderStatuses.mapValues { (_, status) ->
                             if (status == CoverArtLookupStatus.LOADING) {
                                 CoverArtLookupStatus.ERROR
                             } else {
                                 status
                             }
-                        },
+                        }
                     )
                 }
             }
@@ -447,7 +504,7 @@ class SongDetailsViewModel @Inject constructor(
                 val canonicalRemote =
                     trackRepository.consumeLocalAlbumArtBackup(
                         trackId = trackId,
-                        expectedLocalUrl = expectedLocalUrl,
+                        expectedLocalUrl = expectedLocalUrl
                     )
                 if (canonicalRemote != null) {
                     statsRepository.invalidateCache()
@@ -456,10 +513,10 @@ class SongDetailsViewModel @Inject constructor(
                         if (details?.localBackupArtUrl == expectedLocalUrl) {
                             state.copy(
                                 trackDetails =
-                                    details.copy(
-                                        track = details.track.copy(albumArtUrl = canonicalRemote),
-                                        localBackupArtUrl = null,
-                                    ),
+                                details.copy(
+                                    track = details.track.copy(albumArtUrl = canonicalRemote),
+                                    localBackupArtUrl = null
+                                )
                             )
                         } else {
                             state
@@ -515,7 +572,7 @@ class SongDetailsViewModel @Inject constructor(
                     trackId = trackId,
                     albumArtUrl = selectedUrl,
                     albumArtUrlSmall = selectedSmallUrl,
-                    albumArtUrlLarge = selectedLargeUrl,
+                    albumArtUrlLarge = selectedLargeUrl
                 )
                 discardObsoleteLocalArtworkBackup(obsoleteLocalBackup)
 
@@ -525,7 +582,7 @@ class SongDetailsViewModel @Inject constructor(
                     state.copy(
                         trackDetails = state.trackDetails?.copy(
                             track = state.trackDetails.track.copy(albumArtUrl = selectedUrl),
-                            localBackupArtUrl = null,
+                            localBackupArtUrl = null
                         ),
                         isManualCover = true,
                         showCoverPicker = false,
@@ -533,7 +590,7 @@ class SongDetailsViewModel @Inject constructor(
                         isSavingCover = false,
                         isResettingCover = false,
                         selectedCoverProvider = null,
-                        coverPickerError = null,
+                        coverPickerError = null
                     )
                 }
             } catch (e: CancellationException) {
@@ -544,14 +601,15 @@ class SongDetailsViewModel @Inject constructor(
                         isLoadingCoverCandidates = false,
                         isSavingCover = false,
                         isResettingCover = false,
-                        coverPickerError = e.message ?: context.getString(R.string.details_cover_save_error),
+                        coverPickerError =
+                        e.message ?: context.getString(R.string.details_cover_save_error),
                         coverProviderStatuses = it.coverProviderStatuses.mapValues { (_, status) ->
                             if (status == CoverArtLookupStatus.LOADING) {
                                 CoverArtLookupStatus.ERROR
                             } else {
                                 status
                             }
-                        },
+                        }
                     )
                 }
             }
@@ -582,7 +640,7 @@ class SongDetailsViewModel @Inject constructor(
                     trackId = trackId,
                     albumArtUrl = savedUrl,
                     albumArtUrlSmall = savedUrl,
-                    albumArtUrlLarge = savedUrl,
+                    albumArtUrlLarge = savedUrl
                 )
                 discardObsoleteLocalArtworkBackup(details.localBackupArtUrl)
                 if (previousUrl != savedUrl) discardGalleryCoverIfOurs(previousUrl)
@@ -593,7 +651,7 @@ class SongDetailsViewModel @Inject constructor(
                     state.copy(
                         trackDetails = state.trackDetails?.copy(
                             track = state.trackDetails.track.copy(albumArtUrl = savedUrl),
-                            localBackupArtUrl = null,
+                            localBackupArtUrl = null
                         ),
                         isManualCover = true,
                         showCoverPicker = false,
@@ -601,7 +659,7 @@ class SongDetailsViewModel @Inject constructor(
                         isSavingCover = false,
                         isResettingCover = false,
                         selectedCoverProvider = null,
-                        coverPickerError = null,
+                        coverPickerError = null
                     )
                 }
             } catch (e: CancellationException) {
@@ -614,7 +672,7 @@ class SongDetailsViewModel @Inject constructor(
                     it.copy(
                         isLoadingCoverCandidates = false,
                         isSavingCover = false,
-                        coverPickerError = context.getString(R.string.details_cover_gallery_error),
+                        coverPickerError = context.getString(R.string.details_cover_gallery_error)
                     )
                 }
             }
@@ -659,7 +717,7 @@ class SongDetailsViewModel @Inject constructor(
                 EnrichmentWorker.enqueueImmediate(
                     context = context,
                     trackId = trackId,
-                    appendAfterExisting = true,
+                    appendAfterExisting = true
                 )
 
                 // Preserve the currently displayed image during transition to prevent blank screen flashing.
@@ -672,7 +730,7 @@ class SongDetailsViewModel @Inject constructor(
                         isSavingCover = false,
                         isResettingCover = false,
                         selectedCoverProvider = null,
-                        coverPickerError = null,
+                        coverPickerError = null
                     )
                 }
             } catch (e: CancellationException) {
@@ -683,14 +741,16 @@ class SongDetailsViewModel @Inject constructor(
                         isLoadingCoverCandidates = false,
                         isSavingCover = false,
                         isResettingCover = false,
-                        coverPickerError = e.message ?: context.getString(R.string.details_cover_restore_auto_error),
+                        coverPickerError =
+                        e.message
+                            ?: context.getString(R.string.details_cover_restore_auto_error),
                         coverProviderStatuses = it.coverProviderStatuses.mapValues { (_, status) ->
                             if (status == CoverArtLookupStatus.LOADING) {
                                 CoverArtLookupStatus.ERROR
                             } else {
                                 status
                             }
-                        },
+                        }
                     )
                 }
             }
@@ -745,7 +805,8 @@ class SongDetailsViewModel @Inject constructor(
                 val current = player.currentPosition
                 val duration = player.duration.coerceAtLeast(30_000L)
                 _previewPositionMs.value = current
-                _previewProgress.value = if (duration > 0) (current.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                _previewProgress.value =
+                    if (duration > 0) (current.toFloat() / duration).coerceIn(0f, 1f) else 0f
                 // 4Hz is enough for the timecode (second precision) — the UI
                 // tweens the fill between samples, and skipping 20Hz state
                 // churn keeps the whole screen from recomposing constantly.
@@ -780,7 +841,9 @@ class SongDetailsViewModel @Inject constructor(
             try {
                 val result = trackRepository.deleteTrackWithAllData(trackId)
                 if (result.success) {
-                    _uiState.update { it.copy(isDeleting = false, showDeleteDialog = false, trackDetails = null) }
+                    _uiState.update {
+                        it.copy(isDeleting = false, showDeleteDialog = false, trackDetails = null)
+                    }
                 } else {
                     _uiState.update {
                         it.copy(
@@ -831,8 +894,11 @@ class SongDetailsViewModel @Inject constructor(
 
     fun clearEditTitleWarnings() {
         _uiState.update {
-            if (it.editTitleError == null) it
-            else it.copy(editTitleError = null)
+            if (it.editTitleError == null) {
+                it
+            } else {
+                it.copy(editTitleError = null)
+            }
         }
     }
 
@@ -853,7 +919,9 @@ class SongDetailsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSavingTitle = true, editTitleError = null, mergeTargetTrack = null) }
+            _uiState.update {
+                it.copy(isSavingTitle = true, editTitleError = null, mergeTargetTrack = null)
+            }
             try {
                 val artist = _uiState.value.trackDetails?.track?.artist.orEmpty()
                 val existing = trackRepository.findByTitleAndArtist(trimmed, artist)
@@ -870,7 +938,8 @@ class SongDetailsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSavingTitle = false,
-                            editTitleError = "Couldn't save the title. Reopen the song and try again."
+                            editTitleError = "Couldn't save the title. Reopen the song and try " +
+                                "again."
                         )
                     }
                     return@launch
@@ -880,7 +949,7 @@ class SongDetailsViewModel @Inject constructor(
                     trackId = trackId,
                     previousTitle = currentTitle,
                     newTitle = trimmed,
-                    artist = artist,
+                    artist = artist
                 )
 
                 if (!renamed) {
@@ -890,7 +959,9 @@ class SongDetailsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSavingTitle = false,
-                            editTitleError = "Couldn't save the title. The song may have been removed from your library."
+                            editTitleError =
+                            "Couldn't save the title. The song may have been removed from " +
+                                "your library."
                         )
                     }
                     return@launch
@@ -1006,5 +1077,5 @@ data class SongDetailsUiState(
     val albumMembershipResetFailed: Boolean = false,
     val durationEditor: Track? = null,
     val isSavingManualMetadata: Boolean = false,
-    val manualMetadataError: Boolean = false,
+    val manualMetadataError: Boolean = false
 )

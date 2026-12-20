@@ -2,10 +2,6 @@
 
 package me.avinas.tempo.ui.details
 
-import androidx.compose.ui.res.painterResource
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
  * - Clear, concrete facts over adjectives and puffery
@@ -13,7 +9,6 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Human musical translations paired with precision data
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
-
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -29,27 +24,30 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +55,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
@@ -76,9 +73,26 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,14 +100,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,6 +115,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -114,8 +129,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.palette.graphics.Palette
+import java.text.SimpleDateFormat
+import java.util.Date
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,18 +150,28 @@ import me.avinas.tempo.data.stats.TrackEngagement
 import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.SharePreviewDialog
 import me.avinas.tempo.ui.components.SongShareCard
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTextField
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.spotify.SpotifyViewModel
-import me.avinas.tempo.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
 
 @Composable
 fun SongDetailsScreen(
@@ -149,7 +180,7 @@ fun SongDetailsScreen(
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (String, String) -> Unit,
     viewModel: SongDetailsViewModel = hiltViewModel(),
-    spotifyViewModel: SpotifyViewModel = hiltViewModel(),
+    spotifyViewModel: SpotifyViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsState()
@@ -178,33 +209,35 @@ fun SongDetailsScreen(
             onNavigateBack = onNavigateBack,
             onNavigateToArtist = onNavigateToArtist,
             onNavigateToAlbum = onNavigateToAlbum,
-            viewModel = viewModel,
+            viewModel = viewModel
         )
     } else {
         Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MusicOff,
                     contentDescription = null,
                     tint = TempoError.copy(alpha = 0.7f),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(36.dp)
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = uiState.error ?: stringResource(R.string.details_track_not_found),
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 OutlinedButton(
                     onClick = { viewModel.refresh() },
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = appearancePalette.onSurface),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = appearancePalette.onSurface
+                    )
                 ) {
                     Text(stringResource(R.string.common_retry))
                 }
@@ -214,14 +247,22 @@ fun SongDetailsScreen(
 
     uiState.durationEditor?.let { original ->
         TrackDurationEditorDialog(
-            original, uiState.isSavingManualMetadata, uiState.manualMetadataError,
-            viewModel::saveDurationEditor, viewModel::dismissDurationEditor,
+            original,
+            uiState.isSavingManualMetadata,
+            uiState.manualMetadataError,
+            viewModel::saveDurationEditor,
+            viewModel::dismissDurationEditor
         )
     }
 
     // Auto-return only after successful delete/merge; a load error stays put so
     // the retry button above remains reachable.
-    LaunchedEffect(uiState.showDeleteDialog, uiState.trackDetails, uiState.isLoading, uiState.error) {
+    LaunchedEffect(
+        uiState.showDeleteDialog,
+        uiState.trackDetails,
+        uiState.isLoading,
+        uiState.error
+    ) {
         if (!uiState.isLoading && !uiState.showDeleteDialog && !uiState.isDeleting &&
             uiState.trackDetails == null && uiState.error == null
         ) {
@@ -238,7 +279,7 @@ private fun SongDetailsLoadingSkeleton() {
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(top = 48.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             SkeletonBlock(modifier = Modifier.size(232.dp), cornerRadius = 22.dp)
             Spacer(modifier = Modifier.height(24.dp))
@@ -251,7 +292,7 @@ private fun SongDetailsLoadingSkeleton() {
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
                     .height(152.dp),
-                cornerRadius = 22.dp,
+                cornerRadius = 22.dp
             )
         }
     }
@@ -266,7 +307,11 @@ internal fun SkeletonBlock(modifier: Modifier, cornerRadius: Dp) {
         modifier
             .clip(RoundedCornerShape(cornerRadius))
             .background(GlassFrostMedium)
-            .border(0.8.dp, appearancePalette.border.copy(alpha = 0.45f), RoundedCornerShape(cornerRadius))
+            .border(
+                0.8.dp,
+                appearancePalette.border.copy(alpha = 0.45f),
+                RoundedCornerShape(cornerRadius)
+            )
     )
 }
 
@@ -282,7 +327,7 @@ fun SongDetailsContent(
     onNavigateBack: () -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToAlbum: (String, String) -> Unit,
-    viewModel: SongDetailsViewModel = hiltViewModel(),
+    viewModel: SongDetailsViewModel = hiltViewModel()
 ) {
     val appearancePalette = LocalTempoPalette.current
     var showMenu by remember { mutableStateOf(false) }
@@ -305,7 +350,7 @@ fun SongDetailsContent(
     val headerScrimAlpha by animateFloatAsState(
         targetValue = if (showCollapsedTitle) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
-        label = "headerScrim",
+        label = "headerScrim"
     )
 
     // Sections below need real playback data, not just an empty engagement row.
@@ -319,17 +364,18 @@ fun SongDetailsContent(
     val hasAcousticData = uiState.audioFeatures != null
 
     // Assign sequential numbering for currently visible sections
-    val sectionNumbers = remember(hasPlaybackData, hasJourney, hasListeningHistory, hasAcousticData) {
-        var next = 0
-        mapOf(
-            "odyssey" to hasJourney,
-            "trends" to hasListeningHistory,
-            "acoustic" to hasAcousticData,
-            "playback" to hasPlaybackData,
-        ).mapNotNull { (id, visible) ->
-            if (visible) id to "%02d".format(++next) else null
-        }.toMap()
-    }
+    val sectionNumbers =
+        remember(hasPlaybackData, hasJourney, hasListeningHistory, hasAcousticData) {
+            var next = 0
+            mapOf(
+                "odyssey" to hasJourney,
+                "trends" to hasListeningHistory,
+                "acoustic" to hasAcousticData,
+                "playback" to hasPlaybackData
+            ).mapNotNull { (id, visible) ->
+                if (visible) id to "%02d".format(++next) else null
+            }.toMap()
+        }
 
     Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().tempoAmbientBackdrop()) {
@@ -338,7 +384,7 @@ fun SongDetailsContent(
                     ?.takeIf { it.isNotBlank() }
                     ?.let { MusicBrainzEnrichmentService.fixHttpUrl(it) }
                     ?: trackDetails.localBackupArtUrl,
-                tint = dominantColor,
+                tint = dominantColor
             )
 
             LazyColumn(
@@ -348,7 +394,7 @@ fun SongDetailsContent(
                 contentPadding = PaddingValues(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 60.dp,
                     bottom = 64.dp
-                ),
+                )
             ) {
                 // Hero stage (artwork, preview controls, metadata)
                 item(key = "hero_section") {
@@ -376,30 +422,35 @@ fun SongDetailsContent(
                         genre = uiState.genre,
                         releaseDate = uiState.releaseDate,
                         releaseYear = uiState.releaseYear,
-                        recordLabel = uiState.recordLabel,
+                        recordLabel = uiState.recordLabel
                     )
                 }
 
                 if (trackDetails.track.albumManuallySet || uiState.albumMembershipResetFailed) {
                     item(key = "manual_album_membership") {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                            horizontalAlignment = Alignment.Start,
+                            modifier = Modifier.fillMaxWidth().padding(
+                                horizontal = 20.dp,
+                                vertical = 4.dp
+                            ),
+                            horizontalAlignment = Alignment.Start
                         ) {
                             if (trackDetails.track.albumManuallySet) {
                                 Text(
                                     stringResource(R.string.manual_album_membership_status),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TextButton(
                                     onClick = { confirmAlbumReset = true },
-                                    enabled = !uiState.isResettingAlbumMembership,
+                                    enabled = !uiState.isResettingAlbumMembership
                                 ) { Text(stringResource(R.string.manual_album_membership_reset)) }
                             }
                             if (uiState.albumMembershipResetFailed) {
-                                Text(stringResource(R.string.manual_album_membership_reset_failed),
-                                    color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    stringResource(R.string.manual_album_membership_reset_failed),
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
                     }
@@ -411,7 +462,7 @@ fun SongDetailsContent(
                         MasterStatMasthead(
                             trackDetails = trackDetails,
                             engagement = uiState.engagement,
-                            dominantColor = dominantColor,
+                            dominantColor = dominantColor
                         )
                     }
                 }
@@ -419,9 +470,16 @@ fun SongDetailsContent(
                 // Affinity and library ranking
                 if (hasPlaybackData) {
                     item(key = "listener_affinity") {
-                        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+                        Box(
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 10.dp,
+                                bottom = 6.dp
+                            )
+                        ) {
                             ListenerAffinitySection(
-                                engagement = engagement,
+                                engagement = engagement
                             )
                         }
                     }
@@ -430,14 +488,21 @@ fun SongDetailsContent(
                 // Listening milestones
                 if (hasJourney) {
                     item(key = "chronological_odyssey") {
-                        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 26.dp)) {
+                        Box(
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 24.dp,
+                                bottom = 26.dp
+                            )
+                        ) {
                             ListeningOdysseySection(
                                 trackDetails = trackDetails,
                                 engagement = uiState.engagement,
                                 habitualHour = uiState.habitualHour,
                                 habitualHourOfDay = uiState.habitualHourOfDay,
                                 tint = dominantColor,
-                                sectionNumber = sectionNumbers["odyssey"] ?: "01",
+                                sectionNumber = sectionNumbers["odyssey"] ?: "01"
                             )
                         }
                     }
@@ -446,12 +511,19 @@ fun SongDetailsContent(
                 // Listening history trends
                 if (hasListeningHistory) {
                     item(key = "temporal_rhythm") {
-                        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+                        Box(
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 16.dp,
+                                bottom = 16.dp
+                            )
+                        ) {
                             TemporalRhythmSection(
                                 history = uiState.listeningHistory,
                                 peakBinge = uiState.peakBingeDay,
                                 tint = dominantColor,
-                                sectionNumber = sectionNumbers["trends"] ?: "02",
+                                sectionNumber = sectionNumbers["trends"] ?: "02"
                             )
                         }
                     }
@@ -460,12 +532,19 @@ fun SongDetailsContent(
                 // Audio features spec sheet
                 if (hasAcousticData) {
                     item(key = "acoustic_dna") {
-                        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+                        Box(
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 10.dp,
+                                bottom = 6.dp
+                            )
+                        ) {
                             AcousticDNASpecSheet(
                                 audioFeatures = uiState.audioFeatures,
                                 moodSummary = uiState.moodSummary,
                                 tint = dominantColor,
-                                sectionNumber = sectionNumbers["acoustic"] ?: "03",
+                                sectionNumber = sectionNumbers["acoustic"] ?: "03"
                             )
                         }
                     }
@@ -474,11 +553,18 @@ fun SongDetailsContent(
                 // Playback breakdown
                 if (hasPlaybackData) {
                     item(key = "playback_telemetry") {
-                        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)) {
+                        Box(
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 10.dp,
+                                bottom = 6.dp
+                            )
+                        ) {
                             PlaybackFidelitySection(
                                 engagement = engagement,
                                 tint = dominantColor,
-                                sectionNumber = sectionNumbers["playback"] ?: "04",
+                                sectionNumber = sectionNumbers["playback"] ?: "04"
                             )
                         }
                     }
@@ -486,16 +572,30 @@ fun SongDetailsContent(
 
                 // Share action
                 item(key = "streaming_hub") {
-                    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)) {
+                    Box(
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = 6.dp
+                        )
+                    ) {
                         StreamingHubSection(
-                            onShare = { showShareDialog = true },
+                            onShare = { showShareDialog = true }
                         )
                     }
                 }
 
                 // 9. Footer
                 item(key = "footer") {
-                    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 32.dp)) {
+                    Box(
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 20.dp,
+                            bottom = 32.dp
+                        )
+                    ) {
                         SongDetailsFooter()
                     }
                 }
@@ -514,7 +614,7 @@ fun SongDetailsContent(
                             colors = listOf(
                                 appearancePalette.background.copy(alpha = 0.94f),
                                 appearancePalette.background.copy(alpha = 0.60f),
-                                Color.Transparent,
+                                Color.Transparent
                             )
                         )
                     )
@@ -527,7 +627,7 @@ fun SongDetailsContent(
                 artist = trackDetails.track.artist,
                 onNavigateBack = onNavigateBack,
                 onShare = { showShareDialog = true },
-                onMenuClick = { showMenu = true },
+                onMenuClick = { showMenu = true }
             )
 
             // Overflow Menu
@@ -537,38 +637,38 @@ fun SongDetailsContent(
                     .statusBarsPadding()
                     .padding(top = 52.dp, end = 16.dp)
             ) {
-            TempoDropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-            ) {
-                TempoDropdownMenuItem(
-                    title = stringResource(R.string.manual_metadata_edit_duration),
-                    leadingIcon = TempoIcons.Edit,
-                    onClick = {
-                        showMenu = false
-                        viewModel.showDurationEditor()
-                    }
-                )
-                TempoDropdownMenuItem(
-                    title = stringResource(R.string.details_merge_duplicate),
-                    leadingIcon = TempoIcons.MergeStreams,
-                    onClick = {
-                        showMenu = false
-                        showMergeDialog = true
-                    }
-                )
-                TempoDropdownMenuItem(
-                    title = stringResource(R.string.details_delete_song),
-                    leadingIcon = TempoIcons.Trash,
-                    isDestructive = true,
-                    onClick = {
-                        showMenu = false
-                        viewModel.showDeleteDialog()
-                    }
-                )
+                TempoDropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    TempoDropdownMenuItem(
+                        title = stringResource(R.string.manual_metadata_edit_duration),
+                        leadingIcon = TempoIcons.Edit,
+                        onClick = {
+                            showMenu = false
+                            viewModel.showDurationEditor()
+                        }
+                    )
+                    TempoDropdownMenuItem(
+                        title = stringResource(R.string.details_merge_duplicate),
+                        leadingIcon = TempoIcons.MergeStreams,
+                        onClick = {
+                            showMenu = false
+                            showMergeDialog = true
+                        }
+                    )
+                    TempoDropdownMenuItem(
+                        title = stringResource(R.string.details_delete_song),
+                        leadingIcon = TempoIcons.Trash,
+                        isDestructive = true,
+                        onClick = {
+                            showMenu = false
+                            viewModel.showDeleteDialog()
+                        }
+                    )
+                }
             }
         }
-    }
     }
 
     if (confirmAlbumReset) {
@@ -586,7 +686,7 @@ fun SongDetailsContent(
                 TextButton(onClick = { confirmAlbumReset = false }) {
                     Text(stringResource(R.string.settings_cancel))
                 }
-            },
+            }
         )
     }
 
@@ -595,11 +695,15 @@ fun SongDetailsContent(
         val appleLabel = stringResource(R.string.share_copy_apple_link)
         SharePreviewDialog(
             onDismiss = { showShareDialog = false },
-            text = listOf(trackDetails.track.title, trackDetails.track.artist, trackDetails.track.album.orEmpty())
+            text = listOf(
+                trackDetails.track.title,
+                trackDetails.track.artist,
+                trackDetails.track.album.orEmpty()
+            )
                 .filter(String::isNotBlank).joinToString("\n"),
             links = listOfNotNull(
                 trackDetails.spotifyUrl?.takeIf(String::isNotBlank)?.let { spotifyLabel to it },
-                trackDetails.appleMusicUrl?.takeIf(String::isNotBlank)?.let { appleLabel to it },
+                trackDetails.appleMusicUrl?.takeIf(String::isNotBlank)?.let { appleLabel to it }
             ),
             contentToShare = { theme ->
                 val engagement = uiState.engagement
@@ -616,9 +720,9 @@ fun SongDetailsContent(
                     peakBingeDay = uiState.peakBingeDay,
                     completionRate = completionFraction,
                     skipRate = skipFraction,
-                    releaseYear = uiState.releaseYear,
+                    releaseYear = uiState.releaseYear
                 )
-            },
+            }
         )
     }
 
@@ -626,7 +730,7 @@ fun SongDetailsContent(
         MergeSearchDialog(
             sourceTrackId = trackDetails.track.id,
             onDismiss = { showMergeDialog = false },
-            onTrackSelected = { /* Handled in ViewModel */ },
+            onTrackSelected = { /* Handled in ViewModel */ }
         )
     }
 
@@ -639,7 +743,7 @@ fun SongDetailsContent(
             onResetAutomatic = viewModel::resetCoverToAutomatic,
             onRetry = { viewModel.retryCoverCandidates() },
             onRetryProvider = viewModel::retryCoverCandidates,
-            onDismiss = viewModel::dismissCoverPicker,
+            onDismiss = viewModel::dismissCoverPicker
         )
     }
 
@@ -648,7 +752,7 @@ fun SongDetailsContent(
             trackDetails = trackDetails,
             isDeleting = uiState.isDeleting,
             onConfirm = viewModel::deleteTrack,
-            onDismiss = viewModel::dismissDeleteDialog,
+            onDismiss = viewModel::dismissDeleteDialog
         )
     }
 
@@ -660,7 +764,7 @@ fun SongDetailsContent(
             error = uiState.editTitleError,
             onClearWarnings = viewModel::clearEditTitleWarnings,
             onSave = { newTitle -> viewModel.updateTrackTitle(newTitle) },
-            onDismiss = viewModel::dismissEditTitleDialog,
+            onDismiss = viewModel::dismissEditTitleDialog
         )
     }
 
@@ -670,7 +774,7 @@ fun SongDetailsContent(
             isMerging = uiState.isSavingTitle,
             error = uiState.editTitleError,
             onConfirm = viewModel::confirmEditTitleMerge,
-            onDismiss = viewModel::cancelEditTitleMerge,
+            onDismiss = viewModel::cancelEditTitleMerge
         )
     }
 }
@@ -686,7 +790,7 @@ private fun TopBarNavigation(
     artist: String,
     onNavigateBack: () -> Unit,
     onShare: () -> Unit,
-    onMenuClick: () -> Unit,
+    onMenuClick: () -> Unit
 ) {
     val appearancePalette = LocalTempoPalette.current
     Row(
@@ -695,21 +799,29 @@ private fun TopBarNavigation(
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         FrostedIconButton(
             icon = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.details_action_back),
-            onClick = onNavigateBack,
+            onClick = onNavigateBack
         )
 
         // Collapsed Header Title (smooth fade in)
         AnimatedVisibility(
             visible = showCollapsedTitle,
             enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                    slideInVertically(MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()) { -10 },
+                slideInVertically(
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) {
+                    -10
+                },
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec<Float>()) +
-                    slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()) { -10 },
+                slideOutVertically(
+                    MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                ) {
+                    -10
+                },
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -739,26 +851,24 @@ private fun TopBarNavigation(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilledTonalIconButton(onClick = onShare) {
                 Icon(
                     painter = painterResource(R.drawable.material_symbol_share),
-                    contentDescription = stringResource(R.string.details_action_share_card),
+                    contentDescription = stringResource(R.string.details_action_share_card)
                 )
             }
 
             FrostedIconButton(
                 icon = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(R.string.details_action_song_options),
-                onClick = onMenuClick,
+                onClick = onMenuClick
             )
         }
     }
 }
 
-
 // ──────────────────────────────────────────────────────────────
 // 1. Song Hero Stage
 // ──────────────────────────────────────────────────────────────
-

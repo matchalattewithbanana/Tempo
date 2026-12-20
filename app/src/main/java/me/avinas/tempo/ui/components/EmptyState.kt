@@ -1,41 +1,53 @@
 package me.avinas.tempo.ui.components
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.scale
-import androidx.compose.animation.core.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.ui.tooling.preview.Preview
-import me.avinas.tempo.ui.theme.TempoTheme
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.ui.theme.TempoRed
-import androidx.compose.ui.res.stringResource
-import me.avinas.tempo.R
-
-
-
+import me.avinas.tempo.ui.theme.TempoTheme
 
 @Composable
 fun EmptyState(
@@ -45,8 +57,8 @@ fun EmptyState(
 ) {
     // Container that fills the available space
     Box(
-         modifier = modifier.fillMaxSize(),
-         contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
         if (timeRange != null && timeRange != TimeRange.ALL_TIME && timeRange != TimeRange.TODAY) {
             TimeRangeEmptyState(
@@ -60,15 +72,12 @@ fun EmptyState(
 }
 
 @Composable
-private fun TimeRangeEmptyState(
-    timeRange: TimeRange,
-    onCheckSupportedApps: () -> Unit
-) {
+private fun TimeRangeEmptyState(timeRange: TimeRange, onCheckSupportedApps: () -> Unit) {
     // Calculate precise date label for the "Context"
     val contextLabel = remember(timeRange) {
         val now = java.time.LocalDate.now()
         val formatter = java.time.format.DateTimeFormatter.ofPattern("MMM d")
-        
+
         when (timeRange) {
             TimeRange.THIS_WEEK -> {
                 // Assuming Monday start for simplicity, or localized
@@ -86,13 +95,13 @@ private fun TimeRangeEmptyState(
     // The goal is to tell the user: "We are looking, just nothing found YET."
     val (icon, title, message) = when (timeRange) {
         TimeRange.THIS_WEEK -> Triple(
-            Icons.Rounded.DateRange, 
-            "Quiet week so far", 
+            Icons.Rounded.DateRange,
+            "Quiet week so far",
             "We're listening, but haven't seen any plays yet. Start streaming to see your weekly pulse."
         )
         TimeRange.THIS_MONTH -> Triple(
-            Icons.Rounded.DateRange, 
-            "Fresh month, fresh start", 
+            Icons.Rounded.DateRange,
+            "Fresh month, fresh start",
             "Your history is safe. Play music to spark this month's stats."
         )
         TimeRange.THIS_YEAR -> Triple(
@@ -101,8 +110,8 @@ private fun TimeRangeEmptyState(
             "Your year in review grows with every track. Keep listening to build your story."
         )
         else -> Triple(
-            Icons.Rounded.DateRange, 
-            "No Data Yet", 
+            Icons.Rounded.DateRange,
+            "No Data Yet",
             "Start listening to see your stats here."
         )
     }
@@ -111,7 +120,7 @@ private fun TimeRangeEmptyState(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLarge
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -130,7 +139,10 @@ private fun TimeRangeEmptyState(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Pulsing Dot effect (Radar Animation)
-                    PulsingRadar(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    PulsingRadar(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.empty_waiting_for_listening),
@@ -141,16 +153,16 @@ private fun TimeRangeEmptyState(
                     )
                 }
             }
-            
+
             // Icon
             TempoEmblem(
                 icon = icon,
                 size = 88.dp,
-                style = TempoEmblemStyle.MEMORY,
+                style = TempoEmblemStyle.MEMORY
             )
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             // Title & Context
             Text(
                 text = title,
@@ -160,7 +172,7 @@ private fun TimeRangeEmptyState(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            
+
             // Explicit Date Context
             // Helps user understand "Oh, this is why it's empty, it's a new week"
             if (contextLabel.isNotEmpty()) {
@@ -169,13 +181,13 @@ private fun TimeRangeEmptyState(
                     text = contextLabel,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, 
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Reassuring Body
             Text(
                 text = message,
@@ -193,30 +205,32 @@ private fun TimeRangeEmptyState(
             Button(
                 onClick = onCheckSupportedApps,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary, 
+                    containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 shape = MaterialTheme.shapes.large,
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
             ) {
-               Text(stringResource(R.string.empty_check_apps), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) 
+                Text(
+                    stringResource(R.string.empty_check_apps),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SetupGuideEmptyState(
-    onCheckSupportedApps: () -> Unit
-) {
+private fun SetupGuideEmptyState(onCheckSupportedApps: () -> Unit) {
     // Logic: Provide clear instruction in a premium container.
     // Differentiator: This card is "Louder" (HighProminence) and focused on ACTION.
-    
+
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLarge
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -226,7 +240,7 @@ private fun SetupGuideEmptyState(
             TempoEmblem(
                 icon = Icons.Rounded.GraphicEq,
                 size = 96.dp,
-                style = TempoEmblemStyle.PULSE,
+                style = TempoEmblemStyle.PULSE
             )
             Spacer(modifier = Modifier.height(20.dp))
             // Header
@@ -237,9 +251,9 @@ private fun SetupGuideEmptyState(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Text(
                 text = stringResource(R.string.empty_stats_flowing),
                 style = MaterialTheme.typography.bodyLarge,
@@ -255,37 +269,37 @@ private fun SetupGuideEmptyState(
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 shape = MaterialTheme.shapes.extraLarge
             ) {
-                 Text(
+                Text(
                     text = stringResource(R.string.empty_no_account),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // Visual Steps - Compact & Clean
             Column(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 StepItem(
-                    icon = Icons.AutoMirrored.Rounded.QueueMusic, 
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
                     text = stringResource(R.string.empty_open_apps)
                 )
                 StepItem(
-                    icon = Icons.Rounded.Headphones, 
+                    icon = Icons.Rounded.Headphones,
                     text = stringResource(R.string.empty_play_songs)
                 )
                 StepItem(
-                    icon = Icons.Rounded.GraphicEq, 
+                    icon = Icons.Rounded.GraphicEq,
                     text = stringResource(R.string.empty_return_insights)
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // Primary Action
             Button(
                 onClick = onCheckSupportedApps,
@@ -308,10 +322,7 @@ private fun SetupGuideEmptyState(
 }
 
 @Composable
-private fun StepItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector, 
-    text: String
-) {
+private fun StepItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
@@ -320,21 +331,24 @@ private fun StepItem(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), androidx.compose.foundation.shape.CircleShape),
+                .background(
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                    androidx.compose.foundation.shape.CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon, 
-                contentDescription = null, 
-                tint = MaterialTheme.colorScheme.primary, 
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
         }
-        
+
         Spacer(modifier = Modifier.width(16.dp))
-        
+
         Text(
-            text = text, 
+            text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
             fontWeight = FontWeight.Medium,
@@ -347,11 +361,11 @@ private fun StepItem(
 @Composable
 private fun PulsingRadar(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = MaterialTheme.colorScheme.primary
 ) {
     Box(
         modifier = modifier,
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
     }
