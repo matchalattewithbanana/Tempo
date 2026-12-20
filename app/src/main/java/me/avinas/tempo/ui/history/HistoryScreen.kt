@@ -29,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -73,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoModalSheet
 import me.avinas.tempo.ui.components.LocalWalkthroughController
 import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
@@ -171,12 +171,10 @@ fun HistoryScreen(
     }
 
     if (showFilterSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
+        TempoModalSheet(
+            onDismiss = { showFilterSheet = false },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() }
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             HistoryFilterSheetContent(
                 currentShowSkips = uiState.showSkips,
