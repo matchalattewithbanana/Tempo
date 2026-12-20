@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -153,13 +154,13 @@ fun LastFmImportCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Last.fm",
+                        text = stringResource(R.string.onboarding_last_fm),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Import years of listening history",
+                        text = stringResource(R.string.lastfm_import_years),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -241,7 +242,9 @@ fun LastFmImportCard(
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
-                                        text = "Discovering your account...",
+                                        text = stringResource(
+                                            R.string.onboarding_discovering_your_account
+                                        ),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -282,8 +285,8 @@ private fun LastFmUsernameInput(
         OutlinedTextField(
             value = username,
             onValueChange = onUsernameChange,
-            label = { Text("Last.fm Username") },
-            placeholder = { Text("Enter your username") },
+            label = { Text(stringResource(R.string.onboarding_last_fm_username)) },
+            placeholder = { Text(stringResource(R.string.lastfm_username_hint)) },
             singleLine = true,
             isError = error != null,
             supportingText =
@@ -318,7 +321,7 @@ private fun LastFmUsernameInput(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("Connect", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.spotify_connect_button), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -337,7 +340,7 @@ private fun LastFmTierSelection(
         modifier = modifier.padding(16.dp)
     ) {
         Text(
-            text = "Welcome, ${discovery.username}!",
+            text = stringResource(R.string.lastfm_welcome, discovery.username),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
@@ -352,12 +355,12 @@ private fun LastFmTierSelection(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Your complete history is imported.",
+            text = stringResource(R.string.lastfm_complete_history),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Choose which tracks power your leaderboards:",
+            text = stringResource(R.string.onboarding_choose_which_tracks_power_your),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -397,7 +400,7 @@ private fun LastFmTierSelection(
 
         // Explanation text - user-friendly
         Text(
-            text = "All your tracks are saved. This just affects chart speed.",
+            text = stringResource(R.string.onboarding_all_your_tracks_are_saved),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -411,7 +414,7 @@ private fun LastFmTierSelection(
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
             Text(
-                text = "Use different account",
+                text = stringResource(R.string.onboarding_use_different_account),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -481,7 +484,7 @@ private fun LastFmTierOption(
                     shape = MaterialTheme.shapes.large
                 ) {
                     Text(
-                        text = "Recommended",
+                        text = stringResource(R.string.lastfm_recommended),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     )
@@ -584,7 +587,7 @@ private fun LastFmImportProgress(
         } else {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "This may take a few minutes",
+                text = stringResource(R.string.lastfm_this_may_take),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -624,7 +627,7 @@ private fun LastFmImportProgress(
         // Cancel button
         TextButton(onClick = onCancel) {
             Text(
-                text = "Cancel",
+                text = stringResource(R.string.restore_cancel),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -693,7 +696,7 @@ private fun LastFmImportComplete(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Import Complete!",
+            text = stringResource(R.string.restore_import_complete),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
@@ -739,7 +742,7 @@ private fun LastFmImportComplete(
             ),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("Continue", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.advanced_continue), fontWeight = FontWeight.SemiBold)
         }
     }
 }

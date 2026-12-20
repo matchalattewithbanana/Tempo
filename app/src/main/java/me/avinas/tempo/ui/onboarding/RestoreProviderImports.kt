@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -148,13 +149,13 @@ fun SpotifyJsonImportCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Spotify Data Export",
+                        text = stringResource(R.string.onboarding_spotify_data_export),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Import from JSON files",
+                        text = stringResource(R.string.onboarding_import_from_json_files),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -237,7 +238,7 @@ fun SpotifyJsonImportCard(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Select JSON Files")
+                                Text(stringResource(R.string.onboarding_select_json_files))
                             }
 
                             if (selectedUris.isNotEmpty()) {
@@ -256,7 +257,10 @@ fun SpotifyJsonImportCard(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium
                                 ) {
-                                    Text("Start Import", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        stringResource(R.string.deezer_import_start),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
                         }
@@ -313,7 +317,7 @@ fun SpotifyJsonImportCard(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
-                                text = "Import Complete!",
+                                text = stringResource(R.string.restore_import_complete),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
@@ -333,7 +337,10 @@ fun SpotifyJsonImportCard(
                                 colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen),
                                 shape = MaterialTheme.shapes.medium
                             ) {
-                                Text("Continue", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    stringResource(R.string.advanced_continue),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
 
@@ -363,7 +370,7 @@ fun SpotifyJsonImportCard(
                                     onClick = onReset,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Retry")
+                                    Text(stringResource(R.string.stats_error_retry))
                                 }
                                 Button(
                                     onClick = {
@@ -375,7 +382,7 @@ fun SpotifyJsonImportCard(
                                     ),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Select Files")
+                                    Text(stringResource(R.string.onboarding_select_files))
                                 }
                             }
                         }
@@ -476,13 +483,13 @@ fun YouTubeMusicImportCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "YouTube Music Takeout",
+                        text = stringResource(R.string.onboarding_youtube_music_takeout),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Import from YouTube Takeout (ZIP or JSON)",
+                        text = stringResource(R.string.onboarding_import_from_youtube_takeout_zip),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -565,7 +572,7 @@ fun YouTubeMusicImportCard(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "See how to do it",
+                                    text = stringResource(R.string.onboarding_see_how_to_do_it),
                                     color = youTubeRed,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -595,7 +602,7 @@ fun YouTubeMusicImportCard(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Select File")
+                                Text(stringResource(R.string.backup_restore_import_button))
                             }
                         }
 
@@ -651,7 +658,7 @@ fun YouTubeMusicImportCard(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
-                                text = "Import Complete!",
+                                text = stringResource(R.string.restore_import_complete),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
@@ -667,7 +674,7 @@ fun YouTubeMusicImportCard(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
-                                text = "Continuing automatically...",
+                                text = stringResource(R.string.onboarding_continuing_automatically),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -699,7 +706,7 @@ fun YouTubeMusicImportCard(
                                     onClick = onReset,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Retry")
+                                    Text(stringResource(R.string.stats_error_retry))
                                 }
                                 Button(
                                     onClick = {
@@ -711,7 +718,7 @@ fun YouTubeMusicImportCard(
                                     ),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Select Files")
+                                    Text(stringResource(R.string.onboarding_select_files))
                                 }
                             }
                         }
