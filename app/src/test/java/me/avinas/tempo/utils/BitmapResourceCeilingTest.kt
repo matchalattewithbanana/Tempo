@@ -31,7 +31,7 @@ class BitmapResourceCeilingTest {
             "hdpi" to 1.5,
             "xhdpi" to 2.0,
             "xxhdpi" to 3.0,
-            "xxxhdpi" to 4.0,
+            "xxxhdpi" to 4.0
         )
 
     @Test
@@ -39,7 +39,11 @@ class BitmapResourceCeilingTest {
         val resDir = resDirectory()
         val rasters =
             resDir.walkTopDown()
-                .filter { it.isFile && it.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp") }
+                .filter {
+                    it.isFile &&
+                        it.extension.lowercase() in
+                        setOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
+                }
                 .toList()
 
         assertTrue("expected to find raster resources under $resDir", rasters.isNotEmpty())
@@ -59,8 +63,9 @@ class BitmapResourceCeilingTest {
             }
 
         assertTrue(
-            "raster resources can decode past the safe bitmap ceiling:\n" + violations.joinToString("\n"),
-            violations.isEmpty(),
+            "raster resources can decode past the safe bitmap ceiling:\n" +
+                violations.joinToString("\n"),
+            violations.isEmpty()
         )
     }
 
@@ -150,12 +155,12 @@ class BitmapResourceCeilingTest {
                             ((bytes[body + 6].toInt() and 0xFF) shl 16),
                         1 + (bytes[body + 7].toInt() and 0xFF) +
                             ((bytes[body + 8].toInt() and 0xFF) shl 8) +
-                            ((bytes[body + 9].toInt() and 0xFF) shl 16),
+                            ((bytes[body + 9].toInt() and 0xFF) shl 16)
                     )
                 "VP8 " ->
                     return Pair(
                         leShort(bytes, body + 6) and 0x3FFF,
-                        leShort(bytes, body + 8) and 0x3FFF,
+                        leShort(bytes, body + 8) and 0x3FFF
                     )
                 "VP8L" -> {
                     val bits = leInt(bytes, body + 1)
@@ -180,9 +185,8 @@ class BitmapResourceCeilingTest {
     private fun leShort(bytes: ByteArray, offset: Int): Int =
         (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
 
-    private fun leInt(bytes: ByteArray, offset: Int): Int =
-        (bytes[offset].toInt() and 0xFF) or
-            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
-            ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
-            ((bytes[offset + 3].toInt() and 0xFF) shl 24)
+    private fun leInt(bytes: ByteArray, offset: Int): Int = (bytes[offset].toInt() and 0xFF) or
+        ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+        ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
+        ((bytes[offset + 3].toInt() and 0xFF) shl 24)
 }
