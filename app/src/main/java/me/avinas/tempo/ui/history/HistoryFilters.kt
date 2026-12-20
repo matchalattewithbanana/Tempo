@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.util.observableLocale
 
@@ -192,7 +192,7 @@ fun HistoryFilterSheetContent(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                Switch(
+                TempoSwitch(
                     checked = showSkips,
                     onCheckedChange = null
                 )

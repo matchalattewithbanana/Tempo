@@ -26,7 +26,6 @@ import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -47,6 +46,7 @@ import java.text.DateFormat
 import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.update.UpdateChannel
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 
@@ -224,7 +224,7 @@ fun UpdateCenterScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            TempoSwitch(
                                 checked = state.autoCheck,
                                 onCheckedChange = viewModel::setAutomaticChecks
                             )
