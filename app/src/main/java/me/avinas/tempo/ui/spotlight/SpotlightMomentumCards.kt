@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -104,14 +105,18 @@ fun DashboardNewObsessionCard(
             ) {
                 Column {
                     Text(
-                        text = "THE DAILY ROTATION",
+                        text = stringResource(R.string.spotlight_the_daily_rotation).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = paperColor,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
                     Text(
-                        text = "Est. ${data.daysKnown} days ago",
+                        text = pluralStringResource(
+                            R.plurals.spotlight_days_known,
+                            data.daysKnown,
+                            data.daysKnown
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = paperColor.copy(alpha = 0.6f),
                         fontSize = 10.sp
@@ -143,7 +148,9 @@ fun DashboardNewObsessionCard(
                     .padding(vertical = 6.dp)
             ) {
                 Text(
-                    text = "★ BREAKING: NEW OBSESSION DETECTED ★",
+                    text = stringResource(
+                        R.string.spotlight_breaking_new_obsession_detected
+                    ).uppercase(),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Black,
@@ -211,7 +218,7 @@ fun DashboardNewObsessionCard(
                             .padding(4.dp)
                     ) {
                         Text(
-                            text = "Photo: Archive",
+                            text = stringResource(R.string.share_photo_archive),
                             style = MaterialTheme.typography.labelSmall,
                             color = paperColor,
                             fontSize = 8.sp
@@ -269,7 +276,7 @@ fun DashboardNewObsessionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "PLAYS",
+                            text = stringResource(R.string.details_plays).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = paperColor,
                             letterSpacing = 1.sp
@@ -310,7 +317,7 @@ fun DashboardNewObsessionCard(
 
                 // Page number / edition
                 Text(
-                    text = "Page A1 • Music Section",
+                    text = stringResource(R.string.share_page_a1),
                     style = MaterialTheme.typography.labelSmall,
                     color = inkColor.copy(alpha = 0.5f),
                     fontSize = 9.sp,
@@ -447,7 +454,7 @@ fun DashboardListeningPeakCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "INTENSITY",
+                            text = stringResource(R.string.spotlight_intensity).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = GlassWhite.copy(alpha = 0.5f),
                             letterSpacing = 3.sp,
@@ -507,7 +514,7 @@ fun DashboardEarlyAdopterCard(
             ),
             title = {
                 Text(
-                    "ACCESS VERIFICATION",
+                    stringResource(R.string.spotlight_access_verification).uppercase(),
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
@@ -577,7 +584,7 @@ fun DashboardEarlyAdopterCard(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "SCAN FOR ACCESS",
+                        text = stringResource(R.string.spotlight_scan_for_access).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF94A3B8),
                         letterSpacing = 2.sp,
@@ -587,7 +594,10 @@ fun DashboardEarlyAdopterCard(
             },
             confirmButton = {
                 TextButton(onClick = { showQrDialog = false }) {
-                    Text("CLOSE", color = Color(0xFF38BDF8))
+                    Text(
+                        stringResource(R.string.album_close_cd).uppercase(),
+                        color = Color(0xFF38BDF8)
+                    )
                 }
             }
         )
@@ -729,14 +739,14 @@ fun DashboardEarlyAdopterCard(
                 ) {
                     // Header
                     Text(
-                        text = "TEMPO VANGUARD",
+                        text = stringResource(R.string.spotlight_tempo_vanguard).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF94A3B8), // Slate 400
                         letterSpacing = 2.sp,
                         fontSize = 10.sp
                     )
                     Text(
-                        text = "ACCESS PASS",
+                        text = stringResource(R.string.spotlight_access_pass).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFFF8FAFC), // Slate 50
                         fontWeight = FontWeight.Bold,
@@ -747,7 +757,7 @@ fun DashboardEarlyAdopterCard(
 
                     // Field: SUBJECT
                     Text(
-                        "SUBJECT",
+                        stringResource(R.string.spotlight_subject).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
                         fontSize = 8.sp
@@ -765,13 +775,13 @@ fun DashboardEarlyAdopterCard(
 
                     // Field: CLASS
                     Text(
-                        "CLASS",
+                        stringResource(R.string.spotlight_class).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
                         fontSize = 8.sp
                     )
                     Text(
-                        text = "EARLY ADOPTER (FOUNDER)",
+                        text = stringResource(R.string.spotlight_early_adopter_founder).uppercase(),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFA7F3D0), // Soft Green/Teal
                         fontFamily = FontFamily.Monospace
@@ -781,7 +791,7 @@ fun DashboardEarlyAdopterCard(
 
                     // Field: DISCOVERY / ISSUED
                     Text(
-                        "FIRST CONTACT",
+                        stringResource(R.string.spotlight_first_contact).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
                         fontSize = 8.sp

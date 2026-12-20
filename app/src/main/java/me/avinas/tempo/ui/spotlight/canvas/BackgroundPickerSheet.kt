@@ -36,9 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.LocalTempoPalette
@@ -88,7 +90,7 @@ fun BackgroundPickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Choose Background",
+                    text = stringResource(R.string.canvas_choose_bg),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = palette.onSurface
@@ -107,7 +109,7 @@ fun BackgroundPickerSheet(
 
             // Gradient section
             Text(
-                text = "GRADIENTS",
+                text = stringResource(R.string.spotlight_gradients).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.5f),
                 letterSpacing = 2.sp,
@@ -136,7 +138,7 @@ fun BackgroundPickerSheet(
 
             // Solid section
             Text(
-                text = "SOLID COLORS",
+                text = stringResource(R.string.spotlight_solid_colors).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.onSurface.copy(alpha = 0.5f),
                 letterSpacing = 2.sp,

@@ -422,12 +422,12 @@ fun DashboardCosmicClockCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            "DAY (${data.dayPercentage}%)",
+                            stringResource(R.string.spotlight_day_percentage, data.dayPercentage),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White
                         )
                         Text(
-                            "Solar Power",
+                            stringResource(R.string.spotlight_solar_power),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF94A3B8)
                         )
@@ -440,12 +440,15 @@ fun DashboardCosmicClockCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "NIGHT (${data.nightPercentage}%)",
+                            stringResource(
+                                R.string.spotlight_night_percentage,
+                                data.nightPercentage
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White
                         )
                         Text(
-                            "Lunar Calm",
+                            stringResource(R.string.spotlight_lunar_calm),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF94A3B8)
                         )

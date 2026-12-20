@@ -28,8 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 
@@ -81,7 +83,7 @@ fun CardPickerSheet(
             ) {
                 Column {
                     Text(
-                        text = "Add a Card",
+                        text = stringResource(R.string.canvas_add_card),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = palette.onSurface
@@ -117,7 +119,7 @@ fun CardPickerSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No cards available",
+                        text = stringResource(R.string.spotlight_no_cards),
                         color = palette.onSurface.copy(alpha = 0.5f),
                         style = MaterialTheme.typography.bodyLarge
                     )

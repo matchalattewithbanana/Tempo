@@ -33,12 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.GlassCard
 
 @Composable
@@ -151,7 +153,7 @@ fun DashboardArtistLoyaltyCard(
                     color = Color(0xFFF59E0B)
                 )
                 Text(
-                    text = "UNIQUE TRACKS",
+                    text = stringResource(R.string.spotlight_unique_tracks).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFFCD34D).copy(alpha = 0.7f),
                     letterSpacing = 1.sp
@@ -293,7 +295,7 @@ fun DashboardDiscoveryCard(
                             color = Color.White
                         )
                         Text(
-                            text = "NEW DISCOVERIES",
+                            text = stringResource(R.string.spotlight_new_discoveries_2).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.7f),
                             letterSpacing = 1.sp
