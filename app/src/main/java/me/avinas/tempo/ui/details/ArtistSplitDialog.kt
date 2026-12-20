@@ -49,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.LocalTempoPalette
@@ -120,7 +121,7 @@ fun ArtistSplitDialog(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(TempoSpacing.touchTarget)
                         .clip(CircleShape)
                         .background(GlassFrostSoft)
                 ) {

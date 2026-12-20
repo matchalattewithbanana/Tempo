@@ -787,8 +787,7 @@ fun InsightCard(
                         icon = Icons.Default.Close,
                         contentDescription = stringResource(R.string.insight_close),
                         onClick = onCloseClick,
-                        iconTint = appearancePalette.mutedText,
-                        modifier = Modifier.size(36.dp)
+                        iconTint = appearancePalette.mutedText
                     )
                 }
             }
