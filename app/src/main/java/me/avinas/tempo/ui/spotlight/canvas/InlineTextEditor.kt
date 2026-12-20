@@ -37,9 +37,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FormatAlignCenter
+import androidx.compose.material.icons.outlined.AutoAwesome as OutlinedAutoAwesome
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -327,7 +331,7 @@ fun InlineTextEditor(
                         }
                     }) {
                         Icon(
-                            imageVector = if (localStyle.hasBackground) Icons.Default.AutoAwesome else Icons.Outlined.AutoAwesome,
+                            imageVector = if (localStyle.hasBackground) Icons.Default.AutoAwesome else Icons.Outlined.OutlinedAutoAwesome,
                             contentDescription = "Style",
                             tint = if (localStyle.hasBackground ||
                                 localStyle.hasOutline
