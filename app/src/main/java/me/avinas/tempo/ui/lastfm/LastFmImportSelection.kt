@@ -433,7 +433,7 @@ internal fun ImportProgressContent(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Cancel Import",
+                text = stringResource(R.string.lastfm_cancel_import),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

@@ -2365,4 +2365,15 @@
         <item quantity="other">Based on %1$d tracks with audio analysis</item>
     </plurals>
     <string name="spotify_connect_advanced">Connect Spotify for\nAdvanced Stats</string>
+
+    <!-- Lastfm -->
+    <string name="lastfm_no_new_scrobbles_were_added">No new scrobbles were added: every play Last.fm returned is already in your library, so nothing was double-counted.</string>
+    <string name="lastfm_connected_as">Connected as</string>
+    <string name="lastfm_sync_history">Sync History</string>
+    <string name="lastfm_sync_pulls_your_latest_scrobbles">Sync pulls your latest scrobbles since the last import. It does not run in real time — use the button below to fetch recent plays immediately.</string>
+    <string name="lastfm_syncing">Syncing…</string>
+    <string name="lastfm_sync_now">Sync Now</string>
+    <string name="lastfm_automatic_sync">Automatic Sync</string>
+    <string name="lastfm_automatically_check_for_new_scrobbles">Automatically check for new scrobbles in the background.</string>
+    <string name="lastfm_disconnect_last_fm">Disconnect Last.fm</string>
 </resources>

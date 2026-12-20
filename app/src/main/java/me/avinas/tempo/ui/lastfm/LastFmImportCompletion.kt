@@ -115,7 +115,7 @@ internal fun ImportCompletionContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Import Complete!",
+            text = stringResource(R.string.restore_import_complete),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
@@ -161,8 +161,7 @@ internal fun ImportCompletionContent(
                     // "it says 0 active listens" - say why the number is zero.
                     Text(
                         text =
-                        "No new scrobbles were added: every play Last.fm returned is already in " +
-                            "your library, so nothing was double-counted.",
+                        stringResource(R.string.lastfm_no_new_scrobbles_were_added),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -217,7 +216,7 @@ internal fun ImportCompletionContent(
             shape = MaterialTheme.shapes.medium
         ) {
             Text(
-                text = "Done",
+                text = stringResource(R.string.lastfm_done),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -270,7 +269,7 @@ internal fun ConnectedContent(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Connected as",
+                    text = stringResource(R.string.lastfm_connected_as),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -323,16 +322,14 @@ internal fun ConnectedContent(
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Sync History",
+                        text = stringResource(R.string.lastfm_sync_history),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Sync pulls your latest scrobbles since the last import. " +
-                            "It does not run in real time — use the button below " +
-                            "to fetch recent plays immediately.",
+                        text = stringResource(R.string.lastfm_sync_pulls_your_latest_scrobbles),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -366,9 +363,15 @@ internal fun ConnectedContent(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Syncing…", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(R.string.lastfm_syncing),
+                                fontWeight = FontWeight.SemiBold
+                            )
                         } else {
-                            Text("Sync Now", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(R.string.lastfm_sync_now),
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
@@ -380,14 +383,16 @@ internal fun ConnectedContent(
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Automatic Sync",
+                        text = stringResource(R.string.lastfm_automatic_sync),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Automatically check for new scrobbles in the background.",
+                        text = stringResource(
+                            R.string.lastfm_automatically_check_for_new_scrobbles
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -439,7 +444,7 @@ internal fun ConnectedContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Disconnect Last.fm",
+                    text = stringResource(R.string.lastfm_disconnect_last_fm),
                     color = TextQuaternary,
                     style = MaterialTheme.typography.bodySmall
                 )
