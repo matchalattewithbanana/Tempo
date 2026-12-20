@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +64,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.AnalyticsCatalog
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
@@ -102,58 +102,43 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
         }
 
     if (confirmSessionExport) {
-        AlertDialog(
-            onDismissRequest = { confirmSessionExport = false },
-            title = { Text(stringResource(R.string.session_recovery_export)) },
-            text = { Text(stringResource(R.string.session_recovery_export_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSessionExport = false
-                    exportRecovery.launch("tempo-session-recovery.json")
-                }) { Text(stringResource(R.string.session_recovery_export)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.session_recovery_export),
+            message = stringResource(R.string.session_recovery_export_confirmation),
+            confirmLabel = stringResource(R.string.session_recovery_export),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmSessionExport = false
+                exportRecovery.launch("tempo-session-recovery.json")
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmSessionExport = false
-                }) { Text(stringResource(R.string.settings_cancel)) }
-            }
+            onDismiss = { confirmSessionExport = false }
         )
     }
     if (confirmSessionDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmSessionDiscard = false },
-            title = { Text(stringResource(R.string.session_recovery_discard)) },
-            text = { Text(stringResource(R.string.session_recovery_discard_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSessionDiscard = false
-                    viewModel.discardSessionRecovery()
-                }) { Text(stringResource(R.string.session_recovery_discard)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.session_recovery_discard),
+            message = stringResource(R.string.session_recovery_discard_confirmation),
+            confirmLabel = stringResource(R.string.session_recovery_discard),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmSessionDiscard = false
+                viewModel.discardSessionRecovery()
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmSessionDiscard = false
-                }) { Text(stringResource(R.string.settings_cancel)) }
-            }
+            onDismiss = { confirmSessionDiscard = false }
         )
     }
 
     if (confirmRecoveryDiscard && uiState.recoveryRequired) {
-        AlertDialog(
-            onDismissRequest = { confirmRecoveryDiscard = false },
-            title = { Text(stringResource(R.string.offline_queue_discard)) },
-            text = { Text(stringResource(R.string.offline_queue_discard_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRecoveryDiscard = false
-                    viewModel.discardRecoveryData()
-                }) { Text(stringResource(R.string.offline_queue_discard)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.offline_queue_discard),
+            message = stringResource(R.string.offline_queue_discard_confirmation),
+            confirmLabel = stringResource(R.string.offline_queue_discard),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmRecoveryDiscard = false
+                viewModel.discardRecoveryData()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmRecoveryDiscard = false }) {
-                    Text(stringResource(R.string.settings_cancel))
-                }
-            }
+            onDismiss = { confirmRecoveryDiscard = false }
         )
     }
 
