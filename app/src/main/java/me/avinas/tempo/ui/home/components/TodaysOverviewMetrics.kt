@@ -95,6 +95,7 @@ import me.avinas.tempo.data.stats.PeriodComparison
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.TempoStatBlock
 import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
@@ -122,36 +123,16 @@ internal fun MastheadSecondaryStat(
     modifier: Modifier = Modifier,
     valueColor: Color = LocalTempoPalette.current.onSurface
 ) {
-    Column(
+    TempoStatBlock(
+        label = label,
+        value = value,
+        caption = subtext,
         modifier = modifier.padding(horizontal = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = label,
-            style = KickerSmall,
-            color = todayMutedText(),
-            maxLines = 2
-        )
-        // The setting-controlled duration can be longer than a count. Keep the
-        // full value readable instead of concatenating it with its caption
-        // and ellipsizing the whole line on compact devices.
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = DisplayFontFamily),
-            fontWeight = FontWeight.Bold,
-            color = valueColor,
-            maxLines = 3,
-            softWrap = true,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = subtext,
-            style = MaterialTheme.typography.labelSmall,
-            color = todayMutedText(),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+        labelStyle = KickerSmall,
+        valueStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = DisplayFontFamily),
+        valueColor = valueColor,
+        supportingColor = todayMutedText()
+    )
 }
 
 /** Comparison bar showing today's listening time relative to yesterday. */
