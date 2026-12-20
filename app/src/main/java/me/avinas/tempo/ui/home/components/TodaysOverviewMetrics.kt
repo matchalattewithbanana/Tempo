@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -354,10 +355,14 @@ internal fun PeakHoursCard(hourlyDistribution: List<HourlyDistribution>, accent:
                             tint = accent,
                             modifier = Modifier.size(11.dp)
                         )
-                        val playLabel = if (peak.playCount == 1) "play" else "plays"
                         val hourLabel = formatHourLabel(peak.hour)
                         Text(
-                            text = "$hourLabel · ${peak.playCount} $playLabel",
+                            text = pluralStringResource(
+                                R.plurals.home_hour_plays,
+                                peak.playCount,
+                                peak.playCount,
+                                hourLabel
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,

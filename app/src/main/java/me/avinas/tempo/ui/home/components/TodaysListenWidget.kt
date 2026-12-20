@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
 import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
@@ -129,7 +132,10 @@ fun TodaysListenWidget(
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(
-                            text = "TODAY · $currentDateLabel",
+                            text = stringResource(
+                                R.string.daily_comparison_today_value,
+                                currentDateLabel
+                            ).uppercase(),
                             style = KickerSmall,
                             color = MaterialTheme.colorScheme.primary,
                             letterSpacing = 0.7.sp
@@ -284,7 +290,7 @@ private fun DayOverDayTrendInline(periodComparison: PeriodComparison?) {
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
-                        text = "even",
+                        text = stringResource(R.string.home_even),
                         style = CaptionSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -294,7 +300,7 @@ private fun DayOverDayTrendInline(periodComparison: PeriodComparison?) {
         }
     } else {
         Text(
-            text = "today",
+            text = stringResource(R.string.period_today),
             style = CaptionSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -414,7 +420,11 @@ private fun CompactDayCadenceEqualizer(
             )
 
             Text(
-                text = if (endHour == currentHour) "NOW" else formatHourLabel(endHour),
+                text = if (endHour == currentHour) {
+                    stringResource(R.string.home_now).uppercase()
+                } else {
+                    formatHourLabel(endHour)
+                },
                 style = CaptionSmall,
                 fontSize = 10.sp,
                 fontWeight = if (endHour == currentHour) FontWeight.Bold else FontWeight.Normal,
@@ -496,7 +506,13 @@ private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = if (track.playCount > 1) "MOST PLAYED" else "LEAD TRACK",
+                    text = stringResource(
+                        if (track.playCount > 1) {
+                            R.string.home_most_played
+                        } else {
+                            R.string.home_lead_track
+                        }
+                    ).uppercase(),
                     style = KickerSmall,
                     fontSize = 10.5.sp,
                     color = MaterialTheme.colorScheme.primary,
@@ -510,7 +526,11 @@ private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
                 )
 
                 Text(
-                    text = "${track.playCount} ${if (track.playCount == 1) "play" else "plays"}",
+                    text = pluralStringResource(
+                        R.plurals.widget_play_count,
+                        track.playCount,
+                        track.playCount
+                    ),
                     style = CaptionSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -616,7 +636,7 @@ private fun CompactArtistRow(artist: TopArtist, onClick: (() -> Unit)?) {
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
-                text = "TOP ARTIST",
+                text = stringResource(R.string.home_top_artist).uppercase(),
                 style = KickerSmall,
                 fontSize = 10.5.sp,
                 color = MaterialTheme.colorScheme.primary,
@@ -632,8 +652,11 @@ private fun CompactArtistRow(artist: TopArtist, onClick: (() -> Unit)?) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${artist.playCount} " +
-                    "${if (artist.playCount == 1) "play" else "plays"} today",
+                text = pluralStringResource(
+                    R.plurals.home_plays_today,
+                    artist.playCount,
+                    artist.playCount
+                ),
                 style = CaptionSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -705,7 +728,7 @@ private fun CompactRecapFooter(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
-                text = "Recap",
+                text = stringResource(R.string.home_recap),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,

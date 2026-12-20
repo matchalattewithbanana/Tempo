@@ -199,7 +199,7 @@ internal fun GenreVisualizer(genre: String, color: Color) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "PRIMARY SOUND PROFILE",
+                text = stringResource(R.string.home_primary_sound_profile).uppercase(),
                 style = KickerSmall,
                 color = appearancePalette.mutedText
             )
@@ -209,7 +209,7 @@ internal fun GenreVisualizer(genre: String, color: Color) {
             ) {
                 Box(modifier = Modifier.size(4.dp).background(color, CircleShape))
                 Text(
-                    text = "HEAVY ROTATION",
+                    text = stringResource(R.string.home_heavy_rotation).uppercase(),
                     style = KickerSmall,
                     color = color
                 )
