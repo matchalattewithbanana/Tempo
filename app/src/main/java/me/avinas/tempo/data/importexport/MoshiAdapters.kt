@@ -3,7 +3,7 @@ package me.avinas.tempo.data.importexport
 import com.squareup.moshi.*
 import java.lang.reflect.Type
 import me.avinas.tempo.data.local.Converters.LIST_DELIMITER
-import me.avinas.tempo.data.local.entities.*
+
 
 /**
  * Moshi adapter for ArtistRole enum.

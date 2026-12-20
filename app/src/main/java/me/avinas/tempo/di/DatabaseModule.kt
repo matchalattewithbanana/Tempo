@@ -17,7 +17,7 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.MigrationSafetyNet
 import me.avinas.tempo.data.local.RoomDatabaseTransactionRunner
-import me.avinas.tempo.data.local.dao.*
+
 
 @Module
 @InstallIn(SingletonComponent::class)

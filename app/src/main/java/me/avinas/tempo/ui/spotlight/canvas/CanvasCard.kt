@@ -55,7 +55,14 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.shape
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -65,7 +72,16 @@ import kotlin.math.roundToInt
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.spotlight.*
+import me.avinas.tempo.ui.spotlight.DashboardArtistLoyaltyCard
+import me.avinas.tempo.ui.spotlight.DashboardCosmicClockCard
+import me.avinas.tempo.ui.spotlight.DashboardDeepDiveCard
+import me.avinas.tempo.ui.spotlight.DashboardDiscoveryCard
+import me.avinas.tempo.ui.spotlight.DashboardEarlyAdopterCard
+import me.avinas.tempo.ui.spotlight.DashboardForgottenFavoriteCard
+import me.avinas.tempo.ui.spotlight.DashboardListeningPeakCard
+import me.avinas.tempo.ui.spotlight.DashboardNewObsessionCard
+import me.avinas.tempo.ui.spotlight.DashboardWeekendWarriorCard
+import me.avinas.tempo.ui.spotlight.SpotlightCardData
 
 /**
  * A draggable, resizable card on the canvas.

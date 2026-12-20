@@ -37,7 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /**
  * Compatibility tokens for older dedicated dialogs. TempoDialogSurface itself

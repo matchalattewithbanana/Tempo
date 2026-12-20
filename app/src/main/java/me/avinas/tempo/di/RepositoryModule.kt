@@ -6,8 +6,19 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import me.avinas.tempo.data.local.dao.*
-import me.avinas.tempo.data.repository.*
+
+import me.avinas.tempo.data.repository.AlbumRepository
+import me.avinas.tempo.data.repository.ArtistRepository
+import me.avinas.tempo.data.repository.EnrichedMetadataRepository
+import me.avinas.tempo.data.repository.ListeningRepository
+import me.avinas.tempo.data.repository.PreferencesRepository
+import me.avinas.tempo.data.repository.RoomListeningRepository
+import me.avinas.tempo.data.repository.RoomSpotifyRepository
+import me.avinas.tempo.data.repository.RoomStatsRepository
+import me.avinas.tempo.data.repository.RoomTrackRepository
+import me.avinas.tempo.data.repository.SpotifyRepository
+import me.avinas.tempo.data.repository.StatsRepository
+import me.avinas.tempo.data.repository.TrackRepository
 
 @Module
 @InstallIn(SingletonComponent::class)

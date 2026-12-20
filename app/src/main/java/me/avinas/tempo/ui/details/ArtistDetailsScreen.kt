@@ -111,7 +111,10 @@ import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.components.SharePreviewDialog
 import me.avinas.tempo.ui.components.ArtistShareCard
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.GlassFrostMedium
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoError
+import me.avinas.tempo.ui.theme.premiumClickable
 import java.text.SimpleDateFormat
 import java.util.Date
 

@@ -2,7 +2,7 @@
 
 package me.avinas.tempo.ui.home.components
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.*
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
@@ -82,7 +82,12 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.InsightEnergy
+import me.avinas.tempo.ui.theme.InsightStreak
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoWarningBright
 import me.avinas.tempo.ui.util.observableLocale
 
 @Composable

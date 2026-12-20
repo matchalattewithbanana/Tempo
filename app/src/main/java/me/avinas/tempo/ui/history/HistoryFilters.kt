@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.*
-import me.avinas.tempo.ui.theme.*
+
+import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.util.observableLocale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

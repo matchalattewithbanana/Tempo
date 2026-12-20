@@ -47,8 +47,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +80,7 @@ import me.avinas.tempo.ui.components.rememberCaptureController
 import me.avinas.tempo.ui.components.rememberCardShareActions
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /** Composes shareable card collages on an Instagram Story 9:16 canvas (1080x1920). */
 @Composable

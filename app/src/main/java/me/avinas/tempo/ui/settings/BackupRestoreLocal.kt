@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
-import me.avinas.tempo.data.drive.*
+
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
@@ -82,7 +82,7 @@ import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoSnackbar
-import me.avinas.tempo.ui.theme.*
+
 import me.avinas.tempo.utils.FormatUtils.formatBytes
 
 /** A narrow phone or large accessibility text gets a full-width action button. */

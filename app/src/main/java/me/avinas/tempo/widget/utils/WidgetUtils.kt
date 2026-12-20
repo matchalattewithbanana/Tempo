@@ -25,7 +25,21 @@ import me.avinas.tempo.MainActivity
 import me.avinas.tempo.TempoApplication
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.utils.MAX_SAFE_BITMAP_EDGE_PX
-import me.avinas.tempo.widget.*
+import me.avinas.tempo.widget.TempoAppWidget
+import me.avinas.tempo.widget.TempoArtistWidget
+import me.avinas.tempo.widget.TempoArtistWidgetReceiver
+import me.avinas.tempo.widget.TempoDashboardWidget
+import me.avinas.tempo.widget.TempoDashboardWidgetReceiver
+import me.avinas.tempo.widget.TempoDiscoveryWidget
+import me.avinas.tempo.widget.TempoDiscoveryWidgetReceiver
+import me.avinas.tempo.widget.TempoHeatmapWidget
+import me.avinas.tempo.widget.TempoHeatmapWidgetReceiver
+import me.avinas.tempo.widget.TempoMilestoneWidget
+import me.avinas.tempo.widget.TempoMilestoneWidgetReceiver
+import me.avinas.tempo.widget.TempoMixWidget
+import me.avinas.tempo.widget.TempoMixWidgetReceiver
+import me.avinas.tempo.widget.TempoWidgetReceiver
+import me.avinas.tempo.widget.WidgetWorker
 
 object WidgetHub {
     val CornerRadius = 24.dp

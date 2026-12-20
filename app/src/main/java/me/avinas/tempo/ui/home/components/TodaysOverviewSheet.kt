@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,7 +111,15 @@ import me.avinas.tempo.ui.details.conditionedAccent
 import me.avinas.tempo.ui.profile.readableProfileColor
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
-import me.avinas.tempo.ui.theme.*
+import me.avinas.tempo.ui.theme.DisplayFontFamily
+import me.avinas.tempo.ui.theme.GlassBorderMedium
+import me.avinas.tempo.ui.theme.GlassBorderSoft
+import me.avinas.tempo.ui.theme.GlassBorderStrong
+import me.avinas.tempo.ui.theme.GlassShadowTeal
+import me.avinas.tempo.ui.theme.KickerSmall
+import me.avinas.tempo.ui.theme.LocalTempoPalette
+import me.avinas.tempo.ui.theme.TempoDarkSurfaceSunken
+import me.avinas.tempo.ui.theme.premiumClickable
 import me.avinas.tempo.ui.util.displayClockDuration
 import me.avinas.tempo.ui.util.observableLocale
 

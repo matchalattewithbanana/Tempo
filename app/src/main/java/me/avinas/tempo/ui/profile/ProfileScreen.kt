@@ -5,7 +5,7 @@ package me.avinas.tempo.ui.profile
  * daily challenges, and earned badges.
  */
 
-import androidx.compose.animation.core.*
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,20 +28,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
+
+
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +71,7 @@ import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
 import me.avinas.tempo.ui.components.TempoWidthClass
 import me.avinas.tempo.ui.components.tempoAdaptiveLayout
-import me.avinas.tempo.ui.theme.*
+
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
 // Widest the scrolling content ever gets — expanded widths (tablets, landscape,

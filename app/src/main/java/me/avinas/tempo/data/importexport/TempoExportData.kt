@@ -1,7 +1,24 @@
 package me.avinas.tempo.data.importexport
 
 import com.squareup.moshi.JsonClass
-import me.avinas.tempo.data.local.entities.*
+import me.avinas.tempo.data.local.entities.Album
+import me.avinas.tempo.data.local.entities.AlbumAlias
+import me.avinas.tempo.data.local.entities.AppPreference
+import me.avinas.tempo.data.local.entities.Artist
+import me.avinas.tempo.data.local.entities.ArtistAlias
+import me.avinas.tempo.data.local.entities.Badge
+import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.LastFmImportMetadata
+import me.avinas.tempo.data.local.entities.ListeningEvent
+import me.avinas.tempo.data.local.entities.ManualContentMark
+import me.avinas.tempo.data.local.entities.ScrobbleArchive
+import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.data.local.entities.TrackAlias
+import me.avinas.tempo.data.local.entities.TrackArtist
+import me.avinas.tempo.data.local.entities.UserKnownArtist
+import me.avinas.tempo.data.local.entities.UserLevel
+import me.avinas.tempo.data.local.entities.UserPreferences
 
 /**
  * Complete export data model for Tempo backup.

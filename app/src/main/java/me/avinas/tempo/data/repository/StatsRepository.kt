@@ -1,7 +1,7 @@
 package me.avinas.tempo.data.repository
 
 import kotlinx.coroutines.flow.Flow
-import me.avinas.tempo.data.local.dao.*
+import me.avinas.tempo.data.local.dao.HistoryItem
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.ArtistLoyalty
