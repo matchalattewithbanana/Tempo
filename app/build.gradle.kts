@@ -267,6 +267,13 @@ composeCompiler {
 
 // Surface the underlying Robolectric/Roborazzi failure in CI, not just the test line.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    val preset = providers.gradleProperty("tempo.gallery").orNull
+    if (preset == null) {
+        exclude("me/avinas/tempo/gallery/DesignSystemGalleryTest.class")
+    } else {
+        systemProperty("tempo.gallery", preset)
+        systemProperty("tempo.galleryTone", providers.gradleProperty("tempo.galleryTone").getOrElse("DARK"))
+    }
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
