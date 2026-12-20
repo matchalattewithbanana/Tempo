@@ -146,6 +146,19 @@ jobs:
           cat "$RUNNER_TEMP/ui-adoption-metrics.md"
           cat "$RUNNER_TEMP/ui-adoption-metrics.md" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Generate quality scorecard and translation inventory
+        run: |
+          mkdir -p "$RUNNER_TEMP/quality"
+          python3 scripts/quality_scorecard.py --missing "$RUNNER_TEMP/quality/missing-keys.tsv" > "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md"
+          cat "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload quality scorecard and translation inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-scorecard
+          path: ${{ runner.temp }}/quality/
+          if-no-files-found: error
+
       - name: Check Kotlin formatting
         id: formatting
         run: python3 .github/scripts/gradle_ci.py spotlessCheck --stacktrace
