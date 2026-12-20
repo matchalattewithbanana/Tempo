@@ -307,7 +307,7 @@ private fun SplitGroupItem(
                     if (group.isSourceName) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "current",
+                            text = stringResource(R.string.details_current),
                             style = MaterialTheme.typography.labelSmall,
                             color = appearancePalette.accent
                         )

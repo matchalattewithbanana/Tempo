@@ -26,10 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogBody
@@ -104,7 +106,12 @@ fun ArtistRenameDialog(
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("Artist Name", color = appearancePalette.mutedText) },
+                    label = {
+                        Text(
+                            stringResource(R.string.details_artist_name),
+                            color = appearancePalette.mutedText
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -232,7 +239,7 @@ fun ArtistRenameDialog(
             if (renameSuccess == false) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Rename failed. Please try again.",
+                    text = stringResource(R.string.details_rename_failed_please_try_again),
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoError,
                     textAlign = TextAlign.Center
