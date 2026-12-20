@@ -522,7 +522,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     onClick = onNavigateBack,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.restore_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
 
                 Button(
@@ -533,7 +533,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.stats_error_retry))
+                    Text(stringResource(R.string.common_retry))
                 }
             }
         }
