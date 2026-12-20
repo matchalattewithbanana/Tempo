@@ -13,8 +13,6 @@ import me.avinas.tempo.BuildConfig
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -48,12 +46,4 @@ object NetworkModule {
             .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
             .build()
     }
-
-    @Provides
-    @Singleton
-    fun provideRetrofit(moshi: Moshi, client: OkHttpClient): Retrofit = Retrofit.Builder()
-        .baseUrl("https://api.example.com/")
-        .addConverterFactory(MoshiConverterFactory.create(moshi))
-        .client(client)
-        .build()
 }
