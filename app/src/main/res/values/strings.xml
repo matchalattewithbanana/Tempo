@@ -2285,4 +2285,21 @@
     <string name="details_current">current</string>
     <string name="details_search_for_the_correct_version">Search for the correct version...</string>
     <string name="details_no_tracks_found">No tracks found</string>
+
+    <!-- Extracted by scripts/codemods/extract_strings.py -->
+    <string name="profile_trophy_star_progression">Trophy star progression</string>
+    <string name="profile_level_milestone_achieved">Level milestone achieved</string>
+    <string name="profile_status_privileges_unlocked">Status &amp; privileges unlocked</string>
+    <string name="profile_rank_description">Permanent profile rank and trophy room showcase</string>
+    <string name="profile_radiance_aura">Profile Radiance &amp; Aura</string>
+    <string name="profile_avatar_ring_description">Ambient avatar ring matches your listening tier</string>
+    <string name="profile_star_tiers">Star tiers</string>
+    <string name="profile_star_number">Star %1$d</string>
+    <string name="profile_listener_title">Listener Title: %1$s</string>
+    <string name="profile_advanced_level">You\'ve advanced to Level %1$d. Your listening rhythm is unmatched.</string>
+    <string name="profile_participation_badge_description">A participation badge — yours from the first moment.</string>
+    <string name="profile_share_trophy">Share Trophy</string>
+    <string name="profile_nothing_queued_yet">Nothing queued yet</string>
+    <string name="profile_daily_quests_empty_hint">Pull to refresh or continue listening — new daily quests will appear here.</string>
+    <string name="profile_completed">Completed</string>
 </resources>

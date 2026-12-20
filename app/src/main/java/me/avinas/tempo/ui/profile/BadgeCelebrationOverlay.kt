@@ -396,7 +396,9 @@ fun BadgeCelebrationOverlay(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "TROPHY STAR PROGRESSION",
+                            text = stringResource(
+                                R.string.profile_trophy_star_progression
+                            ).uppercase(),
                             style = KickerSmall,
                             fontWeight = FontWeight.Bold,
                             color = palette.mutedText,
