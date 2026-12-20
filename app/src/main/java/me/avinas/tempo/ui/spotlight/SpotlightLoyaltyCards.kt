@@ -162,8 +162,7 @@ fun DashboardArtistLoyaltyCard(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "You don't just play the hits. " +
-                        "You explored ${data.artistName}'s entire catalog.",
+                    text = stringResource(R.string.spotlight_entire_catalog, data.artistName),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.End,
