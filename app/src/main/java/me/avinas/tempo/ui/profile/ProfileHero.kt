@@ -225,7 +225,11 @@ internal fun HeroProfileSection(
             ) {
                 Text(
                     stringResource(
-                        if (progressVisible) R.string.profile_card_show_identity else R.string.profile_card_show_progress
+                        if (progressVisible) {
+                            R.string.profile_card_show_identity
+                        } else {
+                            R.string.profile_card_show_progress
+                        }
                     )
                 )
             }

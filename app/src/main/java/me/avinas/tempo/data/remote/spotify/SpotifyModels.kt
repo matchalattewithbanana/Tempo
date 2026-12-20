@@ -187,7 +187,8 @@ data class SpotifyAlbum(
     val artists: List<SpotifyArtist>,
     val images: List<SpotifyImage>,
     @param:Json(name = "release_date") val releaseDate: String,
-    @param:Json(name = "release_date_precision") val releaseDatePrecision: String, // year, month, day
+    // year, month, day
+    @param:Json(name = "release_date_precision") val releaseDatePrecision: String,
     @param:Json(name = "total_tracks") val totalTracks: Int,
     @param:Json(name = "external_urls") val externalUrls: SpotifyExternalUrls,
     val href: String,

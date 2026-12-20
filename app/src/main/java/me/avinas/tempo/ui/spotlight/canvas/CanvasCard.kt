@@ -59,6 +59,7 @@ import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -89,7 +90,6 @@ import me.avinas.tempo.ui.spotlight.DashboardListeningPeakCard
 import me.avinas.tempo.ui.spotlight.DashboardNewObsessionCard
 import me.avinas.tempo.ui.spotlight.DashboardWeekendWarriorCard
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
-import androidx.compose.ui.input.pointer.positionChanged
 
 /**
  * A draggable, resizable card on the canvas.
@@ -440,7 +440,11 @@ fun CardPickerThumbnail(
             .height(180.dp)
             .clickable(enabled = !isOnCanvas, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        variant = if (isOnCanvas) GlassCardVariant.LowProminence else GlassCardVariant.HighProminence,
+        variant = if (isOnCanvas) {
+            GlassCardVariant.LowProminence
+        } else {
+            GlassCardVariant.HighProminence
+        },
         contentPadding = PaddingValues(0.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

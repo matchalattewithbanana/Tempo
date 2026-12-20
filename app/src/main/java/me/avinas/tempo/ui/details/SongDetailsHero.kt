@@ -1,10 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package me.avinas.tempo.ui.details
-import me.avinas.tempo.ui.util.observableLocale
-
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
 
 /* Tempo · SongDetails · Audio Features & Listening History.
  * Human-centered copy standards (behuman):
@@ -13,7 +9,6 @@ import me.avinas.tempo.ui.effects.tempoTiltSurface
  * - Human musical translations paired with precision data
  * - Zero emojis, 100% SVG vector icons and disciplined layout tokens
  */
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,20 +23,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.window.Dialog
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogTextField
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoIcons
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -49,6 +32,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -59,8 +44,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -68,7 +51,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
@@ -98,9 +80,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toString
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,14 +90,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -136,8 +118,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.palette.graphics.Palette
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -151,23 +140,31 @@ import me.avinas.tempo.data.stats.TrackEngagement
 import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.SharePreviewDialog
 import me.avinas.tempo.ui.components.SongShareCard
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogButtonRow
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTextField
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.spotify.SpotifyViewModel
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.premiumClickable
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import me.avinas.tempo.ui.util.observableLocale
 
 @Composable
 fun SongHeroEditorialStage(
@@ -455,7 +452,11 @@ private fun AudioPreviewPill(
                 Icon(
                     imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(
-                        if (isPlaying) R.string.details_preview_pause_cd else R.string.details_preview_play_cd
+                        if (isPlaying) {
+                            R.string.details_preview_pause_cd
+                        } else {
+                            R.string.details_preview_play_cd
+                        }
                     ),
                     modifier = Modifier.size(20.dp)
                 )

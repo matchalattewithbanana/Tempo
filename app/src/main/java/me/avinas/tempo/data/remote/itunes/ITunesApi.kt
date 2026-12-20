@@ -10,7 +10,7 @@ import retrofit2.http.Query
  * Docs: https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/
  * Base URL: https://itunes.apple.com/
  */
-interface iTunesApi {
+interface ITunesApi {
 
     companion object {
         const val BASE_URL = "https://itunes.apple.com/"
@@ -29,13 +29,13 @@ interface iTunesApi {
         @Query("limit") limit: Int = 5,
         @Query("country") country: String = "in", // India store for regional artist coverage
         @Query("media") media: String = "music"
-    ): Response<iTunesSearchResponse>
+    ): Response<ITunesSearchResponse>
 
     @GET("lookup")
     suspend fun lookupArtist(
         @Query("id") artistId: Long,
         @Query("entity") entity: String? = null
-    ): Response<iTunesSearchResponse>
+    ): Response<ITunesSearchResponse>
 
     /**
      * Lookup that also returns song/album results, which carry the `artworkUrl` fields.
@@ -45,5 +45,5 @@ interface iTunesApi {
         @Query("id") artistId: Long,
         @Query("entity") entity: String = "song",
         @Query("limit") limit: Int = 3
-    ): Response<iTunesSearchResponse>
+    ): Response<ITunesSearchResponse>
 }

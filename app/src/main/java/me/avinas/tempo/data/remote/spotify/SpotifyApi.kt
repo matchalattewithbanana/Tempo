@@ -27,7 +27,8 @@ interface SpotifyApi {
         // - user-top-read: Access user's top tracks/artists (4 weeks, 6 months, all time)
         // - user-library-read: Access user's saved/liked tracks with exact timestamps
         // - playlist-read-private: Access user's playlists (including "Your Top Songs" yearly wraps)
-        const val SCOPES = "user-read-private user-read-recently-played user-top-read user-library-read playlist-read-private user-read-playback-state"
+        const val SCOPES = "user-read-private user-read-recently-played user-top-read " +
+            "user-library-read playlist-read-private user-read-playback-state"
 
         const val REDIRECT_URI = "tempo://spotify-callback"
     }

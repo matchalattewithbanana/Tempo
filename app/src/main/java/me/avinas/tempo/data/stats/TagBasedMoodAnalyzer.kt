@@ -232,7 +232,8 @@ object TagBasedMoodAnalyzer {
             if (matchesAnyGenre(tag, energeticTags)) highScore += 0.5
             if (matchesAnyGenre(tag, aggressiveTags)) veryHighScore += 0.5
             if (matchesAnyGenre(tag, calmTags)) lowScore += 0.5
-            if (matchesAnyGenre(tag, happyTags)) moderateScore += 0.3 // Happy usually moderate energy
+            // Happy usually moderate energy
+            if (matchesAnyGenre(tag, happyTags)) moderateScore += 0.3
             if (matchesAnyGenre(tag, romanticTags)) lowScore += 0.3 // Romantic usually slower
         }
 

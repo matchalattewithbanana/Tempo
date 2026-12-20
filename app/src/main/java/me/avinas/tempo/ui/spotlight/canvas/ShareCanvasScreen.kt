@@ -151,7 +151,11 @@ fun ShareCanvasScreen(
                 text = {
                     Text(
                         stringResource(
-                            if (saveFailed) R.string.canvas_draft_save_failed else R.string.canvas_draft_exit_body
+                            if (saveFailed) {
+                                R.string.canvas_draft_save_failed
+                            } else {
+                                R.string.canvas_draft_exit_body
+                            }
                         )
                     )
                 },
@@ -203,7 +207,8 @@ fun ShareCanvasScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 60.dp, bottom = 100.dp), // Add safe areas for top bar and bottom dock
+                        // Add safe areas for top bar and bottom dock
+                        .padding(top = 60.dp, bottom = 100.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     CaptureWrapper(

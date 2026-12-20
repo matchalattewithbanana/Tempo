@@ -13,13 +13,13 @@ import com.squareup.moshi.JsonClass
  */
 
 @JsonClass(generateAdapter = true)
-data class iTunesSearchResponse(
+data class ITunesSearchResponse(
     @field:Json(name = "resultCount") val resultCount: Int = 0,
-    @field:Json(name = "results") val results: List<iTunesResult> = emptyList()
+    @field:Json(name = "results") val results: List<ITunesResult> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
-data class iTunesResult(
+data class ITunesResult(
     // Wrapper type - tells us what kind of result this is
     @field:Json(name = "wrapperType") val wrapperType: String? = null, // "track" or "collection"
     @field:Json(name = "kind") val kind: String? = null, // "song", "album", etc.

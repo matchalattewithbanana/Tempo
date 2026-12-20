@@ -243,7 +243,8 @@ class GoogleDriveService @Inject constructor(
                         if (!invalidated && authRetryCount < 1) {
                             Log.i(
                                 TAG,
-                                "Authorization changed during the failed request; retrying with the current token"
+                                "Authorization changed during the failed request; retrying with " +
+                                    "the current token"
                             )
                             return executeWithRetry(
                                 transientRetryCount = transientRetryCount,
@@ -252,7 +253,8 @@ class GoogleDriveService @Inject constructor(
                             )
                         }
                         throw DriveException.Auth(
-                            "Google Drive permission is missing. Sign in again to restore Drive access.",
+                            "Google Drive permission is missing. Sign in again to restore " +
+                                "Drive access.",
                             e
                         )
                     }

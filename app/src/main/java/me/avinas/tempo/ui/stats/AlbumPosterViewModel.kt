@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.data.local.dao.AlbumDao
-import me.avinas.tempo.data.remote.itunes.iTunesApi
+import me.avinas.tempo.data.remote.itunes.ITunesApi
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.stats.TimeRange
@@ -47,7 +47,7 @@ internal class AlbumPosterViewModel @Inject constructor(
     private val state: SavedStateHandle,
     private val albumDao: AlbumDao,
     private val stats: StatsRepository,
-    private val catalog: iTunesApi
+    private val catalog: ITunesApi
 ) : ViewModel() {
     private val _draft = MutableStateFlow(readDraft())
     val draft = _draft.asStateFlow()
@@ -117,7 +117,7 @@ internal class AlbumPosterViewModel @Inject constructor(
         catalogLock.withLock {
             val wait = nextCatalogRequest - SystemClock.elapsedRealtime()
             if (wait > 0) delay(wait)
-            nextCatalogRequest = SystemClock.elapsedRealtime() + iTunesApi.RATE_LIMIT_MS
+            nextCatalogRequest = SystemClock.elapsedRealtime() + ITunesApi.RATE_LIMIT_MS
             val response = catalog.search(term = query, limit = 15, country = country)
             if (!response.isSuccessful) throw IOException("Catalog search failed")
             response.body()?.results.orEmpty().mapNotNull {

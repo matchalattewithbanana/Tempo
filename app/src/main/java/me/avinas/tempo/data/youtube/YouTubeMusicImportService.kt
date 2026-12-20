@@ -887,14 +887,16 @@ constructor(
                 when {
                     zipEntryTotal == 0 -> {
                         "ZIP $fileName appears to be empty or is another part of a split archive. " +
-                            "Select the ZIP that contains the 'history' folder (watch-history.json), or select all ZIP parts at once."
+                            "Select the ZIP that contains the 'history' folder " +
+                            "(watch-history.json), or select all ZIP parts at once."
                     }
 
                     else -> {
                         val sampleNames = allZipEntryNames.take(15).joinToString(", ")
                         val ellipsis = if (zipEntryTotal > 15) "..." else ""
                         "No watch-history file found in ZIP $fileName. Found $zipEntryTotal files: $sampleNames$ellipsis " +
-                            "If your export was split into multiple ZIPs, select the one containing the 'history' folder — or select all of them at once."
+                            "If your export was split into multiple ZIPs, select the one " +
+                            "containing the 'history' folder — or select all of them at once."
                     }
                 }
             return ParseResult(errors = listOf(error))

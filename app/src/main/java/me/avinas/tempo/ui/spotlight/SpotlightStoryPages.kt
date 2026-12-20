@@ -187,7 +187,8 @@ fun rememberSpotlightDimens(maxHeight: Dp): SpotlightDimens {
             scale = scale,
 
             screenTopPadding = (maxHeight * 0.08f).coerceAtLeast(32.dp),
-            screenBottomPadding = (maxHeight * 0.15f).coerceAtLeast(130.dp), // Increased to clear 'Share Your Story' button
+            // Increased to clear 'Share Your Story' button
+            screenBottomPadding = (maxHeight * 0.15f).coerceAtLeast(130.dp),
             horizontalPadding = 24.dp,
             spacerSmall = (maxHeight * 0.015f).coerceAtLeast(8.dp), // 1.5% height
             spacerMedium = (maxHeight * 0.025f).coerceAtLeast(16.dp), // 2.5% height

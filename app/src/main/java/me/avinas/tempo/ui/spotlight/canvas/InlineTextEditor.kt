@@ -331,7 +331,11 @@ fun InlineTextEditor(
                         }
                     }) {
                         Icon(
-                            imageVector = if (localStyle.hasBackground) Icons.Default.AutoAwesome else Icons.Outlined.OutlinedAutoAwesome,
+                            imageVector = if (localStyle.hasBackground) {
+                                Icons.Default.AutoAwesome
+                            } else {
+                                Icons.Outlined.OutlinedAutoAwesome
+                            },
                             contentDescription = "Style",
                             tint = if (localStyle.hasBackground ||
                                 localStyle.hasOutline
@@ -381,7 +385,11 @@ private fun FontStyleChip(name: String, isSelected: Boolean, onClick: () -> Unit
     GlassCard(
         modifier = Modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        variant = if (isSelected) GlassCardVariant.HighProminence else GlassCardVariant.LowProminence,
+        variant = if (isSelected) {
+            GlassCardVariant.HighProminence
+        } else {
+            GlassCardVariant.LowProminence
+        },
         backgroundColor = if (isSelected) palette.accent else palette.surface,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     ) {

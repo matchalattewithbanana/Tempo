@@ -264,7 +264,8 @@ object ArtistParser {
     // Patterns that indicate the ampersand is part of a band name (Option 1: Pattern-Based Whitelist)
     // These patterns help identify when & is part of the artist name, not a separator
     private val AMPERSAND_BAND_PATTERNS = listOf(
-        Regex("\\s*&\\s*the\\s+", RegexOption.IGNORE_CASE), // "& The ..." (e.g., Derek & The Dominos)
+        // "& The ..." (e.g., Derek & The Dominos)
+        Regex("\\s*&\\s*the\\s+", RegexOption.IGNORE_CASE),
         Regex("\\s*&\\s*company\\b", RegexOption.IGNORE_CASE), // "& Company" (e.g., Dead & Company)
         Regex("\\s*&\\s*friends\\b", RegexOption.IGNORE_CASE), // "& Friends"
         Regex("\\s*&\\s*associates\\b", RegexOption.IGNORE_CASE) // "& Associates"
@@ -657,7 +658,8 @@ object ArtistParser {
             val match = pattern.find(title)
             if (match != null) {
                 val afterMatch = title.substring(match.range.last + 1)
-                    .replace(CLOSING_BRACKET_PATTERN, "") // Remove closing bracket and anything after
+                    // Remove closing bracket and anything after
+                    .replace(CLOSING_BRACKET_PATTERN, "")
                     .trim()
                 if (afterMatch.isNotEmpty()) {
                     return splitArtists(afterMatch)

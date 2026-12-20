@@ -37,7 +37,8 @@ data class UserPreferences(
     val lastWeeklyReminderShown: String? = null, // Last date weekly reminder was shown
     val lastMonthlyReminderShown: String? = null, // Last date monthly reminder was shown
     val lastYearlyReminderShown: String? = null, // Last date yearly reminder was shown
-    val lastAllTimeReminderShown: String? = null, // Last date all-time reminder was shown (6-month milestone)
+    // Last date all-time reminder was shown (6-month milestone)
+    val lastAllTimeReminderShown: String? = null,
 
     // Spotify Import Feature
     val spotifyApiOnlyMode: Boolean = false,

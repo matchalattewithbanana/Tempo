@@ -383,7 +383,11 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
 
             Text(
                 text = stringResource(
-                    if (hasWarnings) R.string.import_report_with_warnings else R.string.restore_import_complete
+                    if (hasWarnings) {
+                        R.string.import_report_with_warnings
+                    } else {
+                        R.string.restore_import_complete
+                    }
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,

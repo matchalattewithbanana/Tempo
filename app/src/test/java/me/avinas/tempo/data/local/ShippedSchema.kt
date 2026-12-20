@@ -258,7 +258,8 @@ class LiveDatabase(private val connection: Connection) {
         connection.createStatement().use { statement ->
             statement
                 .executeQuery(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT " +
+                        "LIKE 'sqlite_%'"
                 )
                 .use { rs ->
                     while (rs.next()) names.add(rs.getString(1))

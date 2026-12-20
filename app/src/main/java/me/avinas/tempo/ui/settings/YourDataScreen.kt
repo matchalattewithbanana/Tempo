@@ -240,7 +240,11 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                             uiState.sessionRecoveryResult?.let { success ->
                                 Text(
                                     stringResource(
-                                        if (success) R.string.session_recovery_success else R.string.session_recovery_failed
+                                        if (success) {
+                                            R.string.session_recovery_success
+                                        } else {
+                                            R.string.session_recovery_failed
+                                        }
                                     ),
                                     modifier = Modifier.semantics {
                                         liveRegion =
@@ -452,7 +456,11 @@ private fun CollapsibleCard(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val latestOnExpand by rememberUpdatedState(onExpand)
     val expansionLabel = stringResource(
-        if (expanded) R.string.appearance_section_expanded else R.string.appearance_section_collapsed
+        if (expanded) {
+            R.string.appearance_section_expanded
+        } else {
+            R.string.appearance_section_collapsed
+        }
     )
     val reduceMotion = LocalAppearanceRuntimePolicy.current.reduceMotion
     LaunchedEffect(expanded) {

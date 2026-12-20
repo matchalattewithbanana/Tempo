@@ -117,7 +117,11 @@ internal fun WidgetMetric(
         Text(
             value,
             style = TextStyle(
-                color = if (highlighted) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface,
+                color = if (highlighted) {
+                    GlanceTheme.colors.primary
+                } else {
+                    GlanceTheme.colors.onSurface
+                },
                 fontSize = if (LocalSize.current.height < 105.dp) 18.sp else 22.sp,
                 fontWeight = FontWeight.Bold
             ),

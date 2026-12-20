@@ -240,7 +240,7 @@ class ITunesEnrichmentSource @Inject constructor(
             track = track.title
         )
 
-        return if (result is ITunesEnrichmentService.iTunesResult.Success) {
+        return if (result is ITunesEnrichmentService.ITunesResult.Success) {
             val base = currentMetadata ?: EnrichedMetadata(trackId = track.id)
 
             // Check if we should update album art based on source priority
@@ -330,7 +330,7 @@ class ITunesEnrichmentSource @Inject constructor(
      */
     private suspend fun enrichAndPersistAllArtists(
         trackArtistString: String,
-        result: ITunesEnrichmentService.iTunesResult.Success,
+        result: ITunesEnrichmentService.ITunesResult.Success,
         trackTitle: String? = null
     ): String? {
         // 1. Parse all artists from the track string (e.g. "Artist A & Artist B")
@@ -452,8 +452,16 @@ class DeezerEnrichmentSource @Inject constructor(
         val updated = base.copy(
             previewUrl = base.previewUrl ?: result.previewUrl,
             albumArtUrl = if (shouldUpdateArt) result.albumArtUrl else base.albumArtUrl,
-            albumArtUrlSmall = if (shouldUpdateArt) result.albumArtUrlSmall ?: base.albumArtUrlSmall else base.albumArtUrlSmall,
-            albumArtUrlLarge = if (shouldUpdateArt) result.albumArtUrlLarge ?: base.albumArtUrlLarge else base.albumArtUrlLarge,
+            albumArtUrlSmall = if (shouldUpdateArt) {
+                result.albumArtUrlSmall ?: base.albumArtUrlSmall
+            } else {
+                base.albumArtUrlSmall
+            },
+            albumArtUrlLarge = if (shouldUpdateArt) {
+                result.albumArtUrlLarge ?: base.albumArtUrlLarge
+            } else {
+                base.albumArtUrlLarge
+            },
             albumArtSource = if (shouldUpdateArt) AlbumArtSource.DEEZER else base.albumArtSource,
             deezerArtistImageUrl = base.deezerArtistImageUrl ?: result.artistImageUrl,
             cacheTimestamp = System.currentTimeMillis()
@@ -482,7 +490,8 @@ class ReccoBeatsEnrichmentSource @Inject constructor(
     android.content.Context
 ) : EnrichmentSource {
     override val name = "ReccoBeats"
-    override val priority = 8 // Run LAST - requires preview URLs from earlier sources (Deezer/iTunes)
+    // Run LAST - requires preview URLs from earlier sources (Deezer/iTunes)
+    override val priority = 8
 
     override fun canProvide(gap: EnrichmentGap): Boolean = gap.missingAudioFeatures
 

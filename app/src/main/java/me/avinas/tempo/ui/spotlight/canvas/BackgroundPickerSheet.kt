@@ -230,7 +230,11 @@ private fun BackgroundThumbnail(
             .size(70.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        variant = if (isSelected) GlassCardVariant.HighProminence else GlassCardVariant.LowProminence,
+        variant = if (isSelected) {
+            GlassCardVariant.HighProminence
+        } else {
+            GlassCardVariant.LowProminence
+        },
         contentPadding = PaddingValues(0.dp)
     ) {
         Box(

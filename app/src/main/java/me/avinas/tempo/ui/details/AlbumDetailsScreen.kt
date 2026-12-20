@@ -2,10 +2,6 @@
 
 package me.avinas.tempo.ui.details
 
-import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
-import me.avinas.tempo.ui.effects.tempoTiltSurface
-import me.avinas.tempo.ui.effects.tempoListMotion
-
 /* Tempo · AlbumDetails · Editorial album listening profile.
  * Shares the SongDetails design language: art-as-atmosphere background,
  * collapsing header title, frosted top-bar actions, a conditioned
@@ -13,9 +9,6 @@ import me.avinas.tempo.ui.effects.tempoListMotion
  * the album's track sheet and inline edit mode.
  */
 
-import me.avinas.tempo.ui.components.ShareSnapshot
-import me.avinas.tempo.ui.components.SnapshotShareDialog
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -51,13 +44,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -67,7 +62,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -104,21 +98,26 @@ import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.LoadErrorNotice
+import me.avinas.tempo.ui.components.ShareSnapshot
+import me.avinas.tempo.ui.components.SnapshotShareDialog
+import me.avinas.tempo.ui.components.TempoDialogBody
+import me.avinas.tempo.ui.components.TempoDialogDangerButton
+import me.avinas.tempo.ui.components.TempoDialogIcon
+import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogShape
+import me.avinas.tempo.ui.components.TempoDialogSurface
+import me.avinas.tempo.ui.components.TempoDialogTitle
+import me.avinas.tempo.ui.components.TempoDropdownMenu
+import me.avinas.tempo.ui.components.TempoDropdownMenuItem
+import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
+import me.avinas.tempo.ui.effects.tempoListMotion
+import me.avinas.tempo.ui.effects.tempoTiltSurface
 import me.avinas.tempo.ui.theme.GlassFrostMedium
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.premiumClickable
-import me.avinas.tempo.ui.components.LoadErrorNotice
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoIcons
 
 @Composable
 fun AlbumDetailsScreen(
@@ -666,7 +665,11 @@ private fun AlbumTopBar(
                     if (isEditMode) R.string.album_action_done_cd else R.string.album_action_edit_cd
                 ),
                 onClick = onToggleEdit,
-                iconTint = if (isEditMode) appearancePalette.accent else appearancePalette.onSurface,
+                iconTint = if (isEditMode) {
+                    appearancePalette.accent
+                } else {
+                    appearancePalette.onSurface
+                },
                 containerColor = if (isEditMode) {
                     appearancePalette.accent.copy(
                         alpha = 0.16f

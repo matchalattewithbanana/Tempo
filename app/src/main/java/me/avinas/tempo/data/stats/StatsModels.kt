@@ -184,7 +184,8 @@ data class TopTrack(
     @ColumnInfo(name = "first_played") val firstPlayed: Long,
     @ColumnInfo(name = "last_played") val lastPlayed: Long,
     @ColumnInfo(name = "preview_url") val previewUrl: String? = null, // From enriched_metadata
-    @ColumnInfo(name = "combined_score") val combinedScore: Double? = null, // For combined ranking, not stored in DB
+    // For combined ranking, not stored in DB
+    @ColumnInfo(name = "combined_score") val combinedScore: Double? = null,
     /**
      * Global rank within the current ranking; only populated by search. Not a DB column.
      *

@@ -236,7 +236,8 @@ class SpotifyImportService @Inject constructor(
             if (incomplete) {
                 Log.w(
                     TAG,
-                    "Spotify history pagination incomplete. Importing accessible items but NOT advancing cursor."
+                    "Spotify history pagination incomplete. Importing accessible " +
+                        "items but NOT advancing cursor."
                 )
             }
             // Keep the validated epoch timestamp instead of reparsing ISO text in sorting and event creation.
@@ -263,7 +264,9 @@ class SpotifyImportService @Inject constructor(
             val errors = mutableListOf<String>()
             if (quotaDeferred) {
                 errors.add(
-                    "Spotify history window is incomplete. Saved this page without advancing the cursor. Use Spotify's extended-history export for a full import."
+                    "Spotify history window is incomplete. Saved this page without " +
+                        "advancing the cursor. Use Spotify's extended-history export for " +
+                        "a full import."
                 )
             } else if (incomplete) {
                 errors.add(
@@ -338,7 +341,8 @@ class SpotifyImportService @Inject constructor(
                     newCursor = candidate.toString()
                 } else {
                     errors.add(
-                        "Spotify import cursor changed or could not be saved. Retry to verify imported plays."
+                        "Spotify import cursor changed or could not be saved. Retry to " +
+                            "verify imported plays."
                     )
                 }
             }
@@ -471,7 +475,8 @@ class SpotifyImportService @Inject constructor(
                 // Artist info (from simplified artist object - images fetched separately)
                 artistName = primaryArtistName,
                 // Enrichment status - mark as having Spotify data but needing additional enrichment
-                enrichmentStatus = EnrichmentStatus.PENDING, // Still needs genre/tags from Last.fm etc.
+                // Still needs genre/tags from Last.fm etc.
+                enrichmentStatus = EnrichmentStatus.PENDING,
                 spotifyEnrichmentStatus = SpotifyEnrichmentStatus.ENRICHED,
                 spotifyLastAttempt = System.currentTimeMillis(),
                 // Timestamp

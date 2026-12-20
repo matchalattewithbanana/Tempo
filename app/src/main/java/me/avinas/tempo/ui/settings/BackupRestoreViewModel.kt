@@ -30,8 +30,10 @@ import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.BackupRun
 import me.avinas.tempo.data.analytics.BackupTarget
 import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.data.drive.BackupInterval
 import me.avinas.tempo.data.drive.BackupSettings
 import me.avinas.tempo.data.drive.BackupSettingsManager
+import me.avinas.tempo.data.drive.BackupStatus
 import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.data.drive.DriveBackupResult
 import me.avinas.tempo.data.drive.DriveRestoreResult
@@ -52,8 +54,6 @@ import me.avinas.tempo.ui.onboarding.dataStore
 import me.avinas.tempo.utils.formatBytes
 import me.avinas.tempo.worker.DriveBackupWorker
 import me.avinas.tempo.worker.LocalBackupWorker
-import me.avinas.tempo.data.drive.BackupInterval
-import me.avinas.tempo.data.drive.BackupStatus
 
 /**
  * ViewModel for the dedicated Backup & Restore screen.
@@ -539,7 +539,8 @@ class BackupRestoreViewModel @Inject constructor(
                             backupSettingsManager.setGoogleDriveEnabled(false)
                             scheduleAutomaticBackups(backupSettingsManager.settings.first())
                             _driveOperation.value = DriveOperationState.Error(
-                                "Google account connected, but Drive authorization did not complete. Please try signing in again."
+                                "Google account connected, but Drive authorization did not " +
+                                    "complete. Please try signing in again."
                             )
                         }
                     }
@@ -605,7 +606,8 @@ class BackupRestoreViewModel @Inject constructor(
                                 _driveOperation.value = DriveOperationState.SigningIn
                             } else {
                                 _driveOperation.value = DriveOperationState.Error(
-                                    "Authorization incomplete. Please try signing out and signing in again."
+                                    "Authorization incomplete. Please try signing out and signing in " +
+                                        "again."
                                 )
                             }
                         }
@@ -619,7 +621,8 @@ class BackupRestoreViewModel @Inject constructor(
                             _driveOperation.value = DriveOperationState.SigningIn
                         } else {
                             _driveOperation.value = DriveOperationState.Error(
-                                "Failed to authorize Google Drive access. Please try again or sign out and sign in again."
+                                "Failed to authorize Google Drive access. Please try again or " +
+                                    "sign out and sign in again."
                             )
                         }
                     }
@@ -638,7 +641,8 @@ class BackupRestoreViewModel @Inject constructor(
                     backupSettingsManager.setGoogleDriveEnabled(false)
                     scheduleAutomaticBackups(backupSettingsManager.settings.first())
                     _driveOperation.value = DriveOperationState.Error(
-                        "Google Drive access was denied. Sign out and sign in again when you want to enable Drive backups."
+                        "Google Drive access was denied. Sign out and sign in again when " +
+                            "you want to enable Drive backups."
                     )
                 } catch (e: CancellationException) {
                     _driveOperation.value = DriveOperationState.Idle
@@ -767,7 +771,8 @@ class BackupRestoreViewModel @Inject constructor(
             val settings = backupSettingsManager.settings.first()
             if (!settings.isGoogleDriveEnabled || googleAuthManager.getAccessToken() == null) {
                 _driveOperation.value = DriveOperationState.Error(
-                    "Google Drive is not authorized. Sign out and sign in again to enable Drive backups."
+                    "Google Drive is not authorized. Sign out and sign in again to " +
+                        "enable Drive backups."
                 )
                 return@launch
             }

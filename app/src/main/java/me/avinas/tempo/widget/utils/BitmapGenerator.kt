@@ -836,7 +836,8 @@ object BitmapGenerator {
             }
         } else {
             Paint().apply {
-                color = ColorUtils.setAlphaComponent(Color.parseColor("#7C3AED"), 40) // More subtle purple
+                // More subtle purple
+                color = ColorUtils.setAlphaComponent(Color.parseColor("#7C3AED"), 40)
                 isAntiAlias = true
             }
         }

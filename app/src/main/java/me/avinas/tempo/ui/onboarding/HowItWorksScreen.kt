@@ -4,6 +4,7 @@ package me.avinas.tempo.ui.onboarding
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
@@ -81,7 +82,6 @@ import me.avinas.tempo.ui.utils.isSmallScreen
 import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
 import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
 import me.avinas.tempo.ui.utils.scaledSize
-import androidx.compose.animation.core.RepeatMode
 
 /**
  * Educational screen explaining how Tempo's notification-based tracking works.
@@ -191,7 +191,11 @@ fun HowItWorksScreen(onNext: () -> Unit, onSkip: () -> Unit) {
                 // Header
                 Text(
                     text = stringResource(R.string.how_it_works_title),
-                    style = if (isSmall) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                    style = if (isSmall) {
+                        MaterialTheme.typography.headlineSmall
+                    } else {
+                        MaterialTheme.typography.headlineMedium
+                    },
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -334,7 +338,11 @@ private fun FlowStep(
             ) {
                 Text(
                     text = title,
-                    style = if (isSmallScreen()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    style = if (isSmallScreen()) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        MaterialTheme.typography.titleLarge
+                    },
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = adaptiveTextUnitByCategory(20.sp, 18.sp, 16.sp)

@@ -343,7 +343,11 @@ internal fun PosterAlbumPicker(
                     }) {
                         Text(
                             stringResource(
-                                if (catalogBusy) R.string.ui_loading else R.string.album_poster_catalog
+                                if (catalogBusy) {
+                                    R.string.ui_loading
+                                } else {
+                                    R.string.album_poster_catalog
+                                }
                             )
                         )
                     }

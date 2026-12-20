@@ -1,6 +1,6 @@
 package me.avinas.tempo.data.enrichment
 
-import me.avinas.tempo.data.remote.itunes.iTunesResult as AppleMusicResult
+import me.avinas.tempo.data.remote.itunes.ITunesResult as AppleMusicResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

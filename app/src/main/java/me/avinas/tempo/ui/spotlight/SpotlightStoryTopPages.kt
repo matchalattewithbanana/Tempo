@@ -746,7 +746,8 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                     ) {
                         gridItems.chunked(2).forEachIndexed { rowIndex, rowItems ->
                             Row(
-                                modifier = Modifier.fillMaxWidth().weight(1f), // Each row gets equal height
+                                // Each row gets equal height
+                                modifier = Modifier.fillMaxWidth().weight(1f),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp * dimens.scale)
                             ) {
                                 rowItems.forEachIndexed { colIndex, item ->

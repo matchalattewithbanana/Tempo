@@ -157,7 +157,11 @@ internal fun StreakVisualizer(days: Int) {
                             .size(width = 12.dp, height = 5.dp)
                             .clip(RoundedCornerShape(100.dp))
                             .background(
-                                if (isFilled) fireColor1 else MaterialTheme.colorScheme.surfaceContainerHighest
+                                if (isFilled) {
+                                    fireColor1
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                }
                             )
                     )
                 }

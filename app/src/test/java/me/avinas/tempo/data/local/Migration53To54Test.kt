@@ -313,7 +313,8 @@ class Migration53To54Test {
             .prepareStatement(
                 "INSERT INTO daily_challenges " +
                     "(id, challenge_id, date, title, description, xp_reward, target_value, " +
-                    "current_progress, is_completed, completed_at, category, difficulty, target_metadata) " +
+                    "current_progress, is_completed, completed_at, category, " +
+                    "difficulty, target_metadata) " +
                     "VALUES (?, ?, ?, 't', 'd', 10, 10, ?, ?, 0, 'TIME', 'EASY', NULL)"
             ).use { ps ->
                 ps.setLong(1, id)

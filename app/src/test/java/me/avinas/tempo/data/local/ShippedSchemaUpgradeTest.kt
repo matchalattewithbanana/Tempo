@@ -97,10 +97,13 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
             // optional runtime title index. Exercise both without rerunning 55->58.
             connection.createStatement().use {
                 it.execute(
-                    "UPDATE listening_events SET tz_offset_minutes = (strftime('%s', datetime(timestamp / 1000, 'unixepoch', 'localtime')) - timestamp / 1000) / 60"
+                    "UPDATE listening_events SET tz_offset_minutes = (strftime('%s', " +
+                        "datetime(timestamp / 1000, 'unixepoch', 'localtime')) - " +
+                        "timestamp / 1000) / 60"
                 )
                 it.execute(
-                    "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE)"
+                    "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON " +
+                        "tracks(title COLLATE NOCASE)"
                 )
             }
         }
@@ -229,7 +232,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         connection.createStatement().use { statement ->
             statement
                 .executeQuery(
-                    "SELECT id, challenge_id || '|' || date, is_completed, current_progress FROM daily_challenges"
+                    "SELECT id, challenge_id || '|' || date, is_completed, " +
+                        "current_progress FROM daily_challenges"
                 )
                 .use { rs ->
                     while (rs.next()) {
@@ -695,7 +699,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         connection.createStatement().use { statement ->
             statement
                 .executeQuery(
-                    "SELECT id, challenge_id || '|' || date, is_completed, current_progress FROM daily_challenges"
+                    "SELECT id, challenge_id || '|' || date, is_completed, " +
+                        "current_progress FROM daily_challenges"
                 )
                 .use { rs ->
                     while (rs.next()) {
@@ -743,7 +748,8 @@ class ShippedSchemaUpgradeTest(private val startVersion: Int) {
         val (challengeId, date) = group.split("|")
         val rows = mutableListOf<Triple<Int, Int, Int>>()
         connection.prepareStatement(
-            "SELECT id, is_completed, current_progress FROM daily_challenges WHERE challenge_id = ? AND date = ?"
+            "SELECT id, is_completed, current_progress FROM daily_challenges " +
+                "WHERE challenge_id = ? AND date = ?"
         ).use { ps ->
             ps.setString(1, challengeId)
             ps.setString(2, date)

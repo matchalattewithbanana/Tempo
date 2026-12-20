@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 import me.avinas.tempo.BuildConfig
-import me.avinas.tempo.data.remote.itunes.iTunesApi
+import me.avinas.tempo.data.remote.itunes.ITunesApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -20,7 +20,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory
  */
 @Module
 @InstallIn(SingletonComponent::class)
-object iTunesModule {
+object ITunesModule {
 
     @Provides
     @Singleton
@@ -49,7 +49,7 @@ object iTunesModule {
     @Named("itunes")
     fun provideiTunesRetrofit(@Named("itunes") okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
         Retrofit.Builder()
-            .baseUrl(iTunesApi.BASE_URL)
+            .baseUrl(ITunesApi.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
@@ -59,6 +59,6 @@ object iTunesModule {
      */
     @Provides
     @Singleton
-    fun provideiTunesApi(@Named("itunes") retrofit: Retrofit): iTunesApi =
-        retrofit.create(iTunesApi::class.java)
+    fun provideiTunesApi(@Named("itunes") retrofit: Retrofit): ITunesApi =
+        retrofit.create(ITunesApi::class.java)
 }

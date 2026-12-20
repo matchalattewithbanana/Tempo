@@ -60,7 +60,8 @@ private data class PrefetchedData(
     val topGenres: List<TopGenre>,
     // Batch-fetched data to avoid N+1 queries
     val discoveryArtistPlayCounts: Map<String, Int>, // Play counts for all first-listen artists
-    val allArtistImageUrls: Map<String, String?>, // Image URLs for ALL artists (discovery + loyalty + topNew)
+    // Image URLs for ALL artists (discovery + loyalty + topNew)
+    val allArtistImageUrls: Map<String, String?>,
     // Play count for the top new artist
     val topNewArtistPlayCount: Int
 )
@@ -669,7 +670,8 @@ internal class SpotlightDashboardCardGenerator(
             // We prioritize breadth (unique tracks) over raw volume.
             val candidate = loyaltyStats.maxByOrNull { it.uniqueTracksPlayed }
 
-            if (candidate == null || candidate.uniqueTracksPlayed < 5) { // Minimum 5 unique tracks to be a "deep cut" fan
+            // Minimum 5 unique tracks to be a "deep cut" fan
+            if (candidate == null || candidate.uniqueTracksPlayed < 5) {
                 return CardGenerationResult.InsufficientData(
                     "artist_loyalty",
                     "No artist with sufficient catalog depth (> 4 unique tracks)"

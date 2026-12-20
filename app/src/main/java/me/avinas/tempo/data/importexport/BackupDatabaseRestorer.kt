@@ -136,9 +136,21 @@ internal class BackupDatabaseRestorer(
                     val merged = mergeRestoredArtistMetadata(
                         existing,
                         existing.copy(
-                            genres = if (remapped.genresManuallySet) remapped.genres else existing.genres,
-                            country = if (remapped.countryManuallySet) remapped.country else existing.country,
-                            artistType = if (remapped.artistTypeManuallySet) remapped.artistType else existing.artistType,
+                            genres = if (remapped.genresManuallySet) {
+                                remapped.genres
+                            } else {
+                                existing.genres
+                            },
+                            country = if (remapped.countryManuallySet) {
+                                remapped.country
+                            } else {
+                                existing.country
+                            },
+                            artistType = if (remapped.artistTypeManuallySet) {
+                                remapped.artistType
+                            } else {
+                                existing.artistType
+                            },
                             genresManuallySet =
                             existing.genresManuallySet || remapped.genresManuallySet,
                             countryManuallySet =
@@ -219,8 +231,16 @@ internal class BackupDatabaseRestorer(
                         mergeRestoredAlbumMetadata(
                             existing,
                             existing.copy(
-                                releaseYear = if (remapped.releaseYearManuallySet) remapped.releaseYear else existing.releaseYear,
-                                releaseType = if (remapped.releaseTypeManuallySet) remapped.releaseType else existing.releaseType,
+                                releaseYear = if (remapped.releaseYearManuallySet) {
+                                    remapped.releaseYear
+                                } else {
+                                    existing.releaseYear
+                                },
+                                releaseType = if (remapped.releaseTypeManuallySet) {
+                                    remapped.releaseType
+                                } else {
+                                    existing.releaseType
+                                },
                                 releaseYearManuallySet = remapped.releaseYearManuallySet,
                                 releaseTypeManuallySet = remapped.releaseTypeManuallySet
                             )

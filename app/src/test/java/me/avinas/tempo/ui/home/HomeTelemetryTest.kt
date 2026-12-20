@@ -42,7 +42,8 @@ class HomeTelemetryTest {
 
     @Test
     fun `test elapsed days calculation for time ranges`() {
-        val today = LocalDate.of(2026, 9, 3) // Thursday (dayOfWeek = 4), Sep 3 (dayOfMonth = 3), dayOfYear = 246
+        // Thursday (dayOfWeek = 4), Sep 3 (dayOfMonth = 3), dayOfYear = 246
+        val today = LocalDate.of(2026, 9, 3)
 
         val todayElapsed = 1
         assertEquals(1, todayElapsed)

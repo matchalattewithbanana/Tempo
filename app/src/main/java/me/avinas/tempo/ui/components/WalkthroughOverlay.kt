@@ -1,6 +1,7 @@
 package me.avinas.tempo.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
@@ -60,7 +61,6 @@ import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.ui.theme.TempoRed
-import androidx.compose.animation.core.RepeatMode
 
 enum class WalkthroughStep {
     NONE,

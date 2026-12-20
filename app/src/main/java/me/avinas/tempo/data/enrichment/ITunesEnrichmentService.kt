@@ -11,8 +11,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import me.avinas.tempo.data.remote.itunes.iTunesApi
-import me.avinas.tempo.data.remote.itunes.iTunesResult as AppleMusicResult
+import me.avinas.tempo.data.remote.itunes.ITunesApi
+import me.avinas.tempo.data.remote.itunes.ITunesResult as AppleMusicResult
 import me.avinas.tempo.utils.ArtistParser
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -22,13 +22,14 @@ import okhttp3.Request
  */
 @Singleton
 class ITunesEnrichmentService @Inject constructor(
-    private val iTunesApi: iTunesApi,
+    private val itunesApi: ITunesApi,
     @param:ApplicationContext private val context: Context,
     @param:Named("itunes") private val okHttpClient: OkHttpClient
 ) {
     companion object {
         private const val TAG = "iTunesEnrichment"
-        private const val RATE_LIMIT_DELAY_MS = 500L // 500ms between requests (iTunes has relaxed rate limits)
+        // 500ms between requests (iTunes has relaxed rate limits)
+        private const val RATE_LIMIT_DELAY_MS = 500L
 
         // Multiple regex strategies for extracting artist images from Apple Music HTML
 
@@ -79,7 +80,8 @@ class ITunesEnrichmentService @Inject constructor(
             Regex("""(https?://is\d+-ssl\.mzstatic\.com/image/thumb/[^"'\s)}<]+)""")
 
         // Social media bot User-Agent - Apple Music returns SSR HTML with og:image for crawlers
-        private const val BOT_USER_AGENT = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+        private const val BOT_USER_AGENT = "facebookexternalhit/1.1 " +
+            "(+http://www.facebook.com/externalhit_uatext.php)"
     }
 
     /** iTunes storefront code for the device locale; `"us"` when the locale has none. */
@@ -95,7 +97,7 @@ class ITunesEnrichmentService @Inject constructor(
     /**
      * Result of iTunes search attempt.
      */
-    sealed class iTunesResult {
+    sealed class ITunesResult {
         data class Success(
             val albumArtUrl: String,
             val albumArtUrlSmall: String? = null,
@@ -109,10 +111,10 @@ class ITunesEnrichmentService @Inject constructor(
             val appleMusicUrl: String? = null, // Track view URL
             val artistId: Long? = null, // For fetching artist image
             val artistCountry: String? = null
-        ) : iTunesResult()
+        ) : ITunesResult()
 
-        object NotFound : iTunesResult()
-        data class Error(val message: String) : iTunesResult()
+        object NotFound : ITunesResult()
+        data class Error(val message: String) : ITunesResult()
     }
 
     /** Look up album artwork on the iTunes Search API. */
@@ -121,10 +123,10 @@ class ITunesEnrichmentService @Inject constructor(
         album: String? = null,
         track: String? = null,
         preserveExplicitTrackVersion: Boolean = false
-    ): iTunesResult {
+    ): ITunesResult {
         if (ArtistParser.isUnknownArtist(artist)) {
             Log.d(TAG, "Skipping iTunes search: artist is unknown")
-            return iTunesResult.NotFound
+            return ITunesResult.NotFound
         }
 
         // Build search strategies
@@ -151,7 +153,7 @@ class ITunesEnrichmentService @Inject constructor(
                 // Determine entity type based on whether we are looking for a track
                 val entity = if (track != null) "song" else "album"
 
-                val response = iTunesApi.search(
+                val response = itunesApi.search(
                     term = query,
                     entity = entity,
                     limit = 5, // Keep limit low since we have precise queries
@@ -187,7 +189,7 @@ class ITunesEnrichmentService @Inject constructor(
                             "Found iTunes match via strategy ${index + 1}: '${bestMatch.trackName ?: bestMatch.collectionName}' by '${bestMatch.artistName}'"
                         )
 
-                        return iTunesResult.Success(
+                        return ITunesResult.Success(
                             albumArtUrl = artworkUrl,
                             albumArtUrlSmall = bestMatch.getSmallArtworkUrl(),
                             albumArtUrlLarge = bestMatch.getBestArtworkUrl(),
@@ -252,7 +254,7 @@ class ITunesEnrichmentService @Inject constructor(
             try {
                 delay(RATE_LIMIT_DELAY_MS)
 
-                val response = iTunesApi.search(
+                val response = itunesApi.search(
                     term = cleanName,
                     entity = "musicArtist",
                     limit = 5,
@@ -338,7 +340,7 @@ class ITunesEnrichmentService @Inject constructor(
         try {
             delay(RATE_LIMIT_DELAY_MS)
 
-            val response = iTunesApi.search(
+            val response = itunesApi.search(
                 term = cleanName,
                 entity = "musicArtist",
                 limit = 5,
@@ -420,7 +422,7 @@ class ITunesEnrichmentService @Inject constructor(
             val artistId = candidate.artistId ?: return@mapNotNull null
             try {
                 delay(RATE_LIMIT_DELAY_MS)
-                val songsResponse = iTunesApi.lookupArtistWithMedia(
+                val songsResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "song",
                     limit = 10
@@ -521,7 +523,7 @@ class ITunesEnrichmentService @Inject constructor(
 
         try {
             delay(RATE_LIMIT_DELAY_MS)
-            val lookupResponse = iTunesApi.lookupArtist(artistId = artistId)
+            val lookupResponse = itunesApi.lookupArtist(artistId = artistId)
             val artistUrl = lookupResponse.body()?.results?.firstOrNull()?.artistLinkUrl
                 ?.split("?")?.get(0) // Remove query params like ?uo=4
 
@@ -539,7 +541,7 @@ class ITunesEnrichmentService @Inject constructor(
             if (!artistPhotoOnly) {
                 Log.d(TAG, "Page extraction failed for ID $artistId, trying track artwork")
                 delay(RATE_LIMIT_DELAY_MS)
-                val songResponse = iTunesApi.lookupArtistWithMedia(
+                val songResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "song",
                     limit = 3
@@ -555,7 +557,7 @@ class ITunesEnrichmentService @Inject constructor(
                 }
 
                 delay(RATE_LIMIT_DELAY_MS)
-                val albumResponse = iTunesApi.lookupArtistWithMedia(
+                val albumResponse = itunesApi.lookupArtistWithMedia(
                     artistId = artistId,
                     entity = "album",
                     limit = 1
@@ -603,7 +605,9 @@ class ITunesEnrichmentService @Inject constructor(
 
             val browserResult = fetchAndExtractArtistImage(
                 pageUrl,
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 " +
+                    "Safari/537.36",
                 "browser",
                 artistSlug
             )
@@ -903,10 +907,10 @@ class ITunesEnrichmentService @Inject constructor(
 internal fun resolveITunesCoverSearchTerminalResult(
     hadSuccessfulResponse: Boolean,
     lastProviderError: String?
-): ITunesEnrichmentService.iTunesResult = if (hadSuccessfulResponse) {
-    ITunesEnrichmentService.iTunesResult.NotFound
+): ITunesEnrichmentService.ITunesResult = if (hadSuccessfulResponse) {
+    ITunesEnrichmentService.ITunesResult.NotFound
 } else {
-    ITunesEnrichmentService.iTunesResult.Error(lastProviderError ?: "iTunes lookup failed")
+    ITunesEnrichmentService.ITunesResult.Error(lastProviderError ?: "iTunes lookup failed")
 }
 
 internal fun selectBestITunesCoverMatch(

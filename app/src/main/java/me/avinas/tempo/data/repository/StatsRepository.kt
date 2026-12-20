@@ -330,7 +330,8 @@ interface StatsRepository {
      * `filterPodcasts` and `filterAudiobooks` exclude those content types when true.
      */
     suspend fun getHistory(
-        timeRange: TimeRange? = null, // Made nullable to support custom ranges if needed, or handle inside implementation
+        // Made nullable to support custom ranges if needed, or handle inside implementation
+        timeRange: TimeRange? = null,
         searchQuery: String? = null,
         startTime: Long? = null,
         endTime: Long? = null,

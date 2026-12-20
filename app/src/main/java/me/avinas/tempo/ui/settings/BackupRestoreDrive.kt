@@ -71,7 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.data.drive.BackupInterval
 import me.avinas.tempo.data.drive.BackupSettings
+import me.avinas.tempo.data.drive.BackupStatus
 import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.data.drive.GoogleAccount
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
@@ -94,8 +96,6 @@ import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import me.avinas.tempo.utils.FormatUtils.formatBytes
-import me.avinas.tempo.data.drive.BackupInterval
-import me.avinas.tempo.data.drive.BackupStatus
 
 /**
  * Dedicated Backup & Restore screen with Google Drive integration.

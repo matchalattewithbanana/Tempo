@@ -130,7 +130,8 @@ class AppPreferenceRepositoryTest {
 
         val insertedPkgs = inserted.map { it.packageName }.toSet()
         assertTrue(
-            "Backfill must pass every default app (INSERT OR IGNORE no-ops on the DAO side), missing: " +
+            "Backfill must pass every default app (INSERT OR IGNORE no-ops on " +
+                "the DAO side), missing: " +
                 (
                     (DefaultMusicApps.MUSIC_APPS + DefaultMusicApps.BLOCKED_APPS).map {
                         it.packageName

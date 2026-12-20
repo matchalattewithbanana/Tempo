@@ -176,8 +176,10 @@ class Migration51To52Test {
         connection.createStatement().use { stmt ->
             stmt.execute(
                 "INSERT INTO user_preferences (id, theme, notifications, spotifyLinked, " +
-                    "extendedAudioAnalysis, mergeAlternateVersions, filterPodcasts, filterAudiobooks, " +
-                    "hasSeenHistoryCoachMark, hasSeenSpotlightTutorial, hasSeenStatsSortTutorial, " +
+                    "extendedAudioAnalysis, mergeAlternateVersions, filterPodcasts, " +
+                    "filterAudiobooks, " +
+                    "hasSeenHistoryCoachMark, hasSeenSpotlightTutorial, " +
+                    "hasSeenStatsSortTutorial, " +
                     "hasSeenStatsItemClickTutorial, spotifyApiOnlyMode, lastfmConnected, " +
                     "lastfmSyncFrequency, isGamificationEnabled, pauseTrackingOnLowBattery, " +
                     "$canonicalColumn) VALUES (1, 'light', 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, " +
@@ -215,8 +217,10 @@ class Migration51To52Test {
             stmt.execute(public51CreateSql.replace("`$publicOnlyColumn` TEXT,", ""))
             stmt.execute(
                 "INSERT INTO user_preferences (id, theme, notifications, spotifyLinked, " +
-                    "extendedAudioAnalysis, mergeAlternateVersions, filterPodcasts, filterAudiobooks, " +
-                    "hasSeenHistoryCoachMark, hasSeenSpotlightTutorial, hasSeenStatsSortTutorial, " +
+                    "extendedAudioAnalysis, mergeAlternateVersions, filterPodcasts, " +
+                    "filterAudiobooks, " +
+                    "hasSeenHistoryCoachMark, hasSeenSpotlightTutorial, " +
+                    "hasSeenStatsSortTutorial, " +
                     "hasSeenStatsItemClickTutorial, spotifyApiOnlyMode, lastfmConnected, " +
                     "lastfmSyncFrequency, isGamificationEnabled, pauseTrackingOnLowBattery) " +
                     "VALUES (1, 'dark', 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 'WEEKLY', 1, 1)"
@@ -360,7 +364,8 @@ class Migration51To52Test {
         pauseTrackingOnLowBattery: Int = 1
     ) {
         connection.prepareStatement(
-            "INSERT INTO user_preferences VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            "INSERT INTO user_preferences VALUES " +
+                "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         ).use { ps ->
             var i = 0
             fun set(v: Any?) {

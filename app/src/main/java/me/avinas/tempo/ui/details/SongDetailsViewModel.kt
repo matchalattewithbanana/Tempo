@@ -385,7 +385,11 @@ class SongDetailsViewModel @Inject constructor(
                 val failedProviders = CoverArtPickerService.REMOTE_PROVIDERS.filter {
                     currentStatuses[it] == CoverArtLookupStatus.ERROR
                 }
-                if (failedProviders.isNotEmpty()) failedProviders else CoverArtPickerService.REMOTE_PROVIDERS
+                if (failedProviders.isNotEmpty()) {
+                    failedProviders
+                } else {
+                    CoverArtPickerService.REMOTE_PROVIDERS
+                }
             }
 
             _uiState.update { state ->
@@ -469,7 +473,8 @@ class SongDetailsViewModel @Inject constructor(
                         isLoadingCoverCandidates = false,
                         coverPickerError =
                         e.message ?: context.getString(R.string.details_cover_load_error),
-                        coverProviderStatuses = state.coverProviderStatuses.mapValues { (_, status) ->
+                        coverProviderStatuses =
+                        state.coverProviderStatuses.mapValues { (_, status) ->
                             if (status == CoverArtLookupStatus.LOADING) {
                                 CoverArtLookupStatus.ERROR
                             } else {
@@ -952,7 +957,9 @@ class SongDetailsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSavingTitle = false,
-                            editTitleError = "Couldn't save the title. The song may have been removed from your library."
+                            editTitleError =
+                            "Couldn't save the title. The song may have been removed from " +
+                                "your library."
                         )
                     }
                     return@launch

@@ -87,7 +87,11 @@ fun CardPickerSheet(
                         color = palette.onSurface
                     )
                     Text(
-                        text = if (canAddMore) "Tap to add to your canvas" else "Maximum cards reached",
+                        text = if (canAddMore) {
+                            "Tap to add to your canvas"
+                        } else {
+                            "Maximum cards reached"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.onSurface.copy(alpha = 0.6f)
                     )

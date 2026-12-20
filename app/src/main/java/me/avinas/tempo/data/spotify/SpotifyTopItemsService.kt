@@ -397,7 +397,11 @@ class SpotifyTopItemsService @Inject constructor(
                 // Lower ranked tracks occasionally skipped
                 val wasSkipped = normalizedRank > 0.5 && Math.random() < SKIP_PROBABILITY_LOW_RANK
                 val finalCompletion = if (wasSkipped) (30..60).random() else completion
-                val finalDuration = if (wasSkipped) (baseDuration * finalCompletion / 100) else actualDuration
+                val finalDuration = if (wasSkipped) {
+                    (baseDuration * finalCompletion / 100)
+                } else {
+                    actualDuration
+                }
 
                 // Assign to a random session
                 val sessionId = sessionIds[

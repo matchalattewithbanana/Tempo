@@ -294,7 +294,11 @@ internal fun StatsTopBar(
                         painter = painterResource(R.drawable.material_symbol_search),
                         contentDescription = stringResource(R.string.stats_search_open),
                         // Tinted while a search filter is active so search mode is never invisible.
-                        tint = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        tint = if (isSearchActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                 }
                 if (hasItems) {

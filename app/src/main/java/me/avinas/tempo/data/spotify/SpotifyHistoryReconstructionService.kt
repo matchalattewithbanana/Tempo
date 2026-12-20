@@ -111,7 +111,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
         val likedTracksFound: Int, // Tracks with exact dates → events created
         val yearlyPlaylistsFound: Int, // Tracks with year context → events created
         val topTracksUsed: Int, // Tracks for library only → NO events
-        val pendingYearlyPlaylists: List<PendingPlaylist> = emptyList(), // Playlists to process in background
+        // Playlists to process in background
+        val pendingYearlyPlaylists: List<PendingPlaylist> = emptyList(),
         val errors: List<String>
     ) {
         val isSuccess: Boolean get() = errors.isEmpty()
@@ -168,7 +169,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
         // Use SpotifyJsonImportService for JSON data export imports instead.
         Log.w(
             TAG,
-            "Spotify API-based history reconstruction is disabled. Use JSON data export import instead."
+            "Spotify API-based history reconstruction is disabled. Use JSON " +
+                "data export import instead."
         )
         return ReconstructionResult.error(
             "Spotify API import is disabled. Use JSON data export from Spotify settings."
@@ -511,7 +513,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
                                 // Calculate affinity score (0.0 to 1.0)
                                 val maxRank = topTracksUsed.coerceAtLeast(1)
                                 val affinity = when (discovered.source) {
-                                    TrackSource.RECENTLY_PLAYED -> 1.0f // Highest affinity - actively listening!
+                                    // Highest affinity - actively listening!
+                                    TrackSource.RECENTLY_PLAYED -> 1.0f
                                     TrackSource.LIKED_TRACKS ->
                                         0.8f +
                                             (
@@ -699,7 +702,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
                                         track_id = track.id,
                                         timestamp = timestamp,
                                         playDuration = track.duration ?: 180_000L,
-                                        completionPercentage = 100, // We assume full plays from recently-played
+                                        // We assume full plays from recently-played
+                                        completionPercentage = 100,
                                         source = IMPORT_SOURCE
                                     )
                                 )

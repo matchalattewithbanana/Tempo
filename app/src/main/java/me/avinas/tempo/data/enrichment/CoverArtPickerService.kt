@@ -135,7 +135,7 @@ class CoverArtPickerService @Inject constructor(
                                 preserveExplicitTrackVersion = true
                             )
                         ) {
-                            is ITunesEnrichmentService.iTunesResult.Success ->
+                            is ITunesEnrichmentService.ITunesResult.Success ->
                                 CoverArtLookupResult(
                                     provider = provider,
                                     status = CoverArtLookupStatus.FOUND,
@@ -147,9 +147,9 @@ class CoverArtPickerService @Inject constructor(
                                         albumTitle = result.albumTitle
                                     )
                                 )
-                            ITunesEnrichmentService.iTunesResult.NotFound ->
+                            ITunesEnrichmentService.ITunesResult.NotFound ->
                                 CoverArtLookupResult(provider, CoverArtLookupStatus.NOT_FOUND)
-                            is ITunesEnrichmentService.iTunesResult.Error ->
+                            is ITunesEnrichmentService.ITunesResult.Error ->
                                 CoverArtLookupResult(
                                     provider = provider,
                                     status = CoverArtLookupStatus.ERROR,

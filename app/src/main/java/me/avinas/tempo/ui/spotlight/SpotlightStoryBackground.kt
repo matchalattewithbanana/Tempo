@@ -2,6 +2,7 @@ package me.avinas.tempo.ui.spotlight
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
@@ -17,7 +18,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import me.avinas.tempo.ui.theme.TempoDarkBackground
-import androidx.compose.animation.core.RepeatMode
 
 @Composable
 fun SpotlightStoryBackground(

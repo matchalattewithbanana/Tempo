@@ -1403,7 +1403,8 @@ constructor(
                                 artistName = scrobble.artist?.getArtistName() ?: "",
                                 albumName = scrobble.album?.name,
                                 musicbrainzId = scrobble.mbid,
-                                albumArtUrl = scrobble.getBestImageUrl(), // Last.fm art - NOT enriched later
+                                // Last.fm art - NOT enriched later
+                                albumArtUrl = scrobble.getBestImageUrl(),
                                 wasLoved = lovedTrackKeys.contains(normalizedKey),
                                 timestamps = mutableListOf()
                             )

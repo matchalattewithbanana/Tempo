@@ -135,7 +135,8 @@ class GoogleAuthManager @Inject constructor(
                 // of the misleading "No Google accounts found" message.
                 Log.w(TAG, "No Google credential available for explicit sign-in", e)
                 GoogleSignInResult.Error(
-                    "Google Sign-In is unavailable. Check Google Play services and your Google account settings, then try again.",
+                    "Google Sign-In is unavailable. Check Google Play services and " +
+                        "your Google account settings, then try again.",
                     e
                 )
             } catch (e: GetCredentialException) {
@@ -164,7 +165,8 @@ class GoogleAuthManager @Inject constructor(
                         val googleIdCredential = GoogleIdTokenCredential.createFrom(credential.data)
                         val email = googleIdCredential.email?.takeIf { it.isNotBlank() }
                             ?: return GoogleSignInResult.Error(
-                                "Google Sign-In did not return an email address for the selected account."
+                                "Google Sign-In did not return an email address for the selected " +
+                                    "account."
                             )
 
                         val account = GoogleAccount(
@@ -276,7 +278,8 @@ class GoogleAuthManager @Inject constructor(
                 authorizationResolution = resolution
                 Log.d(
                     TAG,
-                    "Drive authorization requires user consent (ApiException) - pendingIntent available"
+                    "Drive authorization requires user consent (ApiException) - " +
+                        "pendingIntent available"
                 )
                 _needsDriveConsent.value = true
                 false

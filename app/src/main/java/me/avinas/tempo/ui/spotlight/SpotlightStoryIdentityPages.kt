@@ -624,7 +624,11 @@ fun ListeningClockPage(page: SpotlightStoryPage.ListeningClock) {
                     // Center label
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = if (isNightOwl) Icons.Default.Nightlight else Icons.Default.WbSunny,
+                            imageVector = if (isNightOwl) {
+                                Icons.Default.Nightlight
+                            } else {
+                                Icons.Default.WbSunny
+                            },
                             contentDescription = null,
                             tint = accentColor,
                             modifier = Modifier.size(28.dp * dimens.scale)

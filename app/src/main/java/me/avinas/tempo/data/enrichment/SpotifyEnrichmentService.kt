@@ -485,7 +485,11 @@ class SpotifyEnrichmentService @Inject constructor(
             // Use Spotify preview if we don't have one yet
             previewUrl = existingMetadata.previewUrl ?: spotifyTrack.previewUrl,
             // Update album art if Spotify has higher priority
-            albumArtUrl = if (shouldUpdateArt) spotifyTrack.album.mediumImageUrl else existingMetadata.albumArtUrl,
+            albumArtUrl = if (shouldUpdateArt) {
+                spotifyTrack.album.mediumImageUrl
+            } else {
+                existingMetadata.albumArtUrl
+            },
             albumArtUrlSmall = if (shouldUpdateArt) {
                 spotifyTrack.album.smallImageUrl
                     ?: existingMetadata.albumArtUrlSmall
@@ -498,7 +502,11 @@ class SpotifyEnrichmentService @Inject constructor(
             } else {
                 existingMetadata.albumArtUrlLarge
             },
-            albumArtSource = if (shouldUpdateArt) me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY else existingMetadata.albumArtSource,
+            albumArtSource = if (shouldUpdateArt) {
+                me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY
+            } else {
+                existingMetadata.albumArtSource
+            },
             albumTitle = existingMetadata.albumTitle ?: spotifyTrack.album.name,
             cacheTimestamp = System.currentTimeMillis()
         ) ?: EnrichedMetadata(
@@ -512,7 +520,11 @@ class SpotifyEnrichmentService @Inject constructor(
             albumArtUrl = spotifyTrack.album.mediumImageUrl,
             albumArtUrlSmall = spotifyTrack.album.smallImageUrl,
             albumArtUrlLarge = spotifyTrack.album.largeImageUrl,
-            albumArtSource = if (hasSpotifyArt) me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY else me.avinas.tempo.data.local.entities.AlbumArtSource.NONE,
+            albumArtSource = if (hasSpotifyArt) {
+                me.avinas.tempo.data.local.entities.AlbumArtSource.SPOTIFY
+            } else {
+                me.avinas.tempo.data.local.entities.AlbumArtSource.NONE
+            },
             albumTitle = spotifyTrack.album.name,
             cacheTimestamp = System.currentTimeMillis()
         )
@@ -675,7 +687,8 @@ class SpotifyEnrichmentService @Inject constructor(
             val durationMs: Long?,
             val isrc: String?,
             // audioFeaturesJson removed
-            val previewUrl: String?, // Spotify 30s preview URL for ReccoBeats audio analysis fallback
+            // Spotify 30s preview URL for ReccoBeats audio analysis fallback
+            val previewUrl: String?,
             // Direct link to track on Spotify
             val spotifyTrackUrl: String?
         ) : BasicMetadataResult()

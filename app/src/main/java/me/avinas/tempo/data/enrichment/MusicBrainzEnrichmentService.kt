@@ -49,7 +49,8 @@ class MusicBrainzEnrichmentService @Inject constructor(
         private const val TAG = "MBEnrichmentService"
         private const val MIN_SEARCH_SCORE = 80 // Minimum match score to accept
         private const val MIN_TITLE_SIMILARITY = 0.85 // Minimum title similarity to accept a match
-        private const val MIN_FUZZY_TITLE_SIMILARITY = 0.70 // For fuzzy searches, require slightly lower but still reasonable match
+        // For fuzzy searches, require slightly lower but still reasonable match
+        private const val MIN_FUZZY_TITLE_SIMILARITY = 0.70
         private const val MAX_COVER_RELEASE_CANDIDATES = 8
         private const val MUSICBRAINZ_MIN_REQUEST_INTERVAL_NS = 1_000_000_000L
 

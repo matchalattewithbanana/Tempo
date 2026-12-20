@@ -82,7 +82,11 @@ constructor(
                             tracker.track(
                                 ImportRun(
                                     provider = ImportProvider.LASTFM,
-                                    phase = if (result.success) RunPhase.COMPLETED else RunPhase.FAILED,
+                                    phase = if (result.success) {
+                                        RunPhase.COMPLETED
+                                    } else {
+                                        RunPhase.FAILED
+                                    },
                                     records = (result.activeSetCount + result.archivedCount).toInt(),
                                     failure = result.errorMessage?.let {
                                         FailureClassifier.of(IllegalStateException(it))

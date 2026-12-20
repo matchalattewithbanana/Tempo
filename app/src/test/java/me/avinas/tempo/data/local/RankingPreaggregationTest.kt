@@ -67,7 +67,8 @@ class RankingPreaggregationTest {
                                     val match =
                                         rows(
                                             db,
-                                            "SELECT :album LIKE '%' || :query || '%' OR :artist LIKE '%' || :query || '%'",
+                                            "SELECT :album LIKE '%' || :query || '%' OR :artist LIKE '%' || " +
+                                                ":query || '%'",
                                             mapOf(
                                                 "album" to row[0]!!,
                                                 "artist" to row[1]!!,
@@ -193,13 +194,16 @@ class RankingPreaggregationTest {
     private fun seed(db: Connection) {
         db.createStatement().use { s ->
             s.execute(
-                "CREATE TABLE tracks(id INTEGER PRIMARY KEY, album TEXT, artist TEXT NOT NULL, content_type TEXT, album_art_url TEXT)"
+                "CREATE TABLE tracks(id INTEGER PRIMARY KEY, album TEXT, artist " +
+                    "TEXT NOT NULL, content_type TEXT, album_art_url TEXT)"
             )
             s.execute(
-                "CREATE TABLE enriched_metadata(track_id INTEGER UNIQUE, release_type TEXT, album_art_url TEXT)"
+                "CREATE TABLE enriched_metadata(track_id INTEGER UNIQUE, " +
+                    "release_type TEXT, album_art_url TEXT)"
             )
             s.execute(
-                "CREATE TABLE listening_events(id INTEGER PRIMARY KEY, track_id INTEGER, timestamp INTEGER, playDuration INTEGER)"
+                "CREATE TABLE listening_events(id INTEGER PRIMARY KEY, track_id " +
+                    "INTEGER, timestamp INTEGER, playDuration INTEGER)"
             )
             s.execute(
                 """

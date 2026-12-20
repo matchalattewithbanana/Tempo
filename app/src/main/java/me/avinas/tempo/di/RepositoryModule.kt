@@ -11,17 +11,17 @@ import me.avinas.tempo.data.repository.ArtistRepository
 import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.data.repository.ListeningRepository
 import me.avinas.tempo.data.repository.PreferencesRepository
+import me.avinas.tempo.data.repository.RoomAlbumRepository
+import me.avinas.tempo.data.repository.RoomArtistRepository
+import me.avinas.tempo.data.repository.RoomEnrichedMetadataRepository
 import me.avinas.tempo.data.repository.RoomListeningRepository
+import me.avinas.tempo.data.repository.RoomPreferencesRepository
 import me.avinas.tempo.data.repository.RoomSpotifyRepository
 import me.avinas.tempo.data.repository.RoomStatsRepository
 import me.avinas.tempo.data.repository.RoomTrackRepository
 import me.avinas.tempo.data.repository.SpotifyRepository
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackRepository
-import me.avinas.tempo.data.repository.RoomAlbumRepository
-import me.avinas.tempo.data.repository.RoomArtistRepository
-import me.avinas.tempo.data.repository.RoomEnrichedMetadataRepository
-import me.avinas.tempo.data.repository.RoomPreferencesRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
