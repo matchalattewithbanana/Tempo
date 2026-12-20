@@ -608,7 +608,7 @@ private fun SpotlightLoadingView(periodLabel: String, modifier: Modifier = Modif
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "Analyzing $periodLabel…",
+                text = stringResource(R.string.spotlight_analyzing_period, periodLabel),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -618,7 +618,7 @@ private fun SpotlightLoadingView(periodLabel: String, modifier: Modifier = Modif
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Building your personalized music cards and story",
+                text = stringResource(R.string.spotlight_building_your_personalized_music_cards),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -666,7 +666,7 @@ private fun SpotlightEmptyView(periodLabel: String, modifier: Modifier = Modifie
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = "No Insights for $periodLabel",
+                    text = stringResource(R.string.spotlight_empty_period, periodLabel),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -678,8 +678,7 @@ private fun SpotlightEmptyView(periodLabel: String, modifier: Modifier = Modifie
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Keep listening to your favorite tracks or switch time " +
-                        "periods below to see your music visualized.",
+                    text = stringResource(R.string.spotlight_keep_listening_to_your_favorite),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

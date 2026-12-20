@@ -63,12 +63,14 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.LocalTempoPalette
@@ -115,7 +117,7 @@ fun InlineTextEditor(
         // Done button
         // Done button
         Text(
-            text = "Done",
+            text = stringResource(R.string.lastfm_done),
             color = palette.onSurface,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
@@ -180,7 +182,7 @@ fun InlineTextEditor(
                     ) {
                         if (localText.isEmpty()) {
                             Text(
-                                "Type something...",
+                                stringResource(R.string.spotlight_type_something),
                                 fontFamily = localStyle.fontPreset.fontFamily,
                                 fontSize = localStyle.fontSize.sp,
                                 color = Color.White.copy(alpha = 0.3f),

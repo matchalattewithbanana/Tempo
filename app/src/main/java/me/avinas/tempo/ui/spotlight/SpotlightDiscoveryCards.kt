@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.ElectricBlue
@@ -211,7 +213,7 @@ fun DashboardWeekendWarriorCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "WEEKDAY",
+                            text = stringResource(R.string.spotlight_weekday).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF94A3B8),
                             letterSpacing = 2.sp
@@ -226,7 +228,7 @@ fun DashboardWeekendWarriorCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "WEEKEND",
+                            text = stringResource(R.string.spotlight_weekend).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFFFDA4AF), // Rose 300
                             letterSpacing = 2.sp
@@ -352,7 +354,7 @@ fun DashboardForgottenFavoriteCard(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "days lost",
+                            text = stringResource(R.string.spotlight_days_lost),
                             style = MaterialTheme.typography.labelMedium,
                             color = GoldenAmber.copy(alpha = 0.8f),
                             modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
@@ -370,7 +372,7 @@ fun DashboardForgottenFavoriteCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "Restored from memory",
+                        text = stringResource(R.string.share_restored),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFA8A29E)
                     )
@@ -520,7 +522,7 @@ fun DashboardDeepDiveCard(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "MINUTES",
+                            text = stringResource(R.string.stats_duration_minutes).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF38BDF8),
                             letterSpacing = 2.sp
