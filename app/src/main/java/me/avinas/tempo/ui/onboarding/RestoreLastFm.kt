@@ -321,7 +321,7 @@ private fun LastFmUsernameInput(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text(stringResource(R.string.spotify_connect_button), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.common_connect), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -742,7 +742,7 @@ private fun LastFmImportComplete(
             ),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text(stringResource(R.string.advanced_continue), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold)
         }
     }
 }

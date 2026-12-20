@@ -338,7 +338,7 @@ fun SpotifyJsonImportCard(
                                 shape = MaterialTheme.shapes.medium
                             ) {
                                 Text(
-                                    stringResource(R.string.advanced_continue),
+                                    stringResource(R.string.common_continue),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -370,7 +370,7 @@ fun SpotifyJsonImportCard(
                                     onClick = onReset,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(stringResource(R.string.stats_error_retry))
+                                    Text(stringResource(R.string.common_retry))
                                 }
                                 Button(
                                     onClick = {
@@ -706,7 +706,7 @@ fun YouTubeMusicImportCard(
                                     onClick = onReset,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(stringResource(R.string.stats_error_retry))
+                                    Text(stringResource(R.string.common_retry))
                                 }
                                 Button(
                                     onClick = {
