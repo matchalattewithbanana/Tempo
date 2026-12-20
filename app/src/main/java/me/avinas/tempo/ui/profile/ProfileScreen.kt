@@ -5,7 +5,6 @@ package me.avinas.tempo.ui.profile
  * daily challenges, and earned badges.
  */
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,8 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-
-
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,7 +75,6 @@ import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
 import me.avinas.tempo.ui.components.TempoWidthClass
 import me.avinas.tempo.ui.components.tempoAdaptiveLayout
-
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
 // Widest the scrolling content ever gets — expanded widths (tablets, landscape,

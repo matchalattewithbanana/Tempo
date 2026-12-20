@@ -24,7 +24,8 @@ data class MergeArtistUiState(
     val searchResults: List<Artist> = emptyList(),
     val isSearching: Boolean = false,
     val mergeStatus: ArtistMergeStatus = ArtistMergeStatus.Idle,
-    val pendingMergeTarget: Artist? = null // For confirmation before merge
+    // For confirmation before merge
+    val pendingMergeTarget: Artist? = null
 )
 
 /**

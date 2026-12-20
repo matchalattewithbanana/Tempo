@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import me.avinas.tempo.ui.theme.TempoDarkBackground
+import androidx.compose.animation.core.RepeatMode
 
 @Composable
 fun SpotlightStoryBackground(
@@ -49,7 +50,7 @@ fun SpotlightStoryBackground(
     )
 
     // Slow Drift Animations
-    val driftP_X by infiniteTransition.animateFloat(
+    val driftPX by infiniteTransition.animateFloat(
         initialValue = -30f,
         targetValue = 30f,
         animationSpec = infiniteRepeatable(
@@ -58,7 +59,7 @@ fun SpotlightStoryBackground(
         ),
         label = "DriftPX"
     )
-    val driftP_Y by infiniteTransition.animateFloat(
+    val driftPY by infiniteTransition.animateFloat(
         initialValue = -20f,
         targetValue = 20f,
         animationSpec = infiniteRepeatable(
@@ -68,7 +69,7 @@ fun SpotlightStoryBackground(
         label = "DriftPY"
     )
 
-    val driftS_X by infiniteTransition.animateFloat(
+    val driftSX by infiniteTransition.animateFloat(
         initialValue = 40f,
         targetValue = -40f,
         animationSpec = infiniteRepeatable(
@@ -77,7 +78,7 @@ fun SpotlightStoryBackground(
         ),
         label = "DriftSX"
     )
-    val driftS_Y by infiniteTransition.animateFloat(
+    val driftSY by infiniteTransition.animateFloat(
         initialValue = 20f,
         targetValue = -20f,
         animationSpec = infiniteRepeatable(
@@ -101,10 +102,10 @@ fun SpotlightStoryBackground(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(animatedPrimary.copy(alpha = 0.3f), Color.Transparent),
-                    center = Offset(driftP_X, driftP_Y),
+                    center = Offset(driftPX, driftPY),
                     radius = width * 0.8f
                 ),
-                center = Offset(driftP_X, driftP_Y),
+                center = Offset(driftPX, driftPY),
                 radius = width * 0.8f
             )
 
@@ -112,10 +113,10 @@ fun SpotlightStoryBackground(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(animatedSecondary.copy(alpha = 0.2f), Color.Transparent),
-                    center = Offset(width + driftS_X, height + driftS_Y),
+                    center = Offset(width + driftSX, height + driftSY),
                     radius = width * 0.9f
                 ),
-                center = Offset(width + driftS_X, height + driftS_Y),
+                center = Offset(width + driftSX, height + driftSY),
                 radius = width * 0.9f
             )
 

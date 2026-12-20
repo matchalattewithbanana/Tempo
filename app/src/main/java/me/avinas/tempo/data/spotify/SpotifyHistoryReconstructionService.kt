@@ -1074,7 +1074,8 @@ class SpotifyHistoryReconstructionService @Inject constructor(
     private data class TopTrackWithTimeRange(
         val track: SpotifyTrack,
         val timeRange: SmartListeningEventGenerator.TimeRangeHint,
-        val rankInRange: Int // Rank within this specific time range
+        // Rank within this specific time range
+        val rankInRange: Int
     )
 
     /**

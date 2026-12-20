@@ -580,7 +580,8 @@ data class PlaybackContext(
 @JsonClass(generateAdapter = true)
 data class SpotifyCursors(
     val after: String?, // Unix timestamp in ms - use as "after" param to get newer
-    val before: String? // Unix timestamp in ms - use as "before" param to get older
+    // Unix timestamp in ms - use as "before" param to get older
+    val before: String?
 )
 
 // User Top Items (Stats.fm style endpoints)
@@ -770,7 +771,8 @@ data class SpotifyPlaylistTracksResponse(
 @JsonClass(generateAdapter = true)
 data class PlaylistTrackObject(
     @param:Json(name = "added_at") val addedAt: String?, // ISO 8601 timestamp (can be null)
-    val track: SpotifyTrack? // Can be null if track was removed from Spotify
+    // Can be null if track was removed from Spotify
+    val track: SpotifyTrack?
 ) {
     /**
      * Parse the added_at timestamp to epoch milliseconds.

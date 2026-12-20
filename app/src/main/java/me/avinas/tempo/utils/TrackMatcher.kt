@@ -95,7 +95,8 @@ object TrackMatcher {
         artist1: String,
         title2: String,
         artist2: String,
-        strictMatching: Boolean = false // Default to merging versions (user preference default)
+        // Default to merging versions (user preference default)
+        strictMatching: Boolean = false
     ): MatchResult {
         // Safety: handle blank inputs
         if (title1.isBlank() || title2.isBlank() || artist1.isBlank() || artist2.isBlank()) {

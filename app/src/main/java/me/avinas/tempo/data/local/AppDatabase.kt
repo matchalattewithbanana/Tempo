@@ -10,6 +10,7 @@ import me.avinas.tempo.data.local.dao.AlbumDao
 import me.avinas.tempo.data.local.dao.AppPreferenceDao
 import me.avinas.tempo.data.local.dao.ArtistAliasDao
 import me.avinas.tempo.data.local.dao.ArtistDao
+import me.avinas.tempo.data.local.dao.DesktopPairingDao
 import me.avinas.tempo.data.local.dao.DetectedAppDao
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.GamificationDao
@@ -23,7 +24,6 @@ import me.avinas.tempo.data.local.dao.TrackArtistDao
 import me.avinas.tempo.data.local.dao.TrackDao
 import me.avinas.tempo.data.local.dao.UserKnownArtistDao
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
-import me.avinas.tempo.data.local.dao.DesktopPairingDao
 import me.avinas.tempo.data.local.entities.Album
 import me.avinas.tempo.data.local.entities.AlbumAlias
 import me.avinas.tempo.data.local.entities.AppPreference
@@ -31,6 +31,7 @@ import me.avinas.tempo.data.local.entities.Artist
 import me.avinas.tempo.data.local.entities.ArtistAlias
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.data.local.entities.DesktopPairingSession
 import me.avinas.tempo.data.local.entities.DetectedApp
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
 import me.avinas.tempo.data.local.entities.LastFmImportMetadata
@@ -44,7 +45,6 @@ import me.avinas.tempo.data.local.entities.TrackArtist
 import me.avinas.tempo.data.local.entities.UserKnownArtist
 import me.avinas.tempo.data.local.entities.UserLevel
 import me.avinas.tempo.data.local.entities.UserPreferences
-import me.avinas.tempo.data.local.entities.DesktopPairingSession
 
 @Database(
     entities = [

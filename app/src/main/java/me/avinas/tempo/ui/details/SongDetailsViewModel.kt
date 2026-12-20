@@ -469,9 +469,7 @@ class SongDetailsViewModel @Inject constructor(
                         isLoadingCoverCandidates = false,
                         coverPickerError =
                         e.message ?: context.getString(R.string.details_cover_load_error),
-                        coverProviderStatuses = state.coverProviderStatuses.mapValues {
-                                (_, status)
-                            ->
+                        coverProviderStatuses = state.coverProviderStatuses.mapValues { (_, status) ->
                             if (status == CoverArtLookupStatus.LOADING) {
                                 CoverArtLookupStatus.ERROR
                             } else {

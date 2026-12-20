@@ -676,7 +676,8 @@ class SpotifyEnrichmentService @Inject constructor(
             val isrc: String?,
             // audioFeaturesJson removed
             val previewUrl: String?, // Spotify 30s preview URL for ReccoBeats audio analysis fallback
-            val spotifyTrackUrl: String? // Direct link to track on Spotify
+            // Direct link to track on Spotify
+            val spotifyTrackUrl: String?
         ) : BasicMetadataResult()
 
         object NotConnected : BasicMetadataResult()

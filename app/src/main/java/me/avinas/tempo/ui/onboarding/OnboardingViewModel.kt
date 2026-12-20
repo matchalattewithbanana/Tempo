@@ -36,18 +36,18 @@ class OnboardingViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
-    private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
-    private val XIAOMI_GUIDANCE_SHOWN_KEY = booleanPreferencesKey("xiaomi_guidance_shown")
+    private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
+    private val xiaomiGuidanceShownKey = booleanPreferencesKey("xiaomi_guidance_shown")
 
     init {
         viewModelScope.launch {
             // Load completion status from DataStore
             val onboardingCompleted = context.dataStore.data.map {
-                it[ONBOARDING_COMPLETED_KEY] ?: false
+                it[onboardingCompletedKey] ?: false
             }.first()
 
             val xiaomiGuidanceShown = context.dataStore.data.map {
-                it[XIAOMI_GUIDANCE_SHOWN_KEY] ?: false
+                it[xiaomiGuidanceShownKey] ?: false
             }.first()
 
             _uiState.value = _uiState.value.copy(
@@ -61,7 +61,7 @@ class OnboardingViewModel @Inject constructor(
     fun completeOnboarding() {
         viewModelScope.launch {
             context.dataStore.edit { preferences ->
-                preferences[ONBOARDING_COMPLETED_KEY] = true
+                preferences[onboardingCompletedKey] = true
             }
         }
     }
@@ -100,7 +100,7 @@ class OnboardingViewModel @Inject constructor(
     fun markXiaomiGuidanceShown() {
         viewModelScope.launch {
             context.dataStore.edit { preferences ->
-                preferences[XIAOMI_GUIDANCE_SHOWN_KEY] = true
+                preferences[xiaomiGuidanceShownKey] = true
             }
             _uiState.value = _uiState.value.copy(xiaomiGuidanceShown = true)
         }

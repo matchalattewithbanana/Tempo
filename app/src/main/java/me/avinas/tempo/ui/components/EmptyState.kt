@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.components
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

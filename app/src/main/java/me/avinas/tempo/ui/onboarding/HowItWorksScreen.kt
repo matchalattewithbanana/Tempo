@@ -81,6 +81,7 @@ import me.avinas.tempo.ui.utils.isSmallScreen
 import me.avinas.tempo.ui.utils.rememberClampedHeightPercentage
 import me.avinas.tempo.ui.utils.rememberScreenHeightPercentage
 import me.avinas.tempo.ui.utils.scaledSize
+import androidx.compose.animation.core.RepeatMode
 
 /**
  * Educational screen explaining how Tempo's notification-based tracking works.

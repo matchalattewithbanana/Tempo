@@ -89,7 +89,8 @@ data class Badge(
     @ColumnInfo(name = "max_progress") val maxProgress: Int = 1, // Threshold for next star
     @ColumnInfo(name = "is_earned") val isEarned: Boolean = false,
     val stars: Int = 0, // Star count: 0=locked, 1-5=earned stars
-    @ColumnInfo(name = "is_acknowledged") val isAcknowledged: Boolean = false // Track if the user has seen the new star tier
+    // Track if the user has seen the new star tier
+    @ColumnInfo(name = "is_acknowledged") val isAcknowledged: Boolean = false
 ) {
     /** Progress toward next star as a fraction 0.0 to 1.0 */
     val progressFraction: Float

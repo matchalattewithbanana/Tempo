@@ -360,7 +360,8 @@ data class ArtistLoyalty(
 data class FirstListen(
     val name: String,
     @ColumnInfo(name = "first_listen_timestamp") val firstListenTimestamp: Long,
-    val type: String // "artist" or "track"
+    // "artist" or "track"
+    val type: String
 ) {
     val firstListenDate: LocalDate get() = LocalDateTime.ofEpochSecond(
         firstListenTimestamp / 1000,
@@ -439,7 +440,8 @@ data class AudioFeaturesStats(
     val averageLoudness: Float,
     val tracksWithFeatures: Int,
     val dominantMood: String,
-    val energyTrend: String // "increasing", "decreasing", "stable"
+    // "increasing", "decreasing", "stable"
+    val energyTrend: String
 ) {
     val moodDescription: String get() = when {
         averageValence >= 0.7 -> "Very Happy"
@@ -503,7 +505,8 @@ data class PeriodComparison(
     val previousPeriodTimeMs: Long,
     val playCountChangePercent: Double,
     val timeChangePercent: Double,
-    val trending: String // "up", "down", "stable"
+    // "up", "down", "stable"
+    val trending: String
 )
 
 // Paginated Results

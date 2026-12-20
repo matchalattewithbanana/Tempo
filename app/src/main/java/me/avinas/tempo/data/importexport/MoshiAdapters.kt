@@ -9,7 +9,10 @@ import com.squareup.moshi.ToJson
 import com.squareup.moshi.Types
 import java.lang.reflect.Type
 import me.avinas.tempo.data.local.Converters.LIST_DELIMITER
-
+import me.avinas.tempo.data.local.entities.ArtistRole
+import me.avinas.tempo.data.local.entities.AudioFeaturesSource
+import me.avinas.tempo.data.local.entities.EnrichmentStatus
+import me.avinas.tempo.data.local.entities.SpotifyEnrichmentStatus
 
 /**
  * Moshi adapter for ArtistRole enum.

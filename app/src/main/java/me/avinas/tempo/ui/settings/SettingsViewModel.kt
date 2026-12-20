@@ -111,12 +111,12 @@ constructor(
     val runtimeStatus: StateFlow<SettingsRuntimeStatus> = _runtimeStatus.asStateFlow()
 
     // Keys
-    private val NOTIF_DAILY_KEY = booleanPreferencesKey("notif_daily_summary")
-    private val NOTIF_WEEKLY_KEY = booleanPreferencesKey("notif_weekly_recap")
-    private val NOTIF_ACHIEVEMENTS_KEY = booleanPreferencesKey("notif_achievements")
-    private val NOTIF_CHALLENGES_KEY = booleanPreferencesKey("notif_daily_challenges")
-    private val EXTENDED_AUDIO_ANALYSIS_KEY = booleanPreferencesKey("extended_audio_analysis")
-    private val USER_NAME_KEY =
+    private val notifDailyKey = booleanPreferencesKey("notif_daily_summary")
+    private val notifWeeklyKey = booleanPreferencesKey("notif_weekly_recap")
+    private val notifAchievementsKey = booleanPreferencesKey("notif_achievements")
+    private val notifChallengesKey = booleanPreferencesKey("notif_daily_challenges")
+    private val extendedAudioAnalysisKey = booleanPreferencesKey("extended_audio_analysis")
+    private val userNameKey =
         androidx.datastore.preferences.core
             .stringPreferencesKey("user_name")
 
@@ -132,12 +132,12 @@ constructor(
 
             _uiState.update {
                 SettingsUiState(
-                    dailySummaryEnabled = dataStorePrefs[NOTIF_DAILY_KEY] ?: true,
-                    weeklyRecapEnabled = dataStorePrefs[NOTIF_WEEKLY_KEY] ?: true,
-                    achievementsEnabled = dataStorePrefs[NOTIF_ACHIEVEMENTS_KEY] ?: true,
-                    dailyChallengesEnabled = dataStorePrefs[NOTIF_CHALLENGES_KEY] ?: true,
+                    dailySummaryEnabled = dataStorePrefs[notifDailyKey] ?: true,
+                    weeklyRecapEnabled = dataStorePrefs[notifWeeklyKey] ?: true,
+                    achievementsEnabled = dataStorePrefs[notifAchievementsKey] ?: true,
+                    dailyChallengesEnabled = dataStorePrefs[notifChallengesKey] ?: true,
                     extendedAudioAnalysisEnabled =
-                    dataStorePrefs[EXTENDED_AUDIO_ANALYSIS_KEY] ?: false,
+                    dataStorePrefs[extendedAudioAnalysisKey] ?: false,
                     // Load preference directly from DataStore snapshot to avoid race conditions.
                     // decode() returns null both for "absent" and "not a known provider", and
                     // null *is* the Automatic value — falling back to the previous state here
@@ -145,7 +145,7 @@ constructor(
                     preferredCoverSource = CoverArtSourcePreference.decode(
                         dataStorePrefs[CoverArtSourcePreference.PREFERENCE_KEY]
                     ),
-                    userName = dataStorePrefs[USER_NAME_KEY] ?: "User",
+                    userName = dataStorePrefs[userNameKey] ?: "User",
                     profileImagePath = profileIdentityManager.getStoredProfileImagePath(),
                     mergeAlternateVersions = roomPrefs.mergeAlternateVersions,
                     filterPodcasts = roomPrefs.filterPodcasts,
@@ -183,12 +183,12 @@ constructor(
             context.dataStore.data.collect { preferences ->
                 _uiState.update {
                     it.copy(
-                        dailySummaryEnabled = preferences[NOTIF_DAILY_KEY] ?: true,
-                        weeklyRecapEnabled = preferences[NOTIF_WEEKLY_KEY] ?: true,
-                        achievementsEnabled = preferences[NOTIF_ACHIEVEMENTS_KEY] ?: true,
-                        dailyChallengesEnabled = preferences[NOTIF_CHALLENGES_KEY] ?: true,
+                        dailySummaryEnabled = preferences[notifDailyKey] ?: true,
+                        weeklyRecapEnabled = preferences[notifWeeklyKey] ?: true,
+                        achievementsEnabled = preferences[notifAchievementsKey] ?: true,
+                        dailyChallengesEnabled = preferences[notifChallengesKey] ?: true,
                         extendedAudioAnalysisEnabled =
-                        preferences[EXTENDED_AUDIO_ANALYSIS_KEY] ?: false
+                        preferences[extendedAudioAnalysisKey] ?: false
                     )
                 }
             }
@@ -264,7 +264,7 @@ constructor(
 
     fun toggleDailySummary(enabled: Boolean) {
         viewModelScope.launch {
-            context.dataStore.edit { it[NOTIF_DAILY_KEY] = enabled }
+            context.dataStore.edit { it[notifDailyKey] = enabled }
             if (enabled) {
                 NotificationWorker.scheduleDaily(context)
             } else {
@@ -275,7 +275,7 @@ constructor(
 
     fun toggleWeeklyRecap(enabled: Boolean) {
         viewModelScope.launch {
-            context.dataStore.edit { it[NOTIF_WEEKLY_KEY] = enabled }
+            context.dataStore.edit { it[notifWeeklyKey] = enabled }
             if (enabled) {
                 NotificationWorker.scheduleWeekly(context)
             } else {
@@ -286,13 +286,13 @@ constructor(
 
     fun toggleAchievements(enabled: Boolean) {
         viewModelScope.launch {
-            context.dataStore.edit { it[NOTIF_ACHIEVEMENTS_KEY] = enabled }
+            context.dataStore.edit { it[notifAchievementsKey] = enabled }
         }
     }
 
     fun toggleDailyChallenges(enabled: Boolean) {
         viewModelScope.launch {
-            context.dataStore.edit { it[NOTIF_CHALLENGES_KEY] = enabled }
+            context.dataStore.edit { it[notifChallengesKey] = enabled }
             if (enabled) {
                 // Re-enable: schedule a notification for today at the stored smart hour,
                 // falling back to 9 AM if no smart hour has been computed yet.
@@ -332,7 +332,7 @@ constructor(
 
     fun toggleExtendedAudioAnalysis(enabled: Boolean) {
         viewModelScope.launch {
-            context.dataStore.edit { it[EXTENDED_AUDIO_ANALYSIS_KEY] = enabled }
+            context.dataStore.edit { it[extendedAudioAnalysisKey] = enabled }
         }
     }
 

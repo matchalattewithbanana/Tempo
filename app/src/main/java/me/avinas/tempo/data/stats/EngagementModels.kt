@@ -53,7 +53,8 @@ data class TrackEngagement(
     val longestPlayDurationMs: Long = 0, // Longest single play duration
     val shortestPlayDurationMs: Long = 0, // Shortest single play duration (non-skip)
     val firstPlayedTimestamp: Long = 0, // When the track was first played
-    val uniqueSessionsCount: Int = 0 // Number of unique listening sessions
+    // Number of unique listening sessions
+    val uniqueSessionsCount: Int = 0
 ) {
     /**
      * Engagement score from 0-100 based on behavior patterns.
@@ -232,7 +233,8 @@ data class EngagementOverview(
     val newTracksDiscovered: Int = 0, // Tracks played for the first time
     val repeatListenRate: Float = 0f, // Percentage of plays that were repeats
     val averagePauseCount: Float = 0f, // Average pauses per play
-    val uniqueSessionsCount: Int = 0 // Number of unique listening sessions
+    // Number of unique listening sessions
+    val uniqueSessionsCount: Int = 0
 ) {
     /**
      * Overall engagement score with improved algorithm.
@@ -334,7 +336,8 @@ data class ListeningSession(
     val averageCompletion: Float,
     val dominantGenre: String?,
     val dominantMood: TagBasedMoodAnalyzer.MoodCategory?,
-    val isBingeSession: Boolean // 3+ tracks from same artist
+    // 3+ tracks from same artist
+    val isBingeSession: Boolean
 ) {
     val durationMinutes: Int get() = (totalDurationMs / 60_000).toInt()
 

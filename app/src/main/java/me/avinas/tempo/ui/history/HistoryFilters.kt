@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
-
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.util.observableLocale
 

@@ -91,7 +91,8 @@ data class LastFmAlbumBasic(
 @JsonClass(generateAdapter = true)
 data class LastFmImage(
     @field:Json(name = "#text") val url: String? = null,
-    val size: String? = null // small, medium, large, extralarge, mega
+    // small, medium, large, extralarge, mega
+    val size: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -180,7 +181,8 @@ data class LastFmTagContainer(
 data class LastFmTag(
     val name: String? = null,
     val url: String? = null,
-    val count: Int? = null // Tag weight/count (higher = more relevant)
+    // Tag weight/count (higher = more relevant)
+    val count: Int? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -262,7 +264,8 @@ data class LastFmUser(
 @JsonClass(generateAdapter = true)
 data class LastFmRegistered(
     val unixtime: String? = null, // Unix timestamp as string
-    @field:Json(name = "#text") val text: String? = null // Formatted date string
+    // Formatted date string
+    @field:Json(name = "#text") val text: String? = null
 )
 
 // Recent Tracks Response (Scrobble History)
@@ -341,7 +344,8 @@ data class LastFmScrobbleArtist(
     val mbid: String? = null,
     val url: String? = null,
     @field:Json(name = "#text") val text: String? = null, // Alternative name field
-    val image: List<LastFmImage>? = null // Artist images from API
+    // Artist images from API
+    val image: List<LastFmImage>? = null
 ) {
     /**
      * Get artist name from either field.
@@ -370,12 +374,14 @@ data class LastFmScrobbleAlbum(
 @JsonClass(generateAdapter = true)
 data class LastFmScrobbleDate(
     val uts: String? = null, // Unix timestamp as string
-    @field:Json(name = "#text") val text: String? = null // Formatted date string
+    // Formatted date string
+    @field:Json(name = "#text") val text: String? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class LastFmNowPlayingAttr(
-    val nowplaying: String? = null // "true" if currently playing
+    // "true" if currently playing
+    val nowplaying: String? = null
 )
 
 // Pagination Attributes
@@ -470,7 +476,8 @@ data class LastFmLovedTrack(
     val url: String? = null,
     val artist: LastFmScrobbleArtist? = null,
     val image: List<LastFmImage>? = null,
-    val date: LastFmScrobbleDate? = null // When the track was loved
+    // When the track was loved
+    val date: LastFmScrobbleDate? = null
 ) {
     /**
      * Get normalized track key for matching.

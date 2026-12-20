@@ -51,8 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.key as keyboardKey
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key as keyboardKey
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -89,6 +89,7 @@ import me.avinas.tempo.ui.spotlight.DashboardListeningPeakCard
 import me.avinas.tempo.ui.spotlight.DashboardNewObsessionCard
 import me.avinas.tempo.ui.spotlight.DashboardWeekendWarriorCard
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
+import androidx.compose.ui.input.pointer.positionChanged
 
 /**
  * A draggable, resizable card on the canvas.

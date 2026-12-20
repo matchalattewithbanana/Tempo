@@ -213,7 +213,8 @@ sealed interface SpotlightStoryPage {
             val iconName: String, // Material icon name for rendering
             val category: String,
             val stars: Int, // 0-5
-            val isNewThisPeriod: Boolean // False = star upgrade, True = newly earned
+            // False = star upgrade, True = newly earned
+            val isNewThisPeriod: Boolean
         )
     }
 

@@ -61,7 +61,8 @@ private data class PrefetchedData(
     // Batch-fetched data to avoid N+1 queries
     val discoveryArtistPlayCounts: Map<String, Int>, // Play counts for all first-listen artists
     val allArtistImageUrls: Map<String, String?>, // Image URLs for ALL artists (discovery + loyalty + topNew)
-    val topNewArtistPlayCount: Int // Play count for the top new artist
+    // Play count for the top new artist
+    val topNewArtistPlayCount: Int
 )
 
 internal class SpotlightDashboardCardGenerator(

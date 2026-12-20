@@ -91,10 +91,11 @@ import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoSnackbar
-
 import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
 import me.avinas.tempo.ui.util.displayRelativeTimestamp
 import me.avinas.tempo.utils.FormatUtils.formatBytes
+import me.avinas.tempo.data.drive.BackupInterval
+import me.avinas.tempo.data.drive.BackupStatus
 
 /**
  * Dedicated Backup & Restore screen with Google Drive integration.

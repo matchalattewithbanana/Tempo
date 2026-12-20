@@ -629,8 +629,8 @@ internal class SpotlightStoryGenerator(
             )
 
             // 5b. Gamification Pages (Badges, Level, Title)
-            val LAST_STORY_LEVEL_KEY = intPreferencesKey("spotlight_last_level")
-            val LAST_STORY_TITLE_KEY = stringPreferencesKey("spotlight_last_title")
+            val lastStoryLevelKey = intPreferencesKey("spotlight_last_level")
+            val lastStoryTitleKey = stringPreferencesKey("spotlight_last_title")
             try {
                 // Parallelize gamification + DataStore reads
                 val userLevelDeferred = async { gamificationRepository.getUserLevel() }
@@ -660,8 +660,8 @@ internal class SpotlightStoryGenerator(
                 val allBadges = allBadgesDeferred.await()
                 val uniqueArtists = uniqueArtistsDeferred.await()
                 val prefs = prefsDeferred.await()
-                val lastSeenLevel = prefs[LAST_STORY_LEVEL_KEY] ?: -1
-                val lastSeenTitle = prefs[LAST_STORY_TITLE_KEY] ?: ""
+                val lastSeenLevel = prefs[lastStoryLevelKey] ?: -1
+                val lastSeenTitle = prefs[lastStoryTitleKey] ?: ""
                 val currentTitle = GamificationEngine.computeTitle(
                     userLevel.currentLevel,
                     uniqueArtists
@@ -765,8 +765,8 @@ internal class SpotlightStoryGenerator(
                 }
 
                 context.dataStore.edit { settings ->
-                    settings[LAST_STORY_LEVEL_KEY] = userLevel.currentLevel
-                    settings[LAST_STORY_TITLE_KEY] = currentTitle
+                    settings[lastStoryLevelKey] = userLevel.currentLevel
+                    settings[lastStoryTitleKey] = currentTitle
                 }
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "Gamification pages skipped: ${e.message}")

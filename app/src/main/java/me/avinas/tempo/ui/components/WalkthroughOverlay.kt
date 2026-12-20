@@ -60,6 +60,7 @@ import kotlinx.coroutines.sync.withLock
 import me.avinas.tempo.data.local.dao.UserPreferencesDao
 import me.avinas.tempo.data.local.entities.UserPreferences
 import me.avinas.tempo.ui.theme.TempoRed
+import androidx.compose.animation.core.RepeatMode
 
 enum class WalkthroughStep {
     NONE,

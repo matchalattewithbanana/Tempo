@@ -23,7 +23,8 @@ data class MergeTrackUiState(
     val searchResults: List<Track> = emptyList(),
     val isSearching: Boolean = false,
     val mergeStatus: MergeStatus = MergeStatus.Idle,
-    val pendingMergeTarget: Track? = null // For confirmation before merge
+    // For confirmation before merge
+    val pendingMergeTarget: Track? = null
 )
 
 sealed class MergeStatus {

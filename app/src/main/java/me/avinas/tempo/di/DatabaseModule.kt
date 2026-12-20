@@ -18,7 +18,6 @@ import me.avinas.tempo.data.local.DatabaseTransactionRunner
 import me.avinas.tempo.data.local.MigrationSafetyNet
 import me.avinas.tempo.data.local.RoomDatabaseTransactionRunner
 
-
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {

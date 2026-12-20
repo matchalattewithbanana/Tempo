@@ -178,7 +178,8 @@ constructor(
             val eventsCreated: Long,
             val tracksCreated: Long,
             val archived: Long,
-            val tierName: String = "" // For UI to show appropriate labels
+            // For UI to show appropriate labels
+            val tierName: String = ""
         ) : ImportProgress()
 
         data class Completed(val result: ImportResult) : ImportProgress()

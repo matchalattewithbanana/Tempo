@@ -74,8 +74,8 @@ internal fun shouldExpandWideTempoRail(widthDp: Float, primaryDestination: Boole
     primaryDestination &&
         tempoAdaptiveLayout(widthDp).primaryNavigation == TempoPrimaryNavigation.EXPANDED_RAIL
 
-private const val ScrollToTopKey = "primaryScrollToTop"
-private const val WidgetPeriodKey = "widgetStatsPeriod"
+private const val SCROLL_TO_TOP_KEY = "primaryScrollToTop"
+private const val WIDGET_PERIOD_KEY = "widgetStatsPeriod"
 
 // Only floating navigation overlays the list viewport. Lists reserve its
 // measured footprint as content padding so their final item stays reachable.
@@ -160,7 +160,7 @@ fun AppNavigation(
                 restoreState = true
             }
             navController.currentBackStackEntry?.savedStateHandle?.set(
-                WidgetPeriodKey,
+                WIDGET_PERIOD_KEY,
                 widgetPeriod.name
             )
             onWidgetNavigationHandled()
@@ -295,13 +295,13 @@ fun AppNavigation(
                     ) {
                         composable(Screen.Home.route) { entry ->
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
-                                ScrollToTopKey,
+                                SCROLL_TO_TOP_KEY,
                                 false
                             ).collectAsState()
                             me.avinas.tempo.ui.home.HomeScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
-                                    entry.savedStateHandle[ScrollToTopKey] = false
+                                    entry.savedStateHandle[SCROLL_TO_TOP_KEY] = false
                                 },
                                 onNavigateToStats = {
                                     navController.navigate(Screen.Stats.route) {
@@ -369,21 +369,21 @@ fun AppNavigation(
                                 hiltViewModel()
 
                             val widgetPeriod by entry.savedStateHandle
-                                .getStateFlow<String?>(WidgetPeriodKey, null).collectAsState()
+                                .getStateFlow<String?>(WIDGET_PERIOD_KEY, null).collectAsState()
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
-                                ScrollToTopKey,
+                                SCROLL_TO_TOP_KEY,
                                 false
                             ).collectAsState()
                             me.avinas.tempo.ui.stats.StatsScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
-                                    entry.savedStateHandle[ScrollToTopKey] = false
+                                    entry.savedStateHandle[SCROLL_TO_TOP_KEY] = false
                                 },
                                 widgetPeriod = widgetPeriod?.let {
                                     me.avinas.tempo.data.stats.TimeRange.valueOf(it)
                                 },
                                 onWidgetPeriodHandled = {
-                                    entry.savedStateHandle.set<String?>(WidgetPeriodKey, null)
+                                    entry.savedStateHandle.set<String?>(WIDGET_PERIOD_KEY, null)
                                 },
                                 onNavigateToTrack = { trackId ->
                                     navController.safeNavigate(
@@ -448,13 +448,13 @@ fun AppNavigation(
 
                         composable(Screen.History.route) { entry ->
                             val scrollToTop by entry.savedStateHandle.getStateFlow(
-                                ScrollToTopKey,
+                                SCROLL_TO_TOP_KEY,
                                 false
                             ).collectAsState()
                             me.avinas.tempo.ui.history.HistoryScreen(
                                 scrollToTop = scrollToTop,
                                 onScrollToTopHandled = {
-                                    entry.savedStateHandle[ScrollToTopKey] = false
+                                    entry.savedStateHandle[SCROLL_TO_TOP_KEY] = false
                                 },
                                 onNavigateToTrack = { trackId ->
                                     navController.safeNavigate(
@@ -782,7 +782,7 @@ fun AppNavigation(
                     val navigatePrimary: (String) -> Unit = { route ->
                         if (currentRoute == route) {
                             navController.currentBackStackEntry?.savedStateHandle?.set(
-                                ScrollToTopKey,
+                                SCROLL_TO_TOP_KEY,
                                 true
                             )
                         } else {

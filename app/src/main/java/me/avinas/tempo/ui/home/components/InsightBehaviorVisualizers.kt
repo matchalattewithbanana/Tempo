@@ -2,7 +2,6 @@
 
 package me.avinas.tempo.ui.home.components
 import androidx.compose.animation.Crossfade
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter

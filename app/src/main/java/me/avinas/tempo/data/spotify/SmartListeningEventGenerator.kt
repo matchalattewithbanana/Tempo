@@ -24,7 +24,8 @@ object SmartListeningEventGenerator {
         val addedTimestamp: Long? = null, // REAL: When it was liked/added (Time Machine)
         val yearContext: Int? = null, // REAL: For yearly playlist tracks (2023, 2024, etc.)
         val timeRangeHint: TimeRangeHint = TimeRangeHint.UNKNOWN, // Hint about recency
-        val affinityRank: Int? = null // Position in Spotify's ranking (lower = higher affinity)
+        // Position in Spotify's ranking (lower = higher affinity)
+        val affinityRank: Int? = null
     ) {
         /**
          * Whether we have REAL timing data for this track.
@@ -258,9 +259,9 @@ object SmartListeningEventGenerator {
         val now = config.endTime
 
         // Time windows based on Spotify's time ranges
-        val FOUR_WEEKS_MS = 28L * 24 * 60 * 60 * 1000
-        val SIX_MONTHS_MS = 180L * 24 * 60 * 60 * 1000
-        val TWO_YEARS_MS = 730L * 24 * 60 * 60 * 1000
+        val fourWeeksMs = 28L * 24 * 60 * 60 * 1000
+        val sixMonthsMs = 180L * 24 * 60 * 60 * 1000
+        val twoYearsMs = 730L * 24 * 60 * 60 * 1000
 
         // Group by time range for efficient processing
         val shortTermTracks = tracks.filter { it.timeRangeHint == TimeRangeHint.SHORT_TERM }
@@ -281,7 +282,7 @@ object SmartListeningEventGenerator {
 
         // Process each time range with appropriate distribution
         shortTermTracks.forEach { track ->
-            val rangeStart = max(now - FOUR_WEEKS_MS, config.startTime)
+            val rangeStart = max(now - fourWeeksMs, config.startTime)
             val rangeEnd = now
             events.addAll(
                 generateEstimatedEventsForTrack(
@@ -295,7 +296,7 @@ object SmartListeningEventGenerator {
         }
 
         mediumTermTracks.forEach { track ->
-            val rangeStart = max(now - SIX_MONTHS_MS, config.startTime)
+            val rangeStart = max(now - sixMonthsMs, config.startTime)
             val rangeEnd = now
             events.addAll(
                 generateEstimatedEventsForTrack(
@@ -309,7 +310,7 @@ object SmartListeningEventGenerator {
         }
 
         longTermTracks.forEach { track ->
-            val rangeStart = max(now - TWO_YEARS_MS, config.startTime)
+            val rangeStart = max(now - twoYearsMs, config.startTime)
             val rangeEnd = now
             events.addAll(
                 generateEstimatedEventsForTrack(
@@ -324,7 +325,7 @@ object SmartListeningEventGenerator {
 
         // Unknown time range: spread over reasonable period with mild recent bias
         unknownTracks.forEach { track ->
-            val rangeStart = max(now - SIX_MONTHS_MS, config.startTime)
+            val rangeStart = max(now - sixMonthsMs, config.startTime)
             val rangeEnd = now
             events.addAll(
                 generateEstimatedEventsForTrack(
