@@ -254,9 +254,10 @@ fun DashboardNewObsessionCard(
 
                     // Stats as article excerpt
                     Text(
-                        text = "Sources confirm this artist has captured " +
-                            "${data.percentOfListening}% of total listening time, " +
-                            "marking an unprecedented rise in the charts.",
+                        text = stringResource(
+                            R.string.spotlight_listening_share,
+                            data.percentOfListening
+                        ),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Serif,
                             lineHeight = 16.sp
@@ -813,6 +814,7 @@ fun DashboardEarlyAdopterCard(
                     .rotate(-15f)
             ) {
                 // We draw a custom "Rubber Stamp" effect
+                val stamp = stringResource(R.string.spotlight_approved).uppercase()
                 Canvas(modifier = Modifier.size(100.dp)) {
                     val color = Color(0xB3F43F5E) // Rose 500, 70% opacity
 
@@ -843,7 +845,11 @@ fun DashboardEarlyAdopterCard(
                             )
                             alpha = 180
                         }
-                        drawText("APPROVED", center.x, center.y + 4.dp.toPx(), paint)
+                        val width = paint.measureText(stamp)
+                        if (width > size.width * 0.8f) {
+                            paint.textSize *= size.width * 0.8f / width
+                        }
+                        drawText(stamp, center.x, center.y + 4.dp.toPx(), paint)
                     }
                 }
             }

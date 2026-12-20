@@ -2450,4 +2450,7 @@
     </plurals>
     <string name="spotlight_analyzing_period">Analyzing %1$s…</string>
     <string name="spotlight_empty_period">No Insights for %1$s</string>
+    <string name="spotlight_approved">Approved</string>
+    <string name="spotlight_listening_share">Sources confirm this artist has captured %1$d%% of total listening time, marking an unprecedented rise in the charts.</string>
+    <string name="spotlight_entire_catalog">You don\'t just play the hits. You explored %1$s\'s entire catalog.</string>
 </resources>
