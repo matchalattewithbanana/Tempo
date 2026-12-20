@@ -2,7 +2,29 @@
 
 Statuses record evidence, not release acceptance: **IMPLEMENTED**, **STATICALLY REVIEWED**, **COMPILED**, **TESTED**, **DEVICE VERIFIED**, **MERGED**, **SUPERSEDED**, **BLOCKED**, **PENDING**. Missing, skipped, cancelled and failed checks are not passes.
 
-## Current checkpoint — 2026-12-19
+## Current checkpoint — 2026-12-20
+
+### Phase 0 — remote branch review
+
+At `main` commit `2d286d76`, automatic head deletion was enabled and there were no open PRs. The review covered all 45 other branches. Five tips were saved locally under `archive/2026-12-20/<branch>`, verified by full commit ID and deleted remotely in one atomic push with an exact lease per ref. The before/after comparison showed 46 → 41 remote heads including main, with all other tips unchanged. This count precedes the ledger PR.
+
+| Removed branch | Archived commit | Evidence |
+| --- | --- | --- |
+| `adopt/designsystem-appearance` | `69b02a813626fc862a27359be91956507ebc6c42` | Superseded by #183, which explicitly recovered #172. |
+| `prepare/appearance-format-recovery` | `09859e7e3d45a44a0967ed05e766134f5c559ad6` | Superseded by #183. Both files in the formatter commit match the merged versions. |
+| `adopt/designsystem-history` | `8b88472062e50781e2e1859c5e0d9f88cdc2ed66` | Superseded by #182, which explicitly recovered #177. |
+| `beta/appearance-2026-11-17` | `53b19094574bb0ba411a2e6508c8add292553865` | Merged #3. The one-shot workflow is absent on main. |
+| `ci/repository-routing` | `47aee336b3fb05c0d257ec8f8f59afd63fc26edc` | The only changed file, settings.gradle.kts, matches #163 and main. |
+
+The other 40 branches were retained because full integration or supersession was unproven. For example, #185 explicitly recovered only part of #184. A closed PR alone did not qualify a branch for deletion. The earlier rounds below account for 110 more removals. #223 was closed as superseded by #224 and #228 delivered the debt allowlists and metrics.
+
+### Phase 1 — whole-tree formatting
+
+[#245](https://github.com/matchalattewithbanana/Tempo/pull/245) **MERGED** at `2d286d76`. Head `8e4c143a` was **COMPILED** and **TESTED** in CI, including API 35 emulator tests. The CI gate and CodeQL passed. The profile capture and dependency candidate jobs were skipped. No physical-device verification is claimed.
+
+Full-tree Spotless enforcement replaced the ratchet. The formatting commit `13a2b846` is in the blame ignore list and main history. The draft formatter was retired and baseline pruning remains enabled.
+
+## Previous checkpoint — 2026-12-19
 
 | Work | Disposition and evidence |
 | --- | --- |
