@@ -77,6 +77,7 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.components.TimePeriodSelector
+import me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset
 import me.avinas.tempo.ui.navigation.Screen
 import me.avinas.tempo.ui.spotlight.SpotlightCardData as CardData
 import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
@@ -212,7 +213,10 @@ fun SpotlightScreen(
                                 .padding(paddingValues)
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
+                            contentPadding = PaddingValues(
+                                top = 4.dp,
+                                bottom = 16.dp + LocalFloatingNavigationInset.current
+                            )
                         ) {
                             // Spotlight Story Hero Card
                             item(key = "story_hero") {
