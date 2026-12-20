@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import me.avinas.tempo.R
 import me.avinas.tempo.data.remote.spotify.SpotifyAudioFeatures
+import me.avinas.tempo.designsystem.AudioFeatureColors
 import me.avinas.tempo.designsystem.TempoShapes
 
 /**
@@ -71,17 +72,17 @@ fun AudioFeaturesSummaryCard(audioFeatures: SpotifyAudioFeatures, modifier: Modi
                 AudioFeatureCircle(
                     label = "Energy",
                     value = audioFeatures.energy,
-                    color = Color(0xFFFF9800)
+                    color = AudioFeatureColors.Energy
                 )
                 AudioFeatureCircle(
                     label = "Mood",
                     value = audioFeatures.valence,
-                    color = Color(0xFFE91E63)
+                    color = AudioFeatureColors.Mood
                 )
                 AudioFeatureCircle(
                     label = "Dance",
                     value = audioFeatures.danceability,
-                    color = Color(0xFF9C27B0)
+                    color = AudioFeatureColors.Dance
                 )
             }
 
@@ -270,7 +271,7 @@ fun PeriodAudioStatsCard(
                 label = "Energy Level",
                 description = stats.energyDescription,
                 percentage = stats.energyPercentage,
-                color = Color(0xFFFF9800)
+                color = AudioFeatureColors.Energy
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -280,7 +281,7 @@ fun PeriodAudioStatsCard(
                 label = "Overall Mood",
                 description = stats.moodDescription,
                 percentage = stats.moodPercentage,
-                color = Color(0xFFE91E63)
+                color = AudioFeatureColors.Mood
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -290,7 +291,7 @@ fun PeriodAudioStatsCard(
                 label = "Danceability",
                 description = "${stats.danceabilityPercentage}% danceable",
                 percentage = stats.danceabilityPercentage,
-                color = Color(0xFF9C27B0)
+                color = AudioFeatureColors.Dance
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -310,7 +311,7 @@ fun PeriodAudioStatsCard(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color(0xFF2196F3)
+                    color = AudioFeatureColors.Tempo
                 )
             }
         }

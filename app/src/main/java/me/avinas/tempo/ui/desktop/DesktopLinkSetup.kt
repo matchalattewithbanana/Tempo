@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -90,7 +91,7 @@ internal fun DesktopScanningScreen(
             }
         }
 
-        val scannerSurface = Color(0xFF0A0E0E)
+        val scannerSurface = AccentColors.Night
         val scannerForeground = Color.White
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val panelMaxHeight = maxHeight

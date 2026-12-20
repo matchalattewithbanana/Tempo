@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -43,10 +42,10 @@ private val DarkColorScheme =
         onPrimaryContainer = TempoAccent,
         secondary = TempoSecondary,
         onSecondary = TextOnAccent,
-        secondaryContainer = Color(0xFF123B32),
+        secondaryContainer = TempoSecondaryContainerDark,
         onSecondaryContainer = TempoAccentBright,
         tertiary = TempoPop,
-        onTertiary = Color(0xFF28081A),
+        onTertiary = TempoOnTertiaryDark,
         tertiaryContainer = TempoPopContainer,
         onTertiaryContainer = OnTempoPopContainer,
         error = TempoError,

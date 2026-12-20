@@ -93,6 +93,8 @@ import androidx.compose.ui.window.DialogProperties
 import kotlin.math.PI
 import kotlin.math.sin
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.TakeoutColors
 import me.avinas.tempo.ui.clay.clay
 import me.avinas.tempo.ui.onboarding.MockupStage
 import me.avinas.tempo.ui.theme.TempoDarkBackground
@@ -251,18 +253,18 @@ private val TakeoutSteps =
 // ── Google Material tokens ────────────────────────────────────
 // The real surface colours, so the mockup reads as the actual site
 // rather than a Tempo-shaped impression of it.
-internal val GBlue = Color(0xFF1A73E8)
-internal val GRed = Color(0xFFEA4335)
-internal val GYellow = Color(0xFFFBBC04)
-internal val GGreen = Color(0xFF34A853)
-internal val GInk = Color(0xFF202124)
-internal val GInkDim = Color(0xFF5F6368)
-internal val GInkFaint = Color(0xFF80868B)
-internal val GLine = Color(0xFFDADCE0)
-internal val GFace = Color(0xFFFFFFFF)
-internal val GWell = Color(0xFFF1F3F4)
-internal val YtTile = Color(0xFFE53935)
-private val PhoneBody = Color(0xFFD3D7DD)
+internal val GBlue = TakeoutColors.Blue
+internal val GRed = TakeoutColors.Red
+internal val GYellow = TakeoutColors.Yellow
+internal val GGreen = TakeoutColors.Green
+internal val GInk = TakeoutColors.Ink
+internal val GInkDim = TakeoutColors.InkDim
+internal val GInkFaint = TakeoutColors.InkFaint
+internal val GLine = TakeoutColors.Line
+internal val GFace = TakeoutColors.Face
+internal val GWell = TakeoutColors.Well
+internal val YtTile = TakeoutColors.Video
+private val PhoneBody = TakeoutColors.Phone
 
 // ──────────────────────────────────────────────────────────────
 // Entry point
@@ -617,14 +619,14 @@ internal val Products =
             "Blogger",
             "Your blogs and their content",
             Icons.Default.Description,
-            Color(0xFFF57C00)
+            TakeoutColors.Orange
         ),
         TakeoutProduct("Calendar", "Your calendars and reminders", Icons.Default.DateRange, GBlue),
         TakeoutProduct(
             "Chrome",
             "Your browsing history and bookmarks",
             Icons.Default.Explore,
-            Color(0xFF4285F4)
+            BrandColors.GoogleBlue
         ),
         TakeoutProduct("Contacts", "Your contacts and circles", Icons.Default.Person, GBlue),
         TakeoutProduct("Drive", "Your files and folders", Icons.Default.Cloud, GGreen),
@@ -639,7 +641,7 @@ internal val Products =
             "Workspace Studio",
             "Your flows and activity log.",
             Icons.Default.AutoAwesome,
-            Color(0xFF5E5CE6)
+            TakeoutColors.Indigo
         ),
         TakeoutProduct(
             "YouTube and YouTube Music",

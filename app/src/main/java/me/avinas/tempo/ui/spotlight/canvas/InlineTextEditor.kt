@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.theme.LocalTempoPalette
@@ -342,7 +343,7 @@ fun InlineTextEditor(
                             tint = if (localStyle.hasBackground ||
                                 localStyle.hasOutline
                             ) {
-                                Color(0xFFFDE047)
+                                AccentColors.Highlight
                             } else {
                                 Color.White
                             }
@@ -492,7 +493,7 @@ private fun ColorDot(color: Color, isSelected: Boolean, onClick: () -> Unit) {
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
                 tint = if (color == Color.White ||
-                    color == Color(0xFFFEF08A)
+                    color == AccentColors.HighlightSoft
                 ) {
                     Color.Black
                 } else {

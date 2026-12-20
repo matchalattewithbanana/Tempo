@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.lastfm.LastFmImportService
+import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.lastfm.LastFmUiState
@@ -82,7 +84,7 @@ fun LastFmImportCard(
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
-    val lastFmPurple = Color(0xFF8B5CF6) // Last.fm red
+    val lastFmPurple = BrandColors.LastFmRestore
     var username by remember { mutableStateOf("") }
     var internalExpanded by remember { mutableStateOf(false) }
     val isExpanded = expanded ?: internalExpanded
@@ -315,8 +317,8 @@ private fun LastFmUsernameInput(
             enabled = username.isNotBlank(),
             colors =
             ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF8B5CF6),
-                disabledContainerColor = Color(0xFF8B5CF6).copy(alpha = 0.5f)
+                containerColor = BrandColors.LastFmRestore,
+                disabledContainerColor = BrandColors.LastFmRestore.copy(alpha = 0.5f)
             ),
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
@@ -502,7 +504,7 @@ private fun LastFmImportProgress(
 ) {
     val locale = observableLocale()
     val numberFormat = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
-    val lastFmRed = Color(0xFF8B5CF6)
+    val lastFmAccent = BrandColors.LastFmRestore
 
     // Extract progress details including tier info
     val progressData =
@@ -552,7 +554,7 @@ private fun LastFmImportProgress(
             CircularProgressIndicator(
                 progress = { (progressData.percent / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize(),
-                color = lastFmRed,
+                color = lastFmAccent,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 strokeWidth = 6.dp
             )
@@ -601,7 +603,7 @@ private fun LastFmImportProgress(
             ImportStatItem(
                 label = "Imported",
                 value = numberFormat.format(progressData.eventsCreated),
-                color = Color(0xFF4CAF50)
+                color = StatusColors.Active
             )
         } else {
             // Tiered import: show active vs archived breakdown
@@ -612,12 +614,12 @@ private fun LastFmImportProgress(
                 ImportStatItem(
                     label = "Active",
                     value = numberFormat.format(progressData.eventsCreated),
-                    color = Color(0xFF4CAF50) // Green for active tracks
+                    color = StatusColors.Active // Green for active tracks
                 )
                 ImportStatItem(
                     label = "Archived",
                     value = numberFormat.format(progressData.archived),
-                    color = Color(0xFF9E9E9E) // Gray for archived
+                    color = StatusColors.Inactive // Gray for archived
                 )
             }
         }
@@ -689,7 +691,7 @@ private fun LastFmImportComplete(
         Icon(
             imageVector = Icons.Default.Check,
             contentDescription = null,
-            tint = Color(0xFF27AE60),
+            tint = StatusColors.Success,
             modifier = Modifier.size(48.dp)
         )
 
@@ -727,7 +729,7 @@ private fun LastFmImportComplete(
                 "${result.skippedPages} page(s) of history could not be fetched and were " +
                     "skipped. Re-run the import to fill the gaps.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFE74C3C),
+                color = StatusColors.Failure,
                 textAlign = TextAlign.Center
             )
         }
@@ -738,7 +740,7 @@ private fun LastFmImportComplete(
             onClick = onDone,
             colors =
             ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF8B5CF6)
+                containerColor = BrandColors.LastFmRestore
             ),
             shape = MaterialTheme.shapes.medium
         ) {
