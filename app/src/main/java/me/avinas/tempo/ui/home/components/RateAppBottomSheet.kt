@@ -6,11 +6,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,7 +40,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoModalSheet
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoIcons
@@ -58,11 +63,12 @@ import me.avinas.tempo.ui.theme.TextOnAccent
 import me.avinas.tempo.ui.theme.TextPrimary
 import me.avinas.tempo.ui.theme.TextQuaternary
 import me.avinas.tempo.ui.theme.TextSecondary
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 /**
  * Bottom sheet prompting the user for a 1-5 star rating before opening Google Play.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RateAppBottomSheet(
     onDismiss: () -> Unit,
@@ -71,6 +77,7 @@ fun RateAppBottomSheet(
     modifier: Modifier = Modifier
 ) {
     var selectedRating by remember { mutableIntStateOf(5) }
+    val reducedMotion = rememberReducedMotion()
     val haptic = LocalHapticFeedback.current
 
     TempoModalSheet(
@@ -139,29 +146,36 @@ fun RateAppBottomSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Interactive 5-Star Rating Row
-            Row(
+            FlowRow(
+                modifier = Modifier.selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (starIndex in 1..5) {
                     val isFilled = starIndex <= selectedRating
-                    val scale by animateFloatAsState(
-                        targetValue = if (starIndex == selectedRating) 1.15f else 1.0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "starScale$starIndex"
-                    )
-                    val starColor by animateColorAsState(
-                        targetValue = if (isFilled) GoldPrimary else TextQuaternary,
-                        label = "starColor$starIndex"
-                    )
+                    val selected = starIndex == selectedRating
+                    val targetColor = if (isFilled) GoldPrimary else TextQuaternary
+                    val scale = if (reducedMotion) {
+                        1f
+                    } else {
+                        animateFloatAsState(
+                            targetValue = if (selected) 1.15f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "starScale$starIndex"
+                        ).value
+                    }
+                    val starColor = if (reducedMotion) {
+                        targetColor
+                    } else {
+                        animateColorAsState(targetColor, label = "starColor$starIndex").value
+                    }
 
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .scale(scale)
+                            .size(TempoSpacing.touchTarget)
                             .clip(TempoShapes.radius12)
                             .background(
                                 if (isFilled) {
@@ -175,9 +189,9 @@ fun RateAppBottomSheet(
                                 if (isFilled) GoldPrimary.copy(alpha = 0.20f) else GlassBorderSoft,
                                 TempoShapes.radius12
                             )
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton
                             ) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 selectedRating = starIndex
@@ -190,9 +204,13 @@ fun RateAppBottomSheet(
                             } else {
                                 TempoIcons.StarOutline
                             },
-                            contentDescription = "Rate $starIndex stars",
+                            contentDescription = pluralStringResource(
+                                R.plurals.home_rate_stars,
+                                starIndex,
+                                starIndex
+                            ),
                             tint = starColor,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp).scale(scale)
                         )
                     }
                 }

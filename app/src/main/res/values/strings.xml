@@ -2256,6 +2256,16 @@
     <string name="home_tempo_today_s_overview">Tempo · today\'s overview</string>
     <string name="home_today_s_anthem">Today\'s anthem</string>
     <string name="home_total_listening_time">Total listening time</string>
+    <string name="home_open_overview">Open today’s overview</string>
+    <string name="home_today_recap">Today’s recap</string>
+    <plurals name="home_rate_stars">
+        <item quantity="one">Rate %1$d star</item>
+        <item quantity="other">Rate %1$d stars</item>
+    </plurals>
+    <plurals name="home_artists_active">
+        <item quantity="one">%1$d artist active today</item>
+        <item quantity="other">%1$d artists active today</item>
+    </plurals>
     <plurals name="home_plays_today">
         <item quantity="one">%1$d play today</item>
         <item quantity="other">%1$d plays today</item>
