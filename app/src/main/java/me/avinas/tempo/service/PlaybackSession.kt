@@ -42,13 +42,14 @@ internal data class PlaybackSession(
     var artist: String,
     var album: String?,
     var trackId: Long? = null,
-    var startTimestamp: Long = System.currentTimeMillis(),
+    private val clock: PlaybackClock = SystemPlaybackClock,
+    var startTimestamp: Long = clock.wallTimeMillis(),
     // POSITION-BASED TRACKING: accumulated actual playback time from MediaSession positions
     var accumulatedPositionMs: Long = 0,
     // Last position we recorded (to calculate delta on next update)
     var lastRecordedPosition: Long = 0,
     // Timestamp when we last recorded position (to detect stale data)
-    var lastPositionUpdateTime: Long = System.currentTimeMillis(),
+    var lastPositionUpdateTime: Long = clock.wallTimeMillis(),
     var isPlaying: Boolean = false,
     var estimatedDurationMs: Long? = null,
     // Enhanced tracking fields
@@ -77,8 +78,7 @@ internal data class PlaybackSession(
     var wasInterrupted: Boolean = false,
     // FIX: Flag to track if we've received the first valid position update
     // This prevents the initial position from being counted as played time
-    var hasReceivedInitialPosition: Boolean = false,
-    private val clock: PlaybackClock = SystemPlaybackClock
+    var hasReceivedInitialPosition: Boolean = false
 ) {
     @Synchronized
     fun recoverySnapshot() = SessionState(
