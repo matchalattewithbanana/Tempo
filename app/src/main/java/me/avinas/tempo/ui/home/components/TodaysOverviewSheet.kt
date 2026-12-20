@@ -101,6 +101,7 @@ import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.designsystem.RankColors
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -472,7 +473,7 @@ private fun TodaysTopBarNavigation(
                         dateLabel
                     ).uppercase(observableLocale()),
                     style = KickerSmall,
-                    fontSize = 9.5.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     letterSpacing = 1.2.sp,
                     color = accent,
                     maxLines = 1,
@@ -523,7 +524,7 @@ private fun TodaysEditorialHeader(shortDateLabel: String, accent: Color) {
             Text(
                 text = stringResource(R.string.daily_comparison_today_value, shortDateLabel),
                 style = KickerSmall,
-                fontSize = 10.sp,
+                fontSize = TempoTypography.labelTiny.fontSize,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.4.sp,
                 color = accent
@@ -648,7 +649,7 @@ private fun TodaysAnthemHeroCard(track: TopTrack, accent: Color, onTrackClick: (
                     Text(
                         text = stringResource(R.string.home_today_s_anthem).uppercase(),
                         style = KickerSmall,
-                        fontSize = 9.sp,
+                        fontSize = TempoTypography.labelTiny.fontSize,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.1.sp,
                         color = accent
@@ -694,7 +695,7 @@ private fun TodaysAnthemHeroCard(track: TopTrack, accent: Color, onTrackClick: (
                         displayClockDuration(track.totalTimeMs)
                     ),
                     style = KickerSmall,
-                    fontSize = 9.5.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.6.sp,
                     color = todayMutedText(),

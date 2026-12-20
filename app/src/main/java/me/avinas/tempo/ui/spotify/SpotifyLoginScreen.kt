@@ -54,6 +54,7 @@ import me.avinas.tempo.designsystem.AudioFeatureColors
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
 /**
@@ -423,7 +424,7 @@ fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.settings_spotify_service_title),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     fontWeight = FontWeight.Medium
                 ),
                 color = spotifyGreen

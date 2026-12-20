@@ -95,6 +95,7 @@ import me.avinas.tempo.data.stats.PeriodComparison
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -295,7 +296,7 @@ internal fun TrendChip(iconVector: ImageVector, text: String, color: Color) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp,
+            fontSize = TempoTypography.labelTiny.fontSize,
             fontWeight = FontWeight.Medium,
             color = color,
             maxLines = 3,
@@ -364,7 +365,7 @@ internal fun PeakHoursCard(hourlyDistribution: List<HourlyDistribution>, accent:
                                 hourLabel
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
+                            fontSize = TempoTypography.labelTiny.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             color = accent
                         )
@@ -505,7 +506,7 @@ internal fun DayQuadrantRow(hourlyDistribution: List<HourlyDistribution>, accent
                 Text(
                     text = q.label,
                     style = KickerSmall,
-                    fontSize = 7.5.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     fontWeight = FontWeight.Bold,
                     color = todayMutedText()
                 )

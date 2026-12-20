@@ -57,6 +57,7 @@ import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
 import me.avinas.tempo.ui.profile.getLevelTierAccent
@@ -116,7 +117,7 @@ fun ArtistShareCard(
                         fontWeight = FontWeight.Bold,
                         color = if (palette.isDark) palette.accent else palette.textStrong,
                         letterSpacing = 1.5.sp,
-                        fontSize = 10.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                 }
 
@@ -398,7 +399,7 @@ fun ArtistShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
@@ -448,7 +449,7 @@ fun ArtistShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
@@ -500,7 +501,7 @@ fun ArtistShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
@@ -580,7 +581,7 @@ fun ArtistShareCard(
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.contrastingText(badgeColors.first()),
-                                            fontSize = 10.sp
+                                            fontSize = TempoTypography.labelTiny.fontSize
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))

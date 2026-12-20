@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.GlassCard
 
 @Composable
@@ -324,7 +325,7 @@ fun DashboardDiscoveryCard(
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 10.sp
+                            fontSize = TempoTypography.labelTiny.fontSize
                         )
                     }
                 }
