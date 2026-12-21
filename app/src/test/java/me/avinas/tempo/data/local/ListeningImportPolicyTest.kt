@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.local
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -132,5 +133,17 @@ class ListeningImportPolicyTest {
         )
         val exported = play("com.spotify.music.import.json")
         assertNotNull(ListeningImportPolicy.matchDistance(unknownApi, exported))
+    }
+
+    @Test
+    fun unfamiliarSourceIsKeptSeparateInEitherArrivalOrder() {
+        val unfamiliar = play("com.example.customplayer", session = "device-play")
+        val export = play("com.spotify.music.import.json")
+        assertNull(ListeningImportPolicy.matchDistance(unfamiliar, export))
+        assertNull(ListeningImportPolicy.matchDistance(export, unfamiliar))
+        assertEquals(0L, ListeningImportPolicy.matchDistance(unfamiliar, unfamiliar))
+        assertNull(
+            ListeningImportPolicy.matchDistance(unfamiliar, unfamiliar.copy(sessionId = "replay"))
+        )
     }
 }

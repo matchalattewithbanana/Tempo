@@ -32,7 +32,8 @@ object ListeningImportPolicy {
         val source: String,
         val sessionId: String?
     ) {
-        val authority: Int = SourceAuthority.rank(source)
+        internal val profile: SourceProfile = SourceAuthority.profile(source)
+        val authority: Int = profile.authority
 
         constructor(event: ListeningEvent) : this(
             event.timestamp,
@@ -49,7 +50,7 @@ object ListeningImportPolicy {
         // Query an indexed window large enough to compare actual intervals.
         // The old 60-second lookup hid overlapping plays whose starts drifted
         // farther apart even when both sources described the same listening time.
-        else -> if (SourceAuthority.rank(source) < 90) {
+        else -> if (SourceAuthority.profile(source).isImport) {
             IMPORT_RECONCILIATION_LOOKBACK_MS
         } else {
             CROSS_SOURCE_TOLERANCE_MS
@@ -74,7 +75,7 @@ object ListeningImportPolicy {
      * their own timing semantics and do not go through this repair.
      */
     fun normalizeTiming(event: ListeningEvent): ListeningEvent {
-        if (SourceAuthority.rank(event.source) >= 90) return event
+        if (!SourceAuthority.profile(event.source).isImport) return event
         val end = event.endTimestamp
         val validEnd = end?.takeIf { it >= event.timestamp }
         val elapsed =
@@ -160,6 +161,14 @@ object ListeningImportPolicy {
             return startDistance.takeIf { it <= SAME_SOURCE_TOLERANCE_MS }
         }
 
+        // An unfamiliar package may be a real player selected by the listener.
+        // Keep it separate until there is a trusted mapping for its source.
+        if (first.profile == SourceProfile.UNATTRIBUTED ||
+            second.profile == SourceProfile.UNATTRIBUTED
+        ) {
+            return null
+        }
+
         // Archive promotion and regular Last.fm import describe the same original
         // scrobble timestamps. Never let a nearby, distinct anchor suppress one.
         if (isLastFm(first.source) && isLastFm(second.source)) {
@@ -205,7 +214,8 @@ object ListeningImportPolicy {
         source == LASTFM_IMPORT || source == LASTFM_PROMOTED
 
     private fun explicitMeasuredEnd(play: Play): Long? = play.endTimestamp?.takeIf {
-        play.authority >= 70 && play.duration > 0L && play.timestamp >= 0L && it > play.timestamp
+        (play.authority >= 70 || play.profile == SourceProfile.UNATTRIBUTED) &&
+            play.duration > 0L && play.timestamp >= 0L && it > play.timestamp
     }
 
     private fun distance(first: Long, second: Long): Long {

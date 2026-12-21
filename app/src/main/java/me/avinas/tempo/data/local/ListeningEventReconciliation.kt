@@ -76,14 +76,19 @@ internal object ListeningEventReconciliation {
         conflict: Slot,
         incoming: ListeningImportPolicy.Play,
         replaceExistingOnMatch: Boolean
-    ): Boolean = conflict.existingId != null && (
-        incoming.authority > conflict.play.authority ||
-            (
-                replaceExistingOnMatch &&
-                    incoming.authority == conflict.play.authority &&
-                    incoming.source == conflict.play.source
+    ): Boolean {
+        if (conflict.existingId == null) return false
+        val sameSource = incoming.source == conflict.play.source
+        if (!sameSource && (
+                incoming.profile == SourceProfile.UNATTRIBUTED ||
+                    conflict.play.profile == SourceProfile.UNATTRIBUTED
                 )
-        )
+        ) {
+            return false
+        }
+        return incoming.authority > conflict.play.authority ||
+            replaceExistingOnMatch && sameSource && incoming.authority == conflict.play.authority
+    }
 
     data class Plan(
         val toInsert: List<ListeningEvent>,

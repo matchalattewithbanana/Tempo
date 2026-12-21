@@ -360,7 +360,7 @@ interface ListeningEventDao {
             trackScope == ReconciliationTrackScope.COMPATIBLE_ALIASES ||
                 (
                     trackScope != ReconciliationTrackScope.EXACT_TRACK &&
-                        layer1Survivors.any { SourceAuthority.rank(it.source) < 90 }
+                        layer1Survivors.any { SourceAuthority.profile(it.source).isImport }
                     )
         val equivalentByTrackId = HashMap<Long, List<Long>>()
         if (importedBatch) {
