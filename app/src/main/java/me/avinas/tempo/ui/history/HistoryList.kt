@@ -192,7 +192,8 @@ fun HistoryListContent(
     onLoadMoreLastFm: () -> Unit = {},
     onViewModeChange: (HistoryViewMode) -> Unit = {},
     searchQuery: String = "",
-    onClearSearch: () -> Unit = {}
+    onClearSearch: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     // NOTE: no manual scroll-to-item clamp here. The previous workaround
     // computed its own item count and issued requestScrollToItem() mid-fling,
@@ -201,7 +202,7 @@ fun HistoryListContent(
     // Lazy clamps an out-of-range index internally; filter/search resets
     // recreate listState (see HistoryScreen remember keys) so the index is 0.
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(

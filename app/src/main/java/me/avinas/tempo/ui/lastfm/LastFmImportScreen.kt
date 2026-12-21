@@ -149,7 +149,9 @@ fun LastFmImportScreen(
                         uiState.showTierSelection && uiState.discoveryResult != null -> {
                             TierSelectionContent(
                                 discovery = uiState.discoveryResult!!,
-                                onSelectTier = { tier -> reviewImport(null) { viewModel.startImportDirect(tier) } },
+                                onSelectTier = { tier ->
+                                    reviewImport(null) { viewModel.startImportDirect(tier) }
+                                },
                                 onBack = viewModel::reset
                             )
                         }

@@ -30,12 +30,20 @@ internal fun <T> ScreenStateContent(
             UiState.Loading -> loading()
             UiState.Empty -> empty()
             is UiState.Content -> content(state.data)
-            is UiState.Error -> ScreenStateNotice(state.issue.message, retry, Modifier.align(Alignment.Center))
+            is UiState.Error -> ScreenStateNotice(
+                state.issue.message,
+                retry,
+                Modifier.align(Alignment.Center)
+            )
             is UiState.Partial -> Column {
                 LoadErrorNotice(stringResource(state.issue.message), retry)
-                content(state.data)
+                Box(Modifier.weight(1f)) { content(state.data) }
             }
-            UiState.Offline -> ScreenStateNotice(R.string.ui_offline, retry, Modifier.align(Alignment.Center))
+            UiState.Offline -> ScreenStateNotice(
+                R.string.ui_offline,
+                retry,
+                Modifier.align(Alignment.Center)
+            )
             is UiState.PermissionNeeded -> Box(Modifier.align(Alignment.Center)) {
                 LoadErrorNotice(
                     stringResource(state.explanation),

@@ -252,15 +252,16 @@ fun TempoApp(
     val context = LocalContext.current
 
     // Wait for onboarding status to be loaded before deciding the initial step
-    val initialStep = remember(uiState.isLoading, uiState.isOnboardingCompleted, uiState.checkpoint) {
-        when {
-            uiState.isLoading -> null
-            uiState.isOnboardingCompleted -> OnboardingStep.COMPLETED
-            else -> OnboardingStep.entries.firstOrNull {
-                it.name == uiState.checkpoint && it != OnboardingStep.COMPLETED
-            } ?: OnboardingStep.WELCOME
+    val initialStep =
+        remember(uiState.isLoading, uiState.isOnboardingCompleted, uiState.checkpoint) {
+            when {
+                uiState.isLoading -> null
+                uiState.isOnboardingCompleted -> OnboardingStep.COMPLETED
+                else -> OnboardingStep.entries.firstOrNull {
+                    it.name == uiState.checkpoint && it != OnboardingStep.COMPLETED
+                } ?: OnboardingStep.WELCOME
+            }
         }
-    }
 
     var currentStep by rememberSaveable(initialStep) {
         mutableStateOf(initialStep ?: OnboardingStep.WELCOME)
@@ -370,7 +371,9 @@ fun TempoApp(
                 when (step) {
                     OnboardingStep.WELCOME -> {
                         WelcomeScreen(
-                            onGetStarted = { goTo(OnboardingStep.CHECKLIST, OnboardingAction.NEXT) },
+                            onGetStarted = {
+                                goTo(OnboardingStep.CHECKLIST, OnboardingAction.NEXT)
+                            },
                             onSkip = {
                                 // Skip educational intro directly to permissions, never bypass tracking
                                 goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)

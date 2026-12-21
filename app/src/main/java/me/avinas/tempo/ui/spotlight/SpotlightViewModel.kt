@@ -123,7 +123,12 @@ class SpotlightViewModel @Inject constructor(
      */
     fun refreshCards() {
         val current = _uiState.value
-        if (!current.isRefreshing) loadCards(current.selectedTimeRange, silent = current.cards.isNotEmpty())
+        if (!current.isRefreshing) {
+            loadCards(
+                current.selectedTimeRange,
+                silent = current.cards.isNotEmpty()
+            )
+        }
     }
 
     fun trackStoryOpened() {

@@ -59,7 +59,11 @@ internal fun SetupChecklist(
         )
         tasks.forEachIndexed { index, (title, complete) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Text(
                     stringResource(
                         when {
@@ -81,7 +85,10 @@ internal fun SetupChecklist(
 internal fun FinishSetupCard(onResume: () -> Unit, modifier: Modifier = Modifier) {
     TempoCard(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.setup_finish_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.setup_finish_title),
+                style = MaterialTheme.typography.titleLarge
+            )
             Text(
                 stringResource(R.string.setup_finish_description),
                 style = MaterialTheme.typography.bodyMedium

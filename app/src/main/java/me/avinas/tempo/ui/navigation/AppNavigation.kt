@@ -123,7 +123,8 @@ fun AppNavigation(
     walkthroughController: me.avinas.tempo.ui.components.WalkthroughController,
     navigationTrigger: String? = null,
     onWidgetNavigationHandled: () -> Unit = {},
-    onResumeSetup: (() -> Unit)? = null
+    onResumeSetup: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
     val reducedMotion = rememberReducedMotion()
@@ -199,7 +200,7 @@ fun AppNavigation(
             )
 
     // The primary destinations share this backdrop during navigation.
-    DeepOceanBackground {
+    DeepOceanBackground(modifier) {
         me.avinas.tempo.ui.components.WalkthroughOverlay(
             controller = walkthroughController
         ) {

@@ -33,7 +33,11 @@ internal enum class ImportStep(@get:StringRes val title: Int) {
 internal fun ImportStepHeading(step: ImportStep, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Text(
-            text = stringResource(R.string.import_step_count, step.ordinal + 1, ImportStep.entries.size),
+            text = stringResource(
+                R.string.import_step_count,
+                step.ordinal + 1,
+                ImportStep.entries.size
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
