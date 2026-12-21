@@ -93,6 +93,13 @@ MusicBrainz. A missing length leaves the scrobble in history with no duration
 or end-time estimate. This change does not schedule one network lookup per
 scrobble or revise already imported rows.
 
+## Last.fm sync gaps
+
+Incremental sync freezes the end of the requested time window. A rate limit,
+missing page, unreadable row or page cap keeps the previous cursor. A manual
+sync reports the possible gap and the available recovery actions. Already
+committed scrobbles survive retries and are deduplicated.
+
 ## Remaining gates
 
 These changes cover part of I0 through I2 and I5. The broader fixture corpus,

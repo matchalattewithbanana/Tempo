@@ -12,6 +12,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.BuildConfig
 import me.avinas.tempo.data.importexport.boundedImportCache
@@ -758,13 +760,16 @@ constructor(
         }
     }
 
-    /**
-     * Sync new scrobbles since the last import.
-     * Uses the syncCursor from the previous import to only fetch new data.
-     *
-     * @return Number of new scrobbles imported, or -1 if sync failed
-     */
-    suspend fun syncNewScrobbles(): Result<Int> = withContext(Dispatchers.IO) {
+    private val syncMutex = Mutex()
+
+    data class SyncResult(val newScrobbles: Int, val possibleGap: SyncGap? = null)
+
+    data class SyncGap(val fromMs: Long, val toMs: Long)
+
+    /** Commit reachable scrobbles without advancing past a gap in the requested window. */
+    suspend fun syncNewScrobbles(): Result<SyncResult> = syncMutex.withLock { syncWindow() }
+
+    private suspend fun syncWindow(): Result<SyncResult> = withContext(Dispatchers.IO) {
         try {
             // Get the latest completed import
             val lastImport = importMetadataDao.getLatestCompleted()
@@ -776,31 +781,26 @@ constructor(
             }
 
             val username = lastImport.lastfmUsername
+            val through = System.currentTimeMillis() / 1_000L
             // Fall back to importCompletedAt (in seconds) so we catch any scrobbles
             // that happened after the initial import finished. Never fall back to "now"
             // because that would fetch zero results (asking for scrobbles in the future).
-            val syncCursor =
-                lastImport.lastSyncCursor
-                    ?: lastImport.importCompletedAt?.let { it / 1000 }
-                    ?: 0L
+            val syncCursor = (
+                lastImport.lastSyncCursor ?: lastImport.importCompletedAt?.let { it / 1_000L } ?: 0L
+                ).coerceIn(0L, through)
 
             Log.i(
                 TAG,
                 "Syncing scrobbles for $username since ${java.util.Date(syncCursor * 1000)}"
             )
 
-            _progress.value = ImportProgress.Processing("Syncing recent scrobbles...")
-
             var newScrobbles = 0
             var reconciledScrobbles = 0
             var page = 1
             var hasMore = true
             var skippedPages = 0
-            // Oldest/newest scrobble timestamps we actually saw this run. The cursor advances
-            // only as far as we got - see the watermark update after the loop.
-            var minProcessedMs = Long.MAX_VALUE
-            var maxProcessedMs = Long.MIN_VALUE
-            var processedAny = false
+            var newestProcessedMs: Long? = null
+            var invalidRows = false
             // Local resolved-track cache: sync resolves one track per scrobble, and without
             // this each resolution is 2-3 full scans of the tracks table.
             val syncTrackCache = HashMap<String, Track>()
@@ -815,7 +815,8 @@ constructor(
                             apiKey = API_KEY,
                             limit = PAGE_SIZE,
                             page = page,
-                            from = syncCursor // Only get scrobbles after this timestamp
+                            from = syncCursor,
+                            to = through
                         )
                     }
 
@@ -827,9 +828,14 @@ constructor(
                     }
 
                 val recentTracks = response.recenttracks
-                val scrobbles = recentTracks?.track ?: emptyList()
-
+                val scrobbles = recentTracks?.track
+                if (checkApiError(response.error, response.message) != null || scrobbles == null) {
+                    skippedPages++
+                    break
+                }
+                val lastPage = recentTracks?.attr?.getTotalPages()
                 if (scrobbles.isEmpty()) {
+                    if (lastPage != null && page <= lastPage) skippedPages++
                     hasMore = false
                     break
                 }
@@ -841,13 +847,17 @@ constructor(
                     // Skip "now playing" tracks (no timestamp)
                     if (scrobble.isNowPlaying()) continue
 
-                    val timestamp = scrobble.getTimestampMs() ?: continue
-                    val artistName = scrobble.artist?.getArtistName() ?: continue
-                    val trackTitle = scrobble.name ?: continue
-
-                    processedAny = true
-                    if (timestamp < minProcessedMs) minProcessedMs = timestamp
-                    if (timestamp > maxProcessedMs) maxProcessedMs = timestamp
+                    val timestamp = scrobble.getTimestampMs()
+                    val artistName = scrobble.artist?.getArtistName()
+                    val trackTitle = scrobble.name
+                    if (timestamp == null || timestamp <= 0 || timestamp / 1_000L > through ||
+                        artistName.isNullOrBlank() || trackTitle.isNullOrBlank()
+                    ) {
+                        invalidRows = true
+                        continue
+                    }
+                    if (timestamp / 1_000L < syncCursor) continue
+                    newestProcessedMs = maxOf(newestProcessedMs ?: timestamp, timestamp)
 
                     // Find or create track (cached per sync run)
                     val cacheKey = cacheKeyFor(trackTitle, artistName)
@@ -919,53 +929,33 @@ constructor(
                 }
 
                 // Check if there are more pages
-                val attr = recentTracks?.attr
-                val totalPages = attr?.getTotalPages() ?: 1
-                hasMore = page < totalPages
+                // Missing pagination metadata cannot demonstrate that a full page was the last.
+                hasMore = if (lastPage == null || lastPage <= 0) {
+                    scrobbles.size >= PAGE_SIZE
+                } else {
+                    page < lastPage
+                }
                 page++
 
                 delay(RATE_LIMIT_MS)
             }
 
-            // Advance the cursor only as far as this run actually got - never to "now".
-            // A failed or capped page would otherwise be skipped forever and those scrobbles
-            // silently lost. On a clean full walk we can jump to the newest scrobble seen;
-            // on an early stop we only advance to the oldest one, so the next sync re-reads
-            // the gap (Last.fm's `from` is inclusive and dedup handles the overlap).
-            if (page > SYNC_MAX_PAGES && hasMore) {
-                Log.w(
-                    TAG,
-                    "Sync stopped at the $SYNC_MAX_PAGES page cap with more history pending"
+            val fullyScanned = !hasMore && skippedPages == 0 && !invalidRows
+            val gap = if (fullyScanned) {
+                val newCursor = SyncWatermark.nextCursor(
+                    syncCursor,
+                    newestProcessedMs,
+                    fullyScanned
                 )
-            }
-            val now = System.currentTimeMillis()
-            if (processedAny) {
-                val fullyScanned = !hasMore && skippedPages == 0
-                val newCursor =
-                    SyncWatermark.nextCursor(
-                        currentCursor = syncCursor,
-                        minProcessedMs = minProcessedMs,
-                        maxProcessedMs = maxProcessedMs,
-                        fullyScanned = fullyScanned
-                    )
-                if (newCursor > syncCursor) {
-                    importMetadataDao.updateSyncCursor(
-                        id = lastImport.id,
-                        cursor = newCursor,
-                        timestamp = now
-                    )
-                    Log.i(
-                        TAG,
-                        "Sync cursor advanced $syncCursor → $newCursor (fullyScanned=$fullyScanned)"
-                    )
-                }
-            } else {
-                // Nothing to process: just record that we checked.
                 importMetadataDao.updateSyncCursor(
-                    id = lastImport.id,
-                    cursor = syncCursor,
-                    timestamp = now
+                    lastImport.id,
+                    newCursor,
+                    System.currentTimeMillis()
                 )
+                null
+            } else {
+                Log.w(TAG, "Retaining Last.fm cursor after an incomplete sync")
+                SyncGap(syncCursor * 1_000L, through * 1_000L)
             }
 
             // Upgrading a lower-authority play also changes the displayed totals.
@@ -977,27 +967,11 @@ constructor(
                 TAG,
                 "Sync complete: $newScrobbles new scrobbles imported (skippedPages=$skippedPages)"
             )
-            _progress.value =
-                ImportProgress.Completed(
-                    ImportResult(
-                        success = true,
-                        eventsImported = newScrobbles.toLong(),
-                        tracksCreated = 0,
-                        artistsCreated = 0,
-                        scrobblesArchived = 0,
-                        duplicatesSkipped = 0,
-                        totalProcessed = newScrobbles.toLong(),
-                        skippedPages = skippedPages
-                    )
-                )
-
-            Result.success(newScrobbles)
+            Result.success(SyncResult(newScrobbles, gap))
         } catch (e: CancellationException) {
-            _progress.value = ImportProgress.Idle
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Sync failed", e)
-            _progress.value = ImportProgress.Failed(e.message ?: "Sync failed")
             Result.failure(e)
         }
     }
@@ -2216,31 +2190,6 @@ constructor(
         }
 
         pruned
-    }
-}
-
-/**
- * Where the incremental-sync cursor is allowed to move to after a sync run.
- *
- * The cursor is the `from` timestamp of the next Last.fm `getRecentTracks` call, so moving it
- * too far forward loses scrobbles permanently: anything between the old and new cursor is never
- * fetched again. The rule is therefore "advance only as far as this run actually got":
- *
- * - nothing processed → leave the cursor alone (a failed first page must be retried);
- * - a clean full walk → the newest scrobble seen is safe, everything up to it is in the DB;
- * - early stop (page cap, fetch failure, skipped page) → only the *oldest* scrobble seen, so
- *   the next run re-reads the gap. Last.fm's `from` is inclusive and the dedup pass absorbs
- *   the overlap, so re-reading is free of duplicates.
- */
-internal object SyncWatermark {
-    fun nextCursor(
-        currentCursor: Long,
-        minProcessedMs: Long,
-        maxProcessedMs: Long,
-        fullyScanned: Boolean
-    ): Long {
-        val watermarkMs = if (fullyScanned) maxProcessedMs else minProcessedMs
-        return maxOf(watermarkMs / 1000, currentCursor)
     }
 }
 

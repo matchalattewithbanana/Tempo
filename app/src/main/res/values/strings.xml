@@ -2627,4 +2627,12 @@
     <string name="spotify_import_select_files">Select ZIP or JSON files</string>
     <string name="spotify_import_download_export">4. Download the ZIP file from Spotify</string>
     <string name="spotify_import_select_export">5. Select the ZIP file or the listening history JSON files inside it</string>
+    <string name="lastfm_sync_date_and_time">%1$s, %2$s</string>
+    <string name="lastfm_sync_possible_gap">Tempo may have missed Last.fm plays between %1$s and %2$s. Try syncing or importing your Last.fm history again.</string>
+    <string name="lastfm_sync_incomplete">Some Last.fm pages could not be checked. Sync again to retry.</string>
+    <string name="lastfm_sync_up_to_date">Up to date as of %1$s</string>
+    <plurals name="lastfm_sync_new_plays">
+        <item quantity="one">Synced %1$d new scrobble on %2$s</item>
+        <item quantity="other">Synced %1$d new scrobbles on %2$s</item>
+    </plurals>
 </resources>
