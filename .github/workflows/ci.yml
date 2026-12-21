@@ -264,15 +264,17 @@ jobs:
 
       - name: Capture changed debug gallery for review
         id: gallery
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          changes=$(git diff --name-only "$PR_BASE" HEAD -- \
-            app/src/debug/java/me/avinas/tempo/gallery/ \
-            app/src/testDebug/java/me/avinas/tempo/gallery/)
-          if [[ -z "$changes" ]]; then exit 0; fi
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            changes=$(git diff --name-only "$PR_BASE" HEAD -- \
+              app/src/debug/java/me/avinas/tempo/gallery/ \
+              app/src/testDebug/java/me/avinas/tempo/gallery/)
+            if [[ -z "$changes" ]]; then exit 0; fi
+          fi
           echo "requested=true" >> "$GITHUB_OUTPUT"
           python3 .github/scripts/gradle_ci.py :app:recordRoborazziDebug \
             -Ptempo.gallery=ABYSS -Ptempo.galleryTone=DARK \
