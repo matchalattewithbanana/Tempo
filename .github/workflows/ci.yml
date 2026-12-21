@@ -229,20 +229,20 @@ jobs:
         run: python3 .github/scripts/check_compose_stability.py --budget 1 core/designsystem/build/reports/compose/debug/*-module.json
 
       - name: Retain design system Compose compiler reports
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: design-system-compose-compiler-reports
           path: core/designsystem/build/reports/compose/
-          if-no-files-found: error
+          if-no-files-found: ignore
 
       - name: Retain Compose compiler reports
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: compose-compiler-reports
           path: app/build/reports/compose/
-          if-no-files-found: error
+          if-no-files-found: ignore
 
       - name: Run Unit Tests
         run: python3 .github/scripts/gradle_ci.py :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
