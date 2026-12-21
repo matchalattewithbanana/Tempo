@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -124,12 +125,13 @@ internal fun ImportCompletionContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text =
-            if (result.alreadyImported) {
-                "Everything Last.fm returned was already in your library"
-            } else {
-                "Your Last.fm history is now connected"
-            },
+            text = stringResource(
+                if (result.alreadyImported) {
+                    R.string.lastfm_already_in_library
+                } else {
+                    R.string.lastfm_history_connected
+                }
+            ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -147,9 +149,11 @@ internal fun ImportCompletionContent(
                     // The import reported success but left holes; say so instead of letting the
                     // user believe their history is complete.
                     Text(
-                        text =
-                        "${result.skippedPages} page(s) of history could not be fetched " +
-                            "and were skipped. Re-run the import to fill the gaps.",
+                        text = pluralStringResource(
+                            R.plurals.lastfm_skipped_pages,
+                            result.skippedPages,
+                            result.skippedPages
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -157,7 +161,7 @@ internal fun ImportCompletionContent(
                 }
 
                 if (result.alreadyImported) {
-                    // A zeroed "Active Events" row on its own is what users reported as
+                    // A zeroed active event row on its own is what users reported as
                     // "it says 0 active listens" - say why the number is zero.
                     Text(
                         text =
@@ -169,33 +173,36 @@ internal fun ImportCompletionContent(
                 }
 
                 ResultRow(
-                    label = "Active Events",
+                    label = stringResource(R.string.lastfm_active_events),
                     value = numberFormat.format(result.activeSetCount),
-                    description = "Recent scrobbles for quick access"
+                    description = stringResource(R.string.lastfm_active_events_hint)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 ResultRow(
-                    label = "Archived",
+                    label = stringResource(R.string.lastfm_archived),
                     value = numberFormat.format(result.archivedCount),
-                    description = "Historical data stored efficiently"
+                    description = stringResource(R.string.lastfm_archived_hint)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 ResultRow(
-                    label = "Duplicates Skipped",
+                    label = stringResource(R.string.lastfm_duplicates),
                     value = numberFormat.format(result.duplicatesSkipped),
-                    description = "Already in your library"
+                    description = stringResource(R.string.lastfm_duplicates_hint)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 ResultRow(
-                    label = "Duration",
-                    value = "${result.durationSeconds}s",
-                    description = "Time to import"
+                    label = stringResource(R.string.lastfm_duration),
+                    value = stringResource(
+                        R.string.stats_clock_seconds_value,
+                        result.durationSeconds
+                    ),
+                    description = stringResource(R.string.lastfm_duration_hint)
                 )
             }
         }
@@ -398,9 +405,9 @@ internal fun ConnectedContent(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     listOf(
-                        "NONE" to "Off",
-                        "DAILY" to "Daily",
-                        "WEEKLY" to "Weekly"
+                        "NONE" to stringResource(R.string.stats_share_off),
+                        "DAILY" to stringResource(R.string.lastfm_daily),
+                        "WEEKLY" to stringResource(R.string.lastfm_weekly)
                     ).forEach { (value, label) ->
                         Row(
                             modifier =

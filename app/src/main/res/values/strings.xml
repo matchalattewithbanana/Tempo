@@ -2366,7 +2366,25 @@
     </plurals>
     <string name="spotify_connect_advanced">Connect Spotify for\nAdvanced Stats</string>
 
-    <!-- Lastfm -->
+    <!-- Last.fm -->
+    <plurals name="lastfm_skipped_pages">
+        <item quantity="one">%1$d page of history could not be fetched and was skipped. Re-run the import to fill the gap.</item>
+        <item quantity="other">%1$d pages of history could not be fetched and were skipped. Re-run the import to fill the gaps.</item>
+    </plurals>
+    <string name="lastfm_already_in_library">Everything Last.fm returned was already in your library</string>
+    <string name="lastfm_starting_import">Starting import…</string>
+    <string name="lastfm_active_events">Active Events</string>
+    <string name="lastfm_active_events_hint">Recent scrobbles for quick access</string>
+    <string name="lastfm_archived">Archived</string>
+    <string name="lastfm_archived_hint">Historical data stored efficiently</string>
+    <string name="lastfm_duplicates">Duplicates Skipped</string>
+    <string name="lastfm_duplicates_hint">Already in your library</string>
+    <string name="lastfm_duration">Duration</string>
+    <string name="lastfm_duration_hint">Time to import</string>
+    <string name="lastfm_daily">Daily</string>
+    <string name="lastfm_weekly">Weekly</string>
+    <string name="lastfm_events">Events</string>
+    <string name="lastfm_total">Total</string>
     <string name="lastfm_no_new_scrobbles_were_added">No new scrobbles were added: every play Last.fm returned is already in your library, so nothing was double-counted.</string>
     <string name="lastfm_connected_as">Connected as</string>
     <string name="lastfm_sync_history">Sync History</string>
