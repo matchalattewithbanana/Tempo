@@ -245,7 +245,10 @@ fun SpotifyJsonImportCard(
                             if (selectedUris.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "${selectedUris.size} file(s) selected",
+                                    text = stringResource(
+                                        R.string.apple_music_import_files_selected,
+                                        selectedUris.size
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = spotifyGreen
                                 )
@@ -325,8 +328,11 @@ fun SpotifyJsonImportCard(
                             )
 
                             Text(
-                                text = "${result.tracksImported} tracks, " +
-                                    "${result.eventsCreated} events",
+                                text = stringResource(
+                                    R.string.import_track_event_summary,
+                                    result.tracksImported,
+                                    result.eventsCreated
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -666,8 +672,11 @@ fun YouTubeMusicImportCard(
                             )
 
                             Text(
-                                text = "${result.tracksImported} tracks, " +
-                                    "${result.eventsCreated} events",
+                                text = stringResource(
+                                    R.string.import_track_event_summary,
+                                    result.tracksImported,
+                                    result.eventsCreated
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
