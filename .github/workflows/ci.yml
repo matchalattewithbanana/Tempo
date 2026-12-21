@@ -226,6 +226,7 @@ jobs:
         run: python3 .github/scripts/check_compose_stability.py app/build/reports/compose/debug/app-module.json
 
       - name: Check the design system Compose stability budget
+        id: design-budget
         run: python3 .github/scripts/check_compose_stability.py --budget 1 core/designsystem/build/reports/compose/debug/*-module.json
 
       - name: Retain design system Compose compiler reports
@@ -245,9 +246,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: Run Unit Tests
+        id: unit-tests
+        if: success() || (failure() && github.event_name == 'workflow_dispatch' && steps.design-budget.outcome == 'failure')
         run: python3 .github/scripts/gradle_ci.py :app:testDebugUnitTest -Ptempo.composeReports=true --stacktrace
 
       - name: Verify Settings screenshot references
+        if: success() || (failure() && github.event_name == 'workflow_dispatch' && steps.unit-tests.outcome == 'success')
         run: python3 .github/scripts/gradle_ci.py :app:verifyRoborazziDebug -Ptempo.composeReports=true --stacktrace
 
       - name: Retain screenshot differences
