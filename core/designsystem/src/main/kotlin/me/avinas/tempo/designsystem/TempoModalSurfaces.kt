@@ -1,6 +1,5 @@
 package me.avinas.tempo.designsystem
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -44,7 +43,7 @@ fun TempoConfirmationDialog(
         modifier = modifier,
         title = { Text(title) },
         text = {
-            Column {
+            TempoColumn {
                 Text(message)
                 supportingContent()
             }
@@ -62,7 +61,7 @@ fun TempoConfirmationDialog(
             }
         },
         dismissButton = {
-            Column(horizontalAlignment = Alignment.End) {
+            TempoColumn(horizontalAlignment = Alignment.End) {
                 if (alternative != null) {
                     TextButton(onClick = alternative.onClick, enabled = !busy) {
                         Text(
