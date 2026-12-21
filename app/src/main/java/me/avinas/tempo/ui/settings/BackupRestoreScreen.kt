@@ -508,9 +508,13 @@ fun BackupRestoreScreen(
                 title = {
                     Text(
                         when (op) {
-                            DriveOperationState.SigningIn -> stringResource(R.string.backup_drive_signing_in)
+                            DriveOperationState.SigningIn -> stringResource(
+                                R.string.backup_drive_signing_in
+                            )
                             DriveOperationState.Loading -> stringResource(R.string.ui_loading)
-                            DriveOperationState.Restoring -> stringResource(R.string.restore_restoring)
+                            DriveOperationState.Restoring -> stringResource(
+                                R.string.restore_restoring
+                            )
                             else -> ""
                         },
                         color = MaterialTheme.colorScheme.onSurface,
