@@ -10,26 +10,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoListItem
+import me.avinas.tempo.designsystem.TempoSearchField
 import me.avinas.tempo.ui.components.TempoSettingsBento
 import me.avinas.tempo.ui.components.TempoSettingsDestination
 
@@ -54,31 +50,13 @@ internal fun SettingsOverview(
 ) {
     Column(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                label = { Text(stringResource(R.string.settings_search_label)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.material_symbol_search),
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = if (query.isBlank()) {
-                    null
-                } else {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.stats_search_clear)
-                            )
-                        }
-                    }
-                },
-                shape = MaterialTheme.shapes.extraLarge,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            val focusManager = LocalFocusManager.current
+            TempoSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                label = stringResource(R.string.settings_search_label),
+                clearLabel = stringResource(R.string.stats_search_clear),
+                onSearch = { focusManager.clearFocus() },
                 modifier = Modifier
                     .widthIn(max = 960.dp)
                     .fillMaxWidth()
