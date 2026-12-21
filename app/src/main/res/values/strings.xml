@@ -2624,4 +2624,7 @@
     <string name="apple_music_preview_range">Eligible dates (UTC): %1$s to %2$s</string>
     <string name="apple_music_preview_exact_matches">Exact History matches: %1$,d in a sample of %2$,d eligible plays</string>
     <string name="apple_music_preview_cache">Temporary storage checked. CSV files used %1$s.</string>
+    <string name="spotify_import_select_files">Select ZIP or JSON files</string>
+    <string name="spotify_import_download_export">4. Download the ZIP file from Spotify</string>
+    <string name="spotify_import_select_export">5. Select the ZIP file or the listening history JSON files inside it</string>
 </resources>

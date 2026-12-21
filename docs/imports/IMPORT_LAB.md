@@ -77,10 +77,21 @@ Spotify export files may mark individual plays with `incognito_mode`. Both
 extended export readers skip these rows before writing the staging file unless
 the listener opts in for that import. The result counts skipped private plays
 separately. Legacy account exports without the flag retain their normal behavior.
+Spotify ZIP downloads can be selected directly. The importer reads recognized
+history members, skips unrelated account files, and shares a byte and row
+ceiling across the archive.
 
 Spotify API history reconstruction is still disabled. The agreed opt-in
 requires estimating provenance and excluding estimates from time-of-day,
 streak and session metrics before it is re-enabled.
+
+## Last.fm duration
+
+New imports, sync, and archive promotions use a stored track length, an available
+provider length, or a cached enrichment length, including one supplied by
+MusicBrainz. A missing length leaves the scrobble in history with no duration
+or end-time estimate. This change does not schedule one network lookup per
+scrobble or revise already imported rows.
 
 ## Remaining gates
 

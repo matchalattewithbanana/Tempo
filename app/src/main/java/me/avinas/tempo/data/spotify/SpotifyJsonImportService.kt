@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.importexport.boundedImportCache
+import me.avinas.tempo.data.imports.ImportByteBudget
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -146,6 +147,8 @@ class SpotifyJsonImportService @Inject constructor(
         val trackCache = boundedImportCache<String, Long>(MAX_CACHE_SIZE)
         val processedFiles = mutableMapOf<okio.ByteString, Int>()
 
+        val importContext = coroutineContext
+        val checkActive = { importContext.ensureActive() }
         for ((index, uri) in boundedUris.withIndex()) {
             coroutineContext.ensureActive()
 
@@ -172,10 +175,16 @@ class SpotifyJsonImportService @Inject constructor(
                 try {
                     var stagedHash: okio.ByteString? = null
                     val parseResult = context.contentResolver.openInputStream(uri)?.use { raw ->
-                        CappedInputStream(raw, MAX_FILE_SIZE_BYTES).use { capped ->
+                        CappedInputStream(raw, MAX_FILE_SIZE_BYTES, checkActive).use { capped ->
                             val hashingSink = HashingSink.sha256(stagedFile.sink())
                             hashingSink.buffer().use { sink ->
-                                reader.parse(capped, fileName, sink, includePrivateSessions)
+                                reader.parse(
+                                    capped,
+                                    fileName,
+                                    sink,
+                                    includePrivateSessions,
+                                    checkActive
+                                )
                             }
                                 .also { stagedHash = hashingSink.hash }
                         }
@@ -466,21 +475,28 @@ class SpotifyJsonImportService @Inject constructor(
     }
 
     // ponytail: hard byte cap for providers whose OpenableColumns.SIZE is null/wrong.
-    private class CappedInputStream(stream: InputStream, private val maxBytes: Long) :
-        FilterInputStream(stream) {
-        private var bytesRead = 0L
-        private fun count(n: Int) {
-            if (n <= 0) return
-            bytesRead += n
-            if (bytesRead >
-                maxBytes
-            ) {
-                throw IOException("File exceeds ${maxBytes / 1_048_576}MB limit")
+    private class CappedInputStream(
+        stream: InputStream,
+        maxBytes: Long,
+        private val checkActive: () -> Unit
+    ) : FilterInputStream(stream) {
+        private val budget = ImportByteBudget(maxBytes)
+
+        override fun read(): Int {
+            checkActive()
+            budget.readLength(1)
+            return super.read().also { if (it >= 0) budget.consume(1) }
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            checkActive()
+            if (offset < 0 || length < 0 || offset > buffer.size - length) {
+                throw IndexOutOfBoundsException()
+            }
+            return super.read(buffer, offset, budget.readLength(length)).also {
+                if (it > 0) budget.consume(it)
             }
         }
-        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
-        override fun read(b: ByteArray, off: Int, len: Int): Int =
-            super.read(b, off, len).also { count(it) }
     }
 
     private sealed class ProcessResult {

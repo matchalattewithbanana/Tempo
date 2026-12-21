@@ -2,8 +2,10 @@ package me.avinas.tempo.data.spotify
 
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Moshi
+import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
+import me.avinas.tempo.data.imports.BudgetedImportZipStream
 import okio.Buffer
 import okio.BufferedSink
 import okio.buffer
@@ -18,6 +20,14 @@ internal class SpotifyJsonHistoryReader(
         const val MAX_NDJSON_LINE_BYTES = 1024L * 1024L
         const val MAX_MS_PLAYED = 86_400_000L
         const val MAX_STRING_LENGTH = 500
+        const val MAX_ARCHIVE_ENTRIES = 256
+        const val MAX_ARCHIVE_EXPANDED_BYTES = 512L * 1024 * 1024
+
+        val HISTORY_MEMBER = Regex(
+            """(?:streaminghistory(?:_music)?_?\d+|""" +
+                """streaming_history_(?:audio|video)_\d+|endsong_\d+)\.(?:json|jsonl|ndjson)""",
+            RegexOption.IGNORE_CASE
+        )
 
         val SKIP_REASONS = setOf("fwdbtn", "backbtn", "donebad")
     }
@@ -45,12 +55,75 @@ internal class SpotifyJsonHistoryReader(
         inputStream: InputStream,
         fileName: String,
         sink: BufferedSink,
-        includePrivateSessions: Boolean = false
+        includePrivateSessions: Boolean = false,
+        checkActive: () -> Unit = {}
     ): ParseResult {
-        val source = inputStream.source().buffer()
+        val buffered = BufferedInputStream(inputStream)
+        buffered.mark(4)
+        val isZip = buffered.read() == 0x50 && buffered.read() == 0x4b &&
+            buffered.read() == 0x03 && buffered.read() == 0x04
+        buffered.reset()
+        return if (isZip || fileName.endsWith(".zip", ignoreCase = true)) {
+            parseArchive(buffered, sink, includePrivateSessions, checkActive)
+        } else {
+            parseFile(
+                buffered.source().buffer(),
+                fileName,
+                sink,
+                includePrivateSessions,
+                MAX_PARSED_ENTRIES_PER_FILE
+            )
+        }
+    }
 
+    private fun parseArchive(
+        input: InputStream,
+        sink: BufferedSink,
+        includePrivateSessions: Boolean,
+        checkActive: () -> Unit
+    ): ParseResult {
+        var entries = 0
+        var rows = 0
+        var podcasts = 0
+        var malformed = 0
+        var privateSessions = 0
+        BudgetedImportZipStream(input, MAX_ARCHIVE_EXPANDED_BYTES, checkActive).use { zip ->
+            while (true) {
+                checkActive()
+                val member = zip.nextEntry ?: break
+                if (++entries > MAX_ARCHIVE_ENTRIES) {
+                    throw IOException("Spotify archive contains too many files")
+                }
+                val name = member.name.substringAfterLast('/')
+                if (!member.isDirectory && HISTORY_MEMBER.matches(name)) {
+                    val remaining = MAX_PARSED_ENTRIES_PER_FILE - rows - malformed - privateSessions
+                    val result = parseFile(
+                        zip.source().buffer(),
+                        name,
+                        sink,
+                        includePrivateSessions,
+                        remaining
+                    )
+                    rows += result.entryCount
+                    podcasts += result.podcastCount
+                    malformed += result.malformedCount
+                    privateSessions += result.privateSessionCount
+                }
+                zip.closeEntry()
+            }
+        }
+        return ParseResult(rows, podcasts, malformed, privateSessions)
+    }
+
+    private fun parseFile(
+        source: okio.BufferedSource,
+        fileName: String,
+        sink: BufferedSink,
+        includePrivateSessions: Boolean,
+        rowLimit: Int
+    ): ParseResult {
         if (fileName.contains("endsong", ignoreCase = true)) {
-            return parseEndsongStream(source, sink, includePrivateSessions)
+            return parseEndsongStream(source, sink, includePrivateSessions, rowLimit)
         }
 
         // ponytail: Spotify extended data export ships as "Streaming_History_Audio_*.json"
@@ -58,11 +131,11 @@ internal class SpotifyJsonHistoryReader(
         // (ts, ms_played, master_metadata_*) in a JSON array. Legacy "StreamingHistory*.json"
         // (no underscores) uses the old endTime/trackName schema handled below.
         if (fileName.contains("streaming_history", ignoreCase = true)) {
-            return parseEndsongStream(source, sink, includePrivateSessions)
+            return parseEndsongStream(source, sink, includePrivateSessions, rowLimit)
         }
 
         if (fileName.contains("StreamingHistory", ignoreCase = true)) {
-            return parseStreamingHistoryStream(source, sink)
+            return parseStreamingHistoryStream(source, sink, rowLimit)
         }
 
         val peekSource = source.peek()
@@ -74,19 +147,20 @@ internal class SpotifyJsonHistoryReader(
                 // generically-named files still route to the correct parser.
                 // ponytail: key-presence check (ts/ms_played vs endTime), order-independent.
                 if (isArrayEndsongSchema(source.peek())) {
-                    parseEndsongStream(source, sink, includePrivateSessions)
+                    parseEndsongStream(source, sink, includePrivateSessions, rowLimit)
                 } else {
-                    parseStreamingHistoryStream(source, sink)
+                    parseStreamingHistoryStream(source, sink, rowLimit)
                 }
             }
             firstChar == '{'.code.toLong() -> parseEndsongNdjsonStream(
                 source,
                 sink,
-                includePrivateSessions
+                includePrivateSessions,
+                rowLimit
             )
             else -> {
                 warn("Unknown format for $fileName, attempting StreamingHistory parse")
-                parseStreamingHistoryStream(source, sink)
+                parseStreamingHistoryStream(source, sink, rowLimit)
             }
         }
     }
@@ -120,7 +194,8 @@ internal class SpotifyJsonHistoryReader(
 
     private fun parseStreamingHistoryStream(
         source: okio.BufferedSource,
-        sink: BufferedSink
+        sink: BufferedSink,
+        rowLimit: Int
     ): ParseResult {
         val reader = JsonReader.of(source)
         var entries = 0
@@ -129,7 +204,7 @@ internal class SpotifyJsonHistoryReader(
 
         reader.beginArray()
         while (reader.hasNext()) {
-            checkRowLimit(entries + malformed)
+            checkRowLimit(entries + malformed, rowLimit)
             val entry = try {
                 readStreamingHistoryEntry(reader)
             } catch (e: Exception) {
@@ -190,7 +265,8 @@ internal class SpotifyJsonHistoryReader(
     private fun parseEndsongStream(
         source: okio.BufferedSource,
         sink: BufferedSink,
-        includePrivateSessions: Boolean
+        includePrivateSessions: Boolean,
+        rowLimit: Int
     ): ParseResult {
         val reader = JsonReader.of(source)
 
@@ -204,7 +280,7 @@ internal class SpotifyJsonHistoryReader(
             var privateSessions = 0
             reader.beginArray()
             while (reader.hasNext()) {
-                checkRowLimit(entries + malformed + privateSessions)
+                checkRowLimit(entries + malformed + privateSessions, rowLimit)
                 val entry = try {
                     readEndsongEntry(reader)
                 } catch (e: Exception) {
@@ -227,14 +303,15 @@ internal class SpotifyJsonHistoryReader(
             reader.endArray()
             return ParseResult(entries, podcasts, malformed, privateSessions)
         } else {
-            return parseEndsongNdjsonStream(source, sink, includePrivateSessions)
+            return parseEndsongNdjsonStream(source, sink, includePrivateSessions, rowLimit)
         }
     }
 
     private fun parseEndsongNdjsonStream(
         source: okio.BufferedSource,
         sink: BufferedSink,
-        includePrivateSessions: Boolean
+        includePrivateSessions: Boolean,
+        rowLimit: Int
     ): ParseResult {
         var entries = 0
         var podcasts = 0
@@ -245,7 +322,7 @@ internal class SpotifyJsonHistoryReader(
         while (!source.exhausted()) {
             val line = readBoundedNdjsonLine(source) ?: break
             if (line.isBlank()) continue
-            checkRowLimit(entries + malformed + privateSessions)
+            checkRowLimit(entries + malformed + privateSessions, rowLimit)
             val parsed = try {
                 val entry = adapter.fromJson(line)
                 convertEndsongEntry(entry)
@@ -271,8 +348,8 @@ internal class SpotifyJsonHistoryReader(
         return ParseResult(entries, podcasts, malformed, privateSessions)
     }
 
-    private fun checkRowLimit(rowsRead: Int) {
-        if (rowsRead >= MAX_PARSED_ENTRIES_PER_FILE) {
+    private fun checkRowLimit(rowsRead: Int, rowLimit: Int) {
+        if (rowsRead >= rowLimit) {
             throw IOException("Spotify export exceeds the row limit")
         }
     }

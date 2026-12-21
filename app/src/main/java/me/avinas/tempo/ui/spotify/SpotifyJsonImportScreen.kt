@@ -161,7 +161,12 @@ fun SpotifyJsonImportScreen(
                             onIncludePrivateSessionsChange = { includePrivateSessions = it },
                             onSelectFiles = {
                                 filePickerLauncher.launch(
-                                    arrayOf("application/json", "text/plain", "*/*")
+                                    arrayOf(
+                                        "application/zip",
+                                        "application/json",
+                                        "text/plain",
+                                        "*/*"
+                                    )
                                 )
                             },
                             onImport = {
@@ -271,7 +276,7 @@ private fun IdleContent(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.onboarding_select_json_files))
+                Text(stringResource(R.string.spotify_import_select_files))
             }
 
             if (selectedUris.isNotEmpty()) {
@@ -355,8 +360,8 @@ private fun IdleContent(
                 privacyLink(R.string.spotify_export_step_privacy),
                 AnnotatedString(stringResource(R.string.spotify_export_step_request)),
                 AnnotatedString(stringResource(R.string.spotify_export_step_wait)),
-                AnnotatedString(stringResource(R.string.spotify_export_step_extract)),
-                AnnotatedString(stringResource(R.string.spotify_export_step_select))
+                AnnotatedString(stringResource(R.string.spotify_import_download_export)),
+                AnnotatedString(stringResource(R.string.spotify_import_select_export))
             )
 
             steps.forEach { step ->
