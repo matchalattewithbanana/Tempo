@@ -218,7 +218,7 @@ fun EnrichmentReportScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (progress.total > 0) {
                                     Text(
-                                        "${progress.percent}%",
+                                        stringResource(R.string.metric_percent, progress.percent),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -323,7 +323,11 @@ private fun BreakdownRow(label: String, value: Int) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = MaterialTheme.colorScheme.onSurface)
-        Text("$value", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+        Text(
+            stringResource(R.string.metric_integer, value),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

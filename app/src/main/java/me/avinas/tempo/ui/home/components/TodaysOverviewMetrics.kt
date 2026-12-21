@@ -512,7 +512,7 @@ internal fun DayQuadrantRow(hourlyDistribution: List<HourlyDistribution>, accent
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${q.plays}",
+                    text = stringResource(R.string.metric_integer, q.plays),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = DisplayFontFamily
                     ),

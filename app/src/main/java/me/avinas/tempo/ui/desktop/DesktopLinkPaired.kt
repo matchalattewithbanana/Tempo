@@ -394,7 +394,7 @@ internal fun DesktopStatsSection(stats: DesktopStats) {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "${source.cnt}",
+                            text = stringResource(R.string.metric_integer, source.cnt),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary

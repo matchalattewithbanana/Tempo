@@ -524,7 +524,7 @@ internal fun AppearancePresetCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                "9h 49m",
+                                stringResource(R.string.stats_clock_hours_minutes, 9, 49),
                                 color = palette.onSurface,
                                 style = MaterialTheme.typography.titleSmallEmphasized
                             )

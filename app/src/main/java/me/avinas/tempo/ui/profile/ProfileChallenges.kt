@@ -331,7 +331,7 @@ private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifi
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
-                        text = "+${challenge.xpReward} XP",
+                        text = stringResource(R.string.spotlight_xp_format, challenge.xpReward),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = profileTextColor(rewardColor, rewardSurface),
@@ -400,7 +400,11 @@ private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifi
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${challenge.currentProgress} / ${challenge.targetValue}",
+                    text = stringResource(
+                        R.string.metric_progress,
+                        challenge.currentProgress,
+                        challenge.targetValue
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isCompleted) {

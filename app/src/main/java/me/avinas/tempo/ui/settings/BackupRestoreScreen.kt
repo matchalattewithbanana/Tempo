@@ -453,7 +453,11 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "${progress.current}/${progress.total}",
+                            text = stringResource(
+                                R.string.metric_compact_progress,
+                                progress.current,
+                                progress.total
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -551,7 +555,7 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "${(op.progress * 100).toInt()}%",
+                            stringResource(R.string.metric_percent, (op.progress * 100).toInt()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -583,7 +587,7 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "${(op.progress * 100).toInt()}%",
+                            stringResource(R.string.metric_percent, (op.progress * 100).toInt()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

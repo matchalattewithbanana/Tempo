@@ -128,7 +128,7 @@ fun AudioFeatureCircle(label: String, value: Float, color: Color, modifier: Modi
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "${(value * 100).roundToInt()}%",
+                text = stringResource(R.string.metric_percent, (value * 100).roundToInt()),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),
@@ -353,7 +353,7 @@ private fun StatWithBar(
                 )
             }
             Text(
-                text = "$percentage%",
+                text = stringResource(R.string.metric_percent, percentage),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),

@@ -354,7 +354,7 @@ private fun AcousticSpecMeter(
                 )
             }
             Text(
-                text = "$animatedPercent%",
+                text = stringResource(R.string.metric_percent, animatedPercent),
                 style = Kicker,
                 color = tint
             )

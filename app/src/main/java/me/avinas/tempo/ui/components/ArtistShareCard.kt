@@ -577,7 +577,7 @@ fun ArtistShareCard(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "${index + 1}",
+                                            text = stringResource(R.string.metric_integer, index + 1),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = palette.contrastingText(badgeColors.first()),

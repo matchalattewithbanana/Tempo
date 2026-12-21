@@ -778,8 +778,11 @@ private fun HeroListeningCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text =
-                    "${overview.totalPlayCount} ${if (overview.totalPlayCount == 1) "play" else "plays"} recorded across today",
+                    text = pluralStringResource(
+                        R.plurals.home_recorded_today,
+                        overview.totalPlayCount,
+                        overview.totalPlayCount
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = todayMutedText(),
                     maxLines = 1,

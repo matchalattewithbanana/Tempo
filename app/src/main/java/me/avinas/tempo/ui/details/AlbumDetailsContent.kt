@@ -445,7 +445,7 @@ internal fun AlbumTrackRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${index + 1}",
+                        text = stringResource(R.string.metric_integer, index + 1),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = DisplayFontFamily
                         ),
@@ -488,7 +488,7 @@ internal fun AlbumTrackRow(
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "${track.playCount}",
+                            text = stringResource(R.string.metric_integer, track.playCount),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = DisplayFontFamily
                             ),
