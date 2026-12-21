@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import me.avinas.tempo.ui.appearance.AppearancePreset
 import me.avinas.tempo.ui.appearance.AppearanceTone
 import org.junit.Rule
@@ -42,7 +42,7 @@ class GalleryModalTest {
                 compose.runOnIdle { sample.value = overlay to percent }
                 compose.onNodeWithTag(overlay.name, useUnmergedTree = true)
                     .assertIsDisplayed()
-                    .captureRoboImage(filePath = "$directory/${overlay}_$percent.png")
+                captureScreenRoboImage(filePath = "$directory/${overlay}_$percent.png")
                 compose.runOnIdle { sample.value = null }
             }
         }

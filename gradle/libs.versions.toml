@@ -44,6 +44,7 @@ benchmark = "1.5.0"
 uiautomator = "2.3.0"
 
 [libraries]
+roborazzi-android = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
 android-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "androidLint" }

@@ -420,6 +420,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi.android)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.robolectric)
     testImplementation(libs.konsist)
