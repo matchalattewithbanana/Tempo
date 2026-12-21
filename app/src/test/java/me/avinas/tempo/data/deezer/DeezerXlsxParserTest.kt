@@ -3,9 +3,12 @@ package me.avinas.tempo.data.deezer
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.CancellationException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.math.abs
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -216,6 +219,29 @@ class DeezerXlsxParserTest {
             assertEquals(expected, result.entries.single().listenedAtMillis)
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun preservesTheInstantAcrossOffsetAndExcelDateRepresentations() {
+        val random = Random(1904)
+        val rangeStart = Instant.parse("2015-01-01T00:00:00Z").toEpochMilli()
+        val rangeEnd = Instant.parse("2025-01-01T00:00:00Z").toEpochMilli()
+        val dayMillis = 86_400_000.0
+        val epoch1900 = Instant.parse("1899-12-30T00:00:00Z").toEpochMilli()
+        val epoch1904 = Instant.parse("1904-01-01T00:00:00Z").toEpochMilli()
+        repeat(128) {
+            val expected = random.nextLong(rangeStart, rangeEnd)
+            val offset = ZoneOffset.ofTotalSeconds(random.nextInt(-56, 57) * 900)
+            val localTime = Instant.ofEpochMilli(expected).atOffset(offset).toString()
+            assertEquals(expected, DeezerXlsxParser.parseDate(localTime))
+            val date1900 = ((expected - epoch1900) / dayMillis).toString()
+            val date1904 = ((expected - epoch1904) / dayMillis).toString()
+            val parsed1900 = DeezerXlsxParser.parseDate(date1900)
+            val parsed1904 = DeezerXlsxParser.parseDate(date1904, is1904DateSystem = true)
+            // Excel serials use floating point. Truncation can lose one millisecond.
+            assertTrue("Date system 1900 for $localTime", abs(parsed1900 - expected) <= 1)
+            assertTrue("Date system 1904 for $localTime", abs(parsed1904 - expected) <= 1)
         }
     }
 
