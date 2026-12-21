@@ -56,7 +56,9 @@ data class SpotifyEndsongEntry(
     @Json(name = "shuffle") val shuffle: Boolean?,
     @Json(name = "skipped") val skipped: Boolean?,
     @Json(name = "offline") val offline: Boolean?,
-    @Json(name = "incognito_mode") val incognitoMode: Boolean?
+    @Json(name = "incognito_mode") val incognitoMode: Boolean?,
+    @Json(name = "audiobook_uri") val audiobookUri: String? = null,
+    @Json(name = "audiobook_chapter_uri") val audiobookChapterUri: String? = null
 ) {
     val spotifyTrackId: String?
         get() = trackUri?.let {

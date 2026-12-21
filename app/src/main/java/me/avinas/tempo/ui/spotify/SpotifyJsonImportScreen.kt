@@ -476,6 +476,12 @@ private fun CompletedContent(
             if (result.podcastsSkipped > 0) {
                 StatRow(stringResource(R.string.spotify_report_podcasts), result.podcastsSkipped)
             }
+            if (result.audiobooksSkipped > 0) {
+                StatRow(
+                    stringResource(R.string.spotify_report_audiobooks),
+                    result.audiobooksSkipped
+                )
+            }
             if (result.privateSessionsSkipped > 0) {
                 StatRow(
                     stringResource(R.string.spotify_report_private_sessions_skipped),

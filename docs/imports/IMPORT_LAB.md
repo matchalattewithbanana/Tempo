@@ -79,7 +79,10 @@ the listener opts in for that import. The result counts skipped private plays
 separately. Legacy account exports without the flag retain their normal behavior.
 Spotify ZIP downloads can be selected directly. The importer reads recognized
 history members, skips unrelated account files, and shares a byte and row
-ceiling across the archive.
+ceiling across the archive. Audiobook rows are counted separately and kept
+out of music history. Offline plays retain their offline flag and use the
+documented stream-end timestamp. Spotify describes the offline-mode timestamp
+as a separate value. See [Spotify's data export documentation](https://support.spotify.com/us/article/understanding-your-data/).
 
 Spotify API history reconstruction is still disabled. The agreed opt-in
 requires estimating provenance and excluding estimates from time-of-day,
@@ -99,6 +102,13 @@ Incremental sync freezes the end of the requested time window. A rate limit,
 missing page, unreadable row or page cap keeps the previous cursor. A manual
 sync reports the possible gap and the available recovery actions. Already
 committed scrobbles survive retries and are deduplicated.
+
+## Browser-extension inputs
+
+Extension and Spotify imports share a byte budget enforced during reads.
+Extension parsing checks cancellation even while processing malformed rows.
+An export with exactly the supported number of rows now completes without a
+truncation warning when no rows remain.
 
 ## Remaining gates
 

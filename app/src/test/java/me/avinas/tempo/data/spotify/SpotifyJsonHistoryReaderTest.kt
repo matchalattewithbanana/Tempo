@@ -71,7 +71,9 @@ private fun assertSpotifyFixture(
     }
     val adapter = moshi.adapter(ParsedEntry::class.java)
     val actual = buildString {
-        appendLine("title\tartist\tendUtc\tlistenedMs\ttrackId\tskipped\tpodcast\tprivate")
+        appendLine(
+            "title\tartist\tendUtc\tlistenedMs\ttrackId\tskipped\tpodcast\tprivate\toffline\taudiobook"
+        )
         while (!staged.exhausted()) {
             val entry = checkNotNull(adapter.fromJson(staged.readUtf8LineStrict()))
             appendLine(
@@ -83,17 +85,20 @@ private fun assertSpotifyFixture(
                     entry.spotifyTrackId.orEmpty(),
                     entry.wasSkipped,
                     entry.isPodcast,
-                    entry.privateSession
+                    entry.privateSession,
+                    entry.offline,
+                    entry.isAudiobook
                 ).joinToString("\t")
             )
         }
-        appendLine("rows\tpodcasts\tmalformed\tprivateSkipped")
+        appendLine("rows\tpodcasts\tmalformed\tprivateSkipped\taudiobooks")
         appendLine(
             listOf(
                 summary.entryCount,
                 summary.podcastCount,
                 summary.malformedCount,
-                summary.privateSessionCount
+                summary.privateSessionCount,
+                summary.audiobookCount
             ).joinToString("\t")
         )
     }

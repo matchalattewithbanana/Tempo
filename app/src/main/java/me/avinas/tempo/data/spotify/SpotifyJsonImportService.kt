@@ -6,9 +6,7 @@ import android.util.Log
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -21,7 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.importexport.boundedImportCache
-import me.avinas.tempo.data.imports.ImportByteBudget
+import me.avinas.tempo.data.imports.BudgetedImportStream
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -58,6 +56,8 @@ class SpotifyJsonImportService @Inject constructor(
         private const val MAX_FILES_PER_IMPORT = 50
         private const val MAX_ERRORS = 20
         private const val MAX_CACHE_SIZE = 50_000
+        private const val FLAG_OFFLINE = 1
+        private const val FLAG_PRIVATE_SESSION = 2
         const val IMPORT_SOURCE = "com.spotify.music.import.json"
 
         // Plays shorter than this are treated as noise (loading errors, misclicks)
@@ -96,7 +96,8 @@ class SpotifyJsonImportService @Inject constructor(
         val filesProcessed: Int,
         val totalEntries: Int,
         val errors: List<String>,
-        val privateSessionsSkipped: Int = 0
+        val privateSessionsSkipped: Int = 0,
+        val audiobooksSkipped: Int = 0
     ) {
         val isSuccess: Boolean get() = errors.isEmpty() ||
             (eventsCreated > 0 && errors.size < eventsCreated)
@@ -138,6 +139,7 @@ class SpotifyJsonImportService @Inject constructor(
         var eventsReconciled = 0
         var duplicatesSkipped = 0
         var podcastsSkipped = 0
+        var audiobooksSkipped = 0
         var privateSessionsSkipped = 0
         var lowQualitySkipped = 0
         var musicProcessedSoFar = 0
@@ -175,7 +177,7 @@ class SpotifyJsonImportService @Inject constructor(
                 try {
                     var stagedHash: okio.ByteString? = null
                     val parseResult = context.contentResolver.openInputStream(uri)?.use { raw ->
-                        CappedInputStream(raw, MAX_FILE_SIZE_BYTES, checkActive).use { capped ->
+                        BudgetedImportStream(raw, MAX_FILE_SIZE_BYTES, checkActive).use { capped ->
                             val hashingSink = HashingSink.sha256(stagedFile.sink())
                             hashingSink.buffer().use { sink ->
                                 reader.parse(
@@ -215,11 +217,13 @@ class SpotifyJsonImportService @Inject constructor(
                     }
 
                     val filePodcasts = parseResult.podcastCount
+                    val fileAudiobooks = parseResult.audiobookCount
 
                     totalEntries += parseResult.entryCount
                     podcastsSkipped += filePodcasts
+                    audiobooksSkipped += fileAudiobooks
 
-                    val musicEntries = parseResult.entryCount - filePodcasts
+                    val musicEntries = parseResult.entryCount - filePodcasts - fileAudiobooks
                     val repeatedLowQuality = stagedHash?.let(processedFiles::get)
                     if (repeatedLowQuality != null) {
                         lowQualitySkipped += repeatedLowQuality
@@ -242,14 +246,14 @@ class SpotifyJsonImportService @Inject constructor(
                             coroutineContext.ensureActive()
                             val line = staged.readUtf8Line() ?: break
                             val entry = entryAdapter.fromJson(line) ?: continue
-                            if (entry.isPodcast) continue
+                            if (entry.isPodcast || entry.isAudiobook) continue
                             chunk.add(entry)
                             if (chunk.size == FLUSH_BATCH_SIZE) {
                                 val counts = processAndFlushEntries(
                                     chunk,
                                     trackCache,
                                     musicProcessedSoFar + fileMusicProcessed,
-                                    totalEntries - podcastsSkipped,
+                                    totalEntries - podcastsSkipped - audiobooksSkipped,
                                     errors
                                 )
                                 tracksInFile += counts.tracksImported
@@ -267,7 +271,7 @@ class SpotifyJsonImportService @Inject constructor(
                             chunk,
                             trackCache,
                             musicProcessedSoFar + fileMusicProcessed,
-                            totalEntries - podcastsSkipped,
+                            totalEntries - podcastsSkipped - audiobooksSkipped,
                             errors
                         )
                         tracksInFile += counts.tracksImported
@@ -317,6 +321,7 @@ class SpotifyJsonImportService @Inject constructor(
             filesProcessed = filesProcessed,
             totalEntries = totalEntries,
             privateSessionsSkipped = privateSessionsSkipped,
+            audiobooksSkipped = audiobooksSkipped,
             errors = errors
         )
 
@@ -474,31 +479,6 @@ class SpotifyJsonImportService @Inject constructor(
         }
     }
 
-    // ponytail: hard byte cap for providers whose OpenableColumns.SIZE is null/wrong.
-    private class CappedInputStream(
-        stream: InputStream,
-        maxBytes: Long,
-        private val checkActive: () -> Unit
-    ) : FilterInputStream(stream) {
-        private val budget = ImportByteBudget(maxBytes)
-
-        override fun read(): Int {
-            checkActive()
-            budget.readLength(1)
-            return super.read().also { if (it >= 0) budget.consume(1) }
-        }
-
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-            checkActive()
-            if (offset < 0 || length < 0 || offset > buffer.size - length) {
-                throw IndexOutOfBoundsException()
-            }
-            return super.read(buffer, offset, budget.readLength(length)).also {
-                if (it > 0) budget.consume(it)
-            }
-        }
-    }
-
     private sealed class ProcessResult {
         object NewTrack : ProcessResult()
         object ExistingTrack : ProcessResult()
@@ -567,12 +547,18 @@ class SpotifyJsonImportService @Inject constructor(
         // duration was exactly ms_played; this can inflate full-play statistics.
         // A zero completion here means "unknown" (the legacy DB column is non-null).
         val listenedMs = entry.msPlayed.coerceAtLeast(0L)
+        val flags = (if (entry.offline) FLAG_OFFLINE else 0) or
+            (if (entry.privateSession) FLAG_PRIVATE_SESSION else 0)
         return ListeningEvent(
             track_id = trackId,
             timestamp = (entry.endTimeMillis - listenedMs).coerceAtLeast(0L),
             playDuration = listenedMs,
             completionPercentage = 0,
             source = IMPORT_SOURCE,
+            timestampBasis = "end",
+            durationBasis = "measured",
+            skipBasis = entry.skipBasis,
+            importFlags = flags.takeIf { it != 0 },
             wasSkipped = entry.wasSkipped,
             isReplay = false,
             estimatedDurationMs = null,

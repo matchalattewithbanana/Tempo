@@ -41,14 +41,18 @@ internal class SpotifyJsonHistoryReader(
         val msPlayed: Long,
         val wasSkipped: Boolean = false,
         val isPodcast: Boolean = false,
-        val privateSession: Boolean = false
+        val privateSession: Boolean = false,
+        val offline: Boolean = false,
+        val isAudiobook: Boolean = false,
+        val skipBasis: String? = null
     )
 
     data class ParseResult(
         val entryCount: Int,
         val podcastCount: Int,
         val malformedCount: Int,
-        val privateSessionCount: Int = 0
+        val privateSessionCount: Int = 0,
+        val audiobookCount: Int = 0
     )
 
     fun parse(
@@ -87,6 +91,7 @@ internal class SpotifyJsonHistoryReader(
         var podcasts = 0
         var malformed = 0
         var privateSessions = 0
+        var audiobooks = 0
         BudgetedImportZipStream(input, MAX_ARCHIVE_EXPANDED_BYTES, checkActive).use { zip ->
             while (true) {
                 checkActive()
@@ -108,11 +113,12 @@ internal class SpotifyJsonHistoryReader(
                     podcasts += result.podcastCount
                     malformed += result.malformedCount
                     privateSessions += result.privateSessionCount
+                    audiobooks += result.audiobookCount
                 }
                 zip.closeEntry()
             }
         }
-        return ParseResult(rows, podcasts, malformed, privateSessions)
+        return ParseResult(rows, podcasts, malformed, privateSessions, audiobooks)
     }
 
     private fun parseFile(
@@ -278,6 +284,7 @@ internal class SpotifyJsonHistoryReader(
             var podcasts = 0
             var malformed = 0
             var privateSessions = 0
+            var audiobooks = 0
             reader.beginArray()
             while (reader.hasNext()) {
                 checkRowLimit(entries + malformed + privateSessions, rowLimit)
@@ -296,12 +303,13 @@ internal class SpotifyJsonHistoryReader(
                     writeParsedEntry(sink, entry)
                     entries++
                     if (entry.isPodcast) podcasts++
+                    if (entry.isAudiobook) audiobooks++
                 } else {
                     malformed++
                 }
             }
             reader.endArray()
-            return ParseResult(entries, podcasts, malformed, privateSessions)
+            return ParseResult(entries, podcasts, malformed, privateSessions, audiobooks)
         } else {
             return parseEndsongNdjsonStream(source, sink, includePrivateSessions, rowLimit)
         }
@@ -317,6 +325,7 @@ internal class SpotifyJsonHistoryReader(
         var podcasts = 0
         var malformed = 0
         var privateSessions = 0
+        var audiobooks = 0
         val adapter = moshi.adapter(SpotifyEndsongEntry::class.java)
 
         while (!source.exhausted()) {
@@ -338,6 +347,7 @@ internal class SpotifyJsonHistoryReader(
                 writeParsedEntry(sink, parsed)
                 entries++
                 if (parsed.isPodcast) podcasts++
+                if (parsed.isAudiobook) audiobooks++
             } else {
                 malformed++
             }
@@ -345,7 +355,7 @@ internal class SpotifyJsonHistoryReader(
         if (malformed > 0) {
             warn("Skipped $malformed malformed NDJSON lines")
         }
-        return ParseResult(entries, podcasts, malformed, privateSessions)
+        return ParseResult(entries, podcasts, malformed, privateSessions, audiobooks)
     }
 
     private fun checkRowLimit(rowsRead: Int, rowLimit: Int) {
@@ -388,6 +398,9 @@ internal class SpotifyJsonHistoryReader(
         var reasonEnd: String? = null
         var skipped: Boolean? = null
         var privateSession: Boolean? = null
+        var offline: Boolean? = null
+        var audiobookUri: String? = null
+        var audiobookChapterUri: String? = null
 
         reader.beginObject()
         while (reader.hasNext()) {
@@ -404,11 +417,17 @@ internal class SpotifyJsonHistoryReader(
                 "reason_end" -> reasonEnd = reader.nextStringOrNull()
                 "skipped" -> skipped = reader.nextBooleanOrNull()
                 "incognito_mode" -> privateSession = reader.nextBooleanOrNull()
+                "offline" -> offline = reader.nextBooleanOrNull()
+                "audiobook_uri" -> audiobookUri = reader.nextStringOrNull()
+                "audiobook_chapter_uri" -> audiobookChapterUri = reader.nextStringOrNull()
                 else -> reader.skipValue()
             }
         }
         reader.endObject()
 
+        if (isAudiobook(audiobookUri, audiobookChapterUri, trackUri)) {
+            return excludedAudiobook(privateSession == true, offline == true)
+        }
         val isPodcast = episodeUri != null || episodeName != null
         if (isPodcast) {
             val name = episodeName ?: trackName ?: return null
@@ -421,7 +440,8 @@ internal class SpotifyJsonHistoryReader(
                 endTimeMillis = parseSpotifyTimestamp(timestamp),
                 msPlayed = sanitizeMsPlayed(msPlayed),
                 isPodcast = true,
-                privateSession = privateSession == true
+                privateSession = privateSession == true,
+                offline = offline == true
             )
         }
 
@@ -439,13 +459,18 @@ internal class SpotifyJsonHistoryReader(
             endTimeMillis = parseSpotifyTimestamp(timestamp),
             msPlayed = sanitizeMsPlayed(msPlayed),
             wasSkipped = skipped == true || reasonEnd in SKIP_REASONS,
-            privateSession = privateSession == true
+            privateSession = privateSession == true,
+            offline = offline == true,
+            skipBasis = skipBasis(skipped, reasonEnd)
         )
     }
 
     private fun convertEndsongEntry(entry: SpotifyEndsongEntry?): ParsedEntry? {
         if (entry == null) return null
 
+        if (isAudiobook(entry.audiobookUri, entry.audiobookChapterUri, entry.trackUri)) {
+            return excludedAudiobook(entry.incognitoMode == true, entry.offline == true)
+        }
         if (entry.isPodcast) {
             return ParsedEntry(
                 trackName = sanitizeString(entry.episodeName ?: entry.trackName ?: return null),
@@ -457,7 +482,8 @@ internal class SpotifyJsonHistoryReader(
                 endTimeMillis = entry.timestampMillis,
                 msPlayed = sanitizeMsPlayed(entry.msPlayed),
                 isPodcast = true,
-                privateSession = entry.incognitoMode == true
+                privateSession = entry.incognitoMode == true,
+                offline = entry.offline == true
             )
         }
 
@@ -473,8 +499,34 @@ internal class SpotifyJsonHistoryReader(
             endTimeMillis = entry.timestampMillis,
             msPlayed = sanitizeMsPlayed(entry.msPlayed),
             wasSkipped = entry.skipped == true || entry.reasonEnd in SKIP_REASONS,
-            privateSession = entry.incognitoMode == true
+            privateSession = entry.incognitoMode == true,
+            offline = entry.offline == true,
+            skipBasis = skipBasis(entry.skipped, entry.reasonEnd)
         )
+    }
+
+    private fun isAudiobook(book: String?, chapter: String?, track: String?): Boolean =
+        !book.isNullOrBlank() || !chapter.isNullOrBlank() ||
+            track?.startsWith("spotify:audiobook:") == true ||
+            track?.startsWith("spotify:chapter:") == true
+
+    private fun excludedAudiobook(privateSession: Boolean, offline: Boolean): ParsedEntry =
+        ParsedEntry(
+            trackName = "",
+            artistName = "",
+            albumName = null,
+            spotifyTrackId = null,
+            endTimeMillis = 0L,
+            msPlayed = 0L,
+            privateSession = privateSession,
+            offline = offline,
+            isAudiobook = true
+        )
+
+    private fun skipBasis(skipped: Boolean?, reasonEnd: String?): String? = when {
+        skipped != true && reasonEnd in SKIP_REASONS -> "derived"
+        skipped != null -> "provided"
+        else -> null
     }
 
     private fun sanitizeMsPlayed(msPlayed: Long?): Long {

@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.imports
 
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -30,6 +31,31 @@ internal class ImportByteBudget(private val maxBytes: Long) {
             throw ImportByteLimitExceeded()
         }
         remaining -= bytes
+    }
+}
+
+/** Bounds actual reads even when an input provider omits or misreports the size. */
+internal class BudgetedImportStream(
+    input: InputStream,
+    maxBytes: Long,
+    private val checkActive: () -> Unit = {}
+) : FilterInputStream(input) {
+    private val budget = ImportByteBudget(maxBytes)
+
+    override fun read(): Int {
+        checkActive()
+        budget.readLength(1)
+        return super.read().also { if (it >= 0) budget.consume(1) }
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        checkActive()
+        if (offset < 0 || length < 0 || offset > buffer.size - length) {
+            throw IndexOutOfBoundsException()
+        }
+        return super.read(buffer, offset, budget.readLength(length)).also {
+            if (it > 0) budget.consume(it)
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-title	artist	endUtc	listenedMs	trackId	skipped	podcast	private
-First Song	Művész	1705329000000	86000	sampleTrack	false	false	false
-rows	podcasts	malformed	privateSkipped
-1	0	1	0
+title	artist	endUtc	listenedMs	trackId	skipped	podcast	private	offline	audiobook
+First Song	Művész	1705329000000	86000	sampleTrack	false	false	false	false	false
+rows	podcasts	malformed	privateSkipped	audiobooks
+1	0	1	0	0

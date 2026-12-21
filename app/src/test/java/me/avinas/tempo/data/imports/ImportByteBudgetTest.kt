@@ -46,6 +46,18 @@ class ImportByteBudgetTest {
     }
 
     @Test
+    fun plainInputStopsAtTheBudgetEvenForSingleByteReads() {
+        BudgetedImportStream("abc".byteInputStream(), 2L).use { stream ->
+            assertEquals('a'.code, stream.read())
+            assertEquals('b'.code, stream.read())
+            assertThrows(ImportByteLimitExceeded::class.java) { stream.read() }
+        }
+        BudgetedImportStream("ab".byteInputStream(), 2L).use { stream ->
+            assertEquals("ab", stream.readBytes().decodeToString())
+        }
+    }
+
+    @Test
     fun lengthProbeCannotOverflowTheBudget() {
         val budget = ImportByteBudget(Long.MAX_VALUE)
         assertEquals(Int.MAX_VALUE, budget.readLength(Int.MAX_VALUE))

@@ -5,9 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -19,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.importexport.ImportExportOperationGate
+import me.avinas.tempo.data.imports.BudgetedImportStream
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.Track
@@ -179,6 +178,8 @@ class ExtensionPlaysImportService @Inject constructor(
             }
         }
 
+        val importContext = coroutineContext
+        val checkActive = { importContext.ensureActive() }
         for ((index, uri) in selected.withIndex()) {
             coroutineContext.ensureActive()
 
@@ -199,7 +200,7 @@ class ExtensionPlaysImportService @Inject constructor(
                 }
 
                 val summary = opened.use { raw ->
-                    ByteCappedInputStream(raw, MAX_FILE_BYTES).use { capped ->
+                    BudgetedImportStream(raw, MAX_FILE_BYTES, checkActive).use { capped ->
                         parser.parse(capped) { record ->
                             recordsRead++
                             if (recordsRead % PROGRESS_STEP == 0) {
@@ -479,28 +480,6 @@ class ExtensionPlaysImportService @Inject constructor(
         } catch (e: Exception) {
             Log.w(TAG, "Could not read the metadata of a selected file", e)
             fallback
-        }
-    }
-
-    /** Stream filter enforcing a maximum byte limit. */
-    private class ByteCappedInputStream(stream: InputStream, private val maxBytes: Long) :
-        FilterInputStream(stream) {
-        private var bytesRead = 0L
-
-        private fun count(read: Int) {
-            if (read <= 0) return
-            bytesRead += read
-            if (bytesRead >
-                maxBytes
-            ) {
-                throw IOException("File exceeds ${maxBytes / 1_048_576}MB limit")
-            }
-        }
-
-        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
-            count(it)
         }
     }
 

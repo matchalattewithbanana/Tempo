@@ -41,6 +41,27 @@ class ImportProvenanceCodecTest {
     }
 
     @Test
+    fun streamStillReadsBackupsWithoutProvenance() = runBlocking {
+        val legacyEvent = event.copy(
+            importBatchId = null,
+            timestampBasis = null,
+            durationBasis = null,
+            skipBasis = null,
+            importFlags = null
+        )
+        val sink = Buffer()
+        write(sink, TempoExportData.CURRENT_VERSION, emptyList(), legacyEvent)
+        val parsed = mutableListOf<ListeningEvent>()
+        val restored = codec.read(
+            JsonReader.of(sink),
+            TempoExportJsonCodec.StreamHandlers(onListeningEvent = { parsed.add(it) })
+        )
+        assertEquals(14, restored.version)
+        assertEquals(emptyList<ImportBatch>(), restored.importBatches)
+        assertEquals(listOf(legacyEvent), parsed)
+    }
+
+    @Test
     fun oldWireFormatCannotWriteNewProvenance() {
         assertThrows(IllegalStateException::class.java) {
             runBlocking { write(Buffer(), TempoExportData.CURRENT_VERSION, listOf(batch)) }
@@ -54,8 +75,13 @@ class ImportProvenanceCodecTest {
         }
     }
 
-    private suspend fun write(sink: Buffer, version: Int, batches: List<ImportBatch>) {
-        var page: List<ListeningEvent>? = listOf(event)
+    private suspend fun write(
+        sink: Buffer,
+        version: Int,
+        batches: List<ImportBatch>,
+        playback: ListeningEvent = event
+    ) {
+        var page: List<ListeningEvent>? = listOf(playback)
         codec.write(
             writer = JsonWriter.of(sink),
             shell = TempoExportData(

@@ -2635,4 +2635,5 @@
         <item quantity="one">Synced %1$d new scrobble on %2$s</item>
         <item quantity="other">Synced %1$d new scrobbles on %2$s</item>
     </plurals>
+    <string name="spotify_report_audiobooks">Audiobooks skipped</string>
 </resources>
