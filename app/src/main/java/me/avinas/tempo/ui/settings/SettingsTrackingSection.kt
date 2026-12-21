@@ -3,6 +3,7 @@ package me.avinas.tempo.ui.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.ui.components.SettingsOption
@@ -53,7 +55,9 @@ internal fun TrackingSettingsSection(
                     lastHeartbeatAtMs = heartbeat.lastServiceAliveAt,
                     lastNotificationCallbackAtMs = heartbeat.lastNotificationCallbackAt,
                     lastMediaSessionCallbackAtMs = heartbeat.lastMediaSessionCallbackAt,
-                    nowMs = trackingStatusCheckedAt
+                    nowMs = trackingStatusCheckedAt,
+                    lastListenerConnectedAtMs = heartbeat.lastListenerConnectedAt,
+                    lastListenerDisconnectedAtMs = heartbeat.lastListenerDisconnectedAt
                 )
             }
             val listenerStatus = stringResource(
@@ -94,6 +98,35 @@ internal fun TrackingSettingsSection(
                         ),
                         showArrow = false
                     )
+                    trackingHealth?.listenerGap?.let { gap ->
+                        val format = DateFormat.getDateFormat(context)
+                        val time = DateFormat.getTimeFormat(context)
+                        fun formatTime(ms: Long): String {
+                            val date = Date(ms)
+                            return resources.getString(
+                                R.string.settings_health_gap_datetime,
+                                format.format(date),
+                                time.format(date)
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SettingsOption(
+                            title = stringResource(R.string.settings_health_last_disconnection),
+                            subtitle = if (gap.reconnectedAtMs == null) {
+                                stringResource(
+                                    R.string.settings_health_gap_active,
+                                    formatTime(gap.disconnectedAtMs)
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.settings_health_gap_closed,
+                                    formatTime(gap.disconnectedAtMs),
+                                    formatTime(gap.reconnectedAtMs)
+                                )
+                            },
+                            showArrow = false
+                        )
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsOption(
                         title = stringResource(R.string.settings_manage_permissions),

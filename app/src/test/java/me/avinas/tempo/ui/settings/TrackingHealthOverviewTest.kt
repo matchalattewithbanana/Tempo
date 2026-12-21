@@ -12,14 +12,18 @@ class TrackingHealthOverviewTest {
         connected: Boolean = true,
         heartbeatAt: Long = now - 5_000L,
         notificationAt: Long = now - 65_000L,
-        mediaAt: Long = now - 30_000L
+        mediaAt: Long = now - 30_000L,
+        connectedAt: Long = 0L,
+        disconnectedAt: Long = 0L
     ) = evaluateTrackingHealth(
         permissionGranted = permission,
         listenerConnected = connected,
         lastHeartbeatAtMs = heartbeatAt,
         lastNotificationCallbackAtMs = notificationAt,
         lastMediaSessionCallbackAtMs = mediaAt,
-        nowMs = now
+        nowMs = now,
+        lastListenerConnectedAtMs = connectedAt,
+        lastListenerDisconnectedAtMs = disconnectedAt
     )
 
     @Test fun `permission missing takes precedence over other service states`() {
@@ -48,5 +52,26 @@ class TrackingHealthOverviewTest {
 
     @Test fun `future and absent callback timestamps are not presented as valid signals`() {
         assertNull(overview(notificationAt = 0, mediaAt = now + 1000).lastPlayerSignalAgeMs)
+    }
+
+    @Test
+    fun showsKnownListenerDisconnectionAndReboundEvenWithAFreshHeartbeat() {
+        val disconnectedAt = now - 120_000L
+        val reconnectedAt = now - 60_000L
+        assertEquals(
+            TrackingListenerGap(disconnectedAt, reconnectedAt),
+            overview(connectedAt = reconnectedAt, disconnectedAt = disconnectedAt).listenerGap
+        )
+        assertEquals(
+            TrackingListenerGap(disconnectedAt, null),
+            overview(connected = false, disconnectedAt = disconnectedAt).listenerGap
+        )
+    }
+
+    @Test
+    fun neverInventsAGapFromStalenessOrFutureTimestamps() {
+        assertNull(overview(heartbeatAt = 0L).listenerGap)
+        assertNull(overview(connected = false, disconnectedAt = now + 1L).listenerGap)
+        assertNull(overview(permission = false, disconnectedAt = now - 2L).listenerGap)
     }
 }

@@ -956,10 +956,15 @@ class MusicTrackingService : NotificationListenerService() {
                     if (finalPlayTime < trackingPolicy.minimumPlayDurationMs) continue
 
                     // Create a listening event for the recovered session
+                    val window = PlaybackEventWindow.withObservedEnd(
+                        state.startTimestamp,
+                        System.currentTimeMillis(),
+                        finalPlayTime
+                    )
                     val event =
                         ListeningEvent(
                             track_id = trackId,
-                            timestamp = state.startTimestamp,
+                            timestamp = window.startMs,
                             playDuration = finalPlayTime,
                             completionPercentage =
                             durationEstimator.calculateCompletionPercent(
@@ -973,7 +978,7 @@ class MusicTrackingService : NotificationListenerService() {
                             estimatedDurationMs = state.estimatedDurationMs,
                             pauseCount = state.pauseCount,
                             sessionId = state.sessionId,
-                            endTimestamp = System.currentTimeMillis(),
+                            endTimestamp = window.endMs,
                             wasInterrupted = true // Mark as recovered/interrupted session
                         )
 
@@ -1171,7 +1176,7 @@ class MusicTrackingService : NotificationListenerService() {
     private fun reapStrandedSessions(): Boolean {
         if (playbackStates.isEmpty()) return false
 
-        val now = System.currentTimeMillis()
+        val now = SystemPlaybackClock.elapsedTimeMillis()
         val minimumPlayDuration = trackingPolicy.minimumPlayDurationMs
 
         // Fetched at most once per sweep, and only when a session actually needs it: reading
@@ -1188,7 +1193,7 @@ class MusicTrackingService : NotificationListenerService() {
                         packageName = packageName,
                         isPlaying = session.isPlaying,
                         playDurationMs = session.calculateCurrentPlayDuration(),
-                        lastUpdateAt = session.lastPositionUpdateTime,
+                        lastUpdateAt = session.lastSignalElapsedMs(),
                         hasLiveController = hasLiveController(packageName)
                     ),
                     minimumPlayDurationMs = minimumPlayDuration,
@@ -2423,7 +2428,8 @@ class MusicTrackingService : NotificationListenerService() {
 
     private suspend fun insertListeningEvent(trackId: Long, session: PlaybackSession) {
         var playDuration = session.calculateCurrentPlayDuration()
-        val currentTime = System.currentTimeMillis()
+        val window = session.eventWindow()
+        val currentTime = SystemPlaybackClock.elapsedTimeMillis()
 
         // Final check for play duration
         if (playDuration < trackingPolicy.minimumPlayDurationMs) {
@@ -2461,7 +2467,7 @@ class MusicTrackingService : NotificationListenerService() {
         // Check if this is a replay (same track played within 5 minutes)
         val isReplay =
             recentPlaysCache[trackId]?.let { lastPlayTime ->
-                (currentTime - lastPlayTime) < REPLAY_THRESHOLD_MS
+                (currentTime - lastPlayTime) in 0L until REPLAY_THRESHOLD_MS
             } ?: false
 
         // Update recent plays cache
@@ -2496,7 +2502,7 @@ class MusicTrackingService : NotificationListenerService() {
         val event =
             ListeningEvent(
                 track_id = trackId,
-                timestamp = session.startTimestamp,
+                timestamp = window.startMs,
                 playDuration = playDuration,
                 completionPercentage = completionPct,
                 source = session.packageName,
@@ -2505,7 +2511,8 @@ class MusicTrackingService : NotificationListenerService() {
                 estimatedDurationMs = reliableDuration,
                 pauseCount = session.pauseCount,
                 sessionId = session.sessionId,
-                endTimestamp = currentTime,
+                endTimestamp = window.endMs,
+                tzOffsetMinutes = session.startOffsetMinutes,
                 // NEW: Enhanced tracking fields
                 totalPauseDurationMs = session.totalPauseDurationMs,
                 seekCount = session.seekCount,

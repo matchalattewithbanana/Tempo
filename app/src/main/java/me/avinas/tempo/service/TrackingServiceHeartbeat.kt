@@ -54,11 +54,14 @@ object TrackingServiceHeartbeat {
 
     @Synchronized
     fun markListenerDisconnected(context: Context, now: Long = System.currentTimeMillis()) {
-        prefs(context).edit()
+        val store = prefs(context)
+        val edit = store.edit()
             .putBoolean(KEY_LISTENER_CONNECTED, false)
-            .putLong(KEY_LAST_LISTENER_DISCONNECTED_AT, now)
             .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
-            .apply()
+        if (store.getBoolean(KEY_LISTENER_CONNECTED, false)) {
+            edit.putLong(KEY_LAST_LISTENER_DISCONNECTED_AT, now)
+        }
+        edit.apply()
     }
 
     fun markNotificationCallback(context: Context, now: Long = System.currentTimeMillis()) =
