@@ -528,7 +528,7 @@ fun CardPickerThumbnail(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = getCardDisplayName(cardData),
+                    text = stringResource(getCardDisplayName(cardData)),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.9f),
                     maxLines = 1,
@@ -539,16 +539,17 @@ fun CardPickerThumbnail(
     }
 }
 
-private fun getCardDisplayName(cardData: SpotlightCardData): String = when (cardData) {
-    is SpotlightCardData.CosmicClock -> "Circadian Rhythm"
-    is SpotlightCardData.WeekendWarrior -> "Weekly Pulse"
-    is SpotlightCardData.ForgottenFavorite -> "Forgotten Favorite"
-    is SpotlightCardData.DeepDive -> "Sonic Immersion"
-    is SpotlightCardData.NewObsession -> "New Obsession"
-    is SpotlightCardData.EarlyAdopter -> "Early Access Pass"
-    is SpotlightCardData.ListeningPeak -> "Harmonic Resonance"
-    is SpotlightCardData.ArtistLoyalty -> "Deep Cut"
-    is SpotlightCardData.Discovery -> "Sonic Horizon"
+@androidx.annotation.StringRes
+private fun getCardDisplayName(cardData: SpotlightCardData): Int = when (cardData) {
+    is SpotlightCardData.CosmicClock -> R.string.spotlight_circadian
+    is SpotlightCardData.WeekendWarrior -> R.string.spotlight_picker_weekly
+    is SpotlightCardData.ForgottenFavorite -> R.string.stats_forgetten_fav
+    is SpotlightCardData.DeepDive -> R.string.audio_sonic
+    is SpotlightCardData.NewObsession -> R.string.spotlight_picker_obsession
+    is SpotlightCardData.EarlyAdopter -> R.string.spotlight_picker_access
+    is SpotlightCardData.ListeningPeak -> R.string.audio_harmonic
+    is SpotlightCardData.ArtistLoyalty -> R.string.spotlight_picker_cut
+    is SpotlightCardData.Discovery -> R.string.spotlight_picker_horizon
 }
 
 /**

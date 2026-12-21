@@ -485,7 +485,10 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "${page.weekdayAvgMinutes}",
+                                text = stringResource(
+                                    R.string.metric_integer,
+                                    page.weekdayAvgMinutes
+                                ),
                                 style = MaterialTheme.typography.headlineLarge.copy(
                                     fontSize = dimens.textHeadline,
                                     fontWeight = FontWeight.Black
@@ -557,7 +560,10 @@ fun WeekdayVsWeekendPage(page: SpotlightStoryPage.WeekdayVsWeekend) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "${page.weekendAvgMinutes}",
+                                text = stringResource(
+                                    R.string.metric_integer,
+                                    page.weekendAvgMinutes
+                                ),
                                 style = MaterialTheme.typography.headlineLarge.copy(
                                     fontSize = dimens.textHeadline,
                                     fontWeight = FontWeight.Black

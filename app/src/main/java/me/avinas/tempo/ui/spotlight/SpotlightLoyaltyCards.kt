@@ -137,7 +137,7 @@ fun DashboardArtistLoyaltyCard(
                 horizontalAlignment = Alignment.End
             ) {
                 DashboardHeader(
-                    title = "THE DEEP CUT",
+                    title = stringResource(R.string.spotlight_deep_cut),
                     icon = Icons.Filled.Album,
                     iconColor = Color(0xFFF59E0B), // Amber 500
                     showShareButton = showShareButton,
@@ -147,7 +147,7 @@ fun DashboardArtistLoyaltyCard(
                 Spacer(modifier = Modifier.weight(1f))
 
                 Text(
-                    text = "${data.uniqueTrackCount}",
+                    text = stringResource(R.string.metric_integer, data.uniqueTrackCount),
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFF59E0B)
@@ -272,7 +272,7 @@ fun DashboardDiscoveryCard(
                     .padding(24.dp)
             ) {
                 DashboardHeader(
-                    title = "THE HORIZON",
+                    title = stringResource(R.string.spotlight_horizon),
                     icon = Icons.Filled.AllInclusive, // Infinity symbol
                     iconColor = Color.White,
                     showShareButton = showShareButton,
@@ -288,7 +288,10 @@ fun DashboardDiscoveryCard(
                 ) {
                     Column {
                         Text(
-                            text = "${data.newContentPercentage}%",
+                            text = stringResource(
+                                R.string.metric_percent,
+                                data.newContentPercentage
+                            ),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
