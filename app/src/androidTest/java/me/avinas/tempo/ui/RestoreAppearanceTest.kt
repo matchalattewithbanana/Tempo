@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,14 +27,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.ui.appearance.AppearanceAccentSource
 import me.avinas.tempo.ui.appearance.AppearanceSettings
 import me.avinas.tempo.ui.appearance.AppearanceTone
 import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.ui.components.ImportConflictDialog
 import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
-import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
 import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
@@ -98,8 +101,9 @@ class RestoreAppearanceTest {
         var titleColor = Color.Unspecified
         compose.setContent {
             OledLargeText {
-                titleColor = MaterialTheme.colorScheme.onSurface
-                RestoreConflictDialog(
+                titleColor = AlertDialogDefaults.titleContentColor
+                ImportConflictDialog(
+                    title = stringResource(R.string.restore_options),
                     onCancel = { selected += "cancel" },
                     onSkip = { selected += "skip" },
                     onReplace = { selected += "replace" }
@@ -120,11 +124,11 @@ class RestoreAppearanceTest {
         }
         compose.onNodeWithText(
             "Skip Duplicates"
-        ).performScrollTo().assertIsDisplayed().performClick()
+        ).assertIsDisplayed().performClick()
         compose.onNodeWithText(
-            "Replace Everything"
-        ).performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed().performClick()
+            "Replace Existing"
+        ).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf("skip", "replace", "cancel"), selected) }
     }
 
