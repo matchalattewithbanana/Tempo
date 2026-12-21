@@ -24,7 +24,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoModalSheet
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
@@ -73,8 +73,8 @@ fun RateAppBottomSheet(
     var selectedRating by remember { mutableIntStateOf(5) }
     val haptic = LocalHapticFeedback.current
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    TempoModalSheet(
+        onDismiss = onDismiss,
         modifier = modifier,
         containerColor = TempoSurfaceDialog,
         dragHandle = {

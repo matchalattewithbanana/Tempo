@@ -42,7 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +70,7 @@ import me.avinas.tempo.data.enrichment.CoverArtCandidate
 import me.avinas.tempo.data.enrichment.CoverArtLookupStatus
 import me.avinas.tempo.data.enrichment.CoverArtPickerService
 import me.avinas.tempo.data.enrichment.CoverArtProvider
+import me.avinas.tempo.designsystem.TempoModalSheet
 import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
@@ -127,13 +127,11 @@ internal fun CoverArtPickerSheet(
     }
     val coverChangeEnabled = !state.isSavingCover && !state.isResettingCover
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    TempoModalSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraLarge,
-        dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() }
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
