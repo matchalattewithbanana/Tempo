@@ -9,7 +9,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -57,7 +59,8 @@ fun TempoSearchField(
     clearLabel: String,
     modifier: Modifier = Modifier,
     onSearch: () -> Unit = {},
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors()
 ) {
     OutlinedTextField(
         value = query,
@@ -81,6 +84,7 @@ fun TempoSearchField(
         } else {
             null
         },
+        colors = colors,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         shape = MaterialTheme.shapes.large
