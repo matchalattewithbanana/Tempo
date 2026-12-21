@@ -247,6 +247,7 @@ object AppearancePaletteResolver {
         if (settings.accentSource != AppearanceAccentSource.CUSTOM) return palette
         val custom = decodeAccentColor(settings.customAccent)
         val accented = if (custom != null) withAccent(palette, custom) else palette
+
         // Optional seed colors can appear on cards, raised surfaces and inset surfaces.
         // Adjust against every listening surface rather than the base surface alone.
         fun seed(raw: String?): Color? = decodeAccentColor(raw)

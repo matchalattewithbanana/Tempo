@@ -19,10 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogProperties
 
-data class TempoDialogAlternative(
-    val label: String,
-    val onClick: () -> Unit
-)
+data class TempoDialogAlternative(val label: String, val onClick: () -> Unit)
 
 /**
  * A confirmation owned by the caller. Back and outside taps request dismissal;
