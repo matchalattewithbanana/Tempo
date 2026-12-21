@@ -2,8 +2,8 @@
 
 Counters are regex estimates, not Kotlin syntax analysis; comments and strings may be counted, and alternative syntax may be missed.
 
-- Of 94 text_lit matches, 34 are in exact art paths and 60 are outside.
-- Excluded color literals in exact art and palette paths: 887
+- Of 38 text_lit matches, 34 are in exact art paths and 4 are outside.
+- Excluded color literals in exact art and palette paths: 889
 - Excluded shape literals in exact art paths: 39
 - Excluded 50% rounded corners outside art paths: 20
 - Excluded direct animateTo tweens: 32
@@ -15,30 +15,30 @@ Exact palette paths (color only; replaces the previous blanket Spotlight exclusi
 
 | package | color | shape_lit | tween | tiny_font | font | text_lit | cd_null | collect |
 |---|---|---|---|---|---|---|---|---|
-| spotlight | 7 | 30 | 7 | 10 | 16 | 43 | 34 | 0 |
-| components | 46 | 0 | 10 | 18 | 34 | 0 | 35 | 0 |
-| home | 3 | 23 | 3 | 19 | 48 | 8 | 34 | 0 |
-| youtube | 15 | 5 | 3 | 35 | 42 | 13 | 13 | 0 |
-| onboarding | 19 | 0 | 5 | 5 | 19 | 14 | 21 | 0 |
-| theme | 2 | 0 | 0 | 0 | 33 | 0 | 0 | 0 |
-| details | 11 | 21 | 0 | 0 | 1 | 0 | 30 | 0 |
-| spotify | 18 | 0 | 0 | 1 | 2 | 0 | 16 | 0 |
-| musicolet | 1 | 0 | 0 | 0 | 0 | 14 | 5 | 0 |
-| clay | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| home | 0 | 23 | 0 | 19 | 48 | 8 | 34 | 0 |
+| youtube | 0 | 5 | 0 | 35 | 42 | 13 | 13 | 0 |
+| spotlight | 0 | 30 | 0 | 10 | 16 | 1 | 34 | 0 |
+| components | 0 | 0 | 0 | 18 | 34 | 0 | 35 | 0 |
+| theme | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 |
+| onboarding | 0 | 0 | 0 | 5 | 19 | 14 | 21 | 0 |
+| details | 0 | 21 | 0 | 0 | 1 | 0 | 30 | 0 |
 | stats | 0 | 2 | 0 | 4 | 4 | 0 | 16 | 0 |
-| profile | 3 | 0 | 1 | 0 | 1 | 0 | 21 | 0 |
-| permissions | 2 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
-| desktop | 1 | 1 | 0 | 0 | 0 | 1 | 11 | 0 |
+| spotify | 0 | 0 | 0 | 1 | 2 | 0 | 16 | 0 |
 | settings | 0 | 2 | 0 | 0 | 0 | 0 | 31 | 0 |
-| deezer | 2 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| desktop | 0 | 1 | 0 | 0 | 0 | 1 | 11 | 0 |
 | appearance | 1 | 0 | 0 | 0 | 0 | 1 | 7 | 0 |
+| profile | 0 | 0 | 0 | 0 | 1 | 0 | 21 | 0 |
+| permissions | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | utils | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | util | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | updates | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | navigation | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| musicolet | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | lastfm | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | history | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | effects | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| deezer | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| clay | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | branding | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | applemusic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | **139** | **84** | **29** | **92** | **201** | **94** | **301** | **0** |
+| **total** | **1** | **84** | **0** | **92** | **201** | **38** | **301** | **0** |

@@ -18,8 +18,8 @@ in each locale directory. It does not assess translation quality or individual p
 
 | Locale | Present | Missing | Coverage |
 | --- | ---: | ---: | ---: |
-| de | 1204 | 970 | 55.4% |
-| fr | 1204 | 970 | 55.4% |
-| hu | 884 | 1290 | 40.7% |
-| pt | 1296 | 878 | 59.6% |
-| ru | 1401 | 773 | 64.4% |
+| de | 1204 | 1058 | 53.2% |
+| fr | 1204 | 1058 | 53.2% |
+| hu | 884 | 1378 | 39.1% |
+| pt | 1296 | 966 | 57.3% |
+| ru | 1401 | 861 | 61.9% |
