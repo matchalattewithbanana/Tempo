@@ -143,7 +143,7 @@ fun TodaysListenWidget(
                         )
 
                         Text(
-                            text = "·",
+                            text = stringResource(R.string.sample_middle_dot),
                             style = CaptionSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -533,7 +533,7 @@ private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
                 )
 
                 Text(
-                    text = "·",
+                    text = stringResource(R.string.sample_middle_dot),
                     style = CaptionSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -550,7 +550,10 @@ private fun CompactTrackRow(track: TopTrack, onClick: (() -> Unit)?) {
 
                 if (track.totalTimeMs > 0) {
                     Text(
-                        text = "· ${displayClockDuration(track.totalTimeMs)}",
+                        text = stringResource(
+                            R.string.metric_detail,
+                            displayClockDuration(track.totalTimeMs)
+                        ),
                         style = CaptionSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

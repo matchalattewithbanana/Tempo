@@ -240,7 +240,7 @@ internal fun DeleteSongConfirmDialog(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "• " + stringResource(
+                        text = stringResource(
                             R.string.details_delete_song_bullet_history,
                             trackDetails.playCount
                         ),
@@ -248,7 +248,10 @@ internal fun DeleteSongConfirmDialog(
                         color = appearancePalette.mutedText
                     )
                     Text(
-                        text = "• ${stringResource(R.string.details_delete_song_undone)}",
+                        text = stringResource(
+                            R.string.list_bullet_item,
+                            stringResource(R.string.details_delete_song_undone)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = appearancePalette.mutedText
                     )

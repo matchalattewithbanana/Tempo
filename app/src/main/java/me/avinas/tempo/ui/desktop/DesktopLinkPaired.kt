@@ -513,7 +513,7 @@ private fun InfoRow(
         verticalAlignment = Alignment.Top
     ) {
         Text(
-            text = "$label:",
+            text = stringResource(R.string.desktop_field_label, label),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(72.dp)

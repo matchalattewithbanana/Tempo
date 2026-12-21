@@ -348,7 +348,7 @@ private fun AcousticSpecMeter(
                     color = appearancePalette.onSurface
                 )
                 Text(
-                    text = "· $humanDesc",
+                    text = stringResource(R.string.metric_detail, humanDesc),
                     style = CaptionSmall,
                     color = appearancePalette.mutedText
                 )

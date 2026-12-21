@@ -295,7 +295,11 @@ fun ArtistShareCard(
                         fillMaxWidth = false
                     ) {
                         Text(
-                            text = "$badgeEmoji $badgeText",
+                            text = stringResource(
+                                R.string.share_badge_caption,
+                                badgeEmoji,
+                                badgeText
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (palette.isDark) badgeColor else palette.textStrong,

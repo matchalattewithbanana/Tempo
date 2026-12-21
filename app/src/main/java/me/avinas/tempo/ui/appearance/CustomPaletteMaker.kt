@@ -178,7 +178,7 @@ private fun PaletteSeedField(
             enabled = enabled,
             singleLine = true,
             label = { Text(label) },
-            placeholder = { Text("#78ABCD") },
+            placeholder = { Text(stringResource(R.string.sample_palette_example)) },
             isError = input.isNotBlank() && valid == null,
             trailingIcon = {
                 val color = valid?.toLong(16)?.let { Color(0xFF000000L or it) }

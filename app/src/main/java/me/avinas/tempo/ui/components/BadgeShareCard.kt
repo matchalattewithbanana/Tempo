@@ -152,7 +152,7 @@ fun BadgeShareCard(
                 color = palette.textPrimary
             )
             Text(
-                text = "·",
+                text = stringResource(R.string.sample_middle_dot),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textSecondary
             )
@@ -215,7 +215,7 @@ fun BadgeShareCard(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "✦ $categoryLabel DISCIPLINE",
+                text = stringResource(R.string.share_badge_category, categoryLabel),
                 style =
                 MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
@@ -281,7 +281,7 @@ fun BadgeShareCard(
                 )
             }
             Text(
-                text = "·",
+                text = stringResource(R.string.sample_middle_dot),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textSecondary
             )
@@ -447,7 +447,7 @@ fun BadgeShareCard(
                     )
                     Spacer(modifier = Modifier.height(1.dp))
                     Text(
-                        text = "${rarity.label} Tier",
+                        text = stringResource(R.string.share_badge_rarity, rarity.label),
                         style = TempoTypography.labelTiny,
                         color = palette.textSecondary
                     )
