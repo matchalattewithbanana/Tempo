@@ -1,6 +1,5 @@
 package me.avinas.tempo.gallery
 
-import android.app.Application
 import com.github.takahirom.roborazzi.captureRoboImage
 import me.avinas.tempo.ui.appearance.AppearancePreset
 import me.avinas.tempo.ui.appearance.AppearanceTone
@@ -11,7 +10,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "en-rUS-w360dp-h1400dp-mdpi", application = Application::class)
+@Config(
+    sdk = [35],
+    qualifiers = "en-rUS-w360dp-h1400dp-mdpi",
+    application = GalleryTestApplication::class
+)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DesignSystemGalleryTest {
     @Test

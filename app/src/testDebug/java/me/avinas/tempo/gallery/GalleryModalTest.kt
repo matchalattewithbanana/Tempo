@@ -1,6 +1,5 @@
 package me.avinas.tempo.gallery
 
-import android.app.Application
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,7 +16,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "en-rUS-w360dp-h800dp-mdpi", application = Application::class)
+@Config(
+    sdk = [35],
+    qualifiers = "en-rUS-w360dp-h800dp-mdpi",
+    application = GalleryTestApplication::class
+)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GalleryModalTest {
     @get:Rule

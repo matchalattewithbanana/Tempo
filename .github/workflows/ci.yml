@@ -264,6 +264,7 @@ jobs:
 
       - name: Capture changed debug gallery for review
         id: gallery
+        timeout-minutes: 8
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
