@@ -63,9 +63,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
+import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GlassFrostSoft
-import me.avinas.tempo.ui.theme.SpotifyGreen
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoWarningBright
 
@@ -98,7 +98,7 @@ fun SpotifyJsonImportScreen(
                             Icon(
                                 imageVector = Icons.Default.Description,
                                 contentDescription = null,
-                                tint = SpotifyGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -193,6 +193,7 @@ private fun IdleContent(
     onImport: () -> Unit,
     onClearSelection: () -> Unit
 ) {
+    val linkColor = MaterialTheme.colorScheme.primary
     GlassCard(
         contentPadding = PaddingValues(20.dp)
     ) {
@@ -203,7 +204,7 @@ private fun IdleContent(
             Icon(
                 imageVector = Icons.Default.FileOpen,
                 contentDescription = null,
-                tint = SpotifyGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp)
             )
 
@@ -227,7 +228,7 @@ private fun IdleContent(
                             url = "https://spotify.com/account/privacy",
                             styles = TextLinkStyles(
                                 style = SpanStyle(
-                                    color = SpotifyGreen,
+                                    color = linkColor,
                                     textDecoration = TextDecoration.Underline
                                 )
                             )
@@ -247,7 +248,8 @@ private fun IdleContent(
             Button(
                 onClick = onSelectFiles,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = SpotifyGreen
+                    containerColor = BrandColors.SpotifyGreen,
+                    contentColor = BrandColors.SpotifyBlack
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -279,7 +281,7 @@ private fun IdleContent(
                         Text(
                             text = stringResource(R.string.spotify_ready_to_import),
                             style = MaterialTheme.typography.bodySmall,
-                            color = SpotifyGreen
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -300,7 +302,8 @@ private fun IdleContent(
                     Button(
                         onClick = onImport,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = SpotifyGreen
+                            containerColor = BrandColors.SpotifyGreen,
+                            contentColor = BrandColors.SpotifyBlack
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -334,7 +337,7 @@ private fun IdleContent(
                             url = "https://spotify.com/account/privacy",
                             styles = TextLinkStyles(
                                 style = SpanStyle(
-                                    color = SpotifyGreen,
+                                    color = linkColor,
                                     textDecoration = TextDecoration.Underline
                                 )
                             )
@@ -373,7 +376,7 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             modifier = Modifier.fillMaxWidth()
         ) {
             CircularProgressIndicator(
-                color = SpotifyGreen,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp)
             )
 
@@ -419,7 +422,7 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
             LinearProgressIndicator(
                 progress = { progress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
-                color = SpotifyGreen,
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = GlassFrostSoft
             )
         }
@@ -442,7 +445,7 @@ private fun CompletedContent(
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = SpotifyGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(56.dp)
             )
 
@@ -485,7 +488,8 @@ private fun CompletedContent(
                     onNavigateBack()
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = SpotifyGreen
+                    containerColor = BrandColors.SpotifyGreen,
+                    contentColor = BrandColors.SpotifyBlack
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -568,7 +572,8 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                 Button(
                     onClick = onRetry,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SpotifyGreen
+                        containerColor = BrandColors.SpotifyGreen,
+                        contentColor = BrandColors.SpotifyBlack
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
