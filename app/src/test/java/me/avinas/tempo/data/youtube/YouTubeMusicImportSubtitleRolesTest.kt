@@ -2,6 +2,7 @@ package me.avinas.tempo.data.youtube
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
@@ -218,38 +219,24 @@ class YouTubeMusicImportSubtitleRolesTest {
     }
 
     @Test
-    fun `mixed classic and new layouts parse correctly together`() {
-        val history =
-            """
-            [{"header": "YouTube Music",
-              "title": "Song A",
-              "titleUrl": "https://music.youtube.com/watch?v=aaaaaaaaaaa",
-              "time": "2024-05-01T15:30:00Z",
-              "products": ["YouTube Music"],
-              "subtitles": [
-                {"name": "Artist A - Topic",
-                 "url": "https://www.youtube.com/channel/UC111111111111111111111"},
-                {"name": "Album A",
-                 "url": "https://www.youtube.com/playlist?list=OLAK5uy_test"}]},
-             {"header": "Watched on YouTube Music",
-              "title": "Song B",
-              "titleUrl": "https://www.youtube.com/watch?v=bbbbbbbbbbb",
-              "time": "2025-01-15T10:00:00Z",
-              "products": ["YouTube Music"],
-              "subtitles": [
-                {"name": "Release",
-                 "url": "https://music.youtube.com/playlist?list=OLAK5uy_release"},
-                {"name": "Artist B - Topic",
-                 "url": "https://www.youtube.com/channel/UC222222222222222222222"}]}]
-            """.trimIndent()
-
+    fun `mixed classic and new layouts match the Takeout fixture golden`() {
+        val base = "/import-lab/youtube-music/watch-history-mixed"
+        val history = checkNotNull(javaClass.getResource("$base.json")).readText()
+        val expected = checkNotNull(javaClass.getResource("$base.tsv")).readText()
+            .trimEnd()
+            .lines()
         val result = import(history)
 
-        assertEquals(2, result.parsed.size)
-        assertEquals("Artist A", result.parsed[0].artistName)
-        assertEquals("Album A", result.parsed[0].albumName)
-        assertEquals("Artist B", result.parsed[1].artistName)
-        assertNull(result.parsed[1].albumName)
+        val actual = listOf("track\tartist\talbum\tvideoId\tendUtc") + result.parsed.map { row ->
+            listOf(
+                row.trackName,
+                row.artistName,
+                row.albumName.orEmpty(),
+                row.youtubeVideoId.orEmpty(),
+                Instant.ofEpochMilli(row.endTimeMillis).toString()
+            ).joinToString("\t")
+        }
+        assertEquals(expected, actual)
         assertTrue(result.errors.isEmpty())
     }
 
