@@ -8,6 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppearancePaletteTest {
+    @Test fun previewAndThemeDecodeOnlyOpaqueRgb() {
+        assertEquals(Color.Black, decodeAccentColor("#000000"))
+        assertEquals(Color.White, decodeAccentColor("ffffff"))
+        assertEquals(Color(0xFF008E77), decodeAccentColor(" #008e77 "))
+        assertEquals(null, decodeAccentColor("#ff008e77"))
+        assertEquals(null, decodeAccentColor("008e7g"))
+        assertEquals(null, decodeAccentColor(null))
+    }
+
     @Test fun `unrecognized saved style resets to Abyss`() {
         assertEquals(AppearancePreset.ABYSS, AppearancePreset.decode("removed_preset"))
         assertEquals(AppearancePreset.ABYSS, AppearancePreset.decode(null))

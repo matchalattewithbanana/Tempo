@@ -11,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,7 +52,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GoldenAmber
 import me.avinas.tempo.ui.theme.TempoDarkSurface
 
@@ -117,11 +115,11 @@ fun DashboardHeader(
 
 // 1. Vedic Astronomy (Samrat Yantra) Functional Clock
 @Composable
-fun DashboardCosmicClockCard(
+internal fun CosmicClockInsight(
     data: SpotlightCardData.CosmicClock,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
     // Data-driven function: Point to Peak Activity Time
     val peakHour = remember(data.hourlyLevels) {
@@ -141,11 +139,10 @@ fun DashboardCosmicClockCard(
         )
     }
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = TempoDarkSurface.copy(alpha = 0.9f),
-        contentPadding = PaddingValues(24.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PADDED,
+        backgroundColor = TempoDarkSurface.copy(alpha = 0.9f)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(

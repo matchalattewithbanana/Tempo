@@ -102,6 +102,7 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.NumberRoll
 import me.avinas.tempo.ui.components.SectionCatalogKicker
 import me.avinas.tempo.ui.details.conditionedAccent
 import me.avinas.tempo.ui.profile.readableProfileColor
@@ -250,11 +251,13 @@ internal fun TrackRankRow(rank: Int, track: TopTrack, accent: Color, onClick: ()
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            Text(
-                text = stringResource(R.string.metric_integer, track.playCount),
-                style = MaterialTheme.typography.titleSmall.copy(fontFamily = DisplayFontFamily),
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+            NumberRoll(
+                value = track.playCount,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                ),
                 color = if (rank == 1) accent else LocalTempoPalette.current.onSurface
             )
             Text(

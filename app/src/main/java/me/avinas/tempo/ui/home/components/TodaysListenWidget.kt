@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,11 +100,11 @@ fun TodaysListenWidget(
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
                 enabled = overviewAction != null,
-                onClickLabel = "Open today's overview"
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.home_open_overview)
             ) { overviewAction?.invoke() },
         shape = MaterialTheme.shapes.extraLarge,
         accentColor = MaterialTheme.colorScheme.primary,
@@ -233,11 +233,7 @@ fun TodaysListenWidget(
                     onClick = onArtistClick
                 )
             } else {
-                CompactRecapFooter(
-                    totalPlays = totalPlays,
-                    todayOverview = todayOverview,
-                    onOpenOverview = overviewAction
-                )
+                CompactRecapFooter(todayOverview)
             }
         }
     }
@@ -707,11 +703,7 @@ private fun CompactArtistRow(artist: TopArtist, onClick: (() -> Unit)?) {
  * Fallback recap row when neither top track nor top artist is present.
  */
 @Composable
-private fun CompactRecapFooter(
-    totalPlays: Int,
-    todayOverview: ListeningOverview?,
-    onOpenOverview: (() -> Unit)?
-) {
+private fun CompactRecapFooter(todayOverview: ListeningOverview?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -730,9 +722,13 @@ private fun CompactRecapFooter(
             val artistsCount = todayOverview?.uniqueArtistsCount ?: 0
             Text(
                 text = if (artistsCount > 0) {
-                    "$artistsCount artists active today"
+                    pluralStringResource(
+                        R.plurals.home_artists_active,
+                        artistsCount,
+                        artistsCount
+                    )
                 } else {
-                    "Today's recap"
+                    stringResource(R.string.home_today_recap)
                 },
                 style = CaptionSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -742,7 +738,6 @@ private fun CompactRecapFooter(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(100.dp))
-                .clickable(enabled = onOpenOverview != null) { onOpenOverview?.invoke() }
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp)

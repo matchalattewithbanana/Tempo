@@ -1,8 +1,6 @@
 package me.avinas.tempo.ui.history
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,18 +9,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,31 +31,31 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoSwitch
+import me.avinas.tempo.ui.components.ConnectedButtonGroup
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.util.observableLocale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryFilterSheetContent(
     currentShowSkips: Boolean,
     currentDays: Int?,
     onApply: (Int?, Boolean) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var showSkips by remember { mutableStateOf(currentShowSkips) }
     var selectedRange by remember { mutableStateOf(currentDays) }
     val haptics = LocalHapticFeedback.current
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
@@ -111,48 +106,15 @@ fun HistoryFilterSheetContent(
             7 to stringResource(R.string.history_7_days_abbr),
             30 to stringResource(R.string.history_30_days_abbr)
         )
-        FlowRow(
-            maxItemsInEachRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >=
-                1.3f
-            ) {
-                1
-            } else {
-                3
+        ConnectedButtonGroup(
+            options = ranges.map { it.first },
+            selected = selectedRange,
+            onSelect = { range ->
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedRange = range
             },
-            modifier = Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(
-                ButtonGroupDefaults.ConnectedSpaceBetween
-            )
-        ) {
-            ranges.forEachIndexed { index, (key, label) ->
-                androidx.compose.material3.ToggleButton(
-                    checked = selectedRange == key,
-                    shapes = when (index) {
-                        0 ->
-                            ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        ranges.lastIndex ->
-                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else ->
-                            ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    onCheckedChange = {
-                        if (selectedRange != key) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedRange = key
-                        }
-                    },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        .semantics { role = Role.RadioButton }
-                ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+            label = { range -> ranges.first { it.first == range }.second }
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 

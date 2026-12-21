@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -162,7 +161,7 @@ private fun PaletteSeedField(
     modifier: Modifier = Modifier
 ) {
     var input by remember(value) { mutableStateOf(value?.let { "#$it" } ?: "") }
-    val valid = normalizeAccentHex(input)
+    val previewColor = decodeAccentColor(input)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         OutlinedTextField(
             value = input,
@@ -179,13 +178,12 @@ private fun PaletteSeedField(
             singleLine = true,
             label = { Text(label) },
             placeholder = { Text(stringResource(R.string.sample_palette_example)) },
-            isError = input.isNotBlank() && valid == null,
+            isError = input.isNotBlank() && previewColor == null,
             trailingIcon = {
-                val color = valid?.toLong(16)?.let { Color(0xFF000000L or it) }
                 Box(
                     modifier = Modifier.size(18.dp)
                         .background(
-                            color ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+                            previewColor ?: MaterialTheme.colorScheme.surfaceContainerHighest,
                             CircleShape
                         )
                 )

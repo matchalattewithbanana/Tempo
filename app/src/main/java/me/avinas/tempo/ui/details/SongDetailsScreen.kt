@@ -147,7 +147,6 @@ import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.data.stats.TrackEngagement
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
-import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.FrostedIconButton

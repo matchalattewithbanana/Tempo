@@ -48,7 +48,7 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
-import me.avinas.tempo.ui.components.AlbumArtImage
+import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.effects.tempoTiltSurface
@@ -121,7 +121,7 @@ internal fun AlbumHeroEditorialStage(
                     .background(appearancePalette.surfaceSunken)
                     .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp))
             ) {
-                AlbumArtImage(
+                ArtworkImage(
                     albumArtUrl = albumDetails.album.artworkUrl,
                     contentDescription = stringResource(
                         R.string.details_cover_artwork_cd,

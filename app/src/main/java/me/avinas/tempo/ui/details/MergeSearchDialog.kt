@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.designsystem.TempoSearchField
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogShape
@@ -102,6 +103,7 @@ fun MergeSearchDialog(
             ) {
                 Text(
                     text = stringResource(R.string.artist_details_merge),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = appearancePalette.onSurface
@@ -109,7 +111,7 @@ fun MergeSearchDialog(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(TempoSpacing.touchTarget)
                         .clip(CircleShape)
                         .background(GlassFrostSoft)
                 ) {

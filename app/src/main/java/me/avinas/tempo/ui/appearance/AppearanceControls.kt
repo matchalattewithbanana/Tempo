@@ -16,7 +16,6 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,7 +40,6 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -53,9 +51,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -89,7 +84,7 @@ import me.avinas.tempo.designsystem.TempoIconAction
 import me.avinas.tempo.designsystem.TempoMotion
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoSwitchRow
-import me.avinas.tempo.ui.components.connectedChoiceColumns
+import me.avinas.tempo.ui.components.ConnectedButtonGroup
 import me.avinas.tempo.ui.components.shouldUseFilterChips
 import me.avinas.tempo.ui.theme.AppFontFamily
 import me.avinas.tempo.ui.theme.DisplayFontFamily
@@ -221,67 +216,13 @@ internal fun <T> ChoiceRow(
                 }
             }
         } else {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = connectedChoiceColumns(
-                    widthDp = maxWidth.value.toInt(),
-                    fontScale = LocalDensity.current.fontScale,
-                    optionCount = options.size
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    options.chunked(columns).forEach { group ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                ButtonGroupDefaults.ConnectedSpaceBetween
-                            )
-                        ) {
-                            group.forEachIndexed { index, option ->
-                                val isChosen = selected == option
-                                ToggleButton(
-                                    checked = isChosen,
-                                    enabled = enabled,
-                                    onCheckedChange = { if (!isChosen) onSelect(option) },
-                                    shapes = when {
-                                        group.size == 1 -> ToggleButtonShapes(
-                                            shape = ToggleButtonDefaults.shape,
-                                            pressedShape = ToggleButtonDefaults.pressedShape,
-                                            checkedShape = ToggleButtonDefaults.checkedShape
-                                        )
-                                        index == 0 ->
-                                            ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        index == group.lastIndex ->
-                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                                        .semantics {
-                                            role = Role.RadioButton
-                                            this.selected = isChosen
-                                        }
-                                ) {
-                                    if (isChosen) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                    }
-                                    Text(
-                                        stringResource(text(option)),
-                                        style = if (isChosen) {
-                                            MaterialTheme.typography.labelLargeEmphasized
-                                        } else {
-                                            MaterialTheme.typography.labelLarge
-                                        },
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ConnectedButtonGroup(
+                options = options,
+                selected = selected,
+                onSelect = onSelect,
+                label = { stringResource(text(it)) },
+                enabled = enabled
+            )
         }
     }
 }
