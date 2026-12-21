@@ -36,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,6 +69,8 @@ import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoActionButton
 import me.avinas.tempo.designsystem.TempoActionPriority
 import me.avinas.tempo.designsystem.TempoCircularProgress
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.designsystem.TempoDialogAlternative
 import me.avinas.tempo.designsystem.TempoIconAction
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoTextField
@@ -178,36 +179,27 @@ fun AppearanceScreen(
     }
     if (showExitDialog) {
         val exitBusy = busy || exitApplyTarget != null
-        AlertDialog(
-            onDismissRequest = { if (!exitBusy) showExitDialog = false },
-            title = { Text(stringResource(R.string.appearance_exit_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (saveFailed) {
-                            R.string.appearance_save_failed
-                        } else {
-                            R.string.appearance_exit_body
-                        }
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = !exitBusy, onClick = {
-                    exitApplyTarget = draft.forLiveApp()
-                    viewModel.apply(draft)
-                }) { Text(stringResource(R.string.appearance_apply)) }
-            },
-            dismissButton = {
-                Column(horizontalAlignment = Alignment.End) {
-                    TextButton(enabled = !exitBusy, onClick = onNavigateBack) {
-                        Text(stringResource(R.string.canvas_draft_discard))
-                    }
-                    TextButton(enabled = !exitBusy, onClick = { showExitDialog = false }) {
-                        Text(stringResource(R.string.canvas_draft_keep_editing))
-                    }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.appearance_exit_title),
+            message = stringResource(
+                if (saveFailed) {
+                    R.string.appearance_save_failed
+                } else {
+                    R.string.appearance_exit_body
                 }
-            }
+            ),
+            confirmLabel = stringResource(R.string.appearance_apply),
+            cancelLabel = stringResource(R.string.canvas_draft_keep_editing),
+            onConfirm = {
+                exitApplyTarget = draft.forLiveApp()
+                viewModel.apply(draft)
+            },
+            onDismiss = { showExitDialog = false },
+            busy = exitBusy,
+            alternative = TempoDialogAlternative(
+                label = stringResource(R.string.canvas_draft_discard),
+                onClick = onNavigateBack
+            )
         )
     }
 

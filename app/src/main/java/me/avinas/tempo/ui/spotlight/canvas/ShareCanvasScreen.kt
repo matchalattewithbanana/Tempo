@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,7 +38,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +71,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.TempoFeature
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.designsystem.TempoDialogAlternative
 import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.CaptureWrapper
 import me.avinas.tempo.ui.components.GlassCard
@@ -146,43 +146,34 @@ fun ShareCanvasScreen(
         BackHandler(enabled = !canvasState.showTextEditor && !showExitDialog, onBack = requestClose)
 
         if (showExitDialog) {
-            AlertDialog(
-                onDismissRequest = { if (!savingDraft) showExitDialog = false },
-                title = { Text(stringResource(R.string.canvas_draft_exit_title)) },
-                text = {
-                    Text(
-                        stringResource(
-                            if (saveFailed) {
-                                R.string.canvas_draft_save_failed
-                            } else {
-                                R.string.canvas_draft_exit_body
-                            }
-                        )
-                    )
-                },
-                confirmButton = {
-                    TextButton(enabled = !savingDraft, onClick = {
-                        savingDraft = true
-                        saveFailed = false
-                        coroutineScope.launch {
-                            try {
-                                if (viewModel.saveDraft()) onClose() else saveFailed = true
-                            } finally {
-                                savingDraft = false
-                            }
-                        }
-                    }) { Text(stringResource(R.string.canvas_draft_save)) }
-                },
-                dismissButton = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        TextButton(enabled = !savingDraft, onClick = onClose) {
-                            Text(stringResource(R.string.canvas_draft_discard))
-                        }
-                        TextButton(enabled = !savingDraft, onClick = { showExitDialog = false }) {
-                            Text(stringResource(R.string.canvas_draft_keep_editing))
+            TempoConfirmationDialog(
+                title = stringResource(R.string.canvas_draft_exit_title),
+                message = stringResource(
+                    if (saveFailed) {
+                        R.string.canvas_draft_save_failed
+                    } else {
+                        R.string.canvas_draft_exit_body
+                    }
+                ),
+                confirmLabel = stringResource(R.string.canvas_draft_save),
+                cancelLabel = stringResource(R.string.canvas_draft_keep_editing),
+                onConfirm = {
+                    savingDraft = true
+                    saveFailed = false
+                    coroutineScope.launch {
+                        try {
+                            if (viewModel.saveDraft()) onClose() else saveFailed = true
+                        } finally {
+                            savingDraft = false
                         }
                     }
-                }
+                },
+                onDismiss = { showExitDialog = false },
+                busy = savingDraft,
+                alternative = TempoDialogAlternative(
+                    label = stringResource(R.string.canvas_draft_discard),
+                    onClick = onClose
+                )
             )
         }
 
