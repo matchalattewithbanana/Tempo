@@ -22,10 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import me.avinas.tempo.R
 import me.avinas.tempo.data.remote.spotify.SpotifyAudioFeatures
 import me.avinas.tempo.designsystem.TempoShapes
 
@@ -51,7 +54,7 @@ fun AudioFeaturesSummaryCard(audioFeatures: SpotifyAudioFeatures, modifier: Modi
             modifier = Modifier.padding(16.dp)
         ) {
             Text(
-                text = "Audio Analysis",
+                text = stringResource(R.string.details_audio_analysis),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
@@ -241,7 +244,7 @@ fun PeriodAudioStatsCard(
             modifier = Modifier.padding(20.dp)
         ) {
             Text(
-                text = "Your Music $periodLabel",
+                text = stringResource(R.string.spotify_music_period, periodLabel),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),
@@ -251,7 +254,11 @@ fun PeriodAudioStatsCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Based on ${stats.trackCount} tracks with audio analysis",
+                text = pluralStringResource(
+                    R.plurals.spotify_analyzed_tracks,
+                    stats.trackCount,
+                    stats.trackCount
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -294,7 +301,7 @@ fun PeriodAudioStatsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Average Tempo",
+                    text = stringResource(R.string.details_average_tempo),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
