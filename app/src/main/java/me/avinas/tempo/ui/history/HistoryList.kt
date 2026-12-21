@@ -103,6 +103,7 @@ fun SwipeToDeleteHistoryItem(
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
                 showDeleteDialog = false
+                scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
                 onDelete()
             },
             onDismiss = {
@@ -173,6 +174,7 @@ fun HistoryListContent(
     onRetryLoad: () -> Unit,
     listState: LazyListState,
     viewModel: HistoryViewModel,
+    onDeleteEvent: (Long) -> Unit,
     onNavigateToTrack: (Long) -> Unit,
     // View mode and archive data
     viewMode: HistoryViewMode = HistoryViewMode.UNIFIED,
@@ -272,7 +274,7 @@ fun HistoryListContent(
                 ) { item ->
                     SwipeToDeleteHistoryItem(
                         item = item,
-                        onDelete = { viewModel.deleteListeningEvent(item.id) },
+                        onDelete = { onDeleteEvent(item.id) },
                         onClick = { onNavigateToTrack(item.track_id) },
                         onMarkContent = viewModel::markContent,
                         onMarkArtist = viewModel::markArtistContent
@@ -336,7 +338,7 @@ fun HistoryListContent(
                     ) { item ->
                         SwipeToDeleteHistoryItem(
                             item = item,
-                            onDelete = { viewModel.deleteListeningEvent(item.id) },
+                            onDelete = { onDeleteEvent(item.id) },
                             onClick = { onNavigateToTrack(item.track_id) },
                             onMarkContent = viewModel::markContent,
                             onMarkArtist = viewModel::markArtistContent

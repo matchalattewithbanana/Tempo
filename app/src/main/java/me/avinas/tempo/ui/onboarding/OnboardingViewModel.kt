@@ -3,6 +3,7 @@ package me.avinas.tempo.ui.onboarding
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.avinas.tempo.data.analytics.AccessResult
 import me.avinas.tempo.data.analytics.AnalyticsTracker
@@ -37,23 +37,17 @@ class OnboardingViewModel @Inject constructor(
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
+    private val ongoingStepKey = stringPreferencesKey("onboarding_step")
     private val xiaomiGuidanceShownKey = booleanPreferencesKey("xiaomi_guidance_shown")
 
     init {
         viewModelScope.launch {
-            // Load completion status from DataStore
-            val onboardingCompleted = context.dataStore.data.map {
-                it[onboardingCompletedKey] ?: false
-            }.first()
-
-            val xiaomiGuidanceShown = context.dataStore.data.map {
-                it[xiaomiGuidanceShownKey] ?: false
-            }.first()
-
-            _uiState.value = _uiState.value.copy(
+            val preferences = context.dataStore.data.first()
+            _uiState.value = OnboardingUiState(
                 isLoading = false,
-                isOnboardingCompleted = onboardingCompleted,
-                xiaomiGuidanceShown = xiaomiGuidanceShown
+                isOnboardingCompleted = preferences[onboardingCompletedKey] ?: false,
+                xiaomiGuidanceShown = preferences[xiaomiGuidanceShownKey] ?: false,
+                checkpoint = preferences[ongoingStepKey]
             )
         }
     }
@@ -62,6 +56,16 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             context.dataStore.edit { preferences ->
                 preferences[onboardingCompletedKey] = true
+                preferences.remove(ongoingStepKey)
+            }
+            _uiState.value = _uiState.value.copy(isOnboardingCompleted = true, checkpoint = null)
+        }
+    }
+
+    fun saveCheckpoint(step: String) {
+        viewModelScope.launch {
+            context.dataStore.edit { preferences ->
+                if (preferences[onboardingCompletedKey] != true) preferences[ongoingStepKey] = step
             }
         }
     }
@@ -110,5 +114,6 @@ class OnboardingViewModel @Inject constructor(
 data class OnboardingUiState(
     val isLoading: Boolean = true,
     val isOnboardingCompleted: Boolean = false,
-    val xiaomiGuidanceShown: Boolean = false
+    val xiaomiGuidanceShown: Boolean = false,
+    val checkpoint: String? = null
 )

@@ -9,10 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudDownload
@@ -57,16 +52,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,24 +65,16 @@ import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.BackupExportFormat
-import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.ImportConflictDialog
+import me.avinas.tempo.ui.components.RestoreFlow
 import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoDropdownMenu
-import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoSnackbar
-import me.avinas.tempo.ui.util.displayAbsoluteTimestamp
-import me.avinas.tempo.utils.FormatUtils.formatBytes
 
 /**
  * Dedicated Backup & Restore screen with Google Drive integration.
@@ -469,32 +452,14 @@ fun BackupRestoreScreen(
     }
 
     // Local Conflict Resolution Dialog
-    conflictDialogUri?.let { uri ->
-        ImportConflictDialog(
-            onCancel = viewModel::cancelImport,
-            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
-            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
-        )
-    }
-
-    // Drive Restore Confirmation Dialog
-    driveRestoreDialog?.let { backup ->
-        val date = stringResource(
-            R.string.backup_restore_confirm_date,
-            displayAbsoluteTimestamp(backup.createdAt)
-        )
-        val size = stringResource(R.string.restore_backup_size, formatBytes(backup.sizeBytes))
-        val version = backup.appVersion?.let {
-            stringResource(R.string.settings_backup_app_version, it)
-        }
-        ImportConflictDialog(
-            onCancel = viewModel::cancelDriveRestore,
-            onSkip = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP) },
-            onReplace = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) },
-            title = stringResource(R.string.tempo_restore_from_cloud),
-            details = listOfNotNull(date, size, version).joinToString("\n")
-        )
-    }
+    RestoreFlow(
+        localSource = conflictDialogUri,
+        cloudSource = driveRestoreDialog,
+        onCancelLocal = viewModel::cancelImport,
+        onCancelCloud = viewModel::cancelDriveRestore,
+        onRestoreLocal = { uri, strategy -> viewModel.importData(uri, strategy) },
+        onRestoreCloud = { backup, strategy -> viewModel.restoreFromDrive(backup, strategy) }
+    )
 
     // Drive Operation Progress Dialog
     when (val op = driveOperation) {

@@ -3,7 +3,6 @@
 package me.avinas.tempo.ui.history
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -32,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -43,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -122,6 +122,27 @@ fun HistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+
+    val pendingDeletes = remember { mutableStateListOf<Long>() }
+    val deleteQueued = stringResource(R.string.history_delete_queued)
+    val undoDelete = stringResource(R.string.history_delete_undo)
+
+    fun queueDelete(id: Long) {
+        if (id in pendingDeletes) return
+        pendingDeletes.add(id)
+        scope.launch {
+            try {
+                val result = snackbarHostState.showSnackbar(
+                    message = deleteQueued,
+                    actionLabel = undoDelete,
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.Dismissed) viewModel.deleteListeningEvent(id)
+            } finally {
+                pendingDeletes.remove(id)
+            }
+        }
+    }
 
     // Show feedback snackbar when message is set
     LaunchedEffect(uiState.feedbackMessage) {
@@ -421,6 +442,7 @@ fun HistoryScreen(
                         onRetryLoad = { scope.launch { viewModel.refresh() } },
                         listState = listState,
                         viewModel = viewModel,
+                        onDeleteEvent = ::queueDelete,
                         onNavigateToTrack = onNavigateToTrack,
                         // Last.fm History section
                         viewMode = uiState.viewMode,

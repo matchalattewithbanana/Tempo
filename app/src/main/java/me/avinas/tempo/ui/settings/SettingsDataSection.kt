@@ -80,24 +80,11 @@ internal fun DataSettingsSection(
                         onCheckedChange = viewModel::toggleMergeAlternateVersions
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val imports = listOf(
-                        SettingsDestination.SPOTIFY_JSON_IMPORT,
-                        SettingsDestination.APPLE_MUSIC_IMPORT,
-                        SettingsDestination.DEEZER_IMPORT,
-                        SettingsDestination.YOUTUBE_MUSIC_IMPORT,
-                        SettingsDestination.MUSICOLET_IMPORT,
-                        SettingsDestination.EXTENSION_IMPORT
+                    SettingsOption(
+                        title = stringResource(R.string.import_step_provider),
+                        subtitle = stringResource(R.string.settings_import_history),
+                        onClick = { onNavigate(SettingsDestination.IMPORT_PROVIDERS) }
                     )
-                    imports.forEachIndexed { index, destination ->
-                        SettingsOption(
-                            title = stringResource(destination.titleRes),
-                            subtitle = stringResource(destination.subtitleRes),
-                            onClick = { onNavigate(destination) }
-                        )
-                        if (index != imports.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-                    }
                 }
             }
             Spacer(Modifier.height(16.dp))

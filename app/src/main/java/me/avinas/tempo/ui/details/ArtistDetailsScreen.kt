@@ -13,12 +13,10 @@ package me.avinas.tempo.ui.details
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,26 +39,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,16 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -89,32 +70,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.SimpleDateFormat
-import java.util.Date
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.TopAlbum
-import me.avinas.tempo.data.stats.TopTrack
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.ArtistShareCard
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.components.SharePreviewDialog
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoListMotion
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.ScreenStateContent
+import me.avinas.tempo.ui.state.ScreenStateEmpty
+import me.avinas.tempo.ui.state.resolveUiState
 import me.avinas.tempo.ui.theme.GlassFrostMedium
 import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.premiumClickable
 
 @Composable
@@ -125,7 +99,6 @@ fun ArtistDetailsScreen(
     onNavigateToSong: (Long) -> Unit,
     viewModel: ArtistDetailsViewModel = hiltViewModel()
 ) {
-    val appearancePalette = LocalTempoPalette.current
     // Load artist by ID or name
     LaunchedEffect(artistId, artistName) {
         if (artistId != null && artistId > 0) {
@@ -138,55 +111,28 @@ fun ArtistDetailsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val artistDetails = uiState.artistDetails
 
-    Box(Modifier.fillMaxSize()) {
-        if (uiState.isLoading) {
-            ArtistDetailsLoadingSkeleton()
-        } else if (artistDetails != null) {
-            ArtistDetailsContent(
-                artistDetails = artistDetails,
-                uiState = uiState,
-                onNavigateBack = onNavigateBack,
-                onNavigateToSong = onNavigateToSong,
-                onRefreshImage = { viewModel.refreshArtistImage() },
-                onShowRenameDialog = { viewModel.showRenameDialog() },
-                onShowSplitDialog = { viewModel.showSplitDialog() },
-                onShowMetadataEditor = { viewModel.showMetadataEditor() }
-            )
-        } else {
-            // Error state with retry
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        tint = TempoError.copy(alpha = 0.7f),
-                        modifier = Modifier.size(36.dp)
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = uiState.error ?: stringResource(R.string.details_artist_not_found),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    OutlinedButton(
-                        onClick = { viewModel.retry() },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = appearancePalette.onSurface
-                        )
-                    ) {
-                        Text(stringResource(R.string.common_retry))
-                    }
-                }
-            }
-        }
+    val screenState = resolveUiState(
+        snapshot = artistDetails,
+        loading = uiState.isLoading,
+        failed = uiState.error != null,
+        failure = LoadIssue.DETAILS
+    )
+    ScreenStateContent(
+        state = screenState,
+        retry = viewModel::retry,
+        loading = { ArtistDetailsLoadingSkeleton() },
+        empty = { ScreenStateEmpty(R.string.details_artist_not_found) }
+    ) { loaded ->
+        ArtistDetailsContent(
+            artistDetails = loaded,
+            uiState = uiState,
+            onNavigateBack = onNavigateBack,
+            onNavigateToSong = onNavigateToSong,
+            onRefreshImage = { viewModel.refreshArtistImage() },
+            onShowRenameDialog = { viewModel.showRenameDialog() },
+            onShowSplitDialog = { viewModel.showSplitDialog() },
+            onShowMetadataEditor = { viewModel.showMetadataEditor() }
+        )
     }
 
     uiState.metadataEditor?.let { original ->

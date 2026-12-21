@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -66,6 +65,9 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoWarningBright
@@ -76,6 +78,7 @@ fun SpotifyJsonImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: SpotifyJsonImportViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -137,6 +140,16 @@ fun SpotifyJsonImportScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
+                ImportStepHeading(
+                    when {
+                        uiState is SpotifyJsonImportUiState.Importing -> ImportStep.PROGRESS
+                        uiState is SpotifyJsonImportUiState.Idle -> {
+                            if (selectedUris.isNotEmpty()) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (uiState) {
                     is SpotifyJsonImportUiState.Idle -> {
                         IdleContent(
@@ -148,7 +161,10 @@ fun SpotifyJsonImportScreen(
                             },
                             onImport = {
                                 if (selectedUris.isNotEmpty()) {
-                                    viewModel.importFiles(context, selectedUris)
+                                    val selection = selectedUris.toList()
+                                    reviewImport(selection.size) {
+                                        viewModel.importFiles(context, selection)
+                                    }
                                 }
                             },
                             onClearSelection = { selectedUris = emptyList() }

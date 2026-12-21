@@ -30,12 +30,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,8 +52,10 @@ import me.avinas.tempo.ui.navigation.AppNavigation
 import me.avinas.tempo.ui.navigation.StreakVisibilityViewModel
 import me.avinas.tempo.ui.onboarding.BatteryOptimizationScreen
 import me.avinas.tempo.ui.onboarding.HowItWorksScreen
+import me.avinas.tempo.ui.onboarding.LocalSetupPosition
 import me.avinas.tempo.ui.onboarding.OnboardingViewModel
 import me.avinas.tempo.ui.onboarding.PrivacyExplainerScreen
+import me.avinas.tempo.ui.onboarding.SetupChecklist
 import me.avinas.tempo.ui.onboarding.WelcomeScreen
 import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
 import me.avinas.tempo.ui.permissions.PermissionScreen
@@ -215,6 +215,7 @@ class MainActivity : AppCompatActivity() {
 
 enum class OnboardingStep {
     WELCOME,
+    CHECKLIST,
     HOW_IT_WORKS,
     PRIVACY,
     PERMISSION,
@@ -229,6 +230,7 @@ enum class OnboardingStep {
  */
 private fun OnboardingStep.toAnalyticsStep(): OnboardingStepName? = when (this) {
     OnboardingStep.WELCOME -> OnboardingStepName.WELCOME
+    OnboardingStep.CHECKLIST -> null
     OnboardingStep.HOW_IT_WORKS -> OnboardingStepName.HOW_IT_WORKS
     OnboardingStep.PRIVACY -> OnboardingStepName.PRIVACY
     OnboardingStep.PERMISSION -> OnboardingStepName.PERMISSION
@@ -250,15 +252,17 @@ fun TempoApp(
     val context = LocalContext.current
 
     // Wait for onboarding status to be loaded before deciding the initial step
-    val initialStep = remember(uiState.isLoading, uiState.isOnboardingCompleted) {
+    val initialStep = remember(uiState.isLoading, uiState.isOnboardingCompleted, uiState.checkpoint) {
         when {
             uiState.isLoading -> null
             uiState.isOnboardingCompleted -> OnboardingStep.COMPLETED
-            else -> OnboardingStep.WELCOME
+            else -> OnboardingStep.entries.firstOrNull {
+                it.name == uiState.checkpoint && it != OnboardingStep.COMPLETED
+            } ?: OnboardingStep.WELCOME
         }
     }
 
-    var currentStep by remember(initialStep) {
+    var currentStep by rememberSaveable(initialStep) {
         mutableStateOf(initialStep ?: OnboardingStep.WELCOME)
     }
 
@@ -288,6 +292,7 @@ fun TempoApp(
 
         stepStartedAt = System.currentTimeMillis()
         currentStep = step
+        if (step != OnboardingStep.COMPLETED) viewModel.saveCheckpoint(step.name)
     }
 
     // If onboarding is already completed in DataStore, jump to COMPLETED
@@ -358,107 +363,123 @@ fun TempoApp(
             },
             label = "onboarding_step_transition"
         ) { step ->
-            when (step) {
-                OnboardingStep.WELCOME -> {
-                    WelcomeScreen(
-                        onGetStarted = { goTo(OnboardingStep.HOW_IT_WORKS, OnboardingAction.NEXT) },
-                        onSkip = {
-                            // Skip educational intro directly to permissions, never bypass tracking
-                            goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
-                        }
-                    )
-                }
-                OnboardingStep.HOW_IT_WORKS -> {
-                    HowItWorksScreen(
-                        onNext = { goTo(OnboardingStep.PRIVACY, OnboardingAction.NEXT) },
-                        onSkip = {
-                            goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
-                        }
-                    )
-                }
-                OnboardingStep.PRIVACY -> {
-                    PrivacyExplainerScreen(
-                        onNext = { goTo(OnboardingStep.PERMISSION, OnboardingAction.NEXT) },
-                        onSkip = {
-                            goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
-                        }
-                    )
-                }
-                OnboardingStep.PERMISSION -> {
-                    PermissionScreen(
-                        onPermissionGranted = {
-                            viewModel.onNotifAccess(AccessResult.GRANTED)
-                            goTo(OnboardingStep.BATTERY, OnboardingAction.NEXT)
-                        },
-                        onSkip = {
-                            // "Do it later" is not a refusal — reporting it as DENIED would
-                            // make the permission look rejected when it was postponed.
-                            viewModel.onNotifAccess(AccessResult.DEFERRED)
-                            goTo(OnboardingStep.BATTERY, OnboardingAction.SKIP)
-                        }
-                    )
-                }
-                OnboardingStep.BATTERY -> {
-                    BatteryOptimizationScreen(
-                        onOptimize = {
-                            viewModel.onBatteryExemption(ExemptionResult.GRANTED)
-                            goTo(OnboardingStep.RESTORE, OnboardingAction.NEXT)
-                        },
-                        onSkip = {
-                            viewModel.onBatteryExemption(ExemptionResult.SKIPPED)
-                            goTo(OnboardingStep.RESTORE, OnboardingAction.SKIP)
-                        },
-                        onBack = {
-                            // ponytail: PERMISSION auto-forwards when granted — skip it then
-                            goTo(
-                                if (!isNotificationListenerEnabled(context)) {
-                                    OnboardingStep.PERMISSION
-                                } else {
-                                    OnboardingStep.PRIVACY
-                                },
-                                OnboardingAction.BACK
-                            )
-                        }
-                    )
-                }
-                OnboardingStep.RESTORE -> {
-                    me.avinas.tempo.ui.onboarding.RestoreScreen(
-                        onFinish = {
-                            viewModel.completeOnboarding()
-                            viewModel.onOnboardingFinished(
-                                skippedCount = skippedSteps,
-                                totalMillis = System.currentTimeMillis() - onboardingStartedAt
-                            )
-                            goTo(OnboardingStep.COMPLETED, OnboardingAction.NEXT)
-                        },
-                        onBack = {
-                            // ponytail: BATTERY/PERMISSION auto-forward when already
-                            // provisioned — land on the nearest step that stays put
-                            goTo(
-                                when {
-                                    !isBatteryOptimizationDisabled(
-                                        context
-                                    ) -> OnboardingStep.BATTERY
-                                    !isNotificationListenerEnabled(
-                                        context
-                                    ) -> OnboardingStep.PERMISSION
-                                    else -> OnboardingStep.PRIVACY
-                                },
-                                OnboardingAction.BACK
-                            )
-                        }
-                    )
-                }
-                OnboardingStep.COMPLETED -> {
-                    AppNavigation(
-                        walkthroughController = walkthroughController,
-                        navigationTrigger = localNavigationTrigger ?: navigationTrigger,
-                        onWidgetNavigationHandled = onWidgetNavigationHandled
-                    )
-                    // Clear local trigger after passing it
-                    LaunchedEffect(localNavigationTrigger) {
-                        if (localNavigationTrigger != null) {
-                            localNavigationTrigger = null
+            val setupPosition = step.ordinal - OnboardingStep.HOW_IT_WORKS.ordinal + 1
+            CompositionLocalProvider(
+                LocalSetupPosition provides setupPosition.takeIf { it in 1..5 }
+            ) {
+                when (step) {
+                    OnboardingStep.WELCOME -> {
+                        WelcomeScreen(
+                            onGetStarted = { goTo(OnboardingStep.CHECKLIST, OnboardingAction.NEXT) },
+                            onSkip = {
+                                // Skip educational intro directly to permissions, never bypass tracking
+                                goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
+                            }
+                        )
+                    }
+                    OnboardingStep.CHECKLIST -> {
+                        SetupChecklist(
+                            trackingReady = isNotificationListenerEnabled(context),
+                            batteryReady = isBatteryOptimizationDisabled(context),
+                            onStart = { goTo(OnboardingStep.HOW_IT_WORKS, OnboardingAction.NEXT) },
+                            onSkipIntro = { goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP) }
+                        )
+                    }
+                    OnboardingStep.HOW_IT_WORKS -> {
+                        HowItWorksScreen(
+                            onNext = { goTo(OnboardingStep.PRIVACY, OnboardingAction.NEXT) },
+                            onSkip = {
+                                goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
+                            }
+                        )
+                    }
+                    OnboardingStep.PRIVACY -> {
+                        PrivacyExplainerScreen(
+                            onNext = { goTo(OnboardingStep.PERMISSION, OnboardingAction.NEXT) },
+                            onSkip = {
+                                goTo(OnboardingStep.PERMISSION, OnboardingAction.SKIP)
+                            }
+                        )
+                    }
+                    OnboardingStep.PERMISSION -> {
+                        PermissionScreen(
+                            onPermissionGranted = {
+                                viewModel.onNotifAccess(AccessResult.GRANTED)
+                                goTo(OnboardingStep.BATTERY, OnboardingAction.NEXT)
+                            },
+                            onSkip = {
+                                // "Do it later" is not a refusal — reporting it as DENIED would
+                                // make the permission look rejected when it was postponed.
+                                viewModel.onNotifAccess(AccessResult.DEFERRED)
+                                goTo(OnboardingStep.BATTERY, OnboardingAction.SKIP)
+                            }
+                        )
+                    }
+                    OnboardingStep.BATTERY -> {
+                        BatteryOptimizationScreen(
+                            onOptimize = {
+                                viewModel.onBatteryExemption(ExemptionResult.GRANTED)
+                                goTo(OnboardingStep.RESTORE, OnboardingAction.NEXT)
+                            },
+                            onSkip = {
+                                viewModel.onBatteryExemption(ExemptionResult.SKIPPED)
+                                goTo(OnboardingStep.RESTORE, OnboardingAction.SKIP)
+                            },
+                            onBack = {
+                                // ponytail: PERMISSION auto-forwards when granted — skip it then
+                                goTo(
+                                    if (!isNotificationListenerEnabled(context)) {
+                                        OnboardingStep.PERMISSION
+                                    } else {
+                                        OnboardingStep.PRIVACY
+                                    },
+                                    OnboardingAction.BACK
+                                )
+                            }
+                        )
+                    }
+                    OnboardingStep.RESTORE -> {
+                        me.avinas.tempo.ui.onboarding.RestoreScreen(
+                            onFinish = {
+                                viewModel.completeOnboarding()
+                                viewModel.onOnboardingFinished(
+                                    skippedCount = skippedSteps,
+                                    totalMillis = System.currentTimeMillis() - onboardingStartedAt
+                                )
+                                goTo(OnboardingStep.COMPLETED, OnboardingAction.NEXT)
+                            },
+                            onBack = {
+                                // ponytail: BATTERY/PERMISSION auto-forward when already
+                                // provisioned — land on the nearest step that stays put
+                                goTo(
+                                    when {
+                                        !isBatteryOptimizationDisabled(
+                                            context
+                                        ) -> OnboardingStep.BATTERY
+                                        !isNotificationListenerEnabled(
+                                            context
+                                        ) -> OnboardingStep.PERMISSION
+                                        else -> OnboardingStep.PRIVACY
+                                    },
+                                    OnboardingAction.BACK
+                                )
+                            }
+                        )
+                    }
+                    OnboardingStep.COMPLETED -> {
+                        AppNavigation(
+                            walkthroughController = walkthroughController,
+                            navigationTrigger = localNavigationTrigger ?: navigationTrigger,
+                            onWidgetNavigationHandled = onWidgetNavigationHandled,
+                            onResumeSetup = {
+                                goTo(OnboardingStep.PERMISSION, OnboardingAction.NEXT)
+                            }
+                        )
+                        // Clear local trigger after passing it
+                        LaunchedEffect(localNavigationTrigger) {
+                            if (localNavigationTrigger != null) {
+                                localNavigationTrigger = null
+                            }
                         }
                     }
                 }

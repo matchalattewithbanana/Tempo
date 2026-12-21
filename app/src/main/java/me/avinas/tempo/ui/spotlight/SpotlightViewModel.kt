@@ -108,7 +108,12 @@ class SpotlightViewModel @Inject constructor(
 
     fun onTimeRangeSelected(timeRange: TimeRange) {
         if (timeRange == _uiState.value.selectedTimeRange) return
-        _uiState.value = _uiState.value.copy(selectedTimeRange = timeRange)
+        _uiState.value = _uiState.value.copy(
+            selectedTimeRange = timeRange,
+            cards = emptyList(),
+            storyPages = emptyList(),
+            cardsFailed = false
+        )
         checkIfStoryLocked(timeRange)
         loadCards(timeRange)
     }
@@ -116,6 +121,11 @@ class SpotlightViewModel @Inject constructor(
     /**
      * Records a single spotlight feature usage event when story playback starts.
      */
+    fun refreshCards() {
+        val current = _uiState.value
+        if (!current.isRefreshing) loadCards(current.selectedTimeRange, silent = current.cards.isNotEmpty())
+    }
+
     fun trackStoryOpened() {
         tracker.track(FeatureFirstUsed(TempoFeature.SPOTLIGHT))
     }
@@ -132,9 +142,12 @@ class SpotlightViewModel @Inject constructor(
         cardsJob?.cancel()
         storyJob?.cancel()
         cardsJob = visibleScope?.launch {
-            if (!silent) {
-                _uiState.value = _uiState.value.copy(isLoading = true, storyLoading = true)
-            }
+            _uiState.value = _uiState.value.copy(
+                isLoading = !silent,
+                isRefreshing = silent,
+                cardsFailed = false,
+                storyLoading = true
+            )
             try {
                 // Cards load first (parallelized)
                 val cards = cardGenerator.generateCards(timeRange)
@@ -172,17 +185,21 @@ class SpotlightViewModel @Inject constructor(
                 val syncActive = isSyncActive.first()
                 _uiState.value = _uiState.value.copy(
                     cards = cards,
-                    isLoading = syncActive && cards.isEmpty()
+                    isLoading = syncActive && cards.isEmpty(),
+                    isRefreshing = false,
+                    cardsFailed = false
                 )
 
                 // Story loads in background - doesn't block card display
                 loadStory(timeRange)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (e: Exception) {
-                val syncActive = isSyncActive.first()
+            } catch (_: Exception) {
+                if (_uiState.value.selectedTimeRange != timeRange) return@launch
                 _uiState.value = _uiState.value.copy(
-                    isLoading = syncActive && _uiState.value.cards.isEmpty(),
+                    isLoading = false,
+                    isRefreshing = false,
+                    cardsFailed = true,
                     storyLoading = false
                 )
             }
@@ -323,6 +340,8 @@ data class SpotlightUiState(
     val cards: List<SpotlightCardData> = emptyList(),
     val storyPages: List<SpotlightStoryPage> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val cardsFailed: Boolean = false,
     val storyLoading: Boolean = true,
     val selectedTimeRange: TimeRange = TimeRange.THIS_MONTH,
     val isStoryLocked: Boolean = false,

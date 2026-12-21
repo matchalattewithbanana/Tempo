@@ -38,12 +38,14 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +83,10 @@ import me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset
 import me.avinas.tempo.ui.navigation.Screen
 import me.avinas.tempo.ui.spotlight.SpotlightCardData as CardData
 import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.ScreenStateNotice
+import me.avinas.tempo.ui.state.UiState
+import me.avinas.tempo.ui.state.resolveUiState
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostMedium
@@ -89,6 +95,7 @@ import me.avinas.tempo.ui.theme.TextPrimary
 import me.avinas.tempo.ui.theme.TextSecondary
 import me.avinas.tempo.ui.util.observableLocale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpotlightScreen(
     navController: NavController,
@@ -175,6 +182,13 @@ fun SpotlightScreen(
         }
     }
 
+    val screenState = resolveUiState(
+        snapshot = uiState.cards.takeIf { it.isNotEmpty() },
+        loading = uiState.isLoading || uiState.isRefreshing,
+        failed = uiState.cardsFailed,
+        failure = LoadIssue.SPOTLIGHT
+    )
+
     // Root AppNavigation already renders the selected Appearance backdrop.
     Box(modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -188,7 +202,15 @@ fun SpotlightScreen(
                 }
             ) { paddingValues ->
                 when {
-                    uiState.isLoading -> {
+                    screenState is UiState.Error -> {
+                        ScreenStateNotice(
+                            message = screenState.issue.message,
+                            retry = viewModel::refreshCards,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+
+                    screenState == UiState.Loading -> {
                         SpotlightLoadingView(
                             periodLabel = periodLabel,
                             modifier = Modifier
@@ -197,7 +219,7 @@ fun SpotlightScreen(
                         )
                     }
 
-                    uiState.cards.isEmpty() -> {
+                    screenState == UiState.Empty -> {
                         SpotlightEmptyView(
                             periodLabel = periodLabel,
                             modifier = Modifier
@@ -207,64 +229,77 @@ fun SpotlightScreen(
                     }
 
                     else -> {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(paddingValues)
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(
-                                top = 4.dp,
-                                bottom = 16.dp + LocalFloatingNavigationInset.current
-                            )
+                        PullToRefreshBox(
+                            isRefreshing = uiState.isRefreshing,
+                            onRefresh = viewModel::refreshCards,
+                            modifier = Modifier.fillMaxSize().padding(paddingValues)
                         ) {
-                            // Spotlight Story Hero Card
-                            item(key = "story_hero") {
-                                AnimatedVisibility(
-                                    visible = true,
-                                    enter = fadeIn(
-                                        animationSpec = MaterialTheme.motionScheme
-                                            .fastEffectsSpec<Float>()
-                                    ) +
-                                        slideInVertically(
-                                            animationSpec = MaterialTheme.motionScheme
-                                                .defaultSpatialSpec<IntOffset>(),
-                                            initialOffsetY = { 20 }
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                contentPadding = PaddingValues(
+                                    top = 4.dp,
+                                    bottom = 16.dp + LocalFloatingNavigationInset.current
+                                )
+                            ) {
+                                if (screenState is UiState.Partial) {
+                                    item(key = "spotlight_refresh_error") {
+                                        ScreenStateNotice(
+                                            message = screenState.issue.message,
+                                            retry = viewModel::refreshCards
                                         )
-                                ) {
-                                    SpotlightStoryHeroCard(
-                                        onClick = {
-                                            if (!uiState.isStoryLocked) {
-                                                showStory = true
-                                            }
-                                        },
-                                        buttonText = storyButtonText,
-                                        isLocked = uiState.isStoryLocked,
-                                        lockMessage = uiState.storyLockMessage,
-                                        leadArtUrl = leadArtUrl,
-                                        storyLoading = uiState.storyLoading
-                                    )
+                                    }
                                 }
-                            }
-
-                            // Generative Visual Cards Feed
-                            items(
-                                items = uiState.cards,
-                                key = { card -> card.id }
-                            ) { card ->
-                                AnimatedVisibility(
-                                    visible = true,
-                                    enter = fadeIn(
-                                        animationSpec = MaterialTheme.motionScheme
-                                            .fastEffectsSpec<Float>()
-                                    ) +
-                                        slideInVertically(
+                                // Spotlight Story Hero Card
+                                item(key = "story_hero") {
+                                    AnimatedVisibility(
+                                        visible = true,
+                                        enter = fadeIn(
                                             animationSpec = MaterialTheme.motionScheme
-                                                .defaultSpatialSpec<IntOffset>(),
-                                            initialOffsetY = { 40 }
+                                                .fastEffectsSpec<Float>()
+                                        ) +
+                                            slideInVertically(
+                                                animationSpec = MaterialTheme.motionScheme
+                                                    .defaultSpatialSpec<IntOffset>(),
+                                                initialOffsetY = { 20 }
+                                            )
+                                    ) {
+                                        SpotlightStoryHeroCard(
+                                            onClick = {
+                                                if (!uiState.isStoryLocked) {
+                                                    showStory = true
+                                                }
+                                            },
+                                            buttonText = storyButtonText,
+                                            isLocked = uiState.isStoryLocked,
+                                            lockMessage = uiState.storyLockMessage,
+                                            leadArtUrl = leadArtUrl,
+                                            storyLoading = uiState.storyLoading
                                         )
-                                ) {
-                                    InsightCard(card) { onShareCard(card) }
+                                    }
+                                }
+
+                                // Generative Visual Cards Feed
+                                items(
+                                    items = uiState.cards,
+                                    key = { card -> card.id }
+                                ) { card ->
+                                    AnimatedVisibility(
+                                        visible = true,
+                                        enter = fadeIn(
+                                            animationSpec = MaterialTheme.motionScheme
+                                                .fastEffectsSpec<Float>()
+                                        ) +
+                                            slideInVertically(
+                                                animationSpec = MaterialTheme.motionScheme
+                                                    .defaultSpatialSpec<IntOffset>(),
+                                                initialOffsetY = { 40 }
+                                            )
+                                    ) {
+                                        InsightCard(card) { onShareCard(card) }
+                                    }
                                 }
                             }
                         }

@@ -7,6 +7,9 @@ internal enum class LoadIssue(@get:StringRes val message: Int) {
     HOME(R.string.home_load_failed),
     HOME_SECTIONS(R.string.home_partial_load_failed),
     HISTORY(R.string.history_load_failed),
+    DETAILS(R.string.phase3_details_load_failed),
+    PROFILE(R.string.phase3_profile_load_failed),
+    SPOTLIGHT(R.string.phase3_spotlight_load_failed),
     STATS(R.string.stats_load_failed),
     REFRESH(R.string.listen_refresh_failed)
 }

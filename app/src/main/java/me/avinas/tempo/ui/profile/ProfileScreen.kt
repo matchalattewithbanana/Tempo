@@ -52,7 +52,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -75,6 +74,10 @@ import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
 import me.avinas.tempo.ui.components.TempoWidthClass
 import me.avinas.tempo.ui.components.tempoAdaptiveLayout
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.ScreenStateNotice
+import me.avinas.tempo.ui.state.UiState
+import me.avinas.tempo.ui.state.resolveUiState
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 
 // Widest the scrolling content ever gets — expanded widths (tablets, landscape,
@@ -170,13 +173,21 @@ fun ProfileScreen(
             val bottomClearance =
                 WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp
 
+            val hasLoadProblem = uiState.problems.any { it != ProfileProblem.ACKNOWLEDGEMENT }
+            val profileState = resolveUiState(
+                snapshot = uiState.takeUnless { it.isLoading || hasLoadProblem && !it.levelLoaded },
+                loading = uiState.isLoading || uiState.isRefreshing,
+                failed = hasLoadProblem,
+                failure = LoadIssue.PROFILE,
+                partial = LoadIssue.PROFILE
+            )
             Box(modifier = Modifier.fillMaxSize()) {
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = { scope.launch { viewModel.refresh() } },
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    if (uiState.isLoading) {
+                    if (profileState == UiState.Loading) {
                         ProfileLoadingSkeleton(
                             compact = compact,
                             contentModifier = Modifier.align(
@@ -197,13 +208,12 @@ fun ProfileScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Spacer(modifier = Modifier.height(heroTopClearance))
-                                    if (uiState.problems.any {
-                                            it != ProfileProblem.ACKNOWLEDGEMENT
-                                        }
+                                    if (profileState is UiState.Error ||
+                                        profileState is UiState.Partial
                                     ) {
-                                        ProfileRetryMessage(
-                                            onRetry = { scope.launch { viewModel.refresh() } },
-                                            retryEnabled = !uiState.isRefreshing
+                                        ScreenStateNotice(
+                                            message = LoadIssue.PROFILE.message,
+                                            retry = { scope.launch { viewModel.refresh() } }
                                         )
                                     }
                                     if (uiState.levelLoaded) {

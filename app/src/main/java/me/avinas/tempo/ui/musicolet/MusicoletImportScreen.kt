@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.musicolet
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,12 +59,13 @@ import me.avinas.tempo.data.musicolet.MusicoletImportService
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.imports.ImportSelectionPreview
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoWarningBright
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextSecondary
-import me.avinas.tempo.ui.theme.TextTertiary
 
 /** Musicolet's own accent, so the screen reads as its importer rather than a generic one. */
 private val MusicoletAccent = BrandColors.Musicolet
@@ -74,6 +76,7 @@ fun MusicoletImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: MusicoletImportViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val includeUndated by viewModel.includeUndatedPlays.collectAsStateWithLifecycle()
@@ -92,13 +95,12 @@ fun MusicoletImportScreen(
         onNavigateBack()
     }
 
+    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val filePickerLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
         ) { uri ->
-            if (uri != null) {
-                viewModel.importFile(context, uri)
-            }
+            if (uri != null) selectedUri = uri
         }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
@@ -147,8 +149,30 @@ fun MusicoletImportScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
+                ImportStepHeading(
+                    when {
+                        screenState is MusicoletImportUiState.Importing -> ImportStep.PROGRESS
+                        screenState is MusicoletImportUiState.Idle -> {
+                            if (selectedUri != null) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (val state = screenState) {
                     is MusicoletImportUiState.Idle -> {
+                        selectedUri?.let { uri ->
+                            ImportSelectionPreview(
+                                fileCount = 1,
+                                onReview = {
+                                    reviewImport(1) {
+                                        selectedUri = null
+                                        viewModel.importFile(context, uri)
+                                    }
+                                },
+                                onClear = { selectedUri = null }
+                            )
+                        }
                         IdleContent(
                             includeUndated = includeUndated,
                             onIncludeUndatedChange = viewModel::setIncludeUndatedPlays,

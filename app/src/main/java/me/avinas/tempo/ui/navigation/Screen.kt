@@ -52,6 +52,8 @@ sealed class Screen(val route: String) {
 
     data object BackgroundProtection : Screen("background_protection")
 
+    data object ImportProviders : Screen("import_providers")
+
     data object LastFmImport : Screen("lastfm_import")
 
     data object SpotifyJsonImport : Screen("spotify_json_import")

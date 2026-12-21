@@ -57,17 +57,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.SimpleDateFormat
 import java.util.Date
 import me.avinas.tempo.R
-import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportResult
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.ImportConflictDialog
+import me.avinas.tempo.ui.components.RestoreFlow
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.lastfm.LastFmViewModel
-import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
 import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
@@ -608,22 +606,15 @@ fun RestoreScreen(
         }
     }
 
-    conflictDialogUri?.let { uri ->
-        ImportConflictDialog(
-            title = stringResource(R.string.restore_options),
-            onCancel = viewModel::cancelImport,
-            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
-            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
-        )
-    }
-
-    driveRestoreDialog?.let { backup ->
-        DriveRestoreConfirmationDialog(
-            backup = backup,
-            onCancel = viewModel::cancelDriveRestore,
-            onRestore = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }
-        )
-    }
+    RestoreFlow(
+        localSource = conflictDialogUri,
+        cloudSource = driveRestoreDialog,
+        onCancelLocal = viewModel::cancelImport,
+        onCancelCloud = viewModel::cancelDriveRestore,
+        onRestoreLocal = { uri, strategy -> viewModel.importData(uri, strategy) },
+        onRestoreCloud = { backup, strategy -> viewModel.restoreFromDrive(backup, strategy) },
+        localTitle = stringResource(R.string.restore_options)
+    )
 }
 
 /**

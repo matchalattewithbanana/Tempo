@@ -1,15 +1,8 @@
 package me.avinas.tempo.ui.lastfm
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,30 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,8 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -64,11 +47,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.NumberFormat
-import java.util.Locale
 import me.avinas.tempo.R
-import me.avinas.tempo.data.lastfm.LastFmImportService
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 import me.avinas.tempo.ui.theme.GlassBorderMedium
 import me.avinas.tempo.ui.theme.LastFmRed
 
@@ -95,6 +78,7 @@ fun LastFmImportScreen(
     modifier: Modifier = Modifier,
     viewModel: LastFmViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
 
@@ -129,68 +113,75 @@ fun LastFmImportScreen(
             },
             containerColor = Color.Transparent
         ) { paddingValues ->
-            Box(
-                modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                when {
-                    // Show import completion
-                    uiState.importResult != null -> {
-                        ImportCompletionContent(
-                            result = uiState.importResult!!,
-                            onDone = {
-                                viewModel.reset()
-                                onNavigateBack()
-                            }
-                        )
-                    }
+            Column(Modifier.fillMaxSize().padding(paddingValues)) {
+                ImportStepHeading(
+                    step = when {
+                        uiState.importResult != null -> ImportStep.RESULT
+                        uiState.isImporting -> ImportStep.PROGRESS
+                        uiState.showTierSelection -> ImportStep.PREVIEW
+                        uiState.isConnected -> ImportStep.RESULT
+                        else -> ImportStep.SOURCE
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Box(Modifier.weight(1f)) {
+                    when {
+                        // Show import completion
+                        uiState.importResult != null -> {
+                            ImportCompletionContent(
+                                result = uiState.importResult!!,
+                                onDone = {
+                                    viewModel.reset()
+                                    onNavigateBack()
+                                }
+                            )
+                        }
 
-                    // Show import progress
-                    uiState.isImporting -> {
-                        ImportProgressContent(
-                            progress = importProgress,
-                            onCancel = viewModel::cancelImport
-                        )
-                    }
+                        // Show import progress
+                        uiState.isImporting -> {
+                            ImportProgressContent(
+                                progress = importProgress,
+                                onCancel = viewModel::cancelImport
+                            )
+                        }
 
-                    // Show tier selection
-                    uiState.showTierSelection && uiState.discoveryResult != null -> {
-                        TierSelectionContent(
-                            discovery = uiState.discoveryResult!!,
-                            onSelectTier = viewModel::startImportDirect,
-                            onBack = viewModel::reset
-                        )
-                    }
+                        // Show tier selection
+                        uiState.showTierSelection && uiState.discoveryResult != null -> {
+                            TierSelectionContent(
+                                discovery = uiState.discoveryResult!!,
+                                onSelectTier = { tier -> reviewImport(null) { viewModel.startImportDirect(tier) } },
+                                onBack = viewModel::reset
+                            )
+                        }
 
-                    // Show loading while discovering
-                    uiState.isLoading -> {
-                        LoadingContent()
-                    }
+                        // Show loading while discovering
+                        uiState.isLoading -> {
+                            LoadingContent()
+                        }
 
-                    // Already connected — show management screen with Sync Now
-                    uiState.isConnected && uiState.username != null -> {
-                        ConnectedContent(
-                            username = uiState.username!!,
-                            syncFrequency = uiState.syncFrequency,
-                            isSyncing = uiState.isSyncing,
-                            lastSyncResult = uiState.lastSyncResult,
-                            error = uiState.error,
-                            onSyncNow = viewModel::syncNow,
-                            onSetFrequency = viewModel::setSyncFrequency,
-                            onDisconnect = viewModel::disconnect,
-                            onClearError = viewModel::clearError
-                        )
-                    }
+                        // Already connected — show management screen with Sync Now
+                        uiState.isConnected && uiState.username != null -> {
+                            ConnectedContent(
+                                username = uiState.username!!,
+                                syncFrequency = uiState.syncFrequency,
+                                isSyncing = uiState.isSyncing,
+                                lastSyncResult = uiState.lastSyncResult,
+                                error = uiState.error,
+                                onSyncNow = viewModel::syncNow,
+                                onSetFrequency = viewModel::setSyncFrequency,
+                                onDisconnect = viewModel::disconnect,
+                                onClearError = viewModel::clearError
+                            )
+                        }
 
-                    // Show username input
-                    else -> {
-                        UsernameInputContent(
-                            error = uiState.error,
-                            onSubmit = viewModel::discoverUser,
-                            onClearError = viewModel::clearError
-                        )
+                        // Show username input
+                        else -> {
+                            UsernameInputContent(
+                                error = uiState.error,
+                                onSubmit = viewModel::discoverUser,
+                                onClearError = viewModel::clearError
+                            )
+                        }
                     }
                 }
             }
