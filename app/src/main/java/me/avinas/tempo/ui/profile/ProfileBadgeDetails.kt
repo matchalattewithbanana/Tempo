@@ -276,7 +276,11 @@ fun BadgeDetailsOverlay(
                                 )
                             } else {
                                 Text(
-                                    text = "${badge.progress} / ${badge.maxProgress}",
+                                    text = stringResource(
+                                        R.string.metric_progress,
+                                        badge.progress,
+                                        badge.maxProgress
+                                    ),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = appearancePalette.onSurface

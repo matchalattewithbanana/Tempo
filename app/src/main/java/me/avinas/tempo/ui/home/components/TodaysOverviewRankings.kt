@@ -466,7 +466,7 @@ internal fun RankMedalOrNumeral(rank: Int, accent: Color) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "$rank",
+                text = stringResource(R.string.metric_integer, rank),
                 fontSize = TempoTypography.labelTiny.fontSize,
                 fontWeight = FontWeight.Bold,
                 color = medalColor
@@ -474,7 +474,7 @@ internal fun RankMedalOrNumeral(rank: Int, accent: Color) {
         }
     } else {
         Text(
-            text = "$rank",
+            text = stringResource(R.string.metric_integer, rank),
             style = MaterialTheme.typography.titleSmall.copy(fontFamily = DisplayFontFamily),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,

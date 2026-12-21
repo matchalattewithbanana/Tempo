@@ -197,7 +197,7 @@ fun MilestoneShareCard(
                         letterSpacing = 2.sp
                     )
                     Text(
-                        text = "$level",
+                        text = stringResource(R.string.metric_integer, level),
                         style =
                         MaterialTheme.typography.displayLarge.copy(
                             fontFamily = DisplayFontFamily,

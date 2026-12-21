@@ -315,7 +315,11 @@ private fun SplitGroupItem(
                     }
                 }
                 Text(
-                    text = "${group.tracks.size} tracks • ${group.selectedCount} selected",
+                    text = stringResource(
+                        R.string.details_selected_count,
+                        group.tracks.size,
+                        group.selectedCount
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = appearancePalette.mutedText
                 )

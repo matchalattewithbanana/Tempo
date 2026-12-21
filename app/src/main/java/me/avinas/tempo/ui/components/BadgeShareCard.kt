@@ -326,7 +326,11 @@ fun BadgeShareCard(
                         letterSpacing = 1.2.sp
                     )
                     Text(
-                        text = "${badge.progress} / ${badge.maxProgress}",
+                        text = stringResource(
+                            R.string.metric_progress,
+                            badge.progress,
+                            badge.maxProgress
+                        ),
                         style = TempoTypography.labelTiny,
                         fontWeight = FontWeight.Bold,
                         color = palette.textPrimary

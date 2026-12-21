@@ -205,7 +205,7 @@ fun TopSongsPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${index + 1}",
+                            text = stringResource(R.string.metric_integer, index + 1),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = DisplayFontFamily
                             ),
@@ -247,7 +247,7 @@ fun TopSongsPanel(
 
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "${song.playCount}",
+                                text = stringResource(R.string.metric_integer, song.playCount),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontFamily = DisplayFontFamily
                                 ),

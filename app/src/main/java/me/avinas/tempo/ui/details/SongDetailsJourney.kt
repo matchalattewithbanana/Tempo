@@ -189,7 +189,7 @@ fun ListenerAffinitySection(engagement: TrackEngagement, modifier: Modifier = Mo
 
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = "$score",
+                text = stringResource(R.string.metric_integer, score),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = DisplayFontFamily
                 ),

@@ -2466,6 +2466,23 @@
     <string name="spotlight_entire_catalog">You don\'t just play the hits. You explored %1$s\'s entire catalog.</string>
     <string name="metric_integer">%1$d</string>
     <string name="metric_percent">%1$d%%</string>
+    <string name="metric_plus_percent">+%1$d%%</string>
+    <string name="metric_minus_percent">−%1$d%%</string>
+    <string name="metric_progress">%1$d / %2$d</string>
+    <string name="metric_compact_progress">%1$d/%2$d</string>
+    <string name="details_selected_count">Tracks: %1$d • Selected: %2$d</string>
+    <string name="home_play_track_summary">%1$s · %2$s</string>
+    <string name="home_gauge_low">%1$d%% LOW</string>
+    <string name="home_gauge_moderate">%1$d%% MODERATE</string>
+    <string name="home_gauge_high">%1$d%% HIGH</string>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d DAY IN A ROW</item>
+        <item quantity="other">%1$d DAYS IN A ROW</item>
+    </plurals>
+    <plurals name="home_recorded_today">
+        <item quantity="one">%1$d play recorded today</item>
+        <item quantity="other">%1$d plays recorded today</item>
+    </plurals>
     <string name="metric_rank">#%1$d</string>
     <string name="spotlight_peak_minutes">%1$d MIN</string>
     <string name="spotlight_session_date">%1$s • %2$s</string>

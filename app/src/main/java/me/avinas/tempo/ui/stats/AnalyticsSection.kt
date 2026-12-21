@@ -99,7 +99,7 @@ fun OverviewSection(overview: ListeningOverview) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${overview.totalPlayCount}",
+                    text = stringResource(R.string.metric_integer, overview.totalPlayCount),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = palette.onSurface
@@ -122,7 +122,7 @@ fun OverviewSection(overview: ListeningOverview) {
                     color = palette.mutedText
                 )
                 Text(
-                    "${overview.uniqueTracksCount}",
+                    stringResource(R.string.metric_integer, overview.uniqueTracksCount),
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.onSurface
                 )
@@ -137,7 +137,7 @@ fun OverviewSection(overview: ListeningOverview) {
                     color = palette.mutedText
                 )
                 Text(
-                    "${overview.uniqueArtistsCount}",
+                    stringResource(R.string.metric_integer, overview.uniqueArtistsCount),
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.onSurface
                 )
@@ -152,7 +152,7 @@ fun OverviewSection(overview: ListeningOverview) {
                     color = palette.mutedText
                 )
                 Text(
-                    "${overview.uniqueAlbumsCount}",
+                    stringResource(R.string.metric_integer, overview.uniqueAlbumsCount),
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.onSurface
                 )

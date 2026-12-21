@@ -481,7 +481,7 @@ internal fun SettingsDialogs(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "${progress.current}%",
+                            text = stringResource(R.string.metric_percent, progress.current),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

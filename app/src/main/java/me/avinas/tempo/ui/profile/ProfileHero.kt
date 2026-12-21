@@ -567,7 +567,7 @@ fun CompactLevelRing(progress: Float, level: Int, modifier: Modifier = Modifier,
             }
         }
         Text(
-            text = "$level",
+            text = stringResource(R.string.metric_integer, level),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = appearancePalette.onSurface

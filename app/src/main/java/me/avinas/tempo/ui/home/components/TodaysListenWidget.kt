@@ -169,14 +169,24 @@ fun TodaysListenWidget(
                     // A play is an event; a track is a distinct recording. Never
                     // substitute play count for unique-track count in the label.
                     val tracksCount = todayOverview?.uniqueTracksCount ?: 0
+                    val playsLabel = pluralStringResource(
+                        R.plurals.widget_play_count,
+                        totalPlays,
+                        totalPlays
+                    )
                     Text(
-                        text = buildString {
-                            append("$totalPlays ${if (totalPlays == 1) "play" else "plays"}")
-                            if (tracksCount > 0) {
-                                append(
-                                    " · $tracksCount ${if (tracksCount == 1) "track" else "tracks"}"
+                        text = if (tracksCount > 0) {
+                            stringResource(
+                                R.string.home_play_track_summary,
+                                playsLabel,
+                                pluralStringResource(
+                                    R.plurals.home_tracks,
+                                    tracksCount,
+                                    tracksCount
                                 )
-                            }
+                            )
+                        } else {
+                            playsLabel
                         },
                         style = CaptionSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -249,7 +259,10 @@ private fun DayOverDayTrendInline(periodComparison: PeriodComparison?) {
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
-                        text = "+${timeChange.roundToInt()}%",
+                        text = stringResource(
+                            R.string.metric_plus_percent,
+                            timeChange.roundToInt()
+                        ),
                         style = CaptionSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -268,7 +281,10 @@ private fun DayOverDayTrendInline(periodComparison: PeriodComparison?) {
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
-                        text = "-${abs(timeChange).roundToInt()}%",
+                        text = stringResource(
+                            R.string.metric_minus_percent,
+                            abs(timeChange).roundToInt()
+                        ),
                         style = CaptionSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
