@@ -40,24 +40,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.os.LocaleListCompat
 import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportProgress
 import me.avinas.tempo.data.local.entities.AlbumArtSource
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.ImportConflictDialog
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
 import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTextField
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.theme.GlassFrostSoft
-import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoSurfaceDialog
 import me.avinas.tempo.ui.theme.TextTertiary
 
@@ -397,44 +395,22 @@ internal fun SettingsDialogs(
         }
 
         SettingsDialog.CLEAR_DATA -> {
-            Dialog(
-                onDismissRequest = { if (!resetInProgress) onDismissLocalDialog() },
-                properties = DialogProperties(
-                    dismissOnBackPress = !resetInProgress,
-                    dismissOnClickOutside = !resetInProgress
-                )
-            ) {
-                TempoDialogSurface {
-                    TempoDialogIcon(
-                        icon = TempoIcons.Trash,
-                        tint = TempoError,
-                        size = 48
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    TempoDialogTitle(text = stringResource(R.string.settings_clear_data_title))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TempoDialogBody(text = stringResource(R.string.settings_clear_data_msg))
-                    Spacer(modifier = Modifier.height(24.dp))
-                    TempoDialogDangerButton(
-                        text = stringResource(
-                            if (resetInProgress) {
-                                R.string.settings_clear_data_requesting
-                            } else {
-                                R.string.settings_clear_everything
-                            }
-                        ),
-                        enabled = !resetInProgress,
-                        onClick = viewModel::clearAllData,
-                        icon = TempoIcons.Trash
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    TempoDialogSecondaryButton(
-                        text = stringResource(R.string.settings_cancel),
-                        enabled = !resetInProgress,
-                        onClick = onDismissLocalDialog
-                    )
-                }
-            }
+            TempoConfirmationDialog(
+                title = stringResource(R.string.settings_clear_data_title),
+                message = stringResource(R.string.settings_clear_data_msg),
+                confirmLabel = stringResource(
+                    if (resetInProgress) {
+                        R.string.settings_clear_data_requesting
+                    } else {
+                        R.string.settings_clear_everything
+                    }
+                ),
+                cancelLabel = stringResource(R.string.settings_cancel),
+                onConfirm = viewModel::clearAllData,
+                onDismiss = onDismissLocalDialog,
+                busy = resetInProgress,
+                destructive = true
+            )
         }
 
         null -> Unit
@@ -492,52 +468,10 @@ internal fun SettingsDialogs(
     }
 
     conflictDialogUri?.let { uri ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelImport,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = TempoShapes.radius24,
-            title = {
-                Text(
-                    stringResource(R.string.settings_import_options),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.settings_import_conflict_msg),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
-                ) {
-                    Text(
-                        stringResource(R.string.settings_replace_existing),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            dismissButton = {
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    TextButton(onClick = viewModel::cancelImport) {
-                        Text(
-                            stringResource(R.string.settings_cancel),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_skip_duplicates),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+        ImportConflictDialog(
+            onCancel = viewModel::cancelImport,
+            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
         )
     }
 }

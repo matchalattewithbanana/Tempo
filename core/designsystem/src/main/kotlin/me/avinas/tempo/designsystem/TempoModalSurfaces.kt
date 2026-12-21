@@ -12,10 +12,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogProperties
+
+data class TempoDialogAlternative(val label: String, val onClick: () -> Unit)
 
 /**
  * A confirmation owned by the caller. Back and outside taps request dismissal;
@@ -30,21 +33,46 @@ fun TempoConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    destructive: Boolean = false,
+    alternative: TempoDialogAlternative? = null,
+    supportingContent: @Composable () -> Unit = {}
 ) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         modifier = modifier,
         title = { Text(title) },
-        text = { Text(message) },
+        text = {
+            TempoColumn {
+                Text(message)
+                supportingContent()
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !busy) {
-                Text(confirmLabel)
+                Text(
+                    confirmLabel,
+                    color = if (destructive && !busy) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        Color.Unspecified
+                    }
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) {
-                Text(cancelLabel)
+            TempoColumn(horizontalAlignment = Alignment.End) {
+                if (alternative != null) {
+                    TextButton(onClick = alternative.onClick, enabled = !busy) {
+                        Text(
+                            alternative.label,
+                            color = if (busy) Color.Unspecified else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss, enabled = !busy) {
+                    Text(cancelLabel)
+                }
             }
         },
         shape = MaterialTheme.shapes.extraLarge,

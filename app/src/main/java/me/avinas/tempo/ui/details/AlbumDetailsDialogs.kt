@@ -49,18 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Track
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.ui.components.LoadErrorNotice
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TextQuaternary
 
 /* Tempo · AlbumDetails · Editorial album listening profile.
@@ -216,38 +209,23 @@ internal fun RemoveFromAlbumDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val appearancePalette = LocalTempoPalette.current
-    Dialog(onDismissRequest = onDismiss) {
-        TempoDialogSurface(modifier = modifier) {
-            TempoDialogIcon(
-                icon = TempoIcons.Trash,
-                tint = TempoError,
-                size = 48
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            TempoDialogTitle(text = stringResource(R.string.album_remove_title))
-            Spacer(modifier = Modifier.height(8.dp))
-            TempoDialogBody(text = stringResource(R.string.album_remove_msg, trackTitle))
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.album_remove_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = appearancePalette.mutedText,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            TempoDialogDangerButton(
-                text = stringResource(R.string.common_remove),
-                onClick = { if (!busy) onConfirm() },
-                icon = TempoIcons.Trash
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            TempoDialogSecondaryButton(
-                text = stringResource(R.string.common_cancel),
-                onClick = { if (!busy) onDismiss() }
-            )
-            if (busy) TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
-        }
+    TempoConfirmationDialog(
+        title = stringResource(R.string.album_remove_title),
+        message = stringResource(R.string.album_remove_msg, trackTitle),
+        confirmLabel = stringResource(R.string.common_remove),
+        cancelLabel = stringResource(R.string.common_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        busy = busy,
+        destructive = true
+    ) {
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.album_remove_note),
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (busy) TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth())
     }
 }
 

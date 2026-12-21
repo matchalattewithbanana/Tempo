@@ -1157,6 +1157,8 @@
     <string name="artist_details_top_albums">Top Albums</string>
 
     <!-- Song Details Delete Dialog -->
+    <string name="list_bullet_item">• %1$s</string>
+    <string name="details_delete_song_identity">“%1$s” by %2$s</string>
     <string name="details_delete_song_title">Delete Song?</string>
     <string name="details_delete_song_confirmation">Are you sure you want to delete this song?</string>
     <string name="details_delete_song_warning">This will permanently delete:</string>
