@@ -8,6 +8,9 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import org.junit.Test;
 
 public class AppleMusicCsvTest {
@@ -69,6 +72,41 @@ public class AppleMusicCsvTest {
             assertEquals("Artist", row.artist());
             assertEquals("Song - Live", row.title());
         }
+    }
+
+    @Test
+    public void preservesQuotedMetadataAndRowBoundariesAcrossNewlineStyles() throws IOException {
+        Random random = new Random(0x4150504C45L);
+        String[] pieces = {"comma,", "\"quote\"", "Björk", "楽曲", "line\nbreak", "line\r\nbreak"};
+        List<List<String>> expected = new ArrayList<>();
+        StringBuilder input = new StringBuilder(
+            "\uFEFFArtist Name,Event Start Timestamp,Content Name,Album Name,Play Duration Milliseconds"
+        );
+        for (int row = 0; row < 128; row++) {
+            String artist = "Artist " + pieces[random.nextInt(pieces.length)];
+            String title = "Track " + pieces[random.nextInt(pieces.length)];
+            String album = "Album " + pieces[random.nextInt(pieces.length)];
+            expected.add(List.of(artist, title, album));
+            input.append(random.nextBoolean() ? "\n" : "\r\n")
+                .append(quote(artist))
+                .append(",2024-01-02T03:04:05Z,")
+                .append(quote(title)).append(',')
+                .append(quote(album)).append(',').append(60_000 + row);
+        }
+        try (AppleMusicCsv csv = new AppleMusicCsv(new StringReader(input.toString()))) {
+            assertTrue(csv.isPlayActivity());
+            for (int i = 0; i < expected.size(); i++) {
+                AppleMusicCsv.Row row = csv.next();
+                assertEquals("metadata for row " + i,
+                    expected.get(i), List.of(row.artist(), row.title(), row.album()));
+                assertEquals(Long.valueOf(60_000L + i), row.playedMs());
+            }
+            assertNull(csv.next());
+        }
+    }
+
+    private static String quote(String value) {
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     @Test(expected = IOException.class)
