@@ -39,13 +39,19 @@ fun TempoConfirmationDialog(
     modifier: Modifier = Modifier,
     busy: Boolean = false,
     destructive: Boolean = false,
-    alternative: TempoDialogAlternative? = null
+    alternative: TempoDialogAlternative? = null,
+    supportingContent: @Composable () -> Unit = {}
 ) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         modifier = modifier,
         title = { Text(title) },
-        text = { Text(message) },
+        text = {
+            Column {
+                Text(message)
+                supportingContent()
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !busy) {
                 Text(
