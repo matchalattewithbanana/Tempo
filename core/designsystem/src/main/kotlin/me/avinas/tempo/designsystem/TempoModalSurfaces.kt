@@ -1,6 +1,5 @@
 package me.avinas.tempo.designsystem
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -19,10 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogProperties
 
-data class TempoDialogAlternative(
-    val label: String,
-    val onClick: () -> Unit
-)
+data class TempoDialogAlternative(val label: String, val onClick: () -> Unit)
 
 /**
  * A confirmation owned by the caller. Back and outside taps request dismissal;
@@ -47,7 +43,7 @@ fun TempoConfirmationDialog(
         modifier = modifier,
         title = { Text(title) },
         text = {
-            Column {
+            TempoColumn {
                 Text(message)
                 supportingContent()
             }
@@ -65,7 +61,7 @@ fun TempoConfirmationDialog(
             }
         },
         dismissButton = {
-            Column(horizontalAlignment = Alignment.End) {
+            TempoColumn(horizontalAlignment = Alignment.End) {
                 if (alternative != null) {
                     TextButton(onClick = alternative.onClick, enabled = !busy) {
                         Text(
