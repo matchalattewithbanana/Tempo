@@ -358,7 +358,7 @@ fun SpotifyUpgradePrompt(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "$statName requires Spotify",
+                text = stringResource(R.string.spotify_required_for_stat, statName),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),

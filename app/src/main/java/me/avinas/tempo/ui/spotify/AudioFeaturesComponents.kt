@@ -307,7 +307,10 @@ fun PeriodAudioStatsCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Text(
-                    text = "${stats.averageTempo.roundToInt()} BPM",
+                    text = stringResource(
+                        R.string.spotify_average_bpm,
+                        stats.averageTempo.roundToInt()
+                    ),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),

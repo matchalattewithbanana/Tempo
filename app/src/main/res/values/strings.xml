@@ -2472,4 +2472,24 @@
     <!-- Fixed specimens in font selectors and the Takeout file illustration. -->
     <string name="font_preview_sample" translatable="false">Aa</string>
     <string name="takeout_sample_filename" translatable="false">takeout-20260919T074424Z-1-001.zip</string>
+    <string name="lastfm_imported_count">Scrobbles imported: %1$s</string>
+    <string name="lastfm_no_new_results">No new scrobbles found this time</string>
+    <string name="import_track_event_summary">Tracks: %1$d · Events: %2$d</string>
+    <string name="spotify_required_for_stat">%1$s requires Spotify</string>
+    <string name="spotify_average_bpm">%1$d BPM</string>
+    <string name="spotify_export_instructions">Get your data from %1$s, then select the StreamingHistory or endsong JSON files here.</string>
+    <string name="spotify_export_step_privacy">1. Go to %1$s</string>
+    <string name="spotify_export_step_request">2. Tap “Download your data”</string>
+    <string name="spotify_export_step_wait">3. Wait for the email (usually 24–48 hours)</string>
+    <string name="spotify_export_step_extract">4. Download and extract the ZIP file</string>
+    <string name="spotify_export_step_select">5. Select StreamingHistory*.json or endsong_*.json files</string>
+    <string name="spotify_parsing_file">Parsing %1$s…</string>
+    <string name="spotify_entry_progress">Importing %1$d of %2$d entries\nTracks: %3$d · Events: %4$d</string>
+    <string name="spotify_import_warnings">Warnings: %1$d</string>
+    <string name="spotify_report_tracks">Tracks imported</string>
+    <string name="spotify_report_events">Listening events</string>
+    <string name="spotify_report_duplicates">Duplicates skipped</string>
+    <string name="spotify_report_podcasts">Podcasts skipped</string>
+    <string name="spotify_report_low_quality">Low-quality plays skipped</string>
+    <string name="spotify_report_files">Files processed</string>
 </resources>

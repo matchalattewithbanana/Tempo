@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -193,7 +194,6 @@ private fun IdleContent(
     onImport: () -> Unit,
     onClearSelection: () -> Unit
 ) {
-    val linkColor = MaterialTheme.colorScheme.primary
     GlassCard(
         contentPadding = PaddingValues(20.dp)
     ) {
@@ -221,23 +221,7 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = buildAnnotatedString {
-                    append("Get your data from ")
-                    withLink(
-                        LinkAnnotation.Url(
-                            url = "https://spotify.com/account/privacy",
-                            styles = TextLinkStyles(
-                                style = SpanStyle(
-                                    color = linkColor,
-                                    textDecoration = TextDecoration.Underline
-                                )
-                            )
-                        )
-                    ) {
-                        append("spotify.com/account/privacy")
-                    }
-                    append(", then select the StreamingHistory or endsong JSON files here.")
-                },
+                text = privacyLink(R.string.spotify_export_instructions),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -270,7 +254,10 @@ private fun IdleContent(
                 ) {
                     Column {
                         Text(
-                            text = "${selectedUris.size} file(s) selected",
+                            text = stringResource(
+                                R.string.apple_music_import_files_selected,
+                                selectedUris.size
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
@@ -330,28 +317,11 @@ private fun IdleContent(
             Spacer(modifier = Modifier.height(8.dp))
 
             val steps = listOf(
-                buildAnnotatedString {
-                    append("1. Go to ")
-                    withLink(
-                        LinkAnnotation.Url(
-                            url = "https://spotify.com/account/privacy",
-                            styles = TextLinkStyles(
-                                style = SpanStyle(
-                                    color = linkColor,
-                                    textDecoration = TextDecoration.Underline
-                                )
-                            )
-                        )
-                    ) {
-                        append("spotify.com/account/privacy")
-                    }
-                },
-                buildAnnotatedString { append("2. Tap \"Download your data\"") },
-                buildAnnotatedString { append("3. Wait for the email (usually 24-48 hours)") },
-                buildAnnotatedString { append("4. Download and extract the ZIP file") },
-                buildAnnotatedString {
-                    append("5. Select StreamingHistory*.json or endsong_*.json files")
-                }
+                privacyLink(R.string.spotify_export_step_privacy),
+                AnnotatedString(stringResource(R.string.spotify_export_step_request)),
+                AnnotatedString(stringResource(R.string.spotify_export_step_wait)),
+                AnnotatedString(stringResource(R.string.spotify_export_step_extract)),
+                AnnotatedString(stringResource(R.string.spotify_export_step_select))
             )
 
             steps.forEach { step ->
@@ -393,21 +363,21 @@ private fun ImportingContent(importState: SpotifyJsonImportService.ImportState) 
 
             val (message, progress) = when (importState) {
                 is SpotifyJsonImportService.ImportState.Parsing -> {
-                    "Parsing ${importState.fileName}..." to
-                        (
-                            importState.filesProcessed.toFloat() /
-                                importState.totalFiles.coerceAtLeast(1)
-                            )
+                    val fraction = importState.filesProcessed.toFloat() /
+                        importState.totalFiles.coerceAtLeast(1)
+                    stringResource(R.string.spotify_parsing_file, importState.fileName) to fraction
                 }
                 is SpotifyJsonImportService.ImportState.Importing -> {
-                    "Importing ${importState.current}/${importState.total} entries\n" +
-                        (
-                            "${importState.tracksImported} tracks, " +
-                                "${importState.eventsCreated} events"
-                            ) to
-                        (importState.current.toFloat() / importState.total.coerceAtLeast(1))
+                    val label = stringResource(
+                        R.string.spotify_entry_progress,
+                        importState.current,
+                        importState.total,
+                        importState.tracksImported,
+                        importState.eventsCreated
+                    )
+                    label to (importState.current.toFloat() / importState.total.coerceAtLeast(1))
                 }
-                else -> "Preparing..." to 0f
+                else -> stringResource(R.string.deezer_import_preparing) to 0f
             }
 
             Text(
@@ -460,21 +430,24 @@ private fun CompletedContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StatRow("Tracks imported", result.tracksImported)
-            StatRow("Listening events", result.eventsCreated)
-            StatRow("Duplicates skipped", result.duplicatesSkipped)
+            StatRow(stringResource(R.string.spotify_report_tracks), result.tracksImported)
+            StatRow(stringResource(R.string.spotify_report_events), result.eventsCreated)
+            StatRow(stringResource(R.string.spotify_report_duplicates), result.duplicatesSkipped)
             if (result.podcastsSkipped > 0) {
-                StatRow("Podcasts skipped", result.podcastsSkipped)
+                StatRow(stringResource(R.string.spotify_report_podcasts), result.podcastsSkipped)
             }
             if (result.lowQualitySkipped > 0) {
-                StatRow("Low-quality plays skipped", result.lowQualitySkipped)
+                StatRow(
+                    stringResource(R.string.spotify_report_low_quality),
+                    result.lowQualitySkipped
+                )
             }
-            StatRow("Files processed", result.filesProcessed)
+            StatRow(stringResource(R.string.spotify_report_files), result.filesProcessed)
 
             if (result.errors.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "${result.errors.size} warnings",
+                    text = stringResource(R.string.spotify_import_warnings, result.errors.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = TempoWarningBright
                 )
@@ -581,5 +554,27 @@ private fun ErrorContent(message: String, onRetry: () -> Unit, onNavigateBack: (
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun privacyLink(@androidx.annotation.StringRes message: Int): AnnotatedString {
+    val address = "spotify.com/account/privacy"
+    val copy = stringResource(message, address)
+    val color = MaterialTheme.colorScheme.primary
+    if (address !in copy) return AnnotatedString(copy)
+    return buildAnnotatedString {
+        append(copy.substringBefore(address))
+        withLink(
+            LinkAnnotation.Url(
+                url = "https://$address",
+                styles = TextLinkStyles(
+                    style = SpanStyle(color = color, textDecoration = TextDecoration.Underline)
+                )
+            )
+        ) {
+            append(address)
+        }
+        append(copy.substringAfter(address))
     }
 }

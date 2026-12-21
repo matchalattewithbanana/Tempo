@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -349,7 +350,10 @@ private fun LastFmTierSelection(
         )
 
         Text(
-            text = "${numberFormat.format(discovery.totalScrobbles)} total scrobbles",
+            text = stringResource(
+                R.string.lastfm_total_scrobbles,
+                numberFormat.format(discovery.totalScrobbles)
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -560,7 +564,10 @@ private fun LastFmImportProgress(
             )
 
             Text(
-                text = "${progressData.percent}%",
+                text = stringResource(
+                    R.string.lastfm_progress_percent,
+                    progressData.percent.toString()
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
@@ -581,8 +588,11 @@ private fun LastFmImportProgress(
         if (progressData.total > 0) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "${numberFormat.format(progressData.current)} of " +
-                    "${numberFormat.format(progressData.total)} scrobbles",
+                text = stringResource(
+                    R.string.lastfm_progress,
+                    numberFormat.format(progressData.current),
+                    numberFormat.format(progressData.total)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -707,14 +717,13 @@ private fun LastFmImportComplete(
         Text(
             // A re-run whose scrobbles are already in the library must not read as a failed
             // import of "0 scrobbles".
-            text =
-            when {
-                result.totalImported > 0 ->
-                    "${numberFormat.format(result.totalImported)} scrobbles imported"
-
-                result.alreadyImported -> "Nothing new — your history is already in Tempo"
-
-                else -> "No new scrobbles found this time"
+            text = when {
+                result.totalImported > 0 -> stringResource(
+                    R.string.lastfm_imported_count,
+                    numberFormat.format(result.totalImported)
+                )
+                result.alreadyImported -> stringResource(R.string.lastfm_already_in_library)
+                else -> stringResource(R.string.lastfm_no_new_results)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -725,9 +734,11 @@ private fun LastFmImportComplete(
             // tells the user their history is complete when pages were dropped.
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text =
-                "${result.skippedPages} page(s) of history could not be fetched and were " +
-                    "skipped. Re-run the import to fill the gaps.",
+                text = pluralStringResource(
+                    R.plurals.lastfm_skipped_pages,
+                    result.skippedPages,
+                    result.skippedPages
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = StatusColors.Failure,
                 textAlign = TextAlign.Center
