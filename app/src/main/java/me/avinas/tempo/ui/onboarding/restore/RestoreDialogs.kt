@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,9 +20,7 @@ import me.avinas.tempo.data.drive.DriveBackupInfo
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
 import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogPrimaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
@@ -51,31 +47,6 @@ internal fun RestoreProgressDialog(title: String, status: String? = null, progre
                     TempoLinearLoadingIndicator(modifier = Modifier.fillMaxWidth(), progress = {
                         progress
                     })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RestoreConflictDialog(
-    onCancel: () -> Unit,
-    onSkip: () -> Unit,
-    onReplace: () -> Unit
-) {
-    Dialog(onDismissRequest = onCancel) {
-        TempoDialogSurface {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TempoDialogTitle(stringResource(R.string.restore_options))
-                TempoDialogBody(stringResource(R.string.restore_handle_conflicts))
-                TempoDialogPrimaryButton(stringResource(R.string.restore_skip_dupes), onSkip)
-                TempoDialogDangerButton(stringResource(R.string.restore_replace_all), onReplace)
-                TextButton(onClick = onCancel) {
-                    Text(stringResource(R.string.restore_cancel))
                 }
             }
         }

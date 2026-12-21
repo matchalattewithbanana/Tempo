@@ -63,12 +63,12 @@ import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.ImportConflictDialog
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSnackbar
 import me.avinas.tempo.ui.lastfm.LastFmViewModel
 import me.avinas.tempo.ui.onboarding.restore.DriveRestoreConfirmationDialog
 import me.avinas.tempo.ui.onboarding.restore.ExpandableRestoreCard
-import me.avinas.tempo.ui.onboarding.restore.RestoreConflictDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreHeader
 import me.avinas.tempo.ui.onboarding.restore.RestoreProgressDialog
 import me.avinas.tempo.ui.onboarding.restore.RestoreSectionTitle
@@ -609,7 +609,8 @@ fun RestoreScreen(
     }
 
     conflictDialogUri?.let { uri ->
-        RestoreConflictDialog(
+        ImportConflictDialog(
+            title = stringResource(R.string.restore_options),
             onCancel = viewModel::cancelImport,
             onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
             onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }

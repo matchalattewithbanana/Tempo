@@ -80,13 +80,13 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
+import me.avinas.tempo.ui.components.ImportConflictDialog
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.SettingsSwitch
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoSnackbar
@@ -466,149 +466,29 @@ fun BackupRestoreScreen(
 
     // Local Conflict Resolution Dialog
     conflictDialogUri?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelImport() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            title = {
-                Text(
-                    stringResource(R.string.settings_import_options),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.settings_import_conflict_msg),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        stringResource(R.string.backup_restore_duplicate_explanation),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
-                ) {
-                    Text(
-                        stringResource(R.string.settings_replace_existing),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            dismissButton = {
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    TextButton(onClick = { viewModel.cancelImport() }) {
-                        Text(
-                            stringResource(R.string.appearance_cancel),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_skip_duplicates),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+        ImportConflictDialog(
+            onCancel = viewModel::cancelImport,
+            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
         )
     }
 
     // Drive Restore Confirmation Dialog
     driveRestoreDialog?.let { backup ->
-        AlertDialog(
-            onDismissRequest = { viewModel.cancelDriveRestore() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-            icon = {
-                Icon(
-                    Icons.Default.CloudDownload,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = {
-                Text(
-                    stringResource(R.string.tempo_restore_from_cloud),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(
-                            R.string.backup_restore_confirm_date,
-                            displayAbsoluteTimestamp(backup.createdAt)
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.restore_backup_size,
-                            formatBytes(backup.sizeBytes)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (backup.appVersion != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.settings_backup_app_version,
-                                backup.appVersion
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.backup_restore_duplicate_explanation),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) }
-                ) {
-                    Text(
-                        stringResource(R.string.settings_replace_existing),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            dismissButton = {
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    TextButton(onClick = { viewModel.cancelDriveRestore() }) {
-                        Text(
-                            stringResource(R.string.appearance_cancel),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP)
-                        }
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_skip_duplicates),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+        val date = stringResource(
+            R.string.backup_restore_confirm_date,
+            displayAbsoluteTimestamp(backup.createdAt)
+        )
+        val size = stringResource(R.string.restore_backup_size, formatBytes(backup.sizeBytes))
+        val version = backup.appVersion?.let {
+            stringResource(R.string.settings_backup_app_version, it)
+        }
+        ImportConflictDialog(
+            onCancel = viewModel::cancelDriveRestore,
+            onSkip = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.restoreFromDrive(backup, ImportConflictStrategy.REPLACE) },
+            title = stringResource(R.string.tempo_restore_from_cloud),
+            details = listOfNotNull(date, size, version).joinToString("\n")
         )
     }
 

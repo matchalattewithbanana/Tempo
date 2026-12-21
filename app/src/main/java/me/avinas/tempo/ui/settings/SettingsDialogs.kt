@@ -47,6 +47,7 @@ import me.avinas.tempo.data.importexport.ImportConflictStrategy
 import me.avinas.tempo.data.importexport.ImportExportProgress
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.ui.components.ImportConflictDialog
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
@@ -492,52 +493,10 @@ internal fun SettingsDialogs(
     }
 
     conflictDialogUri?.let { uri ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelImport,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = TempoShapes.radius24,
-            title = {
-                Text(
-                    stringResource(R.string.settings_import_options),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.settings_import_conflict_msg),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
-                ) {
-                    Text(
-                        stringResource(R.string.settings_replace_existing),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            dismissButton = {
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    TextButton(onClick = viewModel::cancelImport) {
-                        Text(
-                            stringResource(R.string.settings_cancel),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = { viewModel.importData(uri, ImportConflictStrategy.SKIP) }
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_skip_duplicates),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+        ImportConflictDialog(
+            onCancel = viewModel::cancelImport,
+            onSkip = { viewModel.importData(uri, ImportConflictStrategy.SKIP) },
+            onReplace = { viewModel.importData(uri, ImportConflictStrategy.REPLACE) }
         )
     }
 }
