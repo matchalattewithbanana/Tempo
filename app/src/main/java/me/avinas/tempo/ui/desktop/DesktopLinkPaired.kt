@@ -167,7 +167,10 @@ internal fun PairedContent(
                         Context.CLIPBOARD_SERVICE
                     ) as ClipboardManager
                     clipboard.setPrimaryClip(
-                        ClipData.newPlainText("Tempo Token", session.authToken)
+                        ClipData.newPlainText(
+                            context.getString(R.string.desktop_clipboard_token),
+                            session.authToken
+                        )
                     )
                 },
                 contentPadding = PaddingValues(0.dp)

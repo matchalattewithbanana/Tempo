@@ -626,7 +626,7 @@ internal fun FontStyleCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            "Aa",
+            stringResource(R.string.font_preview_sample),
             fontFamily = family,
             color = if (selected) scheme.primary else scheme.onSurface,
             style = MaterialTheme.typography.titleLarge,

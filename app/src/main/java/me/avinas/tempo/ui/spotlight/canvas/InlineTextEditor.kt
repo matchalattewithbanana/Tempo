@@ -256,7 +256,7 @@ fun InlineTextEditor(
                         /* Toggle font list visibility if we had a mode for it */
                     }) {
                         Text(
-                            "Aa",
+                            stringResource(R.string.font_preview_sample),
                             color = palette.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
