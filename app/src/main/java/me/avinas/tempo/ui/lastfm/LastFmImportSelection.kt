@@ -316,9 +316,11 @@ internal fun ImportProgressContent(
                 } else {
                     0
                 }
-                val msg = "Processing ${numberFormat.format(
-                    progress.current
-                )} of ${numberFormat.format(progress.total)}"
+                val msg = stringResource(
+                    R.string.lastfm_progress,
+                    numberFormat.format(progress.current),
+                    numberFormat.format(progress.total)
+                )
                 Tuple6(
                     percent,
                     progress.phase,
@@ -330,15 +332,36 @@ internal fun ImportProgressContent(
             }
 
             is LastFmImportService.ImportProgress.Discovering -> {
-                Tuple6(0, "Discovering", progress.message, 0L, 0L, 0L)
+                Tuple6(
+                    0,
+                    stringResource(R.string.lastfm_discovering_short),
+                    progress.message,
+                    0L,
+                    0L,
+                    0L
+                )
             }
 
             is LastFmImportService.ImportProgress.Processing -> {
-                Tuple6(50, "Processing", progress.message, 0L, 0L, 0L)
+                Tuple6(
+                    50,
+                    stringResource(R.string.restore_processing),
+                    progress.message,
+                    0L,
+                    0L,
+                    0L
+                )
             }
 
             else -> {
-                Tuple6(0, "Preparing", "Starting import...", 0L, 0L, 0L)
+                Tuple6(
+                    0,
+                    stringResource(R.string.deezer_import_preparing),
+                    stringResource(R.string.lastfm_starting_import),
+                    0L,
+                    0L,
+                    0L
+                )
             }
         }
 
@@ -369,7 +392,7 @@ internal fun ImportProgressContent(
             )
 
             Text(
-                text = "$progressPercent%",
+                text = stringResource(R.string.lastfm_progress_percent, progressPercent.toString()),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
@@ -408,15 +431,15 @@ internal fun ImportProgressContent(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 StatItem(
-                    label = "Events",
+                    label = stringResource(R.string.lastfm_events),
                     value = numberFormat.format(eventsCreated)
                 )
                 StatItem(
-                    label = "Archived",
+                    label = stringResource(R.string.lastfm_archived),
                     value = numberFormat.format(archived)
                 )
                 StatItem(
-                    label = "Total",
+                    label = stringResource(R.string.lastfm_total),
                     value = numberFormat.format(total)
                 )
             }
@@ -433,7 +456,7 @@ internal fun ImportProgressContent(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Cancel Import",
+                text = stringResource(R.string.lastfm_cancel_import),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
