@@ -142,13 +142,13 @@ jobs:
 
       - name: Report current UI adoption metrics
         run: |
-          python3 scripts/debt_report.py --markdown > "$RUNNER_TEMP/ui-adoption-metrics.md"
+          mkdir -p "$RUNNER_TEMP/quality"
+          python3 scripts/debt_report.py --markdown --text-sites "$RUNNER_TEMP/quality/text-sites.tsv" > "$RUNNER_TEMP/ui-adoption-metrics.md"
           cat "$RUNNER_TEMP/ui-adoption-metrics.md"
           cat "$RUNNER_TEMP/ui-adoption-metrics.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate quality scorecard and translation inventory
         run: |
-          mkdir -p "$RUNNER_TEMP/quality"
           python3 scripts/quality_scorecard.py --missing "$RUNNER_TEMP/quality/missing-keys.tsv" > "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md"
           cat "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md" >> "$GITHUB_STEP_SUMMARY"
 
