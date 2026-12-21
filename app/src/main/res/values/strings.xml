@@ -2396,6 +2396,19 @@
     <string name="lastfm_disconnect_last_fm">Disconnect Last.fm</string>
 
     <!-- Musicolet -->
+    <string name="musicolet_read_backup">Reading backup…</string>
+    <string name="musicolet_read_file">Reading %1$s…</string>
+    <string name="musicolet_progress">Plays imported: %1$d of %2$d\nTracks: %3$d · Events: %4$d</string>
+    <string name="musicolet_count">%1$d</string>
+    <string name="musicolet_anchored">Undated plays placed at the start of each song’s history: %1$d.</string>
+    <string name="musicolet_undated">Undated plays left out: %1$d. Import again with “Include undated plays” to keep them.</string>
+    <string name="musicolet_unmatched">Plays without a song title: %1$d. These songs are missing from the backup’s song list, so Tempo could not import those plays.</string>
+    <string name="musicolet_songs">Songs with plays</string>
+    <string name="musicolet_events">Listening events</string>
+    <string name="musicolet_tracks">New tracks</string>
+    <string name="musicolet_duplicates">Already in Tempo</string>
+    <string name="musicolet_months">Monthly files read</string>
+    <string name="musicolet_anchors">Exact last-played times</string>
     <string name="musicolet_skipped_plays">Some plays could not be given a distinct time and were skipped (%1$d).</string>
     <string name="musicolet_import_from_a_musicolet_backup">Import from a Musicolet backup</string>
     <string name="musicolet_in_musicolet_open_settings_backup">In Musicolet, open Settings → Backup and restore → Backup now. Musicolet writes a ZIP wherever you choose; select that ZIP here. You do not need to unzip it.</string>

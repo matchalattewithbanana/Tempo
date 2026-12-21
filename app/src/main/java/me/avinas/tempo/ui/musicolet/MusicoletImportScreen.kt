@@ -315,20 +315,31 @@ private fun ImportingContent(importState: MusicoletImportService.ImportState) {
 
             val (message, progress) =
                 when (importState) {
-                    is MusicoletImportService.ImportState.Parsing ->
-                        "Reading ${importState.fileName.ifBlank { "backup" }}..." to
-                            (
-                                importState.filesProcessed.toFloat() /
-                                    importState.totalFiles.coerceAtLeast(1)
-                                )
+                    is MusicoletImportService.ImportState.Parsing -> {
+                        val label = if (importState.fileName.isBlank()) {
+                            stringResource(R.string.musicolet_read_backup)
+                        } else {
+                            stringResource(R.string.musicolet_read_file, importState.fileName)
+                        }
+                        val fraction = importState.filesProcessed.toFloat() /
+                            importState.totalFiles.coerceAtLeast(1)
+                        label to fraction
+                    }
 
-                    is MusicoletImportService.ImportState.Importing ->
-                        "Importing ${importState.current} of ${importState.total} plays\n" +
-                            "${importState.tracksImported} tracks, " +
-                            "${importState.eventsCreated} events" to
-                            (importState.current.toFloat() / importState.total.coerceAtLeast(1))
+                    is MusicoletImportService.ImportState.Importing -> {
+                        val label = stringResource(
+                            R.string.musicolet_progress,
+                            importState.current,
+                            importState.total,
+                            importState.tracksImported,
+                            importState.eventsCreated
+                        )
+                        val fraction = importState.current.toFloat() /
+                            importState.total.coerceAtLeast(1)
+                        label to fraction
+                    }
 
-                    else -> "Preparing..." to 0f
+                    else -> stringResource(R.string.deezer_import_preparing) to 0f
                 }
 
             Text(
@@ -386,15 +397,18 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            StatRow("Songs with plays", result.songsImported)
-            StatRow("Listening events", result.eventsCreated)
-            StatRow("New tracks", result.tracksImported)
-            StatRow("Already in Tempo", result.duplicatesSkipped)
+            StatRow(stringResource(R.string.musicolet_songs), result.songsImported)
+            StatRow(stringResource(R.string.musicolet_events), result.eventsCreated)
+            StatRow(stringResource(R.string.musicolet_tracks), result.tracksImported)
+            StatRow(stringResource(R.string.musicolet_duplicates), result.duplicatesSkipped)
             if (result.periodFilesRead > 0) {
-                StatRow("Monthly files read", result.periodFilesRead)
+                StatRow(stringResource(R.string.musicolet_months), result.periodFilesRead)
             }
             if (result.lastPlayedAnchors > 0) {
-                StatRow("Exact last-played times", result.lastPlayedAnchors.toInt())
+                StatRow(
+                    stringResource(R.string.musicolet_anchors),
+                    result.lastPlayedAnchors
+                )
             }
 
             val period = formatPeriod(result.earliestPlayMs, result.latestPlayMs)
@@ -410,14 +424,13 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
             if (result.undatedPlays > 0) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text =
-                    if (result.anchoredUndatedPlays > 0) {
-                        "${result.anchoredUndatedPlays} plays had no date in Musicolet and were " +
-                            "placed at the start of their song's history."
+                    text = if (result.anchoredUndatedPlays > 0) {
+                        stringResource(
+                            R.string.musicolet_anchored,
+                            result.anchoredUndatedPlays
+                        )
                     } else {
-                        "${result.undatedPlays} plays had no date in Musicolet and were " +
-                            "left out. " +
-                            "Import again with \"Include undated plays\" to keep them."
+                        stringResource(R.string.musicolet_undated, result.undatedPlays)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -428,9 +441,10 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
             if (result.unmatchedPeriodPlays > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text =
-                    "${result.unmatchedPeriodPlays} plays belong to songs that are no longer " +
-                        "in the backup's song list, so they had no title to import.",
+                    text = stringResource(
+                        R.string.musicolet_unmatched,
+                        result.unmatchedPeriodPlays
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -467,7 +481,7 @@ private fun CompletedContent(result: MusicoletImportService.ImportResult, onDone
 }
 
 @Composable
-private fun StatRow(label: String, value: Int) {
+private fun StatRow(label: String, value: Number) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -478,7 +492,7 @@ private fun StatRow(label: String, value: Int) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = value.toString(),
+            text = stringResource(R.string.musicolet_count, value.toLong()),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
