@@ -39,6 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.applemusic.AppleMusicImportService
 import me.avinas.tempo.ui.applemusic.AppleMusicImportViewModel.State
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +49,7 @@ fun AppleMusicImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: AppleMusicImportViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val files by viewModel.files.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
@@ -84,6 +88,16 @@ fun AppleMusicImportScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                ImportStepHeading(
+                    when {
+                        state is State.Importing -> ImportStep.PROGRESS
+                        state == State.Ready -> {
+                            if (files.isNotEmpty()) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (val current = state) {
                     State.Ready -> {
                         Text(
@@ -105,7 +119,10 @@ fun AppleMusicImportScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Button(onClick = viewModel::start, enabled = files.isNotEmpty()) {
+                        Button(
+                            onClick = { reviewImport(files.size, viewModel::start) },
+                            enabled = files.isNotEmpty()
+                        ) {
                             Text(stringResource(R.string.apple_music_import_start))
                         }
                     }

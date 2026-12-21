@@ -1045,6 +1045,7 @@
     <string name="stats_range_month">Month</string>
     <string name="stats_range_year">Year</string>
     <string name="stats_range_all_time">All Time</string>
+    <string name="stats_load_failed">Could not load your rankings. Try again.</string>
     <string name="stats_error_title">Something went wrong</string>
     <string name="stats_error_retry">Retry</string>
     <string name="nav_home">Home</string>
@@ -2575,4 +2576,33 @@
     <string name="sample_right_arrow" translatable="false">→</string>
     <string name="sample_accent_example" translatable="false">#008E77</string>
     <string name="sample_palette_example" translatable="false">#78ABCD</string>
+    <string name="import_step_provider">Choose a provider</string>
+    <string name="import_step_source">Choose what to import</string>
+    <string name="import_step_preview">Review your selection</string>
+    <string name="import_step_confirm">Confirm import</string>
+    <string name="import_step_progress">Import in progress</string>
+    <string name="import_step_result">Import result</string>
+    <string name="import_step_count">Step %1$d of %2$d</string>
+    <string name="import_step_progress_action">Start import</string>
+    <string name="import_review_explanation">Tempo will read your selection and add eligible plays to your listening history.</string>
+    <plurals name="import_review_files">
+        <item quantity="one">%1$d file selected</item>
+        <item quantity="other">%1$d files selected</item>
+    </plurals>
+    <string name="phase3_details_load_failed">Could not load these listening details.</string>
+    <string name="phase3_profile_load_failed">Some profile information could not load.</string>
+    <string name="phase3_spotlight_load_failed">Could not load this Spotlight period.</string>
+    <string name="setup_progress">Setup step %1$d of %2$d</string>
+    <string name="setup_checklist_title">Set up your listening history</string>
+    <string name="setup_task_intro">How Tempo works</string>
+    <string name="setup_task_privacy">Review privacy</string>
+    <string name="setup_task_battery">Review battery settings</string>
+    <string name="setup_complete_status">Ready</string>
+    <string name="setup_pending_status">To do</string>
+    <string name="setup_optional_status">Optional</string>
+    <string name="setup_skip_intro">Skip the introduction</string>
+    <string name="setup_finish_title">Finish setup</string>
+    <string name="setup_finish_description">Allow notification access so Tempo can track new plays.</string>
+    <string name="history_delete_queued">Play will be deleted</string>
+    <string name="history_delete_undo">Undo</string>
 </resources>

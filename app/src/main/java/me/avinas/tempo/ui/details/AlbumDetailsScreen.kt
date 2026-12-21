@@ -11,12 +11,10 @@ package me.avinas.tempo.ui.details
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,25 +39,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,21 +61,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
@@ -94,28 +79,20 @@ import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.ShareSnapshot
 import me.avinas.tempo.ui.components.SnapshotShareDialog
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogShape
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoDropdownMenu
 import me.avinas.tempo.ui.components.TempoDropdownMenuItem
 import me.avinas.tempo.ui.components.TempoIcons
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.effects.tempoListMotion
-import me.avinas.tempo.ui.effects.tempoTiltSurface
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.ScreenStateContent
+import me.avinas.tempo.ui.state.ScreenStateEmpty
+import me.avinas.tempo.ui.state.resolveUiState
 import me.avinas.tempo.ui.theme.GlassFrostMedium
 import me.avinas.tempo.ui.theme.LocalTempoPalette
-import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.premiumClickable
 
 @Composable
@@ -127,7 +104,6 @@ fun AlbumDetailsScreen(
     onNavigateToAlbum: (Long) -> Unit = {},
     viewModel: AlbumDetailsViewModel = hiltViewModel()
 ) {
-    val appearancePalette = LocalTempoPalette.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coverArtwork by viewModel.coverArtwork.collectAsStateWithLifecycle(initialValue = null)
     val releaseMetadata by viewModel.releaseMetadata.collectAsStateWithLifecycle(
@@ -163,55 +139,32 @@ fun AlbumDetailsScreen(
         }
     }
 
-    when {
-        uiState.isLoading -> AlbumDetailsLoadingSkeleton()
-
-        albumDetails != null -> AlbumDetailsContent(
-            albumDetails = albumDetails,
+    val screenState = resolveUiState(
+        snapshot = albumDetails,
+        loading = uiState.isLoading,
+        failed = uiState.error != null,
+        failure = LoadIssue.DETAILS
+    )
+    ScreenStateContent(
+        state = screenState,
+        retry = viewModel::refresh,
+        loading = { AlbumDetailsLoadingSkeleton() },
+        empty = { ScreenStateEmpty(R.string.album_not_found) }
+    ) { loaded ->
+        AlbumDetailsContent(
+            albumDetails = loaded,
             isEditMode = uiState.isEditMode,
-            refreshError = uiState.error,
+            refreshError = null,
             onRetry = viewModel::refresh,
             onNavigateBack = onNavigateBack,
             onNavigateToSong = onNavigateToSong,
             onNavigateToArtist = onNavigateToArtist,
             onNavigateToAlbum = onNavigateToAlbum,
             onToggleEdit = viewModel::toggleEditMode,
-            onEditMetadata = { viewModel.openMetadataEditor(albumDetails.album) },
+            onEditMetadata = { viewModel.openMetadataEditor(loaded.album) },
             onAddClick = viewModel::openAddDialog,
             onRemoveTrack = viewModel::requestRemove
         )
-
-        else -> Box(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Album,
-                    contentDescription = null,
-                    tint = TempoError.copy(alpha = 0.7f),
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = stringResource(uiState.error ?: R.string.album_not_found),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                OutlinedButton(
-                    onClick = viewModel::refresh,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(0.8.dp, appearancePalette.border.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = appearancePalette.onSurface
-                    )
-                ) {
-                    Text(stringResource(R.string.common_retry))
-                }
-            }
-        }
     }
 
     uiState.metadataDraft?.let { draft ->

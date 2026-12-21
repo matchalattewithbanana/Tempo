@@ -49,6 +49,11 @@ enum class SettingsDestination(
         titleRes = R.string.settings_backup_restore,
         subtitleRes = R.string.settings_backup_restore_desc
     ),
+    IMPORT_PROVIDERS(
+        owner = SettingsSection.DATA,
+        titleRes = R.string.settings_import_history,
+        subtitleRes = R.string.import_step_provider
+    ),
     SPOTIFY_JSON_IMPORT(
         owner = SettingsSection.DATA,
         titleRes = R.string.settings_import_spotify_json,

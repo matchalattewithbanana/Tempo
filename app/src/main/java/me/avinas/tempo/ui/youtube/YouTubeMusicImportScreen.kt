@@ -63,6 +63,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.youtube.YouTubeMusicImportService
 import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.imports.ImportSelectionPreview
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
 import me.avinas.tempo.ui.theme.TempoWarningBright
@@ -75,6 +79,7 @@ fun YouTubeMusicImportScreen(
     viewModel: YouTubeMusicImportViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -99,9 +104,6 @@ fun YouTubeMusicImportScreen(
             contract = ActivityResultContracts.OpenMultipleDocuments()
         ) { uris ->
             selectedUris = uris
-            if (uris.isNotEmpty()) {
-                viewModel.importFiles(context, uris)
-            }
         }
 
     androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
@@ -155,8 +157,31 @@ fun YouTubeMusicImportScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
+                ImportStepHeading(
+                    when {
+                        screenState is YouTubeMusicImportUiState.Importing -> ImportStep.PROGRESS
+                        screenState is YouTubeMusicImportUiState.Idle -> {
+                            if (selectedUris.isNotEmpty()) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (screenState) {
                     is YouTubeMusicImportUiState.Idle -> {
+                        if (selectedUris.isNotEmpty()) {
+                            ImportSelectionPreview(
+                                fileCount = selectedUris.size,
+                                onReview = {
+                                    val selection = selectedUris.toList()
+                                    reviewImport(selection.size) {
+                                        selectedUris = emptyList()
+                                        viewModel.importFiles(context, selection)
+                                    }
+                                },
+                                onClear = { selectedUris = emptyList() }
+                            )
+                        }
                         IdleContent(
                             onSelectFiles = {
                                 filePickerLauncher.launch(

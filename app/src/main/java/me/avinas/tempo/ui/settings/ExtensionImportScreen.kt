@@ -53,13 +53,13 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.desktop.ExtensionPlaysImportService
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 import me.avinas.tempo.ui.theme.GlassFrostSoft
 import me.avinas.tempo.ui.theme.TempoError
-import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.TempoSuccessBright
 import me.avinas.tempo.ui.theme.TempoWarningBright
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextSecondary
 
 /**
  * Screen for importing plays exported from the Tempo Stats browser extension.
@@ -70,6 +70,7 @@ fun ExtensionImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: ExtensionImportViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val selectedUris by viewModel.selectedUris.collectAsStateWithLifecycle()
@@ -146,6 +147,16 @@ fun ExtensionImportScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
+                ImportStepHeading(
+                    when {
+                        uiState is ExtensionImportUiState.Importing -> ImportStep.PROGRESS
+                        uiState is ExtensionImportUiState.Idle -> {
+                            if (selectedUris.isNotEmpty()) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (val state = uiState) {
                     ExtensionImportUiState.Idle -> {
                         IdleContent(
@@ -159,7 +170,7 @@ fun ExtensionImportScreen(
                                     )
                                 )
                             },
-                            onImport = { viewModel.startImport() }
+                            onImport = { reviewImport(selectedUris.size, viewModel::startImport) }
                         )
                     }
 

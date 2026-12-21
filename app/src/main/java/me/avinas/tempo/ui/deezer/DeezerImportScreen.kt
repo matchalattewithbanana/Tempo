@@ -38,7 +38,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,9 +58,9 @@ import me.avinas.tempo.data.deezer.DeezerDataImportService
 import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextSecondary
-import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.imports.ImportStep
+import me.avinas.tempo.ui.imports.ImportStepHeading
+import me.avinas.tempo.ui.imports.rememberImportReview
 
 private val DeezerPurple = BrandColors.Deezer
 
@@ -78,6 +77,7 @@ fun DeezerImportScreen(
     onNavigateBack: () -> Unit,
     viewModel: DeezerImportViewModel = hiltViewModel()
 ) {
+    val reviewImport = rememberImportReview()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -144,6 +144,16 @@ fun DeezerImportScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
+                ImportStepHeading(
+                    when {
+                        uiState is DeezerImportUiState.Importing -> ImportStep.PROGRESS
+                        uiState is DeezerImportUiState.Idle -> {
+                            if (selectedUri != null) ImportStep.PREVIEW else ImportStep.SOURCE
+                        }
+                        else -> ImportStep.RESULT
+                    }
+                )
+
                 when (val state = uiState) {
                     DeezerImportUiState.Idle -> {
                         IdleContent(
@@ -153,7 +163,9 @@ fun DeezerImportScreen(
                             },
                             onClear = { selectedUri = null },
                             onImport = {
-                                selectedUri?.let { viewModel.importFile(context, it) }
+                                selectedUri?.let { uri ->
+                                    reviewImport(1) { viewModel.importFile(context, uri) }
+                                }
                             }
                         )
                     }

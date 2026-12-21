@@ -52,6 +52,9 @@ fun OnboardingFooter(
             .padding(horizontal = adaptiveSizeByCategory(24.dp, 22.dp, 20.dp)),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        LocalSetupPosition.current?.let { position ->
+            SetupProgress(position, Modifier.padding(bottom = 8.dp))
+        }
         // ponytail: press is 1:1 with the finger — scale + light haptic, same
         // idiom as premiumClickable / bottom nav. Elevation-only felt dead.
         val haptic = LocalHapticFeedback.current

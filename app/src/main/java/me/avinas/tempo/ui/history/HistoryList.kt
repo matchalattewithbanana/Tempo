@@ -63,6 +63,10 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoIcons
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.UiState
+import me.avinas.tempo.ui.state.resolveUiState
+import me.avinas.tempo.ui.state.screenStateItems
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +103,7 @@ fun SwipeToDeleteHistoryItem(
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
                 showDeleteDialog = false
+                scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
                 onDelete()
             },
             onDismiss = {
@@ -169,6 +174,7 @@ fun HistoryListContent(
     onRetryLoad: () -> Unit,
     listState: LazyListState,
     viewModel: HistoryViewModel,
+    onDeleteEvent: (Long) -> Unit,
     onNavigateToTrack: (Long) -> Unit,
     // View mode and archive data
     viewMode: HistoryViewMode = HistoryViewMode.UNIFIED,
@@ -186,7 +192,8 @@ fun HistoryListContent(
     onLoadMoreLastFm: () -> Unit = {},
     onViewModeChange: (HistoryViewMode) -> Unit = {},
     searchQuery: String = "",
-    onClearSearch: () -> Unit = {}
+    onClearSearch: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     // NOTE: no manual scroll-to-item clamp here. The previous workaround
     // computed its own item count and issued requestScrollToItem() mid-fling,
@@ -195,7 +202,7 @@ fun HistoryListContent(
     // Lazy clamps an out-of-range index internally; filter/search resets
     // recreate listState (see HistoryScreen remember keys) so the index is 0.
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
@@ -215,41 +222,33 @@ fun HistoryListContent(
                 }
             }
 
-            // Empty State
-            val allEmpty = groupedItems.isEmpty() &&
-                lastFmGroupedItems.isEmpty() && archiveItems.isEmpty()
-            if (isLoading && allEmpty) {
-                item(key = "history_skeleton") {
-                    me.avinas.tempo.ui.components.TempoHistoryLoadingSkeleton()
-                }
-            }
-            if (!isLoading && loadFailed) {
-                item(key = "history_load_error") {
-                    me.avinas.tempo.ui.components.LoadErrorNotice(
-                        stringResource(
-                            if (allEmpty) {
-                                R.string.history_load_failed
-                            } else {
-                                R.string.listen_refresh_failed
-                            }
-                        ),
-                        onRetryLoad
-                    )
-                }
-            }
-            if (!isLoading && allEmpty && !loadFailed && !lastFmFailed &&
-                !isLoadingMoreLastFm && !isLoadingArchive && !archiveLoadFailed
-            ) {
-                item(key = "empty_state") {
-                    if (searchQuery.isNotBlank()) {
-                        SearchEmptyState(
-                            query = searchQuery,
-                            onClear = onClearSearch
-                        )
-                    } else {
-                        HistoryEmptyState()
+            val hasRows = groupedItems.isNotEmpty() ||
+                lastFmGroupedItems.isNotEmpty() || archiveItems.isNotEmpty()
+            val state = resolveUiState(
+                snapshot = Unit.takeIf { hasRows },
+                loading = isLoading,
+                failed = loadFailed,
+                failure = LoadIssue.HISTORY
+            )
+            // Secondary sources render their own progress and retry rows below.
+            val secondaryStatus = lastFmFailed || isLoadingMoreLastFm ||
+                isLoadingArchive || archiveLoadFailed
+            if (state != UiState.Empty || !secondaryStatus) {
+                screenStateItems(
+                    state = state,
+                    loadingKey = "history_skeleton",
+                    errorKey = "history_load_error",
+                    emptyKey = "empty_state",
+                    retry = onRetryLoad,
+                    skeleton = { me.avinas.tempo.ui.components.TempoHistoryLoadingSkeleton() },
+                    empty = {
+                        if (searchQuery.isNotBlank()) {
+                            SearchEmptyState(query = searchQuery, onClear = onClearSearch)
+                        } else {
+                            HistoryEmptyState()
+                        }
                     }
-                }
+                )
             }
 
             // SECTION 1: Recent Activity (Live Tracking)
@@ -276,7 +275,7 @@ fun HistoryListContent(
                 ) { item ->
                     SwipeToDeleteHistoryItem(
                         item = item,
-                        onDelete = { viewModel.deleteListeningEvent(item.id) },
+                        onDelete = { onDeleteEvent(item.id) },
                         onClick = { onNavigateToTrack(item.track_id) },
                         onMarkContent = viewModel::markContent,
                         onMarkArtist = viewModel::markArtistContent
@@ -340,7 +339,7 @@ fun HistoryListContent(
                     ) { item ->
                         SwipeToDeleteHistoryItem(
                             item = item,
-                            onDelete = { viewModel.deleteListeningEvent(item.id) },
+                            onDelete = { onDeleteEvent(item.id) },
                             onClick = { onNavigateToTrack(item.track_id) },
                             onMarkContent = viewModel::markContent,
                             onMarkArtist = viewModel::markArtistContent

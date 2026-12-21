@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Celebration
@@ -36,15 +34,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -52,8 +48,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
-import me.avinas.tempo.data.local.entities.UserLevel
-import me.avinas.tempo.data.repository.GamificationRepository
 import me.avinas.tempo.data.repository.observeClockChanges
 import me.avinas.tempo.data.repository.withCurrentArtwork
 import me.avinas.tempo.data.stats.InsightCardData
@@ -65,9 +59,7 @@ import me.avinas.tempo.ui.appearance.AppearanceStatsRange
 import me.avinas.tempo.ui.components.LevelUpOverlay
 import me.avinas.tempo.ui.components.LiveNowPlayingCard
 import me.avinas.tempo.ui.components.LocalWalkthroughController
-import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoEmblemStyle
-import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TimePeriodMenu
 import me.avinas.tempo.ui.components.WalkthroughStep
 import me.avinas.tempo.ui.home.components.HabitInsightData
@@ -79,8 +71,12 @@ import me.avinas.tempo.ui.home.components.RateAppBottomSheet
 import me.avinas.tempo.ui.home.components.SpotlightStoryCard
 import me.avinas.tempo.ui.home.components.TodaysListenWidget
 import me.avinas.tempo.ui.home.components.TodaysOverviewOverlay
-import me.avinas.tempo.ui.profile.CompactLevelRing
+import me.avinas.tempo.ui.onboarding.FinishSetupCard
+import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.resolveUiState
+import me.avinas.tempo.ui.state.screenStateItems
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
 import me.avinas.tempo.ui.theme.InsightAcousticness
@@ -108,10 +104,18 @@ fun HomeScreen(
     onNavigateToSpotlight: (TimeRange?, Boolean) -> Unit,
     onNavigateToSupportedApps: () -> Unit,
     onNavigateToProfile: () -> Unit = {},
+    onResumeSetup: (() -> Unit)? = null,
     scrollToTop: Boolean = false,
     onScrollToTopHandled: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val setupContext = LocalContext.current
+    var trackingReady by remember(setupContext) {
+        mutableStateOf(isNotificationListenerEnabled(setupContext))
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        trackingReady = isNotificationListenerEnabled(setupContext)
+    }
     val dashboardState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackArtwork by viewModel.trackArtwork.collectAsStateWithLifecycle(
         initialValue = emptyMap()
@@ -297,27 +301,32 @@ fun HomeScreen(
                         )
                     }
 
-                    if (uiState.loadFailed && !flags.isLoading) {
-                        item(key = "load_error") {
-                            me.avinas.tempo.ui.components.LoadErrorNotice(
-                                message = stringResource(
-                                    when {
-                                        uiState.hasData -> R.string.listen_refresh_failed
-                                        uiState.hasLoadedTotals -> R.string.home_partial_load_failed
-                                        else -> R.string.home_load_failed
-                                    }
-                                ),
-                                onRetry = { scope.launch { viewModel.refresh() } }
+                    if (!trackingReady && onResumeSetup != null) {
+                        item(key = "finish_setup") {
+                            FinishSetupCard(
+                                onResume = onResumeSetup,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                     }
-
-                    if (!uiState.hasLoadedTotals && flags.isLoading) {
-                        item(key = "loading") {
-                            me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton()
+                    val state = resolveUiState(
+                        snapshot = uiState.takeIf { it.hasData },
+                        loading = flags.isLoading && !uiState.hasLoadedTotals,
+                        failed = uiState.loadFailed && !flags.isLoading,
+                        failure = if (uiState.hasLoadedTotals) {
+                            LoadIssue.HOME_SECTIONS
+                        } else {
+                            LoadIssue.HOME
                         }
-                    } else if (uiState.hasLoadedTotals && !uiState.hasData) {
-                        item(key = "empty") {
+                    )
+                    screenStateItems(
+                        state = state,
+                        loadingKey = "loading",
+                        errorKey = "load_error",
+                        emptyKey = "empty",
+                        retry = { scope.launch { viewModel.refresh() } },
+                        skeleton = { me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton() },
+                        empty = {
                             me.avinas.tempo.ui.components.EmptyState(
                                 modifier = Modifier.fillMaxWidth(),
                                 timeRange =
@@ -325,7 +334,7 @@ fun HomeScreen(
                                 onCheckSupportedApps = onNavigateToSupportedApps
                             )
                         }
-                    }
+                    )
                     appearance.homeOrder.filter {
                         it !in appearance.hiddenHomeSections
                     }.forEach { section ->

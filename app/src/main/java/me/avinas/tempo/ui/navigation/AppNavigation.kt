@@ -49,6 +49,7 @@ import me.avinas.tempo.ui.components.TempoPrimaryNavigation
 import me.avinas.tempo.ui.components.tempoAdaptiveLayout
 import me.avinas.tempo.ui.desktop.DesktopLinkScreen
 import me.avinas.tempo.ui.home.HomeScreen
+import me.avinas.tempo.ui.imports.ImportProviderPicker
 import me.avinas.tempo.ui.lastfm.LastFmImportScreen
 import me.avinas.tempo.ui.settings.BackgroundProtectionScreen
 import me.avinas.tempo.ui.settings.BackupRestoreScreen
@@ -97,6 +98,7 @@ private fun NavHostController.safeNavigate(route: String) {
 private fun NavHostController.navigateSettingsDestination(destination: SettingsDestination) {
     if (!destination.isAvailableOnDevice(OemBackgroundHelper.isXiaomiDevice())) return
     when (destination) {
+        SettingsDestination.IMPORT_PROVIDERS -> navigate(Screen.ImportProviders.route)
         SettingsDestination.BACKUP -> navigate(Screen.BackupRestore.route)
         SettingsDestination.SUPPORTED_APPS -> navigate(Screen.SupportedApps.route)
         SettingsDestination.BACKGROUND_PROTECTION -> navigate(Screen.BackgroundProtection.route)
@@ -120,7 +122,9 @@ private fun NavHostController.navigateSettingsDestination(destination: SettingsD
 fun AppNavigation(
     walkthroughController: me.avinas.tempo.ui.components.WalkthroughController,
     navigationTrigger: String? = null,
-    onWidgetNavigationHandled: () -> Unit = {}
+    onWidgetNavigationHandled: () -> Unit = {},
+    onResumeSetup: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
     val reducedMotion = rememberReducedMotion()
@@ -196,7 +200,7 @@ fun AppNavigation(
             )
 
     // The primary destinations share this backdrop during navigation.
-    DeepOceanBackground {
+    DeepOceanBackground(modifier) {
         me.avinas.tempo.ui.components.WalkthroughOverlay(
             controller = walkthroughController
         ) {
@@ -304,6 +308,7 @@ fun AppNavigation(
                             ).collectAsStateWithLifecycle()
                             me.avinas.tempo.ui.home.HomeScreen(
                                 scrollToTop = scrollToTop,
+                                onResumeSetup = onResumeSetup,
                                 onScrollToTopHandled = {
                                     entry.savedStateHandle[SCROLL_TO_TOP_KEY] = false
                                 },
@@ -520,6 +525,13 @@ fun AppNavigation(
                         composable(Screen.BackgroundProtection.route) {
                             BackgroundProtectionScreen(
                                 onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(Screen.ImportProviders.route) {
+                            ImportProviderPicker(
+                                onChoose = navController::navigateSettingsDestination,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 
