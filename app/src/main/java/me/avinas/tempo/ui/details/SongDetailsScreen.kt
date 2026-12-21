@@ -73,7 +73,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -147,6 +146,7 @@ import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.data.stats.TrackEngagement
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.FrostedIconButton
@@ -671,21 +671,16 @@ fun SongDetailsContent(
     }
 
     if (confirmAlbumReset) {
-        AlertDialog(
-            onDismissRequest = { confirmAlbumReset = false },
-            title = { Text(stringResource(R.string.manual_album_membership_reset)) },
-            text = { Text(stringResource(R.string.manual_album_membership_reset_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmAlbumReset = false
-                    viewModel.resetManualAlbumMembership()
-                }) { Text(stringResource(R.string.manual_album_membership_reset)) }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.manual_album_membership_reset),
+            message = stringResource(R.string.manual_album_membership_reset_confirm),
+            confirmLabel = stringResource(R.string.manual_album_membership_reset),
+            cancelLabel = stringResource(R.string.settings_cancel),
+            onConfirm = {
+                confirmAlbumReset = false
+                viewModel.resetManualAlbumMembership()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmAlbumReset = false }) {
-                    Text(stringResource(R.string.settings_cancel))
-                }
-            }
+            onDismiss = { confirmAlbumReset = false }
         )
     }
 
