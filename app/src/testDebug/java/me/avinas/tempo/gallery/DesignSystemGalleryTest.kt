@@ -18,7 +18,8 @@ class DesignSystemGalleryTest {
     fun capturePages() {
         val preset = AppearancePreset.valueOf(System.getProperty("tempo.gallery"))
         val tone = AppearanceTone.valueOf(System.getProperty("tempo.galleryTone"))
-        val directory = "src/test/screenshots/gallery/$preset/$tone"
+        val root = requireNotNull(System.getProperty("tempo.galleryOutput"))
+        val directory = "$root/$preset/$tone"
         for (page in GalleryPage.entries) {
             for (percent in listOf(100, 130, 200)) {
                 captureRoboImage(filePath = "$directory/${page}_$percent.png") {

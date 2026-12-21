@@ -27,7 +27,8 @@ class GalleryModalTest {
     fun captureOpenWindows() {
         val preset = AppearancePreset.valueOf(System.getProperty("tempo.gallery"))
         val tone = AppearanceTone.valueOf(System.getProperty("tempo.galleryTone"))
-        val directory = "src/test/screenshots/gallery/$preset/$tone"
+        val root = requireNotNull(System.getProperty("tempo.galleryOutput"))
+        val directory = "$root/$preset/$tone"
         val sample = mutableStateOf<Pair<GalleryOverlay, Int>?>(null)
         compose.setContent {
             sample.value?.let { (overlay, percent) ->

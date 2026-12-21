@@ -6,11 +6,15 @@ the feedback page. The gallery uses sample data and reduced motion.
 
 ## Screenshot review
 
-On a CI runner, record one preset and tone at a time. Routine test runs exclude
-the gallery to keep the render cost bounded.
+For pull requests that change the gallery or its tests, CI captures the 24 ABYSS
+dark samples with one worker. Download `tempo-gallery-review` to inspect them.
+These images stay under the build directory. CI never accepts new references.
+
+For a separate review batch, record one preset and tone at a time. The gallery
+property restricts the run to gallery tests. Omit it for normal verification.
 
 ```sh
-./gradlew :app:recordRoborazziDebug --tests 'me.avinas.tempo.gallery.*' \
+./gradlew :app:recordRoborazziDebug \
   -Ptempo.gallery=ABYSS -Ptempo.galleryTone=DARK --max-workers=1
 ```
 

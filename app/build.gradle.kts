@@ -271,7 +271,13 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     if (preset == null) {
         exclude("me/avinas/tempo/gallery/**")
     } else {
+        include("me/avinas/tempo/gallery/**")
         systemProperty("tempo.gallery", preset)
+        systemProperty(
+            "tempo.galleryOutput",
+            providers.gradleProperty("tempo.galleryOutput")
+                .getOrElse("src/test/screenshots/gallery")
+        )
         systemProperty(
             "tempo.galleryTone",
             providers.gradleProperty("tempo.galleryTone").getOrElse("DARK")
