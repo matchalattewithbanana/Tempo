@@ -41,6 +41,7 @@ import me.avinas.tempo.data.local.entities.UserPreferences
  * - v12: Preserves source observations attached to listening events
  * - v13: Preserves explicit album title aliases
  * - v14: Preserves independent track duration and artist metadata choices
+ * - v15: Preserves import batch manifests and listening-event provenance when present
  */
 @JsonClass(generateAdapter = true)
 data class TempoExportData(

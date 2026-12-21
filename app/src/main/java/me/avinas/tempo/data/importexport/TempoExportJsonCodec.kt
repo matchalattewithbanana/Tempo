@@ -37,9 +37,9 @@ import me.avinas.tempo.data.local.entities.UserPreferences
  *
  * The wire format is field-for-field identical to the previous whole-object Moshi
  * serialization of [TempoExportData]: same property names, same per-entity JSON
- * (identical adapters from the same [Moshi] instance), nulls omitted. Old backups
- * remain importable and new backups remain readable by the old whole-object
- * adapter (field order is irrelevant to JSON parsers).
+ * (identical adapters from the same [Moshi] instance), nulls omitted.
+ * Format 14 and earlier remain importable. Format 15 carries import provenance
+ * so older readers can explicitly decline a backup they cannot preserve.
  */
 internal class TempoExportJsonCodec(private val moshi: Moshi) {
 
