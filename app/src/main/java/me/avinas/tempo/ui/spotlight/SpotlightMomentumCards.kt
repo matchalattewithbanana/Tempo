@@ -70,6 +70,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GlassWhite
@@ -119,7 +120,7 @@ fun DashboardNewObsessionCard(
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = paperColor.copy(alpha = 0.6f),
-                        fontSize = 10.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                 }
 
@@ -221,7 +222,7 @@ fun DashboardNewObsessionCard(
                             text = stringResource(R.string.share_photo_archive),
                             style = MaterialTheme.typography.labelSmall,
                             color = paperColor,
-                            fontSize = 8.sp
+                            fontSize = TempoTypography.labelTiny.fontSize
                         )
                     }
                 }
@@ -321,7 +322,7 @@ fun DashboardNewObsessionCard(
                     text = stringResource(R.string.share_page_a1),
                     style = MaterialTheme.typography.labelSmall,
                     color = inkColor.copy(alpha = 0.5f),
-                    fontSize = 9.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 4.dp)
@@ -459,7 +460,7 @@ fun DashboardListeningPeakCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = GlassWhite.copy(alpha = 0.5f),
                             letterSpacing = 3.sp,
-                            fontSize = 10.sp
+                            fontSize = TempoTypography.labelTiny.fontSize
                         )
 
                         Spacer(modifier = Modifier.width(12.dp))
@@ -747,7 +748,7 @@ fun DashboardEarlyAdopterCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF94A3B8), // Slate 400
                         letterSpacing = 2.sp,
-                        fontSize = 10.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                     Text(
                         text = stringResource(R.string.spotlight_access_pass).uppercase(),
@@ -764,7 +765,7 @@ fun DashboardEarlyAdopterCard(
                         stringResource(R.string.spotlight_subject).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
-                        fontSize = 8.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                     Text(
                         text = data.artistName.uppercase(),
@@ -782,7 +783,7 @@ fun DashboardEarlyAdopterCard(
                         stringResource(R.string.spotlight_class).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
-                        fontSize = 8.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                     Text(
                         text = stringResource(R.string.spotlight_early_adopter_founder).uppercase(),
@@ -798,7 +799,7 @@ fun DashboardEarlyAdopterCard(
                         stringResource(R.string.spotlight_first_contact).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B),
-                        fontSize = 8.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                     Text(
                         text = data.discoveryDate,

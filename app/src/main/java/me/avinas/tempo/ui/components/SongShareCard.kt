@@ -57,6 +57,7 @@ import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
 import me.avinas.tempo.ui.profile.getLevelTierAccent
@@ -132,7 +133,7 @@ fun SongShareCard(
                         fontWeight = FontWeight.Bold,
                         color = if (palette.isDark) palette.accent else palette.textStrong,
                         letterSpacing = 1.5.sp,
-                        fontSize = 10.sp
+                        fontSize = TempoTypography.labelTiny.fontSize
                     )
                 }
 
@@ -315,7 +316,7 @@ fun SongShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
@@ -365,7 +366,7 @@ fun SongShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
@@ -416,7 +417,7 @@ fun SongShareCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                     letterSpacing = palette.labelTracking ?: 1.5.sp,
-                                    fontSize = 9.sp
+                                    fontSize = TempoTypography.labelTiny.fontSize
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))

@@ -95,6 +95,7 @@ import me.avinas.tempo.data.stats.PeriodComparison
 import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
 import me.avinas.tempo.ui.components.CachedAsyncImage
@@ -148,7 +149,7 @@ internal fun TopTracksSection(
                 Text(
                     text = pluralStringResource(R.plurals.home_tracks, tracks.size, tracks.size),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     color = todayMutedText()
                 )
             }
@@ -259,7 +260,7 @@ internal fun TrackRankRow(rank: Int, track: TopTrack, accent: Color, onClick: ()
             Text(
                 text = displayClockDuration(track.totalTimeMs),
                 style = CaptionSmall,
-                fontSize = 10.sp,
+                fontSize = TempoTypography.labelTiny.fontSize,
                 color = todayMutedText()
             )
         }
@@ -308,7 +309,7 @@ internal fun TopArtistsSection(
                 Text(
                     text = pluralStringResource(R.plurals.home_artists, artists.size, artists.size),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = TempoTypography.labelTiny.fontSize,
                     color = todayMutedText()
                 )
             }
@@ -430,7 +431,7 @@ internal fun ArtistRankRow(rank: Int, artist: TopArtist, accent: Color, onClick:
                     artist.playCount
                 ).uppercase(),
                 style = CaptionSmall,
-                fontSize = 9.sp,
+                fontSize = TempoTypography.labelTiny.fontSize,
                 letterSpacing = 0.5.sp,
                 color = todayMutedText()
             )
@@ -463,7 +464,7 @@ internal fun RankMedalOrNumeral(rank: Int, accent: Color) {
         ) {
             Text(
                 text = "$rank",
-                fontSize = 10.sp,
+                fontSize = TempoTypography.labelTiny.fontSize,
                 fontWeight = FontWeight.Bold,
                 color = medalColor
             )

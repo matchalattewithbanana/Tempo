@@ -56,6 +56,7 @@ import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.designsystem.TempoShapes
+import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
 import me.avinas.tempo.ui.profile.getLevelTierAccent
@@ -284,7 +285,7 @@ fun BadgeShareCard(
                     ) {
                         Text(
                             text = rarity.label.uppercase(observableLocale()),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            style = TempoTypography.labelTiny,
                             fontWeight = FontWeight.Black,
                             color = if (palette.isDark) rarityColor else palette.textStrong,
                             letterSpacing = 1.sp
@@ -330,14 +331,14 @@ fun BadgeShareCard(
                                 text = stringResource(
                                     R.string.components_tier_progress
                                 ).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                style = TempoTypography.labelTiny,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textSecondary,
                                 letterSpacing = 1.2.sp
                             )
                             Text(
                                 text = "${badge.progress} / ${badge.maxProgress}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textPrimary
                             )
@@ -389,7 +390,7 @@ fun BadgeShareCard(
                         ) {
                             Text(
                                 text = stringResource(R.string.components_rank_tier).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
                             )
@@ -409,7 +410,7 @@ fun BadgeShareCard(
                             Text(
                                 text =
                                 if (badge.isMaxed) "5 of 5 Stars" else "${badge.stars} of 5 Stars",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary
                             )
                         }
@@ -428,7 +429,7 @@ fun BadgeShareCard(
                         ) {
                             Text(
                                 text = stringResource(R.string.components_xp_value).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
                             )
@@ -454,7 +455,7 @@ fun BadgeShareCard(
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
                                 text = "${rarity.label} Tier",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary
                             )
                         }
@@ -473,7 +474,7 @@ fun BadgeShareCard(
                         ) {
                             Text(
                                 text = stringResource(R.string.components_achieved).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary,
                                 letterSpacing = palette.labelTracking ?: 1.2.sp
                             )
@@ -488,7 +489,7 @@ fun BadgeShareCard(
                             Spacer(modifier = Modifier.height(1.dp))
                             Text(
                                 text = stringResource(R.string.components_archive_record),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = TempoTypography.labelTiny,
                                 color = palette.textSecondary
                             )
                         }
