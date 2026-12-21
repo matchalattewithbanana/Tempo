@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.youtube
 
+import android.app.Application
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -9,6 +10,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Regression tests for the Google Takeout watch-history layouts.
@@ -23,35 +27,6 @@ import org.junit.Test
  * album, and split play counts across duplicate track rows.
  */
 class YouTubeMusicImportSubtitleRolesTest {
-    // The parsing paths under test never touch the DAOs/repos or the import
-    // state, so we allocate the service without running its constructor.
-    private val unsafe: sun.misc.Unsafe by lazy {
-        val field = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
-        field.isAccessible = true
-        field.get(null) as sun.misc.Unsafe
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun newService(): YouTubeMusicImportService =
-        unsafe.allocateInstance(YouTubeMusicImportService::class.java) as YouTubeMusicImportService
-
-    private fun zip(vararg entries: Pair<String, String>): ByteArrayInputStream {
-        val bos = ByteArrayOutputStream()
-        ZipOutputStream(bos).use { zos ->
-            entries.forEach { (name, content) ->
-                zos.putNextEntry(ZipEntry(name))
-                zos.write(content.toByteArray(Charsets.UTF_8))
-                zos.closeEntry()
-            }
-        }
-        return ByteArrayInputStream(bos.toByteArray())
-    }
-
-    private fun import(historyJson: String) = newService().parseZipStream(
-        zip("Takeout/YouTube and YouTube Music/history/watch-history.json" to historyJson),
-        "takeout.zip"
-    )
-
     @Test
     fun `classic layout keeps artist and album`() {
         val history =
@@ -219,28 +194,6 @@ class YouTubeMusicImportSubtitleRolesTest {
     }
 
     @Test
-    fun `mixed classic and new layouts match the Takeout fixture golden`() {
-        val base = "/import-lab/youtube-music/watch-history-mixed"
-        val history = checkNotNull(javaClass.getResource("$base.json")).readText()
-        val expected = checkNotNull(javaClass.getResource("$base.tsv")).readText()
-            .trimEnd()
-            .lines()
-        val result = import(history)
-
-        val actual = listOf("track\tartist\talbum\tvideoId\tendUtc") + result.parsed.map { row ->
-            listOf(
-                row.trackName,
-                row.artistName,
-                row.albumName.orEmpty(),
-                row.youtubeVideoId.orEmpty(),
-                Instant.ofEpochMilli(row.endTimeMillis).toString()
-            ).joinToString("\t")
-        }
-        assertEquals(expected, actual)
-        assertTrue(result.errors.isEmpty())
-    }
-
-    @Test
     fun `search history file in zip is never treated as watch history`() {
         // Real Takeout zips ship search-history.json in the same "history/"
         // folder. Its name matches the "history" keyword, but its entries are
@@ -344,3 +297,58 @@ class YouTubeMusicImportSubtitleRolesTest {
         assertEquals(2, result.nonMusicSkipped)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class YouTubeTakeoutGoldenTest {
+    @Test
+    fun `mixed classic and new layouts match the Takeout fixture golden`() {
+        val base = "/import-lab/youtube-music/watch-history-mixed"
+        val history = checkNotNull(javaClass.getResource("$base.json")).readText()
+        val expected = checkNotNull(javaClass.getResource("$base.tsv")).readText()
+            .trimEnd()
+            .lines()
+        val result = import(history)
+
+        val actual = listOf("track\tartist\talbum\tvideoId\tendUtc") + result.parsed.map { row ->
+            listOf(
+                row.trackName,
+                row.artistName,
+                row.albumName.orEmpty(),
+                row.youtubeVideoId.orEmpty(),
+                Instant.ofEpochMilli(row.endTimeMillis).toString()
+            ).joinToString("\t")
+        }
+        assertEquals(expected, actual)
+        assertTrue(result.errors.isEmpty())
+    }
+}
+
+// The parsing paths under test never touch the DAOs/repos or the import
+// state, so we allocate the service without running its constructor.
+private val unsafe: sun.misc.Unsafe by lazy {
+    val field = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
+    field.isAccessible = true
+    field.get(null) as sun.misc.Unsafe
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun newService(): YouTubeMusicImportService =
+    unsafe.allocateInstance(YouTubeMusicImportService::class.java) as YouTubeMusicImportService
+
+private fun zip(vararg entries: Pair<String, String>): ByteArrayInputStream {
+    val bos = ByteArrayOutputStream()
+    ZipOutputStream(bos).use { zos ->
+        entries.forEach { (name, content) ->
+            zos.putNextEntry(ZipEntry(name))
+            zos.write(content.toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+    }
+    return ByteArrayInputStream(bos.toByteArray())
+}
+
+private fun import(historyJson: String) = newService().parseZipStream(
+    zip("Takeout/YouTube and YouTube Music/history/watch-history.json" to historyJson),
+    "takeout.zip"
+)

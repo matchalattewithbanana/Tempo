@@ -10,7 +10,7 @@ not belong in the repository.
 | Spotify | Legacy, extended array and NDJSON staging and row counts | Synthetic exports with reviewed TSV goldens and a seeded timestamp test |
 | Deezer | Workbook columns, date systems, and malformed row counts | English 1900 and French 1904 fixture workbooks |
 | YouTube Music | Archive recognition and subtitle roles | Mixed Takeout JSON and expected rows |
-| Last.fm | Archive page selection, cursor behavior, and reported counts | In-memory cases |
+| Last.fm | Archive selection, cursor behavior and recent-tracks responses | Synthetic HTTP response bodies for current plays, past-end pages, private profiles and rate limits |
 | Musicolet | Backup member accounting, deterministic reconstruction | Generated fixture archives and databases |
 | Extension | Streamed row limits and record validation | Mixed camelCase and snake_case JSON with a row-count golden |
 
