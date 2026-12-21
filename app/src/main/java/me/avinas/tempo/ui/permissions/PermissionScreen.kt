@@ -58,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.service.MusicTrackingService
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.onboarding.AnimatedOpacity
@@ -212,7 +213,7 @@ fun PermissionScreen(onPermissionGranted: () -> Unit, onSkip: () -> Unit) {
                             PermissionFactCard(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 icon = Icons.Default.Check,
-                                accent = Color(0xFF22C55E),
+                                accent = StatusColors.Granted,
                                 title = stringResource(R.string.perm_music_only),
                                 body = stringResource(R.string.perm_music_apps),
                                 bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +221,7 @@ fun PermissionScreen(onPermissionGranted: () -> Unit, onSkip: () -> Unit) {
                             PermissionFactCard(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 icon = Icons.Default.Close,
-                                accent = Color(0xFFEF4444),
+                                accent = StatusColors.Danger,
                                 title = stringResource(R.string.perm_private_data),
                                 body = stringResource(R.string.perm_we_ignore),
                                 bodyColor = MaterialTheme.colorScheme.onSurfaceVariant

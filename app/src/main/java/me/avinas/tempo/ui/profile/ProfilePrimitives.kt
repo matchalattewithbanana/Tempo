@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.theme.CaptionSmall
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassFrostMedium
@@ -57,16 +58,16 @@ import me.avinas.tempo.ui.util.observableLocale
 
 // ── Level tier palette — connects visual radiance directly to listener rank ──
 internal fun getLevelTierAccent(level: Int): Color = when {
-    level >= 100 -> Color(0xFFEC4899)
+    level >= 100 -> AccentColors.Pink
 
     // Mythic Pink
-    level >= 75 -> Color(0xFFF43F5E)
+    level >= 75 -> AccentColors.Rose
 
     // Rose
     level >= 50 -> TempoWarningBright
 
     // Gold (#FBBF24)
-    level >= 35 -> Color(0xFFA855F7)
+    level >= 35 -> AccentColors.Purple
 
     // Purple
     level >= 20 -> TempoInfo

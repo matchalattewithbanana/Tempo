@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.BrandColors
 
 /**
  * Row of buttons for opening track in music streaming services.
@@ -78,8 +79,8 @@ fun MusicLinksRow(appleMusicUrl: String?, spotifyUrl: String?, modifier: Modifie
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFFFC3C44).copy(alpha = 0.2f),
-                            contentColor = Color(0xFFFC3C44)
+                            containerColor = BrandColors.AppleMusic.copy(alpha = 0.2f),
+                            contentColor = BrandColors.AppleMusic
                         )
                     ) {
                         Icon(
@@ -109,8 +110,8 @@ fun MusicLinksRow(appleMusicUrl: String?, spotifyUrl: String?, modifier: Modifie
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF1DB954).copy(alpha = 0.2f),
-                            contentColor = Color(0xFF1DB954)
+                            containerColor = BrandColors.SpotifyGreen.copy(alpha = 0.2f),
+                            contentColor = BrandColors.SpotifyGreen
                         )
                     ) {
                         Icon(

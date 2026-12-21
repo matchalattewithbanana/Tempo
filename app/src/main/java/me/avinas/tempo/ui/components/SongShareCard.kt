@@ -55,6 +55,7 @@ import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
@@ -191,7 +192,7 @@ fun SongShareCard(
                                 .offset(x = 6.dp, y = (-6).dp)
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE11D48))
+                                .background(AccentColors.Crimson)
                                 .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -229,7 +230,7 @@ fun SongShareCard(
                     Text(
                         text = trackDetails.track.artist,
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (palette.isDark) Color(0xFFE9D5FF) else palette.accent,
+                        color = if (palette.isDark) AccentColors.Lavender else palette.accent,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         fontSize = 14.sp
@@ -302,9 +303,7 @@ fun SongShareCard(
                                     imageVector = Icons.Default.GraphicEq,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFFF472B6
-                                        )
+                                        AccentColors.SharePink
                                     } else {
                                         palette.accent
                                     },
@@ -352,9 +351,7 @@ fun SongShareCard(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFFC084FC
-                                        )
+                                        AccentColors.SharePurple
                                     } else {
                                         palette.accent
                                     },
@@ -407,9 +404,7 @@ fun SongShareCard(
                                     imageVector = flexStat.icon,
                                     contentDescription = null,
                                     tint = if (palette.isDark) {
-                                        Color(
-                                            0xFF38BDF8
-                                        )
+                                        AccentColors.ShareBlue
                                     } else {
                                         palette.accent
                                     },

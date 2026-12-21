@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.BrandColors
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogDangerButton
@@ -64,7 +65,7 @@ fun SpotifySettingsSection(
     onDisconnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = BrandColors.SpotifyGreen
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -327,7 +328,7 @@ fun SpotifyDisconnectDialog(
  */
 @Composable
 fun SpotifyConnectedSnackbar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = BrandColors.SpotifyGreen
 
     Snackbar(
         modifier = modifier.padding(16.dp),

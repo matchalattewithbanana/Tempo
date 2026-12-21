@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.AccentColors
 
 /**
  * Full-screen overlay shown when the user levels up.
@@ -68,12 +69,12 @@ fun LevelUpOverlay(newLevel: Int, title: String, onDismiss: () -> Unit) {
                 speed = 0.3f + Random.nextFloat() * 0.7f,
                 size = 4f + Random.nextFloat() * 8f,
                 color = listOf(
-                    Color(0xFFEC4899),
-                    Color(0xFFA855F7),
-                    Color(0xFF6366F1),
-                    Color(0xFFF59E0B),
-                    Color(0xFF10B981),
-                    Color(0xFF3B82F6)
+                    AccentColors.Pink,
+                    AccentColors.Purple,
+                    AccentColors.Indigo,
+                    AccentColors.Amber,
+                    AccentColors.Emerald,
+                    AccentColors.Blue
                 ).random(),
                 rotation = Random.nextFloat() * 360f
             )

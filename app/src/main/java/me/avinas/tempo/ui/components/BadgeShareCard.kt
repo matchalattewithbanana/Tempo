@@ -54,6 +54,7 @@ import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.stats.ArtistDetails
 import me.avinas.tempo.data.stats.GamificationEngine
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.RankColors
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.profile.BadgeEmblem
 import me.avinas.tempo.ui.profile.getCategoryLabel
@@ -302,7 +303,7 @@ fun BadgeShareCard(
                                 contentDescription = null,
                                 tint =
                                 if (active) {
-                                    (if (badge.isMaxed) intrinsicColor else Color(0xFFFBBF24))
+                                    (if (badge.isMaxed) intrinsicColor else RankColors.GoldLight)
                                 } else {
                                     palette.textSecondary.copy(alpha = 0.22f)
                                 },
@@ -445,9 +446,7 @@ fun BadgeShareCard(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = palette.headlineWeight ?: FontWeight.Bold,
                                 color = if (palette.isDark) {
-                                    Color(
-                                        0xFFFBBF24
-                                    )
+                                    RankColors.GoldLight
                                 } else {
                                     palette.textPrimary
                                 }

@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
+import me.avinas.tempo.designsystem.AudioFeatureColors
+import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.designsystem.TempoShapes
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 
@@ -68,8 +71,8 @@ fun SpotifyLoginScreen(
     modifier: Modifier = Modifier
 ) {
     // Spotify brand colors
-    val spotifyGreen = Color(0xFF1DB954)
-    val spotifyBlack = Color(0xFF191414)
+    val spotifyGreen = BrandColors.SpotifyGreen
+    val spotifyBlack = BrandColors.SpotifyBlack
 
     me.avinas.tempo.ui.components.DeepOceanBackground(
         modifier = modifier.fillMaxSize()
@@ -143,7 +146,7 @@ fun SpotifyLoginScreen(
                 icon = Icons.Default.Favorite,
                 title = "Mood Analysis",
                 description = "See how happy or melancholic your music is",
-                accentColor = Color(0xFFE91E63)
+                accentColor = AudioFeatureColors.Mood
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -152,7 +155,7 @@ fun SpotifyLoginScreen(
                 icon = Icons.Default.Star,
                 title = "Energy Insights",
                 description = "Track your music's intensity over time",
-                accentColor = Color(0xFFFF9800)
+                accentColor = AudioFeatureColors.Energy
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -161,7 +164,7 @@ fun SpotifyLoginScreen(
                 icon = Icons.Default.Settings,
                 title = "Danceability Score",
                 description = "Find out how danceable your playlists are",
-                accentColor = Color(0xFF9C27B0)
+                accentColor = AudioFeatureColors.Dance
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -170,7 +173,7 @@ fun SpotifyLoginScreen(
                 icon = Icons.AutoMirrored.Filled.ArrowForward,
                 title = "Tempo Stats",
                 description = "Discover your preferred BPM ranges",
-                accentColor = Color(0xFF2196F3)
+                accentColor = AudioFeatureColors.Tempo
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -179,7 +182,7 @@ fun SpotifyLoginScreen(
                 icon = Icons.Default.Face,
                 title = "Acoustic vs Electronic",
                 description = "See your balance of acoustic and electronic music",
-                accentColor = Color(0xFF4CAF50)
+                accentColor = StatusColors.Active
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -334,7 +337,7 @@ fun SpotifyUpgradePrompt(
     onConnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = BrandColors.SpotifyGreen
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -399,7 +402,7 @@ fun SpotifyUpgradePrompt(
  */
 @Composable
 fun SpotifyRequiredBadge(modifier: Modifier = Modifier) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = BrandColors.SpotifyGreen
 
     Surface(
         modifier = modifier,

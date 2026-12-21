@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.AccentColors
 
 /**
  * A draggable, editable text element on the canvas.
@@ -225,7 +226,7 @@ fun CanvasText(
                 if (isSelected) {
                     Modifier.border(
                         width = 2.dp,
-                        color = Color(0xFF60A5FA),
+                        color = AccentColors.Sky,
                         shape = RoundedCornerShape(8.dp)
                     )
                 } else {
@@ -316,7 +317,7 @@ fun CanvasText(
                     .align(Alignment.TopEnd)
                     .offset(x = 12.dp, y = (-12).dp)
                     .size(28.dp)
-                    .background(Color(0xFFEF4444), CircleShape)
+                    .background(AccentColors.Coral, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

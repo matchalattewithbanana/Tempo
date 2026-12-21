@@ -56,12 +56,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.deezer.DeezerDataImportService
+import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.StatusColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.TextPrimary
 import me.avinas.tempo.ui.theme.TextSecondary
 import me.avinas.tempo.ui.theme.TextTertiary
 
-private val DeezerPurple = Color(0xFFA238FF)
+private val DeezerPurple = BrandColors.Deezer
 
 internal val DEEZER_IMPORT_MIME_TYPES =
     arrayOf(
@@ -383,7 +385,7 @@ private fun CompletedContent(
             Icon(
                 Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = Color(0xFF27AE60),
+                tint = StatusColors.Success,
                 modifier = Modifier.size(52.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))

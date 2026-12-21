@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.appearance.AppearanceBackdrop
 import me.avinas.tempo.ui.appearance.AppearancePalette
 import me.avinas.tempo.ui.appearance.AppearancePaletteResolver
@@ -51,7 +52,7 @@ internal fun appearanceBackdropBrush(
         val middle = if (colors.background == Color.Black) {
             Color.Black
         } else if (colors == AppearancePaletteResolver.forPreset(AppearancePreset.ABYSS)) {
-            Color(0xFF0C1010)
+            AccentColors.Ocean
         } else {
             colors.surface
         }

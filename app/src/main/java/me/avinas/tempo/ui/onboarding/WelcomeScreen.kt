@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.TextOnAccent
@@ -94,7 +95,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onSkip: () -> Unit) {
                     brush =
                     Brush.verticalGradient(
                         0.55f to Color.Transparent,
-                        1f to Color(0xFF0A0E0E).copy(alpha = 0.72f)
+                        1f to AccentColors.Night.copy(alpha = 0.72f)
                     )
                 )
         )

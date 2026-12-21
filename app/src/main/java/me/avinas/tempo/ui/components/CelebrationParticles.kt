@@ -25,6 +25,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.theme.TempoAccent
 import me.avinas.tempo.ui.theme.TempoPrimary
 import me.avinas.tempo.ui.theme.TempoWarning
@@ -68,8 +69,8 @@ fun CelebrationParticlesCanvas(
         TempoPrimary,
         TempoAccent,
         TempoWarningBright,
-        Color(0xFFEC4899),
-        Color(0xFFA855F7),
+        AccentColors.Pink,
+        AccentColors.Purple,
         Color.White
     ),
     particleCount: Int = 65,

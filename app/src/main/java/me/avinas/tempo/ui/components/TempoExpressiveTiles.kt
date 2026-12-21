@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.avinas.tempo.designsystem.TileColors
 import me.avinas.tempo.ui.appearance.AppearanceDensity
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
@@ -76,11 +77,11 @@ fun tempoTileSwatch(tone: TempoTileTone): TempoTileSwatch {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalTempoPalette.current.isDark
     val seed = when (tone) {
-        TempoTileTone.AQUA -> Color(0xFF6FCEB5)
-        TempoTileTone.SKY -> Color(0xFF83AFF1)
-        TempoTileTone.LILAC -> Color(0xFFC29DE9)
-        TempoTileTone.ROSE -> Color(0xFFE69DBD)
-        TempoTileTone.AMBER -> Color(0xFFF3C079)
+        TempoTileTone.AQUA -> TileColors.Aqua
+        TempoTileTone.SKY -> TileColors.Sky
+        TempoTileTone.LILAC -> TileColors.Lilac
+        TempoTileTone.ROSE -> TileColors.Rose
+        TempoTileTone.AMBER -> TileColors.Amber
     }
     val shape = when (tone) {
         TempoTileTone.AQUA -> MaterialShapes.Clover4Leaf.toShape()

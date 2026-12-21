@@ -1,22 +1,23 @@
 package me.avinas.tempo.ui.clay
 
 import androidx.compose.ui.graphics.Color
+import me.avinas.tempo.designsystem.ClayColors
 
 /**
  * Candy palette sampled from welcome.png (marigold / hibiscus / leaf).
  * One token per meaning; add here instead of a raw hex at call sites.
  */
 object ClayTokens {
-    val Marigold = Color(0xFFFBBF24) // music / joy
-    val Sky = Color(0xFF60A5FA) // info / calm
-    val Mint = Color(0xFF34D399) // safe / local
-    val Lavender = Color(0xFFB8A6FF) // playful
-    val Lemon = Color(0xFFF5D77A) // energy
-    val Peach = Color(0xFFFFB59E) // warm muted
-    val Pink = Color(0xFFF5B8D0) // builder
+    val Marigold = ClayColors.Marigold // music / joy
+    val Sky = ClayColors.Sky // info / calm
+    val Mint = ClayColors.Mint // safe / local
+    val Lavender = ClayColors.Lavender // playful
+    val Lemon = ClayColors.Lemon // energy
+    val Peach = ClayColors.Peach // warm muted
+    val Pink = ClayColors.Pink // builder
 
     /** Detail tone for insets on clay, per clay.css light content. */
-    val Cream = Color(0xFFFFF7ED)
+    val Cream = ClayColors.Cream
 }
 
 /** Linear blend between two colors. The workhorse behind rims and edges. */
