@@ -30,6 +30,30 @@ class ExtensionPlaysJsonParserTest {
         }
 
     @Test
+    fun `extension export matches the fixture and row accounting golden`() {
+        val base = "/import-lab/extension/plays"
+        val json = checkNotNull(javaClass.getResource("$base.json")).readText()
+        val expected = checkNotNull(javaClass.getResource("$base.tsv")).readText().trimEnd().lines()
+        val (summary, records) = parse(json)
+        val actual =
+            listOf("title\tartist\ttimestampUtc\tdurationMs\tlistenedMs\tskipped\tsessionId") +
+                records.map { record ->
+                    listOf(
+                        record.title,
+                        record.artist,
+                        record.timestampUtc,
+                        record.durationMs,
+                        record.listenedMs,
+                        record.skipped,
+                        record.sessionId
+                    ).joinToString("\t")
+                } +
+                "parsed\t${summary.parsed}\tmalformed\t${summary.malformed}\ttruncated\t${summary.truncated}"
+        assertEquals(expected, actual)
+        assertEquals(3, summary.parsed + summary.malformed)
+    }
+
+    @Test
     fun `reads the array the extension writes today`() {
         val json = """
             [

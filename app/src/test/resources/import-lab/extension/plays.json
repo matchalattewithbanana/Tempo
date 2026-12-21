@@ -1,0 +1,18 @@
+{
+  "plays": [
+    {
+      "title": "A Quiet Harbour", "artist": "North Window",
+      "timestampUtc": 1699500000000, "durationMs": 203000, "listenedMs": 190000,
+      "sourceApp": "Browser Extension", "skipped": false, "sessionId": "fixture-1"
+    },
+    {
+      "title": "Side Street", "artist": "Juniper Lookout",
+      "timestamp_utc": "1699500200000", "duration_ms": 81000, "listened_ms": 32000,
+      "source_app": "Browser Extension", "skipped": true, "session_id": "fixture-2"
+    },
+    {
+      "title": "", "artist": "North Window",
+      "timestampUtc": 1699500230000, "durationMs": 203000
+    }
+  ]
+}

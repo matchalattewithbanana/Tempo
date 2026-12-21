@@ -8,11 +8,11 @@ not belong in the repository.
 | --- | --- | --- |
 | Apple Music | Legacy and recent CSV activity and daily aggregate detection | CSV fixtures with reviewed expected rows |
 | Spotify | UTC timestamp conversion across supported precisions | Seeded timestamp test |
-| Deezer | Workbook columns, date systems, and malformed row counts | Workbooks built by the tests |
+| Deezer | Workbook columns, date systems, and malformed row counts | English 1900 and French 1904 fixture workbooks |
 | YouTube Music | Archive recognition and subtitle roles | Mixed Takeout JSON and expected rows |
 | Last.fm | Archive page selection, cursor behavior, and reported counts | In-memory cases |
 | Musicolet | Backup member accounting, deterministic reconstruction | Generated fixture archives and databases |
-| Extension | Streamed row limits and record validation | Seeded record tests |
+| Extension | Streamed row limits and record validation | Mixed camelCase and snake_case JSON with a row-count golden |
 
 The Apple Music fixtures live under
 `app/src/test/resources/import-lab/apple-music`. The golden columns retain
@@ -28,3 +28,46 @@ Run `./gradlew :app:testDebugUnitTest --tests '*AppleMusicFixtureTest'` in CI.
 Only update a golden after reviewing the before and after rows against the
 provider's source data and documenting the reason. Provider-wide goldens and a
 baseline measurement of row accounting are still open.
+
+## Input and reconciliation safeguards
+
+- Apple Music reads UTF-8 and BOM-marked UTF-16 in its staged CSV files. Invalid
+  encoding reports an unreadable file. The activity and metadata scans run before
+  the first write. The archive pass still shares a 512 MiB expanded-byte budget
+  across staged files and skipped members.
+- YouTube Takeout has a 2 GiB expanded-byte budget per ZIP, including drained
+  members. Its HTML path retains the smaller 80 MiB limit even when detected in
+  a file with a JSON name. An oversized archive can retain completed members
+  and report that the remaining history should be imported separately.
+- The typed reconciliation table recognizes current producers and historical
+  aliases. Android app IDs from the built-in tracking catalog keep their
+  observed profile. Other labels remain in History and can reconcile within
+  their own stream. They cannot replace or be replaced by a different source
+  based only on timing. Some cross-source duplicates for custom players may
+  remain until event provenance is explicit. No sources are rewritten.
+
+## Apple Music row accounting and issue export
+
+A completed run reports rows read, new plays, duplicate rows, reconciled
+existing plays, non-playback activity, below-minimum plays, missing artist,
+and invalid rows. Progress may also include rows buffered for a future
+transaction. A cancelled run displays the last reported counters, which may
+lag the reader.
+
+The user can export a TSV of up to 512 parser and eligibility issues. Coordinates
+are 1-based staged activity-file and data-row numbers. Blank separator rows
+are ignored. Each line names a stable reason code. A final count records
+additional issues beyond the sample. The export excludes artist and track
+names, local paths, timestamps, and identifiers. Duplicate and replacement
+decisions appear as totals because the database result does not attribute each
+decision to an input row.
+
+## Remaining gates
+
+These changes cover part of I0 through I2. The remaining fixture providers,
+cross-source and crash/resume matrix, dry-run date ranges and duplicate
+estimates, and uniform byte ceilings across providers still need work.
+Import batches, rollback and persisted provenance require explicit Room
+schema approval. Estimated-play analytics and private-session defaults need
+the product decisions in the Import Reliability plan. The shared provider
+pipeline, sync-gap reporting, large-import budgets and final audit remain open.

@@ -344,6 +344,38 @@ class DeezerXlsxParserTest {
         }
     }
 
+    @Test
+    fun cachedWorkbooksMatchTheEnglishAndFrenchFixtureGolden() {
+        val base = "/import-lab/deezer/"
+        val expected = checkNotNull(javaClass.getResource("${base}history-golden.tsv"))
+            .readText()
+            .trimEnd()
+            .lines()
+        for (fixture in listOf("history-1900", "history-1904-fr")) {
+            val workbook = kotlin.io.path.createTempFile("deezer-fixture-", ".xlsx").toFile()
+            try {
+                checkNotNull(javaClass.getResourceAsStream("$base$fixture.xlsx")).use { input ->
+                    workbook.outputStream().use { output -> input.copyTo(output) }
+                }
+                val parsed = DeezerXlsxParser.parse(workbook)
+                val actual = listOf("track\tartist\talbum\tisrc\tendUtc\tplayedMs") +
+                    parsed.entries.map { row ->
+                        listOf(
+                            row.trackName,
+                            row.artistName,
+                            row.albumName.orEmpty(),
+                            row.isrc.orEmpty(),
+                            Instant.ofEpochMilli(row.listenedAtMillis).toString(),
+                            row.msPlayed.toString()
+                        ).joinToString("\t")
+                    } + "malformed_rows\t${parsed.malformedRows}"
+                assertEquals(fixture, expected, actual)
+            } finally {
+                workbook.delete()
+            }
+        }
+    }
+
     private fun createWorkbook(
         includeHistory: Boolean,
         putHistorySecond: Boolean = false,
