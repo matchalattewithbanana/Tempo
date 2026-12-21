@@ -1045,6 +1045,7 @@
     <string name="stats_range_month">Month</string>
     <string name="stats_range_year">Year</string>
     <string name="stats_range_all_time">All Time</string>
+    <string name="stats_load_failed">Could not load your rankings. Try again.</string>
     <string name="stats_error_title">Something went wrong</string>
     <string name="stats_error_retry">Retry</string>
     <string name="nav_home">Home</string>

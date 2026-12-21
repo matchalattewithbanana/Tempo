@@ -75,12 +75,15 @@ import me.avinas.tempo.data.stats.TimeRange
 import me.avinas.tempo.data.stats.TopAlbum
 import me.avinas.tempo.data.stats.TopArtist
 import me.avinas.tempo.data.stats.TopTrack
-import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.LocalWalkthroughController
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.TimePeriodMenu
 import me.avinas.tempo.ui.components.WalkthroughStep
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.UiState
+import me.avinas.tempo.ui.state.resolveUiState
+import me.avinas.tempo.ui.state.screenStateItems
 import me.avinas.tempo.ui.theme.LocalTempoAppearance
 import me.avinas.tempo.ui.theme.rememberReducedMotion
 
@@ -389,42 +392,45 @@ fun StatsScreen(
                             }
                         }
 
-                        // 2. Stats Items: paint layout-matched placeholders while
-                        // the first page is loading, never a completely empty viewport.
-                        if (uiState.isLoading && uiState.items.isEmpty()) {
-                            item(key = "stats_skeleton") {
-                                me.avinas.tempo.ui.components.TempoStatsLoadingSkeleton()
+                        val state = resolveUiState(
+                            snapshot = uiState.items.takeIf { it.isNotEmpty() },
+                            loading = uiState.isLoading || uiState.isRefreshing,
+                            failed = uiState.error != null,
+                            failure = LoadIssue.STATS
+                        )
+                        if (state is UiState.Error) {
+                            item(key = "stats_error") {
+                                StatsErrorState(
+                                    message = stringResource(state.issue.message),
+                                    onRetry = viewModel::retry,
+                                    modifier = Modifier.fillParentMaxHeight(0.7f)
+                                )
                             }
-                        } else if (!uiState.isLoading && uiState.items.isEmpty()) {
-                            item(key = "empty_state") {
-                                if (uiState.error != null) {
-                                    // Display error state if load failed
-                                    StatsErrorState(
-                                        message = uiState.error.orEmpty(),
-                                        onRetry = { viewModel.retry() },
-                                        modifier = Modifier.fillParentMaxHeight(0.7f)
-                                    )
-                                } else if (uiState.searchQuery.isNotBlank()) {
-                                    SearchEmptyState(query = uiState.searchQuery)
-                                } else {
-                                    me.avinas.tempo.ui.components.EmptyState(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        timeRange = uiState.selectedTimeRange,
-                                        onCheckSupportedApps = onNavigateToSupportedApps
-                                    )
+                        } else {
+                            screenStateItems(
+                                state = state,
+                                loadingKey = "stats_skeleton",
+                                errorKey = "refresh_error",
+                                emptyKey = "empty_state",
+                                retry = { scope.launch { viewModel.refresh() } },
+                                skeleton = {
+                                    me.avinas.tempo.ui.components.TempoStatsLoadingSkeleton()
+                                },
+                                empty = {
+                                    if (uiState.searchQuery.isNotBlank()) {
+                                        SearchEmptyState(query = uiState.searchQuery)
+                                    } else {
+                                        me.avinas.tempo.ui.components.EmptyState(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            timeRange = uiState.selectedTimeRange,
+                                            onCheckSupportedApps = onNavigateToSupportedApps
+                                        )
+                                    }
                                 }
-                            }
-                        } else if (uiState.items.isNotEmpty()) {
-                            if (uiState.error != null) {
-                                item(key = "refresh_error") {
-                                    LoadErrorNotice(
-                                        message = stringResource(R.string.listen_refresh_failed),
-                                        onRetry = { scope.launch { viewModel.refresh() } }
-                                    )
-                                }
-                            }
+                            )
+                        }
 
+                        if (uiState.items.isNotEmpty()) {
                             // In search mode there is no hero: every match is shown with its
                             // global ranking position, which is the point of the search.
                             val isSearching = uiState.searchQuery.isNotBlank()
