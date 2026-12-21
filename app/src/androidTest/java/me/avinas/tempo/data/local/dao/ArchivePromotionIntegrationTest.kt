@@ -37,7 +37,7 @@ class ArchivePromotionIntegrationTest {
     }
 
     private suspend fun AppDatabase.promote(row: ScrobbleArchive) =
-        promoteVerifiedArchive(row, 210000L, 80, 300000L)
+        promoteVerifiedArchive(row, 80, 300000L)
 
     @Test fun exactExistingCoverageAndMissingPlayAreTransferredOnce() = runBlocking {
         val db = database()
@@ -69,6 +69,11 @@ class ArchivePromotionIntegrationTest {
             assertEquals(1, result.alreadyCovered)
             assertNull(db.scrobbleArchiveDao().getById(row.id))
             assertEquals(2, db.listeningEventDao().countByTrackId(id))
+            val promoted = db.listeningEventDao().getEventsForTrack(id)
+                .single { it.source == "fm.last.import.promoted" }
+            assertEquals(0L, promoted.playDuration)
+            assertNull(promoted.endTimestamp)
+            assertNull(promoted.estimatedDurationMs)
         } finally {
             db.close()
         }

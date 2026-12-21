@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.BuildConfig
+import me.avinas.tempo.data.importexport.boundedImportCache
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
@@ -98,7 +99,6 @@ constructor(
         const val IMPORT_SOURCE = "fm.last.import"
 
         // Default values for imported events (Last.fm doesn't provide these)
-        private const val DEFAULT_DURATION_MS = 210_000L // 3.5 minutes
 
         // An imported scrobble means the track was played, not that it was played to the
         // end. 80 matches the other importers (Spotify/YouTube) and is the documented
@@ -317,8 +317,7 @@ constructor(
     private val pendingMetadata = mutableListOf<EnrichedMetadata>()
 
     // Real track durations harvested from user.getTopTracks (seconds → ms), keyed like
-    // [trackCache]. Last.fm scrobbles carry no duration, so without this every imported play
-    // is stamped with DEFAULT_DURATION_MS and reported listening time is inflated.
+    // [trackCache]. Individual scrobbles carry no duration.
     private val knownDurations = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     // API Error Handling
@@ -805,6 +804,7 @@ constructor(
             // Local resolved-track cache: sync resolves one track per scrobble, and without
             // this each resolution is 2-3 full scans of the tracks table.
             val syncTrackCache = HashMap<String, Track>()
+            val durations = boundedImportCache<Long, Long?>(TRACK_CACHE_MAX_ENTRIES)
 
             // Fetch recent scrobbles after the sync cursor
             while (hasMore && page <= SYNC_MAX_PAGES) {
@@ -872,10 +872,9 @@ constructor(
                         syncTrackCache[cacheKey] = track
                     }
                     val trackId = track.id
-                    // Real track length if the row has one, otherwise the app-wide assumed
-                    // play length. Only the real one is claimed as the track's duration.
-                    val knownDurationMs = track.duration?.takeIf { it > 0 }
-                    val playDurationMs = knownDurationMs ?: DEFAULT_DURATION_MS
+                    val knownDurationMs = lastFmTrackLength(track) {
+                        cachedEnrichedLength(trackId, durations)
+                    }
 
                     // Replay detection from the page already in memory, matching the
                     // import path. The old per-scrobble wasRecentlyPlayed() call was one
@@ -894,7 +893,7 @@ constructor(
                         ListeningEvent(
                             track_id = trackId,
                             timestamp = timestamp,
-                            playDuration = playDurationMs,
+                            playDuration = knownDurationMs ?: 0L,
                             completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                             source = IMPORT_SOURCE,
                             wasSkipped = false,
@@ -1247,6 +1246,7 @@ constructor(
 
         // Batch active events for efficient inserts
         val activeEventsBatch = mutableListOf<ListeningEvent>()
+        val durations = boundedImportCache<Long, Long?>(TRACK_CACHE_MAX_ENTRIES)
 
         // Calculate recent cutoff timestamp for tiered imports.
         // Anchored to the import's start instant, not "now": a resumed import must classify
@@ -1382,7 +1382,12 @@ constructor(
                 if (shouldBeActive) {
                     // Process as active event with batch support
                     val result =
-                        prepareScrobbleForActive(scrobble, timestampMs, activeEventsBatch)
+                        prepareScrobbleForActive(
+                            scrobble,
+                            timestampMs,
+                            activeEventsBatch,
+                            durations
+                        )
                     when (result) {
                         is ScrobblePrepareResult.Ready -> {
                             activeEventsBatch.add(result.event)
@@ -1593,7 +1598,8 @@ constructor(
     private suspend fun prepareScrobbleForActive(
         scrobble: LastFmScrobble,
         timestampMs: Long,
-        pendingEvents: List<ListeningEvent>
+        pendingEvents: List<ListeningEvent>,
+        durations: MutableMap<Long, Long?>
     ): ScrobblePrepareResult {
         val trackTitle = scrobble.name ?: return ScrobblePrepareResult.Error("No track name")
         val artistName =
@@ -1615,9 +1621,7 @@ constructor(
                         album = scrobble.album?.name,
                         albumArtUrl = scrobble.getBestImageUrl(),
                         musicbrainzId = scrobble.mbid,
-                        // Persist the duration harvested from user.getTopTracks onto the track
-                        // row. Without this it only lives in the in-memory map for this run and
-                        // every later sync falls back to DEFAULT_DURATION_MS.
+                        // Persist the measured track length harvested from user.getTopTracks.
                         duration = knownDurations[cacheKey]
                     )
                 )
@@ -1651,23 +1655,14 @@ constructor(
         // (DB check skipped for performance - imported data replay detection is best-effort)
         val isReplay = hasNearbyInBatch
 
-        // Create listening event.
-        // Duration: prefer the real value from user.getTopTracks, then whatever the resolved
-        // track already carries (e.g. learned from live playback). Last.fm scrobbles have no
-        // duration of their own.
-        //
-        // When neither source has it, playDuration falls back to the app-wide 3.5-minute
-        // assumption (Last.fm only scrobbles a play of at least 4 minutes or half the track, so
-        // this is a conservative estimate rather than a measurement). estimatedDurationMs and
-        // endTimestamp stay NULL in that case so nothing downstream mistakes the assumed length
-        // for the track's real length.
-        val knownDurationMs = knownDurations[cacheKey] ?: finalTrack.duration?.takeIf { it > 0 }
-        val playDurationMs = knownDurationMs ?: DEFAULT_DURATION_MS
+        val knownDurationMs = lastFmTrackLength(finalTrack, knownDurations[cacheKey]) {
+            cachedEnrichedLength(finalTrack.id, durations)
+        }
         val event =
             ListeningEvent(
                 track_id = finalTrack.id,
                 timestamp = timestampMs,
-                playDuration = playDurationMs,
+                playDuration = knownDurationMs ?: 0L,
                 completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                 source = IMPORT_SOURCE,
                 wasSkipped = false,
@@ -1679,6 +1674,13 @@ constructor(
             )
 
         return ScrobblePrepareResult.Ready(event, isNewTrack, isNewArtist)
+    }
+
+    private suspend fun cachedEnrichedLength(trackId: Long, cache: MutableMap<Long, Long?>): Long? {
+        if (cache.containsKey(trackId)) return cache[trackId]
+        return enrichedMetadataDao.getTrackDurationForPersistence(trackId).also {
+            cache[trackId] = it
+        }
     }
 
     private suspend fun queueEnrichedMetadata(track: Track, scrobble: LastFmScrobble) {
@@ -1934,7 +1936,6 @@ constructor(
                         )
                 val result = appDatabase.promoteVerifiedArchive(
                     snapshot = archive,
-                    defaultDurationMs = DEFAULT_DURATION_MS,
                     completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                     replayThresholdMs = REPLAY_THRESHOLD_MS
                 )
