@@ -34,6 +34,7 @@ import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.DesktopPairingSession
 import me.avinas.tempo.data.local.entities.DetectedApp
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.ImportBatch
 import me.avinas.tempo.data.local.entities.LastFmImportMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ListeningObservation
@@ -50,6 +51,7 @@ import me.avinas.tempo.data.local.entities.UserPreferences
     entities = [
         Track::class,
         ListeningEvent::class,
+        ImportBatch::class,
         ListeningObservation::class, // Corroboration only; never counted as a play
         Artist::class,
         Album::class,
@@ -70,7 +72,7 @@ import me.avinas.tempo.data.local.entities.UserPreferences
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 63, // Migration 62->63: independent metadata overrides
+    version = 64, // Migration 63->64: import manifests and event provenance
     // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build
     // time
     exportSchema = true
@@ -117,7 +119,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 63
+        const val VERSION = 64
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -3149,6 +3151,41 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Legacy plays retain all fields; their import provenance is unknown. */
+        val MIGRATION_63_64 = object : Migration(63, 64) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE import_batches (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        provider TEXT NOT NULL,
+                        parser_version INTEGER NOT NULL,
+                        started_at INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        first_play_at INTEGER,
+                        last_play_at INTEGER,
+                        rows_read INTEGER NOT NULL DEFAULT 0,
+                        rows_inserted INTEGER NOT NULL DEFAULT 0,
+                        rows_reconciled INTEGER NOT NULL DEFAULT 0,
+                        rows_skipped INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "ALTER TABLE listening_events ADD COLUMN import_batch_id TEXT " +
+                        "REFERENCES import_batches(id) ON UPDATE NO ACTION ON DELETE SET NULL"
+                )
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN timestamp_basis TEXT")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN duration_basis TEXT")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN skip_basis TEXT")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN import_flags INTEGER")
+                db.execSQL(
+                    "CREATE INDEX index_listening_events_import_batch_id " +
+                        "ON listening_events(import_batch_id)"
+                )
+            }
+        }
+
         /**
          * All migrations in order.
          */
@@ -3219,7 +3256,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_59_60, // Independent manual album release metadata
                 MIGRATION_60_61, // Durable source-observation ownership
                 MIGRATION_61_62, // Persistent album identities
-                MIGRATION_62_63 // Independent track and artist metadata overrides
+                MIGRATION_62_63, // Independent track and artist metadata overrides
+                MIGRATION_63_64 // Import manifests and event provenance
             )
     }
 }

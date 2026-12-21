@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.Json
 import me.avinas.tempo.data.local.DeviceTimeZone
 
 /**
@@ -21,6 +22,12 @@ import me.avinas.tempo.data.local.DeviceTimeZone
             parentColumns = ["id"],
             childColumns = ["track_id"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ImportBatch::class,
+            parentColumns = ["id"],
+            childColumns = ["import_batch_id"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
@@ -37,7 +44,8 @@ import me.avinas.tempo.data.local.DeviceTimeZone
             name = "index_listening_events_stats",
             value = ["timestamp", "track_id", "playDuration", "completionPercentage"]
         ),
-        Index(value = ["content_fingerprint"]) // Layer 1 idempotency lookups
+        Index(value = ["content_fingerprint"]), // Layer 1 idempotency lookups
+        Index(value = ["import_batch_id"])
     ]
 )
 data class ListeningEvent(
@@ -94,7 +102,18 @@ data class ListeningEvent(
     // modifier would have bucketed it, only frozen in place. NULL means "unknown"; queries fall
     // back to the device offset for those rows.
     @ColumnInfo(name = "tz_offset_minutes", defaultValue = "NULL")
-    val tzOffsetMinutes: Int? = DeviceTimeZone.offsetMinutesAt(timestamp)
+    val tzOffsetMinutes: Int? = DeviceTimeZone.offsetMinutesAt(timestamp),
+    // Legacy events have unknown provenance. Format 14 carries no batch manifests.
+    @param:Json(ignore = true)
+    @ColumnInfo(name = "import_batch_id") val importBatchId: String? = null,
+    @param:Json(ignore = true)
+    @ColumnInfo(name = "timestamp_basis") val timestampBasis: String? = null,
+    @param:Json(ignore = true)
+    @ColumnInfo(name = "duration_basis") val durationBasis: String? = null,
+    @param:Json(ignore = true)
+    @ColumnInfo(name = "skip_basis") val skipBasis: String? = null,
+    @param:Json(ignore = true)
+    @ColumnInfo(name = "import_flags") val importFlags: Int? = null
 ) {
     /** Volume was explicitly 0 (muted). Legacy records (null) are treated as audible. */
     val isZeroVolume: Boolean get() = volumeLevel == 0
