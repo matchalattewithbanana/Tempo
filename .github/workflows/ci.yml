@@ -143,16 +143,16 @@ jobs:
       - name: Report current UI adoption metrics
         run: |
           mkdir -p "$RUNNER_TEMP/quality"
-          python3 scripts/debt_report.py --markdown --text-sites "$RUNNER_TEMP/quality/text-sites.tsv" > "$RUNNER_TEMP/ui-adoption-metrics.md"
-          cat "$RUNNER_TEMP/ui-adoption-metrics.md"
-          cat "$RUNNER_TEMP/ui-adoption-metrics.md" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/debt_report.py --markdown --text-sites "$RUNNER_TEMP/quality/text-sites.tsv" > "$RUNNER_TEMP/quality/ui-adoption-metrics.md"
+          cat "$RUNNER_TEMP/quality/ui-adoption-metrics.md"
+          cat "$RUNNER_TEMP/quality/ui-adoption-metrics.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate quality scorecard and translation inventory
         run: |
           python3 scripts/quality_scorecard.py --missing "$RUNNER_TEMP/quality/missing-keys.tsv" > "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md"
           cat "$RUNNER_TEMP/quality/QUALITY_SCORECARD.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload quality scorecard and translation inventory
+      - name: Upload quality scorecard, translation inventory and adoption metrics
         uses: actions/upload-artifact@v4
         with:
           name: quality-scorecard
