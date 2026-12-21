@@ -78,7 +78,7 @@ fun GamificationCard(userLevel: UserLevel, modifier: Modifier = Modifier) {
                         strokeCap = StrokeCap.Round
                     )
                     Text(
-                        text = "${(progress * 100).toInt()}%",
+                        text = stringResource(R.string.metric_percent, (progress * 100).toInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
                         fontWeight = FontWeight.Bold

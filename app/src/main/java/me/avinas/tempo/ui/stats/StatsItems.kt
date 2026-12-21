@@ -219,7 +219,7 @@ fun RankedStatItem(rank: Int, item: StatItem, onClick: (StatItem) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "#$rank",
+                text = stringResource(R.string.metric_rank, rank),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = rankTint,
                 modifier = Modifier.widthIn(min = 36.dp)

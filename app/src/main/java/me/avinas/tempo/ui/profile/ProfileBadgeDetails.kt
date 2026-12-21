@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -276,7 +277,11 @@ fun BadgeDetailsOverlay(
                                 )
                             } else {
                                 Text(
-                                    text = "${badge.progress} / ${badge.maxProgress}",
+                                    text = stringResource(
+                                        R.string.metric_progress,
+                                        badge.progress,
+                                        badge.maxProgress
+                                    ),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = appearancePalette.onSurface
@@ -288,7 +293,7 @@ fun BadgeDetailsOverlay(
                                 )
                             }
                         } else if (def != null) {
-                            val unit = getBadgeUnit(badge.badgeId)
+                            val remainingLabel = badgeRemainingLabel(badge.badgeId)
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 for (tier in 1..GamificationEngine.MAX_STARS) {
                                     val threshold = GamificationEngine.getStarThreshold(def, tier)
@@ -336,7 +341,11 @@ fun BadgeDetailsOverlay(
                                                 val remaining = (threshold - badge.progress)
                                                     .coerceAtLeast(0)
                                                 Text(
-                                                    text = "%,d %s to go".format(remaining, unit),
+                                                    text = pluralStringResource(
+                                                        remainingLabel,
+                                                        remaining,
+                                                        remaining
+                                                    ),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = profileTextColor(TempoWarningBright),
                                                     fontWeight = FontWeight.Bold
@@ -344,7 +353,10 @@ fun BadgeDetailsOverlay(
                                             }
                                         }
                                         Text(
-                                            text = "%,d".format(threshold),
+                                            text = stringResource(
+                                                R.string.profile_threshold,
+                                                threshold
+                                            ),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = if (achieved) {
@@ -478,15 +490,16 @@ private fun DetailsChip(text: String, color: Color, modifier: Modifier = Modifie
 }
 
 // Unit for star-tier thresholds, derived from the badge id's domain prefix.
-private fun getBadgeUnit(badgeId: String): String = when {
-    badgeId.startsWith("plays_") || badgeId == "first_play" -> "plays"
-    badgeId.startsWith("time_") -> "hours"
-    badgeId.startsWith("streak_") -> "days"
-    badgeId.startsWith("artists_") -> "artists"
-    badgeId.startsWith("genres_") -> "genres"
-    badgeId == "night_owl" -> "late-night plays"
-    badgeId == "early_bird" -> "early plays"
-    badgeId == "marathon" -> "sessions"
-    badgeId.startsWith("level_") -> "level"
-    else -> ""
+@androidx.annotation.PluralsRes
+private fun badgeRemainingLabel(badgeId: String): Int = when {
+    badgeId.startsWith("plays_") || badgeId == "first_play" -> R.plurals.profile_remaining_plays
+    badgeId.startsWith("time_") -> R.plurals.profile_remaining_hours
+    badgeId.startsWith("streak_") -> R.plurals.profile_remaining_days
+    badgeId.startsWith("artists_") -> R.plurals.profile_remaining_artists
+    badgeId.startsWith("genres_") -> R.plurals.profile_remaining_genres
+    badgeId == "night_owl" -> R.plurals.profile_remaining_late_night_plays
+    badgeId == "early_bird" -> R.plurals.profile_remaining_early_plays
+    badgeId == "marathon" -> R.plurals.profile_remaining_sessions
+    badgeId.startsWith("level_") -> R.plurals.profile_remaining_level
+    else -> R.plurals.profile_remaining_count
 }

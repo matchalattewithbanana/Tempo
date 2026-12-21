@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.palette.graphics.Palette
 import coil3.BitmapImage
@@ -36,7 +38,7 @@ import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.enrichment.MusicBrainzEnrichmentService
 import me.avinas.tempo.utils.safeBitmapEdge
 
-private const val TAG = "AlbumArtImage"
+private const val TAG = "ArtworkImage"
 
 /**
  * Album art image with tiered fallback resolution:
@@ -45,10 +47,10 @@ private const val TAG = "AlbumArtImage"
  * 3. Triggers [onHotlinkSuccess] to purge the local file once the remote asset loads.
  */
 @Composable
-fun AlbumArtImage(
+fun ArtworkImage(
     albumArtUrl: String?,
     localArtUrl: String? = null,
-    contentDescription: String? = "Album Art",
+    contentDescription: String?,
     modifier: Modifier = Modifier.fillMaxSize(),
     contentScale: ContentScale = ContentScale.Crop,
     placeholderEmoji: String = "🎵",
@@ -88,7 +90,7 @@ fun AlbumArtImage(
     // Show placeholder if no valid URL
     if (urlToLoad.isNullOrBlank()) {
         // No URL - show placeholder
-        AlbumArtPlaceholder(emoji = placeholderEmoji, modifier = modifier)
+        ArtworkPlaceholder(placeholderEmoji, contentDescription, modifier)
     } else {
         val isHotlink = !useLocalFallback && !albumArtUrl.isNullOrBlank()
 
@@ -197,7 +199,7 @@ fun AlbumArtImage(
         if (painterState is AsyncImagePainter.State.Error &&
             (!isHotlink || localArtUrl.isNullOrBlank())
         ) {
-            AlbumArtPlaceholder(emoji = placeholderEmoji, modifier = modifier)
+            ArtworkPlaceholder(placeholderEmoji, contentDescription, modifier)
         } else {
             Image(
                 painter = painter,
@@ -240,13 +242,16 @@ private fun averageColor(bitmap: android.graphics.Bitmap): Int {
  * Placeholder for album art when no image is available.
  */
 @Composable
-fun AlbumArtPlaceholder(emoji: String = "🎵", modifier: Modifier = Modifier.fillMaxSize()) {
+private fun ArtworkPlaceholder(emoji: String, description: String?, modifier: Modifier) {
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = emoji,
+            modifier = Modifier.clearAndSetSemantics {
+                if (description != null) contentDescription = description
+            },
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
@@ -256,6 +261,6 @@ fun AlbumArtPlaceholder(emoji: String = "🎵", modifier: Modifier = Modifier.fi
 
 /**
  * Extension function to fix HTTP URLs to HTTPS.
- * Can be used in places where AlbumArtImage composable isn't suitable.
+ * Can be used in places where ArtworkImage composable isn't suitable.
  */
 fun String?.fixAlbumArtUrl(): String? = MusicBrainzEnrichmentService.fixHttpUrl(this)

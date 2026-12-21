@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -72,27 +71,25 @@ import kotlin.random.Random
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoTypography
 import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.GlassWhite
 import me.avinas.tempo.ui.theme.TempoDarkBackground
 
 @Composable
-fun DashboardNewObsessionCard(
+internal fun NewObsessionInsight(
     data: SpotlightCardData.NewObsession,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
     // Newsprint color palette
     val paperColor = Color(0xFFF5F0E6) // Aged paper
     val inkColor = Color(0xFF1A1A1A) // Deep ink black
     val accentRed = Color(0xFFB91C1C) // Classic newspaper red
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = paperColor,
-        contentPadding = PaddingValues(0.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PAPER,
+        backgroundColor = paperColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header Row with masthead styling
@@ -334,17 +331,16 @@ fun DashboardNewObsessionCard(
 
 // 6. Listening Peak (Harmonic Resonance / Generative Line Art)
 @Composable
-fun DashboardListeningPeakCard(
+internal fun ListeningPeakInsight(
     data: SpotlightCardData.ListeningPeak,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = TempoDarkBackground, // Deep Void
-        contentPadding = PaddingValues(24.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PADDED,
+        backgroundColor = TempoDarkBackground
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(240.dp)) {
             // 1. Background - Pure Void (removed grid for cleaner look)
@@ -486,11 +482,11 @@ fun DashboardListeningPeakCard(
 
 // 7. Early Adopter -> "Interstellar Passport" (Sci-Fi / Space ID)
 @Composable
-fun DashboardEarlyAdopterCard(
+internal fun EarlyAdopterInsight(
     data: SpotlightCardData.EarlyAdopter,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
     var showQrDialog by remember { mutableStateOf(false) }
 
@@ -608,11 +604,10 @@ fun DashboardEarlyAdopterCard(
         )
     }
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge, // Smooth curve like a modern ID
-        backgroundColor = Color(0xFF020617), // Deep Space Blue/Black
-        contentPadding = PaddingValues(0.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.FULL_BLEED,
+        backgroundColor = Color(0xFF020617)
     ) {
         Box(
             modifier = Modifier

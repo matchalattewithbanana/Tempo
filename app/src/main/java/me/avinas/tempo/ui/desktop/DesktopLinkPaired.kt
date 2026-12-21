@@ -167,7 +167,10 @@ internal fun PairedContent(
                         Context.CLIPBOARD_SERVICE
                     ) as ClipboardManager
                     clipboard.setPrimaryClip(
-                        ClipData.newPlainText("Tempo Token", session.authToken)
+                        ClipData.newPlainText(
+                            context.getString(R.string.desktop_clipboard_token),
+                            session.authToken
+                        )
                     )
                 },
                 contentPadding = PaddingValues(0.dp)
@@ -391,7 +394,7 @@ internal fun DesktopStatsSection(stats: DesktopStats) {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "${source.cnt}",
+                            text = stringResource(R.string.metric_integer, source.cnt),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
@@ -510,7 +513,7 @@ private fun InfoRow(
         verticalAlignment = Alignment.Top
     ) {
         Text(
-            text = "$label:",
+            text = stringResource(R.string.desktop_field_label, label),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(72.dp)

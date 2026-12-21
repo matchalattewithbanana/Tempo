@@ -371,7 +371,7 @@ fun BadgeCelebrationOverlay(
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = "+$rewardXp XP",
+                                text = stringResource(R.string.spotlight_xp_format, rewardXp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = xpText,

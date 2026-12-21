@@ -362,7 +362,7 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${step + 1}",
+                        text = stringResource(R.string.metric_integer, step + 1),
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -418,7 +418,7 @@ fun TakeoutTutorial(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.Top
                 ) {
                     Text(
-                        text = "${i + 1}",
+                        text = stringResource(R.string.metric_integer, i + 1),
                         color = if (on) GRed else Color.White.copy(alpha = 0.35f),
                         fontSize = TempoTypography.labelTiny.fontSize,
                         fontWeight = FontWeight.Bold,

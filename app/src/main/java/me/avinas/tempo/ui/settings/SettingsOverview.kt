@@ -1,6 +1,5 @@
 package me.avinas.tempo.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,13 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoListItem
 import me.avinas.tempo.designsystem.TempoSearchField
 import me.avinas.tempo.ui.components.TempoSettingsBento
 import me.avinas.tempo.ui.components.TempoSettingsDestination
@@ -159,24 +156,28 @@ internal fun SettingsOverview(
                         )
                     }
                 } else {
-                    items(
+                    itemsIndexed(
                         items = directMatches,
-                        key = { (destination, _, _) -> "destination-${destination.name}" }
-                    ) { (destination, title, subtitle) ->
+                        key = { _, (destination, _, _) -> "destination-${destination.name}" }
+                    ) { index, (destination, title, subtitle) ->
                         SettingsNavigationRow(
+                            index = index,
+                            count = directMatches.size,
                             title = title,
                             subtitle = subtitle,
                             onClick = { onNavigate(destination) }
                         )
                     }
-                    items(
+                    itemsIndexed(
                         items = optionMatches,
-                        key = { (entry, _, _) ->
+                        key = { _, (entry, _, _) ->
                             "setting-${entry.section.name}-${entry.titleRes}"
                         }
-                    ) { (entry, title, subtitle) ->
+                    ) { index, (entry, title, subtitle) ->
                         val sectionName = stringResource(entry.section.titleRes)
                         SettingsNavigationRow(
+                            index = index,
+                            count = optionMatches.size,
                             title = title,
                             subtitle = if (subtitle.isBlank()) {
                                 sectionName
@@ -186,11 +187,13 @@ internal fun SettingsOverview(
                             onClick = { onSettingSelected(entry.group) }
                         )
                     }
-                    items(
+                    itemsIndexed(
                         items = sectionMatches,
-                        key = { (section, _, _) -> "section-${section.name}" }
-                    ) { (section, title, _, description) ->
+                        key = { _, (section, _, _) -> "section-${section.name}" }
+                    ) { index, (section, title, _, description) ->
                         SettingsNavigationRow(
+                            index = index,
+                            count = sectionMatches.size,
                             title = title,
                             subtitle = description,
                             icon = section.icon,
@@ -223,14 +226,19 @@ private data class SectionSearchMatch(
 
 @Composable
 private fun SettingsNavigationRow(
+    index: Int,
+    count: Int,
     title: String,
     subtitle: String,
     icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
+    TempoListItem(
+        title = title,
+        subtitle = subtitle,
+        index = index,
+        count = count,
+        onClick = onClick,
         leadingContent = if (icon == null) {
             null
         } else {
@@ -242,8 +250,6 @@ private fun SettingsNavigationRow(
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
-        },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick)
+        }
     )
 }

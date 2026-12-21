@@ -392,7 +392,7 @@ private fun RankBadge(rank: Int, size: Dp, palette: ShareThemePalette) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "$rank",
+            text = stringResource(R.string.metric_integer, rank),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = textColor,
@@ -751,7 +751,7 @@ private fun PodiumStep(step: PodiumStepData, palette: ShareThemePalette) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "${step.rank}",
+                text = stringResource(R.string.metric_integer, step.rank),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = palette.headlineWeight ?: FontWeight.Black,
                 color = palette.contrastingText(step.tint)
@@ -885,7 +885,7 @@ private fun PosterCell(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "$rank",
+                text = stringResource(R.string.metric_integer, rank),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Black,
                 color = palette.contrastingText(palette.accent),

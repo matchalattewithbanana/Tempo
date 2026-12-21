@@ -81,15 +81,7 @@ import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.spotlight.DashboardArtistLoyaltyCard
-import me.avinas.tempo.ui.spotlight.DashboardCosmicClockCard
-import me.avinas.tempo.ui.spotlight.DashboardDeepDiveCard
-import me.avinas.tempo.ui.spotlight.DashboardDiscoveryCard
-import me.avinas.tempo.ui.spotlight.DashboardEarlyAdopterCard
-import me.avinas.tempo.ui.spotlight.DashboardForgottenFavoriteCard
-import me.avinas.tempo.ui.spotlight.DashboardListeningPeakCard
-import me.avinas.tempo.ui.spotlight.DashboardNewObsessionCard
-import me.avinas.tempo.ui.spotlight.DashboardWeekendWarriorCard
+import me.avinas.tempo.ui.spotlight.InsightCard
 import me.avinas.tempo.ui.spotlight.SpotlightCardData
 
 /**
@@ -361,44 +353,7 @@ fun CanvasCard(
                 .width(320.dp)
                 .wrapContentHeight()
         ) {
-            when (val cardData = item.cardData) {
-                is SpotlightCardData.CosmicClock -> DashboardCosmicClockCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.WeekendWarrior -> DashboardWeekendWarriorCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.ForgottenFavorite -> DashboardForgottenFavoriteCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.DeepDive -> DashboardDeepDiveCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.NewObsession -> DashboardNewObsessionCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.EarlyAdopter -> DashboardEarlyAdopterCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.ListeningPeak -> DashboardListeningPeakCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-                is SpotlightCardData.Discovery -> DashboardDiscoveryCard(
-                    data = cardData,
-                    showShareButton = false
-                )
-            }
+            InsightCard(item.cardData)
         }
 
         // Delete button (only when selected)
@@ -457,44 +412,7 @@ fun CardPickerThumbnail(
                     .wrapContentSize(unbounded = true)
                     .graphicsLayer { alpha = if (isOnCanvas) 0.3f else 1f }
             ) {
-                when (cardData) {
-                    is SpotlightCardData.CosmicClock -> DashboardCosmicClockCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.WeekendWarrior -> DashboardWeekendWarriorCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.ForgottenFavorite -> DashboardForgottenFavoriteCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.DeepDive -> DashboardDeepDiveCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.NewObsession -> DashboardNewObsessionCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.EarlyAdopter -> DashboardEarlyAdopterCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.ListeningPeak -> DashboardListeningPeakCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                    is SpotlightCardData.Discovery -> DashboardDiscoveryCard(
-                        data = cardData,
-                        showShareButton = false
-                    )
-                }
+                InsightCard(cardData)
             }
 
             // Checkmark for cards already on canvas

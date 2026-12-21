@@ -261,7 +261,7 @@ private fun StatsAppearancePreview() {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "${index + 1}",
+                        stringResource(R.string.metric_integer, index + 1),
                         style = MaterialTheme.typography.labelLargeEmphasized,
                         color = MaterialTheme.colorScheme.primary
                     )

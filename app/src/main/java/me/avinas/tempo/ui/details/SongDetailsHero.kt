@@ -137,8 +137,8 @@ import me.avinas.tempo.data.stats.DailyListening
 import me.avinas.tempo.data.stats.TagBasedMoodAnalyzer
 import me.avinas.tempo.data.stats.TrackDetails
 import me.avinas.tempo.data.stats.TrackEngagement
-import me.avinas.tempo.ui.components.AlbumArtImage
 import me.avinas.tempo.ui.components.ArtAtmosphereLayer
+import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.GlassCard
@@ -226,7 +226,7 @@ fun SongHeroEditorialStage(
                     .background(appearancePalette.surfaceSunken)
                     .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp))
             ) {
-                AlbumArtImage(
+                ArtworkImage(
                     albumArtUrl = trackDetails.track.albumArtUrl,
                     localArtUrl = trackDetails.localBackupArtUrl,
                     contentDescription = stringResource(

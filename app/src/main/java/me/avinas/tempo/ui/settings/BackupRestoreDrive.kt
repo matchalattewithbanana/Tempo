@@ -439,7 +439,10 @@ private fun DriveBackupItem(backup: DriveBackupInfo, onRestore: () -> Unit, onDe
                 )
                 if (backup.deviceName != null) {
                     Text(
-                        text = " • ${backup.deviceName}",
+                        text = stringResource(
+                            R.string.backup_device_suffix,
+                            backup.deviceName.orEmpty()
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

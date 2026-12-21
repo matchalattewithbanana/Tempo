@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -133,7 +134,7 @@ internal fun StreakVisualizer(days: Int) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "$safeDays DAYS IN A ROW",
+                text = pluralStringResource(R.plurals.home_streak_days, safeDays, safeDays),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -306,7 +307,7 @@ internal fun FeatureGaugeVisualizer(value: Float, color: Color, label: String) {
                     color = color
                 )
                 Text(
-                    text = "$percentage%",
+                    text = stringResource(R.string.metric_percent, percentage),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold
@@ -343,17 +344,17 @@ internal fun FeatureGaugeVisualizer(value: Float, color: Color, label: String) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                "0% LOW",
+                stringResource(R.string.home_gauge_low, 0),
                 style = MaterialTheme.typography.labelSmall,
                 color = appearancePalette.mutedText.copy(alpha = 0.6f)
             )
             Text(
-                "50% MODERATE",
+                stringResource(R.string.home_gauge_moderate, 50),
                 style = MaterialTheme.typography.labelSmall,
                 color = appearancePalette.mutedText.copy(alpha = 0.6f)
             )
             Text(
-                "100% HIGH",
+                stringResource(R.string.home_gauge_high, 100),
                 style = MaterialTheme.typography.labelSmall,
                 color = appearancePalette.mutedText.copy(alpha = 0.6f)
             )
@@ -452,7 +453,7 @@ internal fun EngagementVisualizer(value: Float, color: Color) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "$percentage%",
+                    text = stringResource(R.string.metric_percent, percentage),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,

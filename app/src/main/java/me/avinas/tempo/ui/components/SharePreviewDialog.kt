@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.theme.LocalTempoPalette
 
 /** Fixed design resolution for the share card. Both the hidden capture source and the
@@ -138,6 +139,7 @@ fun SharePreviewDialog(
                 ) {
                     Text(
                         text = stringResource(R.string.details_share_preview),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = palette.onSurface
@@ -147,7 +149,7 @@ fun SharePreviewDialog(
                         onClick = onDismiss,
                         enabled = !actions.busy,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(TempoSpacing.touchTarget)
                             .background(
                                 palette.elevatedSurface,
                                 androidx.compose.foundation.shape.CircleShape

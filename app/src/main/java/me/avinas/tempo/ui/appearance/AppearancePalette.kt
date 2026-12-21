@@ -74,6 +74,10 @@ data class AppearancePalette(
         )
 }
 
+/** Stored values contain RGB only. Reject alpha-bearing or malformed input before decoding. */
+internal fun decodeAccentColor(raw: String?): Color? = normalizeAccentHex(raw)
+    ?.let { Color(0xFF000000L or it.toLong(16)) }
+
 object AppearancePaletteResolver {
     fun forPreset(preset: AppearancePreset): AppearancePalette = when (preset) {
         AppearancePreset.MIDNIGHT_BLOOM -> AppearancePalette(
@@ -240,23 +244,13 @@ object AppearancePaletteResolver {
             dark -> base
             else -> lightPalette(base)
         }
-        val custom = if (settings.accentSource == AppearanceAccentSource.CUSTOM) {
-            normalizeAccentHex(settings.customAccent)?.toLong(16)
-        } else {
-            null
-        }
-        val accented = if (custom !=
-            null
-        ) {
-            withAccent(palette, Color(0xFF000000L or custom))
-        } else {
-            palette
-        }
-        if (settings.accentSource != AppearanceAccentSource.CUSTOM) return accented
+        if (settings.accentSource != AppearanceAccentSource.CUSTOM) return palette
+        val custom = decodeAccentColor(settings.customAccent)
+        val accented = if (custom != null) withAccent(palette, custom) else palette
+
         // Optional seed colors can appear on cards, raised surfaces and inset surfaces.
         // Adjust against every listening surface rather than the base surface alone.
-        fun seed(raw: String?): Color? = normalizeAccentHex(raw)
-            ?.toLong(16)?.let { Color(0xFF000000L or it) }
+        fun seed(raw: String?): Color? = decodeAccentColor(raw)
             ?.let { candidate ->
                 contrastAdjusted(
                     candidate,

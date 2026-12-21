@@ -3,10 +3,14 @@ package me.avinas.tempo.ui.components
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +59,68 @@ import me.avinas.tempo.ui.profile.getRarityColor
 import me.avinas.tempo.ui.profile.getUniqueBadgeColor
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.TempoDarkBackground
+
+internal enum class ShareDesign { ARTIST, SONG, BADGE, MILESTONE, SNAPSHOT }
+
+@Composable
+internal fun ShareCard(
+    design: ShareDesign,
+    palette: ShareThemePalette,
+    modifier: Modifier = Modifier,
+    imageUrl: String? = null,
+    backdropBitmap: Bitmap? = null,
+    customBackdrop: (@Composable BoxScope.() -> Unit)? = null,
+    centerSnapshot: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val snapshot = design == ShareDesign.SNAPSHOT
+    ShareCardBackground(
+        imageUrl = imageUrl,
+        backdropBitmap = backdropBitmap,
+        customBackdrop = customBackdrop,
+        palette = palette,
+        modifier = if (snapshot) modifier.fillMaxSize() else modifier.aspectRatio(9f / 16f)
+    ) {
+        if (snapshot) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = 38.dp,
+                    bottom = 70.dp
+                ),
+                verticalArrangement = if (centerSnapshot) {
+                    Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+                } else {
+                    Arrangement.spacedBy(12.dp)
+                },
+                content = content
+            )
+        } else {
+            val award = design == ShareDesign.BADGE || design == ShareDesign.MILESTONE
+            FitToHeight(
+                modifier = Modifier.fillMaxWidth().padding(
+                    top = if (award) 36.dp else 26.dp,
+                    bottom = if (award) 68.dp else 64.dp,
+                    start = 24.dp,
+                    end = 24.dp
+                )
+            ) {
+                val spacing = when (design) {
+                    ShareDesign.MILESTONE -> 16.dp
+                    ShareDesign.BADGE -> 12.dp
+                    else -> 10.dp
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing),
+                    content = content
+                )
+            }
+        }
+    }
+}
 
 /**
  * Common background for share cards. Themed via [ShareThemePalette] so every

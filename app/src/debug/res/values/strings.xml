@@ -1,0 +1,11 @@
+<resources>
+    <string name="gallery_search">Search the library</string>
+    <string name="gallery_error">Enter a title</string>
+    <string name="gallery_sheet">Open sheet</string>
+    <string name="gallery_dialog">Open confirmation</string>
+    <string name="gallery_reset">Reset the examples?</string>
+    <string name="gallery_caption">This only resets the gallery.</string>
+    <string name="gallery_artist">Juniper Coast</string>
+    <string name="gallery_song">After the Rain</string>
+    <string name="gallery_cover">Sample album cover</string>
+</resources>

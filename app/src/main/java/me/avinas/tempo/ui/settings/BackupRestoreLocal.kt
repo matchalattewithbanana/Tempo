@@ -270,10 +270,7 @@ internal fun BackupTipsCard() {
                 )
             }
             Text(
-                "• Google Drive backups are stored in your Drive account\n" +
-                    "• Only the 5 most recent backups are kept\n" +
-                    "• Album art from streaming services will be re-downloaded\n" +
-                    "• Local album art is only included if toggled on",
+                stringResource(R.string.backup_restore_tips_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSecondaryContainer,
                 lineHeight = MaterialTheme.typography.bodySmall.lineHeight * 1.3

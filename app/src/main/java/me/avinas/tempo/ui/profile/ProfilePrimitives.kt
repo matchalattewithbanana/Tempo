@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.AccentColors
 import me.avinas.tempo.ui.theme.CaptionSmall
 import me.avinas.tempo.ui.theme.DisplayFontFamily
@@ -299,7 +301,7 @@ internal fun XpChip(xp: Int, modifier: Modifier = Modifier) {
             modifier = Modifier.size(13.dp)
         )
         Text(
-            text = "+$xp XP",
+            text = stringResource(R.string.spotlight_xp_format, xp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = chipText,
@@ -333,7 +335,7 @@ internal fun StarsChip(total: Int, max: Int, modifier: Modifier = Modifier) {
             modifier = Modifier.size(13.dp)
         )
         Text(
-            text = "$total / $max",
+            text = stringResource(R.string.metric_progress, total, max),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = chipText,

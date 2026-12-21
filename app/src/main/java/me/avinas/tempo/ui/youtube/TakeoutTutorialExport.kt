@@ -264,7 +264,7 @@ internal fun ZipToTempoScreen(t: Float) {
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "takeout-20260919T074424Z-1-001.zip",
+                    text = stringResource(R.string.takeout_sample_filename),
                     color = GInk,
                     fontSize = 8.sp,
                     maxLines = 1,

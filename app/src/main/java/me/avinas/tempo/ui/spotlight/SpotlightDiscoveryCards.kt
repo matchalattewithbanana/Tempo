@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -58,7 +57,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.ElectricBlue
 import me.avinas.tempo.ui.theme.GlassWhite
 import me.avinas.tempo.ui.theme.GoldenAmber
@@ -69,17 +67,16 @@ import me.avinas.tempo.ui.theme.TempoSecondary
 import me.avinas.tempo.ui.theme.rememberMotionAwareInfiniteTransition
 
 @Composable
-fun DashboardWeekendWarriorCard(
+internal fun WeekendWarriorInsight(
     data: SpotlightCardData.WeekendWarrior,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = TempoDarkBackground.copy(alpha = 0.95f), // Premium Dark
-        contentPadding = PaddingValues(24.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PADDED,
+        backgroundColor = TempoDarkBackground.copy(alpha = 0.95f)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
@@ -242,17 +239,16 @@ fun DashboardWeekendWarriorCard(
 
 // 3. Kintsugi Style (Golden Repair)
 @Composable
-fun DashboardForgottenFavoriteCard(
+internal fun ForgottenFavoriteInsight(
     data: SpotlightCardData.ForgottenFavorite,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = TempoDarkSurface.copy(alpha = 0.8f), // Dark Stone
-        contentPadding = PaddingValues(24.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PADDED,
+        backgroundColor = TempoDarkSurface.copy(alpha = 0.8f)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
@@ -384,17 +380,16 @@ fun DashboardForgottenFavoriteCard(
 
 // 4. Op Art Style (Optical Illusion / Tunnel)
 @Composable
-fun DashboardDeepDiveCard(
+internal fun DeepDiveInsight(
     data: SpotlightCardData.DeepDive,
-    showShareButton: Boolean = true,
-    modifier: Modifier = Modifier,
-    onShareClick: () -> Unit = {}
+    showShareButton: Boolean,
+    modifier: Modifier,
+    onShareClick: () -> Unit
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        backgroundColor = TempoDarkBackground, // Deep Void
-        contentPadding = PaddingValues(24.dp)
+    InsightSurface(
+        modifier = modifier,
+        style = InsightStyle.PADDED,
+        backgroundColor = TempoDarkBackground
     ) {
         Column {
             DashboardHeader(

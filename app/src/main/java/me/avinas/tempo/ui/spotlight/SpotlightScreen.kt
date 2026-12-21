@@ -77,6 +77,7 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.FrostedIconButton
 import me.avinas.tempo.ui.components.LocalHideStreaks
 import me.avinas.tempo.ui.components.TimePeriodSelector
+import me.avinas.tempo.ui.navigation.LocalFloatingNavigationInset
 import me.avinas.tempo.ui.navigation.Screen
 import me.avinas.tempo.ui.spotlight.SpotlightCardData as CardData
 import me.avinas.tempo.ui.spotlight.SpotlightStoryPage as StoryPage
@@ -212,7 +213,10 @@ fun SpotlightScreen(
                                 .padding(paddingValues)
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
+                            contentPadding = PaddingValues(
+                                top = 4.dp,
+                                bottom = 16.dp + LocalFloatingNavigationInset.current
+                            )
                         ) {
                             // Spotlight Story Hero Card
                             item(key = "story_hero") {
@@ -260,46 +264,7 @@ fun SpotlightScreen(
                                             initialOffsetY = { 40 }
                                         )
                                 ) {
-                                    when (card) {
-                                        is CardData.CosmicClock -> DashboardCosmicClockCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.WeekendWarrior -> DashboardWeekendWarriorCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ForgottenFavorite -> {
-                                            DashboardForgottenFavoriteCard(
-                                                data = card,
-                                                onShareClick = { onShareCard(card) }
-                                            )
-                                        }
-                                        is CardData.DeepDive -> DashboardDeepDiveCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.NewObsession -> DashboardNewObsessionCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.EarlyAdopter -> DashboardEarlyAdopterCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ListeningPeak -> DashboardListeningPeakCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.ArtistLoyalty -> DashboardArtistLoyaltyCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                        is CardData.Discovery -> DashboardDiscoveryCard(
-                                            data = card,
-                                            onShareClick = { onShareCard(card) }
-                                        )
-                                    }
+                                    InsightCard(card) { onShareCard(card) }
                                 }
                             }
                         }

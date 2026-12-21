@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.AccentColors
+import me.avinas.tempo.designsystem.TempoSpacing
 
 /**
  * A draggable, editable text element on the canvas.
@@ -310,20 +312,29 @@ fun CanvasText(
 
         // Control buttons (only when selected)
         if (isSelected) {
-            // Delete button
+            // Keep the handle out of text measurement and cancel the canvas zoom.
+            val radius = TempoSpacing.touchTarget / 2
             IconButton(
                 onClick = onDelete,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 12.dp, y = (-12).dp)
-                    .size(28.dp)
-                    .background(AccentColors.Coral, CircleShape)
+                    .matchParentSize()
+                    .wrapContentSize(Alignment.TopEnd, unbounded = true)
+                    .offset(x = radius, y = -radius)
+                    .size(TempoSpacing.touchTarget)
+                    .graphicsLayer {
+                        val inverseZoom = 1f / scale.coerceIn(0.5f, 3f)
+                        scaleX = inverseZoom
+                        scaleY = inverseZoom
+                    }
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Remove text",
+                    contentDescription = removeLabel,
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(AccentColors.Coral, CircleShape)
+                        .padding(6.dp)
                 )
             }
         }

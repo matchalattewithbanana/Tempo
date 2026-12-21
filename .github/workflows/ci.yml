@@ -258,6 +258,38 @@ jobs:
           path: app/build/outputs/screenshot-diffs/
           if-no-files-found: ignore
 
+      - name: Capture changed debug gallery for review
+        id: gallery
+        timeout-minutes: 8
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            changes=$(git diff --name-only "$PR_BASE" HEAD -- \
+              app/src/debug/java/me/avinas/tempo/gallery/ \
+              app/src/testDebug/java/me/avinas/tempo/gallery/)
+            if [[ -z "$changes" ]]; then exit 0; fi
+          fi
+          echo "requested=true" >> "$GITHUB_OUTPUT"
+          python3 .github/scripts/gradle_ci.py :app:recordRoborazziDebug \
+            -Ptempo.gallery=ABYSS -Ptempo.galleryTone=DARK \
+            -Ptempo.galleryOutput=build/outputs/gallery-review --max-workers=1
+          for page in ACTIONS INPUTS SELECTION CARDS FEEDBACK SHEET CONFIRM BUSY; do
+            for scale in 100 130 200; do
+              test -s "app/build/outputs/gallery-review/ABYSS/DARK/${page}_${scale}.png"
+            done
+          done
+
+      - name: Retain gallery review images
+        if: always() && steps.gallery.outputs.requested == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-gallery-review
+          path: app/build/outputs/gallery-review/
+          if-no-files-found: warn
+
       - name: Retain unit test reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -155,7 +155,7 @@ fun LiveNowPlayingCard(modifier: Modifier = Modifier, hideWhenIdle: Boolean = fa
                             }
                         }
                     } else {
-                        AlbumArtImage(
+                        ArtworkImage(
                             albumArtUrl = cover,
                             localArtUrl = if (localCover != null) choice?.remoteUrl else null,
                             contentDescription = null,

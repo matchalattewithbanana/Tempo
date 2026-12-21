@@ -453,7 +453,11 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "${progress.current}/${progress.total}",
+                            text = stringResource(
+                                R.string.metric_compact_progress,
+                                progress.current,
+                                progress.total
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -504,9 +508,13 @@ fun BackupRestoreScreen(
                 title = {
                     Text(
                         when (op) {
-                            DriveOperationState.SigningIn -> "Signing in..."
-                            DriveOperationState.Loading -> "Loading..."
-                            DriveOperationState.Restoring -> "Restoring..."
+                            DriveOperationState.SigningIn -> stringResource(
+                                R.string.backup_drive_signing_in
+                            )
+                            DriveOperationState.Loading -> stringResource(R.string.ui_loading)
+                            DriveOperationState.Restoring -> stringResource(
+                                R.string.restore_restoring
+                            )
                             else -> ""
                         },
                         color = MaterialTheme.colorScheme.onSurface,
@@ -551,7 +559,7 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "${(op.progress * 100).toInt()}%",
+                            stringResource(R.string.metric_percent, (op.progress * 100).toInt()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -583,7 +591,7 @@ fun BackupRestoreScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "${(op.progress * 100).toInt()}%",
+                            stringResource(R.string.metric_percent, (op.progress * 100).toInt()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

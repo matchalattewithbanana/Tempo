@@ -52,7 +52,7 @@ import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.ui.appearance.AppearanceNavigationStyle
 import me.avinas.tempo.ui.appearance.AppearanceNowListening
 import me.avinas.tempo.ui.appearance.shouldShowCompactStrip
-import me.avinas.tempo.ui.components.AlbumArtImage
+import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.NowPlayingArtworkIdentity
 import me.avinas.tempo.ui.components.NowPlayingArtworkViewModel
 import me.avinas.tempo.ui.components.PLAYBACK_FRESH_MS
@@ -371,7 +371,7 @@ internal fun CompactNowPlayingStrip(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AlbumArtImage(
+            ArtworkImage(
                 albumArtUrl = preferredArtwork ?: choice?.remoteUrl,
                 localArtUrl = if (preferredArtwork != null) choice?.remoteUrl else null,
                 contentDescription = null,

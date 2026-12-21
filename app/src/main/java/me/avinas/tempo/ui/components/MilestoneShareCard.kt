@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,252 +87,240 @@ fun MilestoneShareCard(
             createMilestoneBackdropBitmap(level = level)
         }
 
-    ShareCardBackground(
+    ShareCard(
+        design = ShareDesign.MILESTONE,
         imageUrl = null,
         backdropBitmap = backdropBitmap,
         customBackdrop = {
             MilestoneCustomCanvas(level = level)
         },
         palette = palette,
-        modifier = modifier.aspectRatio(9f / 16f)
+        modifier = modifier
     ) {
-        FitToHeight(
+        // Top Identity Pill
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
             Modifier
-                .fillMaxWidth()
-                .padding(top = 36.dp, bottom = 68.dp, start = 24.dp, end = 24.dp)
+                .clip(TempoShapes.pill)
+                .background(palette.surface)
+                .border(1.dp, palette.divider, TempoShapes.pill)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            Box(
+                modifier =
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(tierAccent.copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center
             ) {
-                // Top Identity Pill
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier =
-                    Modifier
-                        .clip(TempoShapes.pill)
-                        .background(palette.surface)
-                        .border(1.dp, palette.divider, TempoShapes.pill)
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Box(
-                        modifier =
-                        Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(tierAccent.copy(alpha = 0.25f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (!profileImagePath.isNullOrBlank()) {
-                            CachedAsyncImage(
-                                imageUrl = profileImagePath,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                                allowHardware = false
-                            )
-                        } else {
-                            Text(
-                                text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                        }
-                    }
+                if (!profileImagePath.isNullOrBlank()) {
+                    CachedAsyncImage(
+                        imageUrl = profileImagePath,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        allowHardware = false
+                    )
+                } else {
                     Text(
-                        text = userName,
-                        style = MaterialTheme.typography.labelMedium,
+                        text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = palette.textPrimary
                     )
+                }
+            }
+            Text(
+                text = userName,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = palette.textPrimary
+            )
+            Text(
+                text = stringResource(R.string.sample_middle_dot),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textSecondary
+            )
+            Text(
+                text = stringResource(R.string.components_level_promotion).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (palette.isDark) tierAccent else palette.textStrong,
+                letterSpacing = 1.2.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Hero Level Crest
+        Box(contentAlignment = Alignment.Center) {
+            // Outer radial aura
+            Box(
+                modifier =
+                Modifier
+                    .size(180.dp)
+                    .background(
+                        brush =
+                        Brush.radialGradient(
+                            listOf(
+                                tierAccent.copy(
+                                    alpha = if (palette.isDark) 0.38f else 0.20f
+                                ),
+                                Color.Transparent
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+            )
+
+            // Concentric Ring
+            Box(
+                modifier =
+                Modifier
+                    .size(136.dp)
+                    .clip(CircleShape)
+                    .background(palette.surfaceStrong)
+                    .border(3.dp, tierAccent.copy(alpha = 0.85f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "·",
+                        text = stringResource(
+                            R.string.share_profile_level_label
+                        ).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = palette.textSecondary
+                        fontWeight = FontWeight.Black,
+                        color = tierAccent,
+                        letterSpacing = 2.sp
                     )
                     Text(
-                        text = stringResource(R.string.components_level_promotion).uppercase(),
+                        text = stringResource(R.string.metric_integer, level),
+                        style =
+                        MaterialTheme.typography.displayLarge.copy(
+                            fontFamily = DisplayFontFamily,
+                            fontSize = 52.sp,
+                            letterSpacing = (-1.5).sp
+                        ),
+                        fontWeight = FontWeight.Black,
+                        color = palette.textPrimary
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Listener Title & Description
+        Text(
+            text = title.ifBlank { "Dedicated Listener" },
+            style =
+            MaterialTheme.typography.headlineMedium.copy(
+                fontFamily = DisplayFontFamily,
+                fontWeight = palette.headlineWeight ?: FontWeight.Black
+            ),
+            color = palette.textPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = 32.sp
+        )
+
+        Text(
+            text = stringResource(R.string.components_a_milestone_reached_on_the),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+
+        // Stats Grid
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            backgroundColor = palette.surface,
+            shape = palette.cardShape
+        ) {
+            Row(
+                modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.profile_bento_total_xp).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (palette.isDark) tierAccent else palette.textStrong,
-                        letterSpacing = 1.2.sp
+                        color = palette.textSecondary,
+                        letterSpacing = palette.labelTracking ?: 1.5.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = String.format(observableLocale(), "%,d", totalXp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = palette.headlineWeight ?: FontWeight.Bold,
+                        color = palette.textPrimary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Hero Level Crest
-                Box(contentAlignment = Alignment.Center) {
-                    // Outer radial aura
+                if (!LocalHideStreaks.current) {
                     Box(
                         modifier =
                         Modifier
-                            .size(180.dp)
-                            .background(
-                                brush =
-                                Brush.radialGradient(
-                                    listOf(
-                                        tierAccent.copy(
-                                            alpha = if (palette.isDark) 0.38f else 0.20f
-                                        ),
-                                        Color.Transparent
-                                    )
-                                ),
-                                shape = CircleShape
-                            )
+                            .height(30.dp)
+                            .width(1.dp)
+                            .background(palette.divider)
                     )
 
-                    // Concentric Ring
-                    Box(
-                        modifier =
-                        Modifier
-                            .size(136.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceStrong)
-                            .border(3.dp, tierAccent.copy(alpha = 0.85f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(
-                                    R.string.share_profile_level_label
-                                ).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Black,
-                                color = tierAccent,
-                                letterSpacing = 2.sp
-                            )
-                            Text(
-                                text = "$level",
-                                style =
-                                MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = DisplayFontFamily,
-                                    fontSize = 52.sp,
-                                    letterSpacing = (-1.5).sp
-                                ),
-                                fontWeight = FontWeight.Black,
-                                color = palette.textPrimary
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Listener Title & Description
-                Text(
-                    text = title.ifBlank { "Dedicated Listener" },
-                    style =
-                    MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = DisplayFontFamily,
-                        fontWeight = palette.headlineWeight ?: FontWeight.Black
-                    ),
-                    color = palette.textPrimary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    lineHeight = 32.sp
-                )
-
-                Text(
-                    text = stringResource(R.string.components_a_milestone_reached_on_the),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                // Stats Grid
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    backgroundColor = palette.surface,
-                    shape = palette.cardShape
-                ) {
-                    Row(
-                        modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.profile_bento_total_xp).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textSecondary,
-                                letterSpacing = palette.labelTracking ?: 1.5.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = String.format(observableLocale(), "%,d", totalXp),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = palette.headlineWeight ?: FontWeight.Bold,
-                                color = palette.textPrimary
-                            )
-                        }
-
-                        if (!LocalHideStreaks.current) {
-                            Box(
-                                modifier =
-                                Modifier
-                                    .height(30.dp)
-                                    .width(1.dp)
-                                    .background(palette.divider)
-                            )
-
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = stringResource(R.string.artist_streak_short).uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = palette.textSecondary,
-                                    letterSpacing = palette.labelTracking ?: 1.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = if (streak > 0) "$streak days" else "Active",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = palette.headlineWeight ?: FontWeight.Bold,
-                                    color = palette.textPrimary
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier =
-                            Modifier
-                                .height(30.dp)
-                                .width(1.dp)
-                                .background(palette.divider)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(R.string.artist_streak_short).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textSecondary,
+                            letterSpacing = palette.labelTracking ?: 1.5.sp
                         )
-
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.components_rank_tier).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textSecondary,
-                                letterSpacing = palette.labelTracking ?: 1.5.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text =
-                                when {
-                                    level >= 100 -> "Mythic"
-                                    level >= 75 -> "Rose"
-                                    level >= 50 -> "Gold"
-                                    level >= 35 -> "Purple"
-                                    level >= 20 -> "Electric"
-                                    level >= 10 -> "Cyan"
-                                    level >= 5 -> "Emerald"
-                                    else -> "Studio"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = palette.headlineWeight ?: FontWeight.Bold,
-                                color = if (palette.isDark) tierAccent else palette.textPrimary
-                            )
-                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (streak > 0) "$streak days" else "Active",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = palette.headlineWeight ?: FontWeight.Bold,
+                            color = palette.textPrimary
+                        )
                     }
+                }
+
+                Box(
+                    modifier =
+                    Modifier
+                        .height(30.dp)
+                        .width(1.dp)
+                        .background(palette.divider)
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.components_rank_tier).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textSecondary,
+                        letterSpacing = palette.labelTracking ?: 1.5.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text =
+                        when {
+                            level >= 100 -> "Mythic"
+                            level >= 75 -> "Rose"
+                            level >= 50 -> "Gold"
+                            level >= 35 -> "Purple"
+                            level >= 20 -> "Electric"
+                            level >= 10 -> "Cyan"
+                            level >= 5 -> "Emerald"
+                            else -> "Studio"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = palette.headlineWeight ?: FontWeight.Bold,
+                        color = if (palette.isDark) tierAccent else palette.textPrimary
+                    )
                 }
             }
         }

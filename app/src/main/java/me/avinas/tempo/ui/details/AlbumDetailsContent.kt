@@ -48,7 +48,7 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.Track
 import me.avinas.tempo.data.stats.AlbumDetails
 import me.avinas.tempo.data.stats.TrackWithStats
-import me.avinas.tempo.ui.components.AlbumArtImage
+import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.effects.tempoTiltSurface
@@ -121,7 +121,7 @@ internal fun AlbumHeroEditorialStage(
                     .background(appearancePalette.surfaceSunken)
                     .border(1.dp, appearancePalette.border, RoundedCornerShape(22.dp))
             ) {
-                AlbumArtImage(
+                ArtworkImage(
                     albumArtUrl = albumDetails.album.artworkUrl,
                     contentDescription = stringResource(
                         R.string.details_cover_artwork_cd,
@@ -445,7 +445,7 @@ internal fun AlbumTrackRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${index + 1}",
+                        text = stringResource(R.string.metric_integer, index + 1),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = DisplayFontFamily
                         ),
@@ -488,7 +488,7 @@ internal fun AlbumTrackRow(
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "${track.playCount}",
+                            text = stringResource(R.string.metric_integer, track.playCount),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = DisplayFontFamily
                             ),

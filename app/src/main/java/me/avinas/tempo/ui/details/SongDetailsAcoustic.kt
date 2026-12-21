@@ -348,13 +348,13 @@ private fun AcousticSpecMeter(
                     color = appearancePalette.onSurface
                 )
                 Text(
-                    text = "· $humanDesc",
+                    text = stringResource(R.string.metric_detail, humanDesc),
                     style = CaptionSmall,
                     color = appearancePalette.mutedText
                 )
             }
             Text(
-                text = "$animatedPercent%",
+                text = stringResource(R.string.metric_percent, animatedPercent),
                 style = Kicker,
                 color = tint
             )
