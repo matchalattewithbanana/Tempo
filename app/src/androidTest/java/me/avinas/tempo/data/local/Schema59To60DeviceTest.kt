@@ -71,7 +71,7 @@ class Schema59To60DeviceTest {
                         db.execSQL(
                             "INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source) VALUES (1,1,1700000000000,60001,80,'com.spotify.music')"
                         )
-                        if (version in 58..62) {
+                        if (version >= 58) {
                             db.execSQL(
                                 "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)"
                             )

@@ -3154,6 +3154,8 @@ abstract class AppDatabase : RoomDatabase() {
         /** Legacy plays retain all fields; their import provenance is unknown. */
         val MIGRATION_63_64 = object : Migration(63, 64) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // The onOpen callback recreates this optional index after Room validates.
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
                 db.execSQL(
                     """
                     CREATE TABLE import_batches (

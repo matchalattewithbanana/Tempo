@@ -16,6 +16,10 @@ class Migration63To64Test {
             ShippedSchemas.load(63).createIn(connection)
             connection.createStatement().use { sql ->
                 sql.execute("PRAGMA foreign_keys = ON")
+                sql.execute(
+                    "CREATE INDEX index_tracks_title_lower " +
+                        "ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)"
+                )
                 sql.execute("INSERT INTO tracks(id,title,artist) VALUES (1,'Song','Artist')")
                 sql.execute(
                     """
@@ -48,6 +52,9 @@ class Migration63To64Test {
                     rows("SELECT * FROM listening_events ORDER BY id")
                 )
                 assertEquals(emptyList<List<Any?>>(), rows("SELECT id FROM import_batches"))
+                assertFalse(
+                    rows("PRAGMA index_list(tracks)").any { "index_tracks_title_lower" in it }
+                )
                 assertThrows(SQLException::class.java) {
                     sql.execute("UPDATE listening_events SET import_batch_id = 'missing'")
                 }
