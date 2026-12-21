@@ -38,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.applemusic.AppleMusicImportService
+import me.avinas.tempo.ui.applemusic.AppleMusicImportViewModel.ReportStatus
 import me.avinas.tempo.ui.applemusic.AppleMusicImportViewModel.State
 import me.avinas.tempo.ui.imports.ImportStep
 import me.avinas.tempo.ui.imports.ImportStepHeading
@@ -52,6 +53,16 @@ fun AppleMusicImportScreen(
     val reviewImport = rememberImportReview()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val files by viewModel.files.collectAsStateWithLifecycle()
+    val reportStatus by viewModel.reportStatus.collectAsStateWithLifecycle()
+    val reportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/tab-separated-values")
+    ) { uri -> uri?.let(viewModel::exportIssues) }
+    val reportSummary = when (val current = state) {
+        is State.Complete -> current.summary
+        is State.Cancelled -> current.summary
+        is State.Failed -> current.summary
+        else -> null
+    }
     val uriHandler = LocalUriHandler.current
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
@@ -98,6 +109,26 @@ fun AppleMusicImportScreen(
                     }
                 )
 
+                if (reportSummary != null && reportSummary.issues.isNotEmpty()) {
+                    TextButton(
+                        enabled = reportStatus != ReportStatus.SAVING,
+                        onClick = { reportPicker.launch("tempo-apple-music-issues.tsv") }
+                    ) {
+                        Text(stringResource(R.string.apple_music_issues_export))
+                    }
+                    val status = when (reportStatus) {
+                        ReportStatus.SAVING -> R.string.apple_music_issues_saving
+                        ReportStatus.SAVED -> R.string.apple_music_issues_saved
+                        ReportStatus.FAILED -> R.string.apple_music_issues_failed
+                        null -> null
+                    }
+                    status?.let { message ->
+                        Text(
+                            stringResource(message),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+                }
                 when (val current = state) {
                     State.Ready -> {
                         Text(
@@ -172,7 +203,7 @@ fun AppleMusicImportScreen(
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = MaterialTheme.colorScheme.error
                         )
-                        if (current.summary.imported > 0) ImportSummary(current.summary)
+                        if (current.summary.rowsRead > 0) ImportSummary(current.summary)
                         Button(onClick = viewModel::reset) {
                             Text(stringResource(R.string.apple_music_import_another))
                         }
@@ -187,6 +218,25 @@ fun AppleMusicImportScreen(
 private fun ImportSummary(summary: AppleMusicImportService.Summary) {
     val color = MaterialTheme.colorScheme.onSurface
     Text(stringResource(R.string.apple_music_import_imported, summary.imported), color = color)
+    Text(stringResource(R.string.apple_music_import_rows_read, summary.rowsRead), color = color)
+    if (summary.reconciled > 0) {
+        Text(
+            stringResource(R.string.apple_music_import_reconciled, summary.reconciled),
+            color = color
+        )
+    }
+    if (summary.nonPlayback > 0) {
+        Text(
+            stringResource(R.string.apple_music_import_non_playback, summary.nonPlayback),
+            color = color
+        )
+    }
+    if (summary.pendingRows > 0) {
+        Text(
+            stringResource(R.string.apple_music_import_pending, summary.pendingRows),
+            color = color
+        )
+    }
     if (summary.duplicates > 0) {
         Text(
             stringResource(R.string.apple_music_import_duplicates, summary.duplicates),

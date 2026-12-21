@@ -248,4 +248,24 @@ class YouTubeMusicImportZipDetectionTest {
         assertEquals(1, result.parsed.size)
         assertEquals("Song A", result.parsed[0].trackName)
     }
+
+    @Test
+    fun `expanded limit retains completed history and reports truncation`() {
+        val input = zip(
+            "Takeout/YouTube and YouTube Music/history/watch-history.json" to portugueseHistoryJson,
+            "Takeout/YouTube/video/ignored.txt" to "abc"
+        )
+
+        val result = newService().parseZipStream(
+            input,
+            "takeout.zip",
+            maxExpandedBytes = portugueseHistoryJson.encodeToByteArray().size.toLong() + 1L
+        )
+
+        assertEquals(listOf("Song A"), result.parsed.map { it.trackName })
+        assertEquals(
+            listOf(YouTubeMusicImportService.ParseLimit.ARCHIVE_BYTES),
+            result.limits.map { it.limit }
+        )
+    }
 }

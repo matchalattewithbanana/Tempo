@@ -1,5 +1,6 @@
 package me.avinas.tempo.data.applemusic
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
@@ -33,11 +34,33 @@ class AppleMusicImportService @Inject constructor(
         val duplicates: Int = 0,
         val shortPlays: Int = 0,
         val missingArtist: Int = 0,
-        val invalid: Int = 0
-    )
+        val invalid: Int = 0,
+        val rowsRead: Int = 0,
+        val nonPlayback: Int = 0,
+        val reconciled: Int = 0,
+        val issues: List<AppleMusicRowIssue> = emptyList()
+    ) {
+        val pendingRows: Int
+            get() = rowsRead - imported - duplicates - shortPlays - missingArtist -
+                invalid - nonPlayback - reconciled
+
+        val omittedIssues: Int
+            get() = nonPlayback + invalid + shortPlays + missingArtist - issues.size
+    }
 
     enum class Problem { MISSING_ACTIVITY, UNSUPPORTED_COLUMNS, TOO_LARGE, UNREADABLE }
     class ImportException(val problem: Problem) : IOException()
+
+    suspend fun exportIssueReport(uri: Uri, summary: Summary) = withContext(Dispatchers.IO) {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+            throw IOException("Unsupported report destination")
+        }
+        val stream = context.contentResolver.openOutputStream(uri, "wt")
+            ?: throw IOException("Could not open report destination")
+        stream.bufferedWriter().use { writer ->
+            AppleMusicIssueReport.write(writer, summary.issues, summary.omittedIssues)
+        }
+    }
 
     suspend fun importHistory(uris: List<Uri>, onProgress: (Summary) -> Unit): Summary =
         withContext(Dispatchers.IO) {
@@ -48,6 +71,17 @@ class AppleMusicImportService @Inject constructor(
 
             val checkActive = { coroutineContext.ensureActive() }
             var summary = Summary()
+            var rowsRead = 0
+            val issues = mutableListOf<AppleMusicRowIssue>()
+
+            fun recordIssue(fileNumber: Int, rowNumber: Int, reason: AppleMusicRowIssue.Reason) {
+                if (issues.size < AppleMusicIssueReport.MAX_ISSUES) {
+                    issues.add(AppleMusicRowIssue(fileNumber, rowNumber, reason))
+                }
+            }
+
+            fun progressSnapshot(): Summary =
+                summary.copy(rowsRead = rowsRead, issues = issues.toList())
             var attemptedWrite = false
             val pending = ArrayList<Play>(BATCH_SIZE)
 
@@ -71,11 +105,13 @@ class AppleMusicImportService @Inject constructor(
                     listeningEventDao.insertAllBatchedWithDedup(events)
                 }
                 summary = summary.copy(
+                    rowsRead = rowsRead,
                     imported = summary.imported + result.newlyAdded,
-                    duplicates = summary.duplicates + result.skipped
+                    duplicates = summary.duplicates + result.skipped,
+                    reconciled = summary.reconciled + result.replaced
                 )
                 pending.clear()
-                onProgress(summary)
+                onProgress(progressSnapshot())
             }
 
             try {
@@ -85,7 +121,7 @@ class AppleMusicImportService @Inject constructor(
 
                 // Validate every selected play log before writing the first batch.
                 files.activity.forEach { file ->
-                    file.bufferedReader().use { reader ->
+                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
                         AppleMusicCsv(reader).use { csv ->
                             if (!csv.isPlayActivity()) {
                                 throw ImportException(
@@ -100,7 +136,7 @@ class AppleMusicImportService @Inject constructor(
                 // Learn both the older logs' explicit artist credits and the companion files.
                 // Conflicting credits disable title-only fallback for that title.
                 (files.activity + files.metadata).forEach { file ->
-                    file.bufferedReader().use { reader ->
+                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
                         AppleMusicCsv(reader).use { csv ->
                             while (true) {
                                 checkActive()
@@ -112,15 +148,27 @@ class AppleMusicImportService @Inject constructor(
                 }
 
                 val minimumPlay = TrackingRulesPreferences(context).minimumPlayDurationMs
-                var rowsRead = 0
-                for (file in files.activity) {
-                    file.bufferedReader().use { reader ->
+                for ((fileIndex, file) in files.activity.withIndex()) {
+                    var rowNumber = 0
+                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
                         AppleMusicCsv(reader).use { csv ->
                             while (true) {
                                 checkActive()
                                 val row = csv.next() ?: break
-                                if (++rowsRead % 1_000 == 0) onProgress(summary)
-                                if (!row.isPlayback()) continue
+                                rowsRead++
+                                rowNumber++
+                                if (rowsRead % 1_000 == 0) {
+                                    onProgress(progressSnapshot())
+                                }
+                                if (!row.isPlayback()) {
+                                    summary = summary.copy(nonPlayback = summary.nonPlayback + 1)
+                                    recordIssue(
+                                        fileIndex + 1,
+                                        rowNumber,
+                                        AppleMusicRowIssue.Reason.NON_PLAYBACK
+                                    )
+                                    continue
+                                }
 
                                 val duration = row.playedMs()
                                 val start = duration?.let { row.startMs(it) }
@@ -131,16 +179,31 @@ class AppleMusicImportService @Inject constructor(
                                     start > System.currentTimeMillis() || title.isBlank()
                                 ) {
                                     summary = summary.copy(invalid = summary.invalid + 1)
+                                    recordIssue(
+                                        fileIndex + 1,
+                                        rowNumber,
+                                        AppleMusicRowIssue.Reason.INVALID_PLAY
+                                    )
                                     continue
                                 }
                                 if (duration == 0L || duration < minimumPlay) {
                                     summary = summary.copy(shortPlays = summary.shortPlays + 1)
+                                    recordIssue(
+                                        fileIndex + 1,
+                                        rowNumber,
+                                        AppleMusicRowIssue.Reason.BELOW_MINIMUM_DURATION
+                                    )
                                     continue
                                 }
                                 val artist = artists.resolve(row)
                                 if (artist.isNullOrBlank()) {
                                     summary =
                                         summary.copy(missingArtist = summary.missingArtist + 1)
+                                    recordIssue(
+                                        fileIndex + 1,
+                                        rowNumber,
+                                        AppleMusicRowIssue.Reason.MISSING_ARTIST
+                                    )
                                     continue
                                 }
 
@@ -163,7 +226,7 @@ class AppleMusicImportService @Inject constructor(
                     }
                 }
                 flush()
-                summary
+                progressSnapshot()
             } catch (_: AppleMusicImportFiles.TooLarge) {
                 throw ImportException(Problem.TOO_LARGE)
             } finally {

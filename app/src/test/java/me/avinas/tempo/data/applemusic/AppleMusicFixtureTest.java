@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -53,6 +55,36 @@ public class AppleMusicFixtureTest {
             assertEquals("Lake Relay", row.artist());
             assertEquals("First Light - Live", row.title());
             assertNull(csv.next());
+        }
+    }
+
+    @Test
+    public void markedUtf16KeepsMultilingualMetadata() throws IOException {
+        String header = "Content Name,Artist Name,Event Start Timestamp,Play Duration Milliseconds";
+        String content = header + "\r\n白い月,Björk,2024-03-01T00:00:00Z,71100";
+        for (boolean littleEndian : List.of(true, false)) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            bytes.write(littleEndian ? 0xff : 0xfe);
+            bytes.write(littleEndian ? 0xfe : 0xff);
+            bytes.write(content.getBytes(littleEndian
+                ? StandardCharsets.UTF_16LE : StandardCharsets.UTF_16BE));
+            try (AppleMusicCsv csv = new AppleMusicCsv(AppleMusicCsvEncoding.open(
+                    new ByteArrayInputStream(bytes.toByteArray())))) {
+                assertTrue(csv.isPlayActivity());
+                AppleMusicCsv.Row row = csv.next();
+                assertEquals("白い月", row.title());
+                assertEquals("Björk", row.artist());
+                assertEquals(Long.valueOf(71100L), row.playedMs());
+                assertNull(csv.next());
+            }
+        }
+    }
+
+    @Test(expected = IOException.class)
+    public void malformedUtf8DoesNotSilentlyChangeTrackMetadata() throws IOException {
+        byte[] malformed = {(byte) 0xc3, 0x28};
+        try (BufferedReader reader = AppleMusicCsvEncoding.open(new ByteArrayInputStream(malformed))) {
+            reader.readLine();
         }
     }
 

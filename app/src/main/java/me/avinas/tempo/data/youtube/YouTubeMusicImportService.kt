@@ -26,7 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.boundedImportCache
+import me.avinas.tempo.data.imports.BudgetedImportZipStream
+import me.avinas.tempo.data.imports.ImportByteLimitExceeded
 import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
@@ -70,6 +73,7 @@ constructor(
         // flat no matter how large a legitimate export is. Only HTML
         // materializes (its parser needs the full text) and is capped.
         private const val MAX_ZIP_ENTRIES = 5_000
+        private const val MAX_EXPANDED_ZIP_BYTES = 2L * 1024 * 1024 * 1024
         private const val MAX_HTML_BYTES = 80L * 1024 * 1024
         private const val SNIFF_BYTES = 64 * 1024
 
@@ -432,6 +436,8 @@ constructor(
                 flushPendingMetadata()
             }
 
+            val importContext = coroutineContext
+            val checkActive = { importContext.ensureActive() }
             for ((index, uri) in uris.withIndex()) {
                 coroutineContext.ensureActive()
 
@@ -457,7 +463,7 @@ constructor(
                             val isZipByName = fileName.endsWith(".zip", ignoreCase = true)
 
                             if (isZipMagic || isZipByName) {
-                                parseZipStream(buffered, fileName)
+                                parseZipStream(buffered, fileName, checkActive = checkActive)
                             } else {
                                 parseJsonStream(buffered, fileName)
                             }
@@ -466,9 +472,12 @@ constructor(
                             ParseResult()
                         }
 
+                    entries.limits.forEach { notice ->
+                        addError(context.getString(notice.limit.stringRes, notice.file))
+                    }
                     if (entries.parsed.isEmpty()) {
                         entries.errors.forEach { addError(it) }
-                        if (entries.errors.isEmpty()) {
+                        if (entries.errors.isEmpty() && entries.limits.isEmpty()) {
                             addError(
                                 "No valid YouTube Music entries in: $fileName. " +
                                     "If this is search-history.json, select watch-history.json " +
@@ -663,8 +672,17 @@ constructor(
         val parsed: List<ParsedEntry> = emptyList(),
         val errors: List<String> = emptyList(),
         val htmlDetected: Boolean = false,
-        val nonMusicSkipped: Int = 0
+        val nonMusicSkipped: Int = 0,
+        val limits: List<LimitNotice> = emptyList()
     )
+
+    internal data class LimitNotice(val limit: ParseLimit, val file: String)
+
+    internal enum class ParseLimit(val stringRes: Int) {
+        HTML(R.string.youtube_import_html_size_limit),
+        ARCHIVE_BYTES(R.string.youtube_import_archive_size_limit),
+        ARCHIVE_PLAYS(R.string.youtube_import_archive_play_limit)
+    }
 
     private fun parseJsonStream(inputStream: InputStream, fileName: String): ParseResult =
         parseJsonFromSourceWithHtmlCheck(inputStream.source().buffer(), fileName)
@@ -679,14 +697,25 @@ constructor(
         if (firstChars.startsWith("<!DOCTYPE", ignoreCase = true) ||
             firstChars.startsWith("<html", ignoreCase = true)
         ) {
-            val htmlContent = source.readUtf8()
-            return parseHtmlString(htmlContent, fileName)
+            val html = okio.Buffer()
+            while (html.size <= MAX_HTML_BYTES) {
+                val remaining = MAX_HTML_BYTES + 1L - html.size
+                if (source.read(html, minOf(8_192L, remaining)) == -1L) {
+                    return parseHtmlString(html.readUtf8(), fileName)
+                }
+            }
+            return ParseResult(limits = listOf(LimitNotice(ParseLimit.HTML, fileName)))
         }
 
         return parseJsonFromSource(source, fileName)
     }
 
-    internal fun parseZipStream(inputStream: InputStream, fileName: String): ParseResult {
+    internal fun parseZipStream(
+        inputStream: InputStream,
+        fileName: String,
+        maxExpandedBytes: Long = MAX_EXPANDED_ZIP_BYTES,
+        checkActive: () -> Unit = {}
+    ): ParseResult {
         val allEntries = mutableListOf<ParsedEntry>()
         val allErrors = mutableListOf<String>()
         var nonMusicSkipped = 0
@@ -695,9 +724,21 @@ constructor(
         val allZipEntryNames = mutableListOf<String>()
         var zipEntryTotal = 0
         var entryCount = 0
+        var truncatedPlays = false
+        val limits = mutableListOf<LimitNotice>()
+
+        fun retain(result: ParseResult) {
+            val room = MAX_PARSED_ENTRIES_TOTAL - allEntries.size
+            if (result.parsed.size > room) truncatedPlays = true
+            allEntries.addAll(result.parsed.take(room))
+            limits.addAll(result.limits)
+            nonMusicSkipped += result.nonMusicSkipped
+            val remainingErrors = MAX_STORED_ERRORS - allErrors.size
+            if (remainingErrors > 0) allErrors.addAll(result.errors.take(remainingErrors))
+        }
 
         try {
-            ZipInputStream(inputStream).use { zis ->
+            BudgetedImportZipStream(inputStream, maxExpandedBytes, checkActive).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
                     entryCount++
@@ -731,16 +772,12 @@ constructor(
 
                         try {
                             if (isHistoryJson) {
-                                // Streamed straight off the zip into Moshi's
-                                // JsonReader with no size limit: legitimate
-                                // exports of any size import with flat memory.
+                                // Stream directly into Moshi within the shared archive budget.
                                 jsonFilesFound++
                                 val source = NonClosingInputStream(zis).source().buffer()
                                 val result =
                                     parseJsonFromSourceWithHtmlCheck(source, entryLabel)
-                                allEntries.addAll(result.parsed)
-                                allErrors.addAll(result.errors)
-                                nonMusicSkipped += result.nonMusicSkipped
+                                retain(result)
                                 if (result.htmlDetected) {
                                     allErrors.add(
                                         "HTML format detected in $safeName inside $fileName. " +
@@ -749,9 +786,7 @@ constructor(
                                 }
                             } else if (isHistoryHtml) {
                                 htmlFilesFound++
-                                // HTML parsing needs the full text, so this is
-                                // the one bounded path. JSON (the recommended
-                                // Takeout format) streams unbounded above.
+                                // HTML parsing needs the full text and has a smaller byte limit.
                                 val bytes = readEntryCapped(zis, MAX_HTML_BYTES)
                                 if (bytes == null) {
                                     allErrors.add(
@@ -764,9 +799,7 @@ constructor(
                                             String(bytes, Charsets.UTF_8),
                                             entryLabel
                                         )
-                                    allEntries.addAll(result.parsed)
-                                    allErrors.addAll(result.errors)
-                                    nonMusicSkipped += result.nonMusicSkipped
+                                    retain(result)
                                     Log.i(
                                         TAG,
                                         "Parsed ${result.parsed.size} entries from HTML file " +
@@ -797,9 +830,7 @@ constructor(
                                             combined.source().buffer(),
                                             entryLabel
                                         )
-                                    allEntries.addAll(result.parsed)
-                                    allErrors.addAll(result.errors)
-                                    nonMusicSkipped += result.nonMusicSkipped
+                                    retain(result)
                                     if (result.htmlDetected) {
                                         allErrors.add(
                                             "HTML format detected in $safeName inside " +
@@ -830,9 +861,7 @@ constructor(
                                                 String(bytes, Charsets.UTF_8),
                                                 entryLabel
                                             )
-                                        allEntries.addAll(result.parsed)
-                                        allErrors.addAll(result.errors)
-                                        nonMusicSkipped += result.nonMusicSkipped
+                                        retain(result)
                                         Log.i(
                                             TAG,
                                             "Detected watch-history HTML by content sniffing: " +
@@ -876,10 +905,21 @@ constructor(
                             break
                         }
                     }
+                    if (truncatedPlays) {
+                        limits.add(LimitNotice(ParseLimit.ARCHIVE_PLAYS, fileName))
+                        break
+                    }
                     zis.closeEntry()
                     entry = zis.nextEntry
                 }
             }
+        } catch (_: ImportByteLimitExceeded) {
+            return ParseResult(
+                parsed = allEntries,
+                errors = allErrors,
+                nonMusicSkipped = nonMusicSkipped,
+                limits = limits + LimitNotice(ParseLimit.ARCHIVE_BYTES, fileName)
+            )
         } catch (e: OutOfMemoryError) {
             Log.e(TAG, "Out of memory reading ZIP $fileName", e)
             return ParseResult(
@@ -920,7 +960,7 @@ constructor(
                             "containing the 'history' folder — or select all of them at once."
                     }
                 }
-            return ParseResult(errors = listOf(error))
+            return ParseResult(errors = listOf(error), limits = limits)
         }
 
         Log.i(
@@ -932,7 +972,8 @@ constructor(
         return ParseResult(
             parsed = allEntries,
             errors = allErrors,
-            nonMusicSkipped = nonMusicSkipped
+            nonMusicSkipped = nonMusicSkipped,
+            limits = limits
         )
     }
 

@@ -21,6 +21,32 @@ class AppleMusicImportViewModel @Inject constructor(private val importer: AppleM
     val state = _state.asStateFlow()
     private var importJob: Job? = null
 
+    private val _reportStatus = MutableStateFlow<ReportStatus?>(null)
+    val reportStatus = _reportStatus.asStateFlow()
+
+    fun exportIssues(uri: Uri) {
+        val summary = when (val current = _state.value) {
+            is State.Complete -> current.summary
+            is State.Cancelled -> current.summary
+            is State.Failed -> current.summary
+            else -> return
+        }
+        if (summary.issues.isEmpty() || _reportStatus.value == ReportStatus.SAVING) return
+        _reportStatus.value = ReportStatus.SAVING
+        viewModelScope.launch {
+            try {
+                importer.exportIssueReport(uri, summary)
+                _reportStatus.value = ReportStatus.SAVED
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _reportStatus.value = ReportStatus.FAILED
+            }
+        }
+    }
+
+    enum class ReportStatus { SAVING, SAVED, FAILED }
+
     fun selectFiles(files: List<Uri>) {
         if (_state.value == State.Ready) _files.value = files
     }
@@ -55,6 +81,8 @@ class AppleMusicImportViewModel @Inject constructor(private val importer: AppleM
     }
 
     fun reset() {
+        if (_reportStatus.value == ReportStatus.SAVING) return
+        _reportStatus.value = null
         _files.value = emptyList()
         _state.value = State.Ready
     }

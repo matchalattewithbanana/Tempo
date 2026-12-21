@@ -2605,4 +2605,15 @@
     <string name="setup_finish_description">Allow notification access so Tempo can track new plays.</string>
     <string name="history_delete_queued">Play will be deleted</string>
     <string name="history_delete_undo">Undo</string>
+    <string name="apple_music_import_rows_read">Rows read: %1$d</string>
+    <string name="apple_music_import_reconciled">Matched and updated existing plays: %1$d</string>
+    <string name="apple_music_import_non_playback">Non-play activity skipped: %1$d</string>
+    <string name="apple_music_import_pending">Rows awaiting commit: %1$d</string>
+    <string name="apple_music_issues_export">Export skipped-row report</string>
+    <string name="apple_music_issues_saving">Saving report…</string>
+    <string name="apple_music_issues_saved">Report saved</string>
+    <string name="apple_music_issues_failed">Could not save the report</string>
+    <string name="youtube_import_html_size_limit">%1$s exceeds the HTML size limit. Export your watch history as JSON and try again.</string>
+    <string name="youtube_import_archive_size_limit">%1$s exceeds the expanded archive size limit. Select the watch-history files directly.</string>
+    <string name="youtube_import_archive_play_limit">%1$s contains more plays than can be imported at once. Import the other history files separately.</string>
 </resources>
