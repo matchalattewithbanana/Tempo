@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -36,11 +35,10 @@ import java.util.Date
 import java.util.Locale
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.TrackDetails
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.ui.components.TempoDialogBody
 import me.avinas.tempo.ui.components.TempoDialogButtonRow
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
 import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
 import me.avinas.tempo.ui.components.TempoDialogSurface
 import me.avinas.tempo.ui.components.TempoDialogTextField
 import me.avinas.tempo.ui.components.TempoDialogTitle
@@ -144,59 +142,29 @@ internal fun MergeConfirmDialog(
     modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
-    Dialog(onDismissRequest = { if (!isMerging) onDismiss() }) {
-        TempoDialogSurface(modifier = modifier) {
-            TempoDialogIcon(
-                icon = TempoIcons.MergeStreams,
-                tint = appearancePalette.accent,
-                size = 48
+    TempoConfirmationDialog(
+        title = stringResource(R.string.details_edit_title_merge_title),
+        message = stringResource(
+            R.string.details_edit_title_merge_message,
+            target.title,
+            target.artist
+        ),
+        confirmLabel = stringResource(R.string.details_edit_title_merge_button),
+        cancelLabel = stringResource(R.string.common_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        busy = isMerging
+    ) {
+        if (error != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = error, style = MaterialTheme.typography.bodySmall, color = TempoError)
+        }
+        if (isMerging) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = appearancePalette.accent
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            TempoDialogTitle(text = stringResource(R.string.details_edit_title_merge_title))
-            Spacer(modifier = Modifier.height(8.dp))
-            TempoDialogBody(
-                text = stringResource(
-                    R.string.details_edit_title_merge_message,
-                    target.title,
-                    target.artist
-                )
-            )
-
-            // Failure feedback lives in the dialog that triggered it: dismissing the
-            // dialog was previously the only outcome of a merge that did not happen.
-            if (error != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TempoError,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (isMerging) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = appearancePalette.accent
-                    )
-                }
-            } else {
-                TempoDialogButtonRow(
-                    primaryText = stringResource(R.string.details_edit_title_merge_button),
-                    onPrimary = onConfirm,
-                    secondaryText = stringResource(R.string.common_cancel),
-                    onSecondary = onDismiss
-                )
-            }
         }
     }
 }
@@ -210,77 +178,60 @@ internal fun DeleteSongConfirmDialog(
     modifier: Modifier = Modifier
 ) {
     val appearancePalette = LocalTempoPalette.current
-    Dialog(onDismissRequest = { if (!isDeleting) onDismiss() }) {
-        TempoDialogSurface(modifier = modifier) {
-            TempoDialogIcon(
-                icon = TempoIcons.Trash,
-                tint = TempoError,
-                size = 48
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            TempoDialogTitle(text = stringResource(R.string.details_delete_song_title))
-            Spacer(modifier = Modifier.height(6.dp))
-            TempoDialogBody(text = "“${trackDetails.track.title}” by ${trackDetails.track.artist}")
-            Spacer(modifier = Modifier.height(12.dp))
+    TempoConfirmationDialog(
+        title = stringResource(R.string.details_delete_song_title),
+        message = stringResource(
+            R.string.details_delete_song_identity,
+            trackDetails.track.title,
+            trackDetails.track.artist
+        ),
+        confirmLabel = stringResource(R.string.history_delete_button),
+        cancelLabel = stringResource(R.string.common_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        busy = isDeleting,
+        destructive = true
+    ) {
+        Spacer(modifier = Modifier.height(12.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(TempoError.copy(alpha = 0.08f))
-                    .border(0.5.dp, TempoError.copy(alpha = 0.25f), MaterialTheme.shapes.medium)
-                    .padding(12.dp)
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.details_delete_song_warning),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TempoError
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.details_delete_song_bullet_history,
-                            trackDetails.playCount
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = appearancePalette.mutedText
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.list_bullet_item,
-                            stringResource(R.string.details_delete_song_undone)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = appearancePalette.mutedText
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (isDeleting) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = TempoError)
-                }
-            } else {
-                TempoDialogDangerButton(
-                    text = stringResource(R.string.history_delete_button),
-                    onClick = onConfirm,
-                    icon = TempoIcons.Trash
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(TempoError.copy(alpha = 0.08f))
+                .border(0.5.dp, TempoError.copy(alpha = 0.25f), MaterialTheme.shapes.medium)
+                .padding(12.dp)
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.details_delete_song_warning),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TempoError
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                TempoDialogSecondaryButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = onDismiss
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        R.string.details_delete_song_bullet_history,
+                        trackDetails.playCount
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = appearancePalette.mutedText
+                )
+                Text(
+                    text = stringResource(
+                        R.string.list_bullet_item,
+                        stringResource(R.string.details_delete_song_undone)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = appearancePalette.mutedText
                 )
             }
+        }
+
+        if (isDeleting) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = TempoError)
         }
     }
 }

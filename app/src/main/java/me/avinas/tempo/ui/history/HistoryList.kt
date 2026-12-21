@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,22 +54,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.HistoryItem
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogTitle
 import me.avinas.tempo.ui.components.TempoIcons
-import me.avinas.tempo.ui.theme.TempoError
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,41 +92,21 @@ fun SwipeToDeleteHistoryItem(
 
     // Delete confirmation dialog
     if (showDeleteDialog) {
-        Dialog(onDismissRequest = {
-            showDeleteDialog = false
-            scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
-        }) {
-            TempoDialogSurface {
-                TempoDialogIcon(
-                    icon = TempoIcons.Trash,
-                    tint = TempoError,
-                    size = 48
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                TempoDialogTitle(text = stringResource(R.string.history_delete_dialog_title))
-                Spacer(modifier = Modifier.height(8.dp))
-                TempoDialogBody(
-                    text = stringResource(R.string.history_delete_dialog_message, item.title)
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                TempoDialogDangerButton(
-                    text = stringResource(R.string.history_delete_button),
-                    onClick = {
-                        showDeleteDialog = false
-                        onDelete()
-                    },
-                    icon = TempoIcons.Trash
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                TempoDialogSecondaryButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = {
-                        showDeleteDialog = false
-                        scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
-                    }
-                )
-            }
-        }
+        TempoConfirmationDialog(
+            title = stringResource(R.string.history_delete_dialog_title),
+            message = stringResource(R.string.history_delete_dialog_message, item.title),
+            confirmLabel = stringResource(R.string.history_delete_button),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onConfirm = {
+                showDeleteDialog = false
+                onDelete()
+            },
+            onDismiss = {
+                showDeleteDialog = false
+                scope.launch { dismissState.snapTo(SwipeToDismissBoxValue.Settled) }
+            },
+            destructive = true
+        )
     }
 
     SwipeToDismissBox(
