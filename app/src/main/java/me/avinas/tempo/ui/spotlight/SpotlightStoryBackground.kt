@@ -5,12 +5,14 @@ import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import me.avinas.tempo.ui.theme.TempoDarkBackground
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 @Composable
 fun SpotlightStoryBackground(
@@ -27,20 +30,24 @@ fun SpotlightStoryBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // Animate colors for smooth transitions between pages
+    val colorSpec = if (rememberReducedMotion()) {
+        snap<Color>()
+    } else {
+        MaterialTheme.motionScheme.slowEffectsSpec<Color>()
+    }
     val animatedPrimary by animateColorAsState(
         targetValue = primaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "primaryColor"
     )
     val animatedSecondary by animateColorAsState(
         targetValue = secondaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "secondaryColor"
     )
     val animatedTertiary by animateColorAsState(
         targetValue = tertiaryColor,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = colorSpec,
         label = "tertiaryColor"
     )
 

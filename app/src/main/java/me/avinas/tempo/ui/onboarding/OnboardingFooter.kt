@@ -1,9 +1,7 @@
 package me.avinas.tempo.ui.onboarding
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
@@ -62,7 +60,11 @@ fun OnboardingFooter(
         val reducedMotion = rememberReducedMotion()
         val pressScale by animateFloatAsState(
             if (pressed && !reducedMotion) 0.97f else 1f,
-            if (reducedMotion) snap() else tween(120, easing = FastOutSlowInEasing),
+            if (reducedMotion) {
+                snap()
+            } else {
+                MaterialTheme.motionScheme.fastSpatialSpec()
+            },
             label = "footer_press"
         )
         Button(

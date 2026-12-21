@@ -1,9 +1,7 @@
 package me.avinas.tempo.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.visible
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,15 +37,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.ui.theme.TempoWarning
+import me.avinas.tempo.ui.theme.rememberReducedMotion
 
 @Composable
 fun XiaomiGuidancePopup(onDismiss: () -> Unit, onConfigure: () -> Unit) {
+    val reduceMotion = rememberReducedMotion()
+    val fade = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    }
+    val scale = if (reduceMotion) {
+        snap<Float>()
+    } else {
+        MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    }
     var visible by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { visible = true }
 
     fun dismissAnimated(action: () -> Unit) {
+        if (reduceMotion) {
+            action()
+            return
+        }
         visible = false
         coroutineScope.launch {
             delay(200)
@@ -64,8 +79,8 @@ fun XiaomiGuidancePopup(onDismiss: () -> Unit, onConfigure: () -> Unit) {
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(animationSpec = tween(250)),
-            exit = fadeOut(animationSpec = tween(180))
+            enter = fadeIn(animationSpec = fade),
+            exit = fadeOut(animationSpec = fade)
         ) {
             Box(
                 modifier = Modifier
@@ -77,13 +92,10 @@ fun XiaomiGuidancePopup(onDismiss: () -> Unit, onConfigure: () -> Unit) {
                     visible = visible,
                     enter = scaleIn(
                         initialScale = 0.92f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    ) + fadeIn(animationSpec = tween(250)),
-                    exit = scaleOut(targetScale = 0.92f, animationSpec = tween(180)) +
-                        fadeOut(animationSpec = tween(180))
+                        animationSpec = scale
+                    ) + fadeIn(animationSpec = fade),
+                    exit = scaleOut(targetScale = 0.92f, animationSpec = scale) +
+                        fadeOut(animationSpec = fade)
                 ) {
                     Box(
                         modifier = Modifier
