@@ -2,6 +2,7 @@
 
 Counters are regex estimates, not Kotlin syntax analysis; comments and strings may be counted, and alternative syntax may be missed.
 
+- Of 94 text_lit matches, 34 are in exact art paths and 60 are outside.
 - Excluded color literals in exact art and palette paths: 887
 - Excluded shape literals in exact art paths: 39
 - Excluded 50% rounded corners outside art paths: 20
@@ -14,30 +15,30 @@ Exact palette paths (color only; replaces the previous blanket Spotlight exclusi
 
 | package | color | shape_lit | tween | tiny_font | font | text_lit | cd_null | collect |
 |---|---|---|---|---|---|---|---|---|
-| components | 46 | 0 | 10 | 18 | 34 | 18 | 35 | 4 |
-| spotlight | 7 | 30 | 7 | 10 | 16 | 43 | 34 | 3 |
-| youtube | 15 | 5 | 3 | 35 | 42 | 32 | 13 | 2 |
-| home | 3 | 23 | 3 | 19 | 48 | 20 | 34 | 1 |
-| onboarding | 19 | 0 | 5 | 5 | 19 | 52 | 21 | 0 |
-| details | 11 | 21 | 0 | 0 | 1 | 21 | 30 | 9 |
-| spotify | 18 | 0 | 0 | 1 | 2 | 33 | 16 | 2 |
+| spotlight | 7 | 30 | 7 | 10 | 16 | 43 | 34 | 0 |
+| components | 46 | 0 | 10 | 18 | 34 | 0 | 35 | 0 |
+| home | 3 | 23 | 3 | 19 | 48 | 8 | 34 | 0 |
+| youtube | 15 | 5 | 3 | 35 | 42 | 13 | 13 | 0 |
+| onboarding | 19 | 0 | 5 | 5 | 19 | 14 | 21 | 0 |
 | theme | 2 | 0 | 0 | 0 | 33 | 0 | 0 | 0 |
-| profile | 3 | 0 | 1 | 0 | 1 | 19 | 21 | 0 |
-| settings | 0 | 2 | 0 | 0 | 0 | 17 | 31 | 0 |
+| details | 11 | 21 | 0 | 0 | 1 | 0 | 30 | 0 |
+| spotify | 18 | 0 | 0 | 1 | 2 | 0 | 16 | 0 |
 | musicolet | 1 | 0 | 0 | 0 | 0 | 14 | 5 | 0 |
-| stats | 0 | 2 | 0 | 4 | 4 | 7 | 16 | 0 |
-| lastfm | 0 | 0 | 0 | 0 | 0 | 12 | 7 | 2 |
 | clay | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| stats | 0 | 2 | 0 | 4 | 4 | 0 | 16 | 0 |
+| profile | 3 | 0 | 1 | 0 | 1 | 0 | 21 | 0 |
 | permissions | 2 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
-| desktop | 1 | 1 | 0 | 0 | 0 | 1 | 11 | 1 |
-| deezer | 2 | 0 | 0 | 0 | 0 | 0 | 5 | 2 |
+| desktop | 1 | 1 | 0 | 0 | 0 | 1 | 11 | 0 |
+| settings | 0 | 2 | 0 | 0 | 0 | 0 | 31 | 0 |
+| deezer | 2 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | appearance | 1 | 0 | 0 | 0 | 0 | 1 | 7 | 0 |
 | utils | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | util | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | updates | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| navigation | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 5 |
+| navigation | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| lastfm | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | history | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | effects | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | branding | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | applemusic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | **139** | **84** | **29** | **92** | **201** | **290** | **301** | **31** |
+| **total** | **139** | **84** | **29** | **92** | **201** | **94** | **301** | **0** |

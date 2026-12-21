@@ -48,6 +48,25 @@ PATTERNS = {
 }
 
 
+# Keep the historical text_lit counter intact. Audit direct Text arguments separately,
+# including templates beginning with a dollar sign and strings starting with punctuation.
+TEXT_ARGUMENT = re.compile(r'\bText\s*\(\s*(?:text\s*=\s*)?"((?:\\.|[^"\\\n])*)"')
+
+
+def text_sites(source):
+    for match in TEXT_ARGUMENT.finditer(source):
+        literal = match[1]
+        if not literal.strip():
+            continue
+        if re.match(r"\s*\+", source[match.end():]):
+            kind = "concatenation"
+        elif re.search(r"(?<!\\)\$", literal):
+            kind = "template"
+        else:
+            kind = "literal"
+        yield source.count("\n", 0, match.start()) + 1, kind
+
+
 PILL = re.compile(r"\bRoundedCornerShape\s*\(\s*(?:percent\s*=\s*)?50\s*,?\s*\)")
 ANIMATION_CALL = re.compile(r"(?:\.\s*(animateTo)\b|\b(infiniteRepeatable)\b)\s*\(")
 TWEEN_ARG = re.compile(r"\s*(?:(animationSpec|animation)\s*=\s*)?(tween)\s*\(")
@@ -101,15 +120,23 @@ def excluded_tweens(source):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("--text-sites", type=Path, help="Write direct Text argument locations as TSV")
     args = ap.parse_args()
+    sites = []
     per = collections.defaultdict(collections.Counter)
     excluded = collections.Counter()
     for p in UI.rglob("*.kt"):
         s = p.read_text(encoding="utf-8")
         path = p.relative_to(UI)
         counts = per[path.parts[0]]
+        if args.text_sites:
+            scope = "art" if path in ART_PATHS else "ui"
+            for line, kind in text_sites(s):
+                sites.append((path.as_posix(), line, scope, kind))
         for key, pattern in PATTERNS.items():
             n = len(re.findall(pattern, s))
+            if key == "text_lit" and path in ART_PATHS:
+                excluded["art_text"] += n
             if key == "color" and path in ART_PATHS | PALETTE_PATHS:
                 excluded["art_color"] += n
             elif key == "shape_lit" and path in ART_PATHS:
@@ -123,6 +150,11 @@ def main():
         tweens = excluded_tweens(s)
         excluded.update(tweens.values())
         counts["tween"] -= len(tweens)
+    if args.text_sites:
+        with args.text_sites.open("w", encoding="utf-8") as report:
+            print("path", "line", "scope", "kind", sep="\t", file=report)
+            for row in sorted(sites):
+                print(*row, sep="\t", file=report)
     cols = ["color", "shape_lit", "tween", "tiny_font", "font", "text_lit", "cd_null", "collect"]
     tot = collections.Counter()
     rows = []
@@ -132,6 +164,8 @@ def main():
     rows.sort(reverse=True)
     head = f"{'package':14}" + "".join(f"{k:>10}" for k in cols)
     exclusion_summary = (
+        f"Of {tot['text_lit']} text_lit matches, {excluded['art_text']} are in exact art paths "
+        f"and {tot['text_lit'] - excluded['art_text']} are outside.",
         f"Excluded color literals in exact art and palette paths: {excluded['art_color']}",
         f"Excluded shape literals in exact art paths: {excluded['art_shape_lit']}",
         f"Excluded 50% rounded corners outside art paths: {excluded['pill']}",

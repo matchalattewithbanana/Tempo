@@ -18,6 +18,20 @@ color(0xff) COLOR(0xff) Color(0Xff) Color(other)
 """
         self.assertEqual(len(re.findall(debt_report.PATTERNS["color"], source)), 5)
 
+    def test_text_inventory_distinguishes_templates_and_skips_clipboard_calls(self):
+        source = '\n'.join([
+            'ClipData.newPlainText("Token", value)',
+            'Text(text = "${count} songs")',
+            'Text("One " + label)',
+            'Text("Aa")',
+            'Text(stringResource(R.string.title))',
+            'Text(" ")',
+            'Text("\\$5")',
+        ])
+        self.assertEqual(list(debt_report.text_sites(source)), [
+            (2, "template"), (3, "concatenation"), (4, "literal"), (7, "literal")
+        ])
+
     def test_direct_tween_arguments_only(self):
         cases = [
             ('anim.animateTo(value(1, ","), tween(100, easing = makeEasing(1, 2)), 0f)', "animate_to"),
@@ -77,9 +91,15 @@ color(0xff) COLOR(0xff) Color(0Xff) Color(other)
                     encoding="utf-8",
                 )
             command = [sys.executable, str(Path(debt_report.__file__).resolve())]
-            plain = subprocess.check_output(command, cwd=root, text=True)
+            inventory = root / "sites.tsv"
+            plain = subprocess.check_output(command + ["--text-sites", inventory], cwd=root, text=True)
+            sites = inventory.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(sites), 14)
+            self.assertIn("components/ShareTheme.kt\t13\tart\tliteral", sites)
+            self.assertIn("other/ui/components/ShareTheme.kt\t13\tui\tliteral", sites)
             markdown = subprocess.check_output(command + ["--markdown"], cwd=root, text=True)
         for output in (plain, markdown):
+            self.assertIn("Of 13 text_lit matches, 4 are in exact art paths and 9 are outside.", output)
             self.assertIn("Excluded color literals in exact art and palette paths: 16", output)
             self.assertIn("Excluded shape literals in exact art paths: 20", output)
             self.assertIn("Excluded 50% rounded corners outside art paths: 18", output)
