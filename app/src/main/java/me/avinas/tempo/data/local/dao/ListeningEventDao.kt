@@ -200,6 +200,17 @@ interface ListeningEventDao {
     )
     suspend fun getArchiveCoverage(trackId: Long, timestamps: List<Long>): List<ArchiveCoverageRow>
 
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM listening_events
+            WHERE import_batch_id IS NOT NULL OR timestamp_basis IS NOT NULL OR
+                duration_basis IS NOT NULL OR skip_basis IS NOT NULL OR import_flags IS NOT NULL
+        )
+        """
+    )
+    suspend fun hasImportProvenance(): Boolean
+
     /**
      * Layer 1: return the set of content fingerprints already present for the
      * given fingerprints. Used to drop exact re-import duplicates in O(1) per hit.
@@ -360,7 +371,7 @@ interface ListeningEventDao {
             trackScope == ReconciliationTrackScope.COMPATIBLE_ALIASES ||
                 (
                     trackScope != ReconciliationTrackScope.EXACT_TRACK &&
-                        layer1Survivors.any { SourceAuthority.rank(it.source) < 90 }
+                        layer1Survivors.any { SourceAuthority.profile(it.source).isImport }
                     )
         val equivalentByTrackId = HashMap<Long, List<Long>>()
         if (importedBatch) {

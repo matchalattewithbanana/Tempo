@@ -3,15 +3,7 @@ package me.avinas.tempo.data.lastfm
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Regression tests for the incremental-sync cursor watermark.
- *
- * Background: the sync used to set `syncCursor = now` unconditionally after the page loop, even
- * when the loop had broken out on a failed page or on the 50-page cap. Anything between the old
- * cursor and "now" was then never requested again, so those scrobbles were lost permanently.
- *
- * The rule these tests pin down: advance only as far as the run actually got.
- */
+/** Regression coverage for an API which pages scrobbles newest-first. */
 class LastFmSyncCursorTest {
     private val cursorSec = 1_700_000_000L
 
@@ -21,8 +13,8 @@ class LastFmSyncCursorTest {
         val result =
             SyncWatermark.nextCursor(
                 currentCursor = cursorSec,
-                minProcessedMs = (cursorSec + 100) * 1000,
-                maxProcessedMs = newest,
+
+                newestProcessedMs = newest,
                 fullyScanned = true
             )
 
@@ -30,18 +22,17 @@ class LastFmSyncCursorTest {
     }
 
     @Test
-    fun `early stop advances only to the oldest scrobble seen`() {
-        // Pages 1..3 were processed, then page 4 failed. Advancing to the newest scrobble would
-        // skip page 4 forever; advancing to the oldest only re-reads what we already have.
+    fun `partial newest-first fetch never excludes unseen older pages`() {
+        // A failure on page 4 can hide scrobbles older than any already fetched play.
         val result =
             SyncWatermark.nextCursor(
                 currentCursor = cursorSec,
-                minProcessedMs = (cursorSec + 100) * 1000,
-                maxProcessedMs = (cursorSec + 500) * 1000,
+
+                newestProcessedMs = (cursorSec + 500) * 1000,
                 fullyScanned = false
             )
 
-        assertEquals(cursorSec + 100, result)
+        assertEquals(cursorSec, result)
     }
 
     @Test
@@ -51,12 +42,17 @@ class LastFmSyncCursorTest {
         val result =
             SyncWatermark.nextCursor(
                 currentCursor = cursorSec,
-                minProcessedMs = (cursorSec - 9_000) * 1000,
-                maxProcessedMs = (cursorSec - 8_000) * 1000,
-                fullyScanned = false
+
+                newestProcessedMs = (cursorSec - 8_000) * 1000,
+                fullyScanned = true
             )
 
         assertEquals(cursorSec, result)
+    }
+
+    @Test
+    fun `an empty complete window leaves the cursor alone`() {
+        assertEquals(cursorSec, SyncWatermark.nextCursor(cursorSec, null, true))
     }
 
     @Test
@@ -64,8 +60,8 @@ class LastFmSyncCursorTest {
         val result =
             SyncWatermark.nextCursor(
                 currentCursor = cursorSec,
-                minProcessedMs = 0,
-                maxProcessedMs = (cursorSec + 7) * 1000 + 999,
+
+                newestProcessedMs = (cursorSec + 7) * 1000 + 999,
                 fullyScanned = true
             )
 

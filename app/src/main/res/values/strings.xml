@@ -2605,4 +2605,35 @@
     <string name="setup_finish_description">Allow notification access so Tempo can track new plays.</string>
     <string name="history_delete_queued">Play will be deleted</string>
     <string name="history_delete_undo">Undo</string>
+    <string name="apple_music_import_rows_read">Rows read: %1$d</string>
+    <string name="apple_music_import_reconciled">Matched and updated existing plays: %1$d</string>
+    <string name="apple_music_import_non_playback">Non-play activity skipped: %1$d</string>
+    <string name="apple_music_import_pending">Rows awaiting commit: %1$d</string>
+    <string name="apple_music_issues_export">Export skipped-row report</string>
+    <string name="apple_music_issues_saving">Saving report…</string>
+    <string name="apple_music_issues_saved">Report saved</string>
+    <string name="apple_music_issues_failed">Could not save the report</string>
+    <string name="youtube_import_html_size_limit">%1$s exceeds the HTML size limit. Export your watch history as JSON and try again.</string>
+    <string name="youtube_import_archive_size_limit">%1$s exceeds the expanded archive size limit. Select the watch-history files directly.</string>
+    <string name="youtube_import_archive_play_limit">%1$s contains more plays than can be imported at once. Import the other history files separately.</string>
+    <string name="spotify_import_include_private_sessions">Include private-session plays</string>
+    <string name="spotify_import_private_sessions_description">Plays marked private in your export are skipped by default.</string>
+    <string name="spotify_report_private_sessions_skipped">Private-session plays skipped</string>
+    <string name="apple_music_preview_checking">Checking selected files…</string>
+    <string name="apple_music_preview_eligible">Eligible plays: %1$,d of %2$,d rows</string>
+    <string name="apple_music_preview_range">Eligible dates (UTC): %1$s to %2$s</string>
+    <string name="apple_music_preview_exact_matches">Exact History matches: %1$,d in a sample of %2$,d eligible plays</string>
+    <string name="apple_music_preview_cache">Temporary storage checked. CSV files used %1$s.</string>
+    <string name="spotify_import_select_files">Select ZIP or JSON files</string>
+    <string name="spotify_import_download_export">4. Download the ZIP file from Spotify</string>
+    <string name="spotify_import_select_export">5. Select the ZIP file or the listening history JSON files inside it</string>
+    <string name="lastfm_sync_date_and_time">%1$s, %2$s</string>
+    <string name="lastfm_sync_possible_gap">Tempo may have missed Last.fm plays between %1$s and %2$s. Try syncing or importing your Last.fm history again.</string>
+    <string name="lastfm_sync_incomplete">Some Last.fm pages could not be checked. Sync again to retry.</string>
+    <string name="lastfm_sync_up_to_date">Up to date as of %1$s</string>
+    <plurals name="lastfm_sync_new_plays">
+        <item quantity="one">Synced %1$d new scrobble on %2$s</item>
+        <item quantity="other">Synced %1$d new scrobbles on %2$s</item>
+    </plurals>
+    <string name="spotify_report_audiobooks">Audiobooks skipped</string>
 </resources>

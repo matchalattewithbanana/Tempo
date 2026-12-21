@@ -9,6 +9,7 @@ import me.avinas.tempo.data.local.entities.ArtistAlias
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.ImportBatch
 import me.avinas.tempo.data.local.entities.LastFmImportMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ManualContentMark
@@ -40,6 +41,7 @@ import me.avinas.tempo.data.local.entities.UserPreferences
  * - v12: Preserves source observations attached to listening events
  * - v13: Preserves explicit album title aliases
  * - v14: Preserves independent track duration and artist metadata choices
+ * - v15: Preserves import batch manifests and listening-event provenance when present
  */
 @JsonClass(generateAdapter = true)
 data class TempoExportData(
@@ -101,10 +103,13 @@ data class TempoExportData(
 
     // Deprecated: kept for backward compatibility with v2 exports
     @Deprecated("Replaced by localImageManifest in v4")
-    val imageManifest: Map<String, String> = emptyMap()
+    val imageManifest: Map<String, String> = emptyMap(),
+    val importBatches: List<ImportBatch> = emptyList()
 ) {
     companion object {
+        // Files without provenance remain readable by v14 implementations.
         const val CURRENT_VERSION = 14
+        const val IMPORT_PROVENANCE_VERSION = 15
         const val DATA_FILENAME = "data.json"
     }
 }

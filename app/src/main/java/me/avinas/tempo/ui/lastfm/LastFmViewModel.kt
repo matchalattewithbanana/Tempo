@@ -1,6 +1,7 @@
 package me.avinas.tempo.ui.lastfm
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.AnalyticsTracker
 import me.avinas.tempo.data.analytics.FailureClassifier
 import me.avinas.tempo.data.analytics.ImportProvider
@@ -75,8 +77,6 @@ constructor(
                     }
 
                     is LastFmImportService.ImportProgress.Completed -> {
-                        // syncNewScrobbles() also emits Completed; only an import that this
-                        // ViewModel started should drive the completion screen.
                         if (_uiState.value.isImporting) {
                             val result = progress.result
                             tracker.track(
@@ -273,22 +273,38 @@ constructor(
             val result = lastFmImportService.syncNewScrobbles()
 
             result.fold(
-                onSuccess = { count ->
-                    val now = java.util.Date()
-                    val fmt = java.text.SimpleDateFormat(
-                        "MMM d, yyyy 'at' h:mm a",
-                        java.util.Locale.getDefault()
-                    )
-                    _uiState.value =
-                        _uiState.value.copy(
-                            isSyncing = false,
-                            lastSyncResult =
-                            if (count > 0) {
-                                "Synced $count new scrobbles — ${fmt.format(now)}"
-                            } else {
-                                "Up to date as of ${fmt.format(now)}"
-                            }
+                onSuccess = { sync ->
+                    val dates = DateFormat.getDateFormat(context)
+                    val times = DateFormat.getTimeFormat(context)
+                    fun format(ms: Long): String {
+                        val date = java.util.Date(ms)
+                        return context.getString(
+                            R.string.lastfm_sync_date_and_time,
+                            dates.format(date),
+                            times.format(date)
                         )
+                    }
+                    val possibleGap = sync.possibleGap
+                    val message = when {
+                        possibleGap != null && possibleGap.fromMs > 0 -> context.getString(
+                            R.string.lastfm_sync_possible_gap,
+                            format(possibleGap.fromMs),
+                            format(possibleGap.toMs)
+                        )
+                        possibleGap != null -> context.getString(R.string.lastfm_sync_incomplete)
+                        sync.newScrobbles > 0 -> context.resources.getQuantityString(
+                            R.plurals.lastfm_sync_new_plays,
+                            sync.newScrobbles,
+                            sync.newScrobbles,
+                            format(System.currentTimeMillis())
+                        )
+                        else -> context.getString(
+                            R.string.lastfm_sync_up_to_date,
+                            format(System.currentTimeMillis())
+                        )
+                    }
+                    _uiState.value =
+                        _uiState.value.copy(isSyncing = false, lastSyncResult = message)
                 },
                 onFailure = { error ->
                     _uiState.value =

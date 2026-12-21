@@ -5,7 +5,6 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.squareup.moshi.Json
 import me.avinas.tempo.data.local.DeviceTimeZone
 
 /**
@@ -103,16 +102,11 @@ data class ListeningEvent(
     // back to the device offset for those rows.
     @ColumnInfo(name = "tz_offset_minutes", defaultValue = "NULL")
     val tzOffsetMinutes: Int? = DeviceTimeZone.offsetMinutesAt(timestamp),
-    // Legacy events have unknown provenance. Format 14 carries no batch manifests.
-    @param:Json(ignore = true)
+    // Null provenance is distinct from a verified value.
     @ColumnInfo(name = "import_batch_id") val importBatchId: String? = null,
-    @param:Json(ignore = true)
     @ColumnInfo(name = "timestamp_basis") val timestampBasis: String? = null,
-    @param:Json(ignore = true)
     @ColumnInfo(name = "duration_basis") val durationBasis: String? = null,
-    @param:Json(ignore = true)
     @ColumnInfo(name = "skip_basis") val skipBasis: String? = null,
-    @param:Json(ignore = true)
     @ColumnInfo(name = "import_flags") val importFlags: Int? = null
 ) {
     /** Volume was explicitly 0 (muted). Legacy records (null) are treated as audible. */

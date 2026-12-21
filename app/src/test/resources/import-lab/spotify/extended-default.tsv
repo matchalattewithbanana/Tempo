@@ -1,0 +1,6 @@
+title	artist	endUtc	listenedMs	trackId	skipped	podcast	private	offline	audiobook
+Public Song	Művész	1705329010000	98000	sampleTrack	true	false	false	true	false
+Episode	Show	1705329557000	210000		false	true	false	false	false
+		0	0		false	false	false	false	true
+rows	podcasts	malformed	privateSkipped	audiobooks
+3	1	1	1	1

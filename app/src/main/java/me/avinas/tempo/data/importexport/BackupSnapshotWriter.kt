@@ -24,9 +24,22 @@ internal class BackupSnapshotWriter(
         // ID ceilings bound paging; the transaction also freezes updates, merges and deletes.
         val maxEventId = database.listeningEventDao().getMaxEventId()
         val maxArchiveId = database.scrobbleArchiveDao().getMaxArchiveId()
+        val batches = database.importBatchDao().manifest(BackupArchivePolicy.MAX_IMPORT_BATCHES + 1)
+        check(batches.size <= BackupArchivePolicy.MAX_IMPORT_BATCHES) {
+            "Backup exceeds supported import batch count"
+        }
+        val version = if (batches.isNotEmpty() ||
+            database.listeningEventDao().hasImportProvenance()
+        ) {
+            TempoExportData.IMPORT_PROVENANCE_VERSION
+        } else {
+            TempoExportData.CURRENT_VERSION
+        }
         val shell = prepareImages(
             TempoExportData(
+                version = version,
                 appVersion = BuildConfig.VERSION_NAME,
+                importBatches = batches,
                 schemaVersion = AppDatabase.VERSION,
                 userName = profile.userName,
                 userProfileImagePath = profile.profileImagePath,

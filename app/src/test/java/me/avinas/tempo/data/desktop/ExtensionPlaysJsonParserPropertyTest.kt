@@ -2,6 +2,9 @@ package me.avinas.tempo.data.desktop
 
 import java.io.IOException
 import kotlin.random.Random
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,7 +153,22 @@ class ExtensionPlaysJsonParserPropertyTest {
     }
 
     @Test
-    fun `capacity boundary reports truncation as soon as the limit is reached`() {
+    fun `cancellation stops before buffered malformed rows and later plays`() = runBlocking {
+        val rows = listOf(row("first"), "null", row("second")).joinToString(",", "[", "]")
+        val delivered = mutableListOf<String>()
+        val import = launch {
+            ExtensionPlaysJsonParser(nowMillis = { now }).parse(rows.byteInputStream()) { record ->
+                delivered += record.title
+                currentCoroutineContext().cancel()
+            }
+        }
+
+        import.join()
+        assertEquals(listOf("first"), delivered)
+    }
+
+    @Test
+    fun `capacity boundary reports truncation only when rows remain`() {
         val cap = 3
         for (size in 0..4) {
             val document = (0 until size).joinToString(",", "[", "]") { row("play-$it") }
@@ -162,8 +180,20 @@ class ExtensionPlaysJsonParserPropertyTest {
                 },
                 result.records.map { it.title }
             )
-            assertEquals(size >= cap, result.summary.truncated)
+            assertEquals(size > cap, result.summary.truncated)
         }
+    }
+
+    @Test
+    fun `second recognized array can exceed an already full first array`() {
+        val first = row("first")
+        val second = row("second")
+        val exact = parse("""{"plays":[$first],"items":[],"meta":true}""", 1)
+        val overflow = parse("""{"plays":[$first],"items":[$second]}""", 1)
+
+        assertFalse(exact.summary.truncated)
+        assertTrue(overflow.summary.truncated)
+        assertEquals(exact.records, overflow.records)
     }
 
     @Test

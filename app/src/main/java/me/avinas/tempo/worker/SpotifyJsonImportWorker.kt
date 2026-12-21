@@ -48,6 +48,8 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
         const val KEY_EVENTS_CREATED = "events_created"
         const val KEY_DUPLICATES_SKIPPED = "duplicates_skipped"
         const val KEY_PODCASTS_SKIPPED = "podcasts_skipped"
+        const val KEY_PRIVATE_SESSIONS_SKIPPED = "private_sessions_skipped"
+        const val KEY_AUDIOBOOKS_SKIPPED = "audiobooks_skipped"
         const val KEY_LOW_QUALITY_SKIPPED = "low_quality_skipped"
         const val KEY_FILES_PROCESSED = "files_processed"
         const val KEY_TOTAL_ENTRIES = "total_entries"
@@ -164,6 +166,8 @@ class SpotifyJsonImportWorker @AssistedInject constructor(
                         KEY_EVENTS_CREATED to result.eventsCreated,
                         KEY_DUPLICATES_SKIPPED to result.duplicatesSkipped,
                         KEY_PODCASTS_SKIPPED to result.podcastsSkipped,
+                        KEY_PRIVATE_SESSIONS_SKIPPED to result.privateSessionsSkipped,
+                        KEY_AUDIOBOOKS_SKIPPED to result.audiobooksSkipped,
                         KEY_LOW_QUALITY_SKIPPED to result.lowQualitySkipped,
                         KEY_FILES_PROCESSED to result.filesProcessed,
                         KEY_TOTAL_ENTRIES to result.totalEntries

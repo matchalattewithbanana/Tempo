@@ -1,0 +1,5 @@
+{"ts":"2024-01-15T14:30:10Z","master_metadata_track_name":"Public Song","master_metadata_album_artist_name":"Művész","ms_played":98000,"spotify_track_uri":"spotify:track:sampleTrack","incognito_mode":false,"offline":true,"skipped":true,"offline_timestamp":1705320010}
+{"ts":"2024-01-15T14:32:20Z","master_metadata_track_name":"Private Song","master_metadata_album_artist_name":"Művész","ms_played":113000,"incognito_mode":true}
+{"ts":"2024-01-15T14:39:17Z","episode_name":"Episode","episode_show_name":"Show","spotify_episode_uri":"spotify:episode:sampleEpisode","ms_played":210000}
+{"ts":"2024-01-15T14:40:05Z","audiobook_uri":"spotify:audiobook:sampleBook","audiobook_chapter_uri":"spotify:chapter:sampleChapter","ms_played":100000}
+{"ts":"2024-01-15T14:43:52Z","master_metadata_track_name":"No Artist","ms_played":175000}

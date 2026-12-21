@@ -3,13 +3,10 @@ package me.avinas.tempo.data.spotify
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -22,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.importexport.boundedImportCache
+import me.avinas.tempo.data.imports.BudgetedImportStream
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
@@ -31,8 +29,8 @@ import me.avinas.tempo.data.repository.ArtistLinkingService
 import me.avinas.tempo.data.repository.RefreshCoordinator
 import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackResolver
-import okio.Buffer
-import okio.BufferedSink
+import me.avinas.tempo.data.spotify.SpotifyJsonHistoryReader.ParseResult
+import me.avinas.tempo.data.spotify.SpotifyJsonHistoryReader.ParsedEntry
 import okio.HashingSink
 import okio.buffer
 import okio.sink
@@ -51,10 +49,6 @@ class SpotifyJsonImportService @Inject constructor(
         private const val TAG = "SpotifyJsonImport"
         private const val BATCH_SIZE = 50
         private const val MAX_FILE_SIZE_BYTES = 500L * 1024 * 1024
-        private const val MAX_PARSED_ENTRIES_PER_FILE = 2_000_000
-        private const val MAX_NDJSON_LINE_BYTES = 1024L * 1024L
-        private const val MAX_MS_PLAYED = 86_400_000L
-        private const val MAX_STRING_LENGTH = 500
         private const val CANCELLATION_CHECK_INTERVAL = 100
 
         // ponytail: flush + caps only; full streaming parse if this still OOMs on huge exports.
@@ -62,20 +56,19 @@ class SpotifyJsonImportService @Inject constructor(
         private const val MAX_FILES_PER_IMPORT = 50
         private const val MAX_ERRORS = 20
         private const val MAX_CACHE_SIZE = 50_000
+        private const val FLAG_OFFLINE = 1
+        private const val FLAG_PRIVATE_SESSION = 2
         const val IMPORT_SOURCE = "com.spotify.music.import.json"
 
         // Plays shorter than this are treated as noise (loading errors, misclicks)
         // and do not produce listening events. Matches the reconstruction service floor.
         private const val MIN_MS_PLAYED_FOR_EVENT = 30_000L
-
-        // Spotify reason_end values that indicate an explicit user skip.
-        // "trackdone" = completed; "endplay"/"logout"/"unexpected" = interrupted, not skips.
-        private val SKIP_REASONS = setOf("fwdbtn", "backbtn", "donebad")
     }
 
     private val moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
+    private val reader = SpotifyJsonHistoryReader(moshi) { Log.w(TAG, it) }
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _importState.asStateFlow()
@@ -102,25 +95,20 @@ class SpotifyJsonImportService @Inject constructor(
         val lowQualitySkipped: Int,
         val filesProcessed: Int,
         val totalEntries: Int,
-        val errors: List<String>
+        val errors: List<String>,
+        val privateSessionsSkipped: Int = 0,
+        val audiobooksSkipped: Int = 0
     ) {
         val isSuccess: Boolean get() = errors.isEmpty() ||
             (eventsCreated > 0 && errors.size < eventsCreated)
     }
 
-    data class ParsedEntry(
-        val trackName: String,
-        val artistName: String,
-        val albumName: String?,
-        val spotifyTrackId: String?,
-        val endTimeMillis: Long,
-        val msPlayed: Long,
-        val wasSkipped: Boolean = false,
-        val isPodcast: Boolean = false
-    )
-
-    suspend fun importFromUris(context: Context, uris: List<Uri>): ImportResult = try {
-        importFromUrisInternal(context, uris)
+    suspend fun importFromUris(
+        context: Context,
+        uris: List<Uri>,
+        includePrivateSessions: Boolean = false
+    ): ImportResult = try {
+        importFromUrisInternal(context, uris, includePrivateSessions)
     } catch (cancelled: CancellationException) {
         // Previous committed batches survive cancellation; readers must see them.
         statsRepository.invalidateCache()
@@ -129,202 +117,225 @@ class SpotifyJsonImportService @Inject constructor(
         throw cancelled
     }
 
-    private suspend fun importFromUrisInternal(context: Context, uris: List<Uri>): ImportResult =
-        withContext(Dispatchers.IO) {
-            _importState.value = ImportState.Parsing("", 0, uris.size)
+    private suspend fun importFromUrisInternal(
+        context: Context,
+        uris: List<Uri>,
+        includePrivateSessions: Boolean
+    ): ImportResult = withContext(Dispatchers.IO) {
+        _importState.value = ImportState.Parsing("", 0, uris.size)
 
-            val errors = mutableListOf<String>()
-            val uniqueUris = uris.distinct()
-            if (uniqueUris.size > MAX_FILES_PER_IMPORT) {
-                errors.add(
-                    "Too many files selected (${uniqueUris.size}), importing first $MAX_FILES_PER_IMPORT"
+        val errors = mutableListOf<String>()
+        val uniqueUris = uris.distinct()
+        if (uniqueUris.size > MAX_FILES_PER_IMPORT) {
+            errors.add(
+                "Too many files selected (${uniqueUris.size}), importing first $MAX_FILES_PER_IMPORT"
+            )
+        }
+        val boundedUris = uniqueUris.take(MAX_FILES_PER_IMPORT)
+        var filesProcessed = 0
+        var totalEntries = 0
+        var tracksImported = 0
+        var eventsCreated = 0
+        var eventsReconciled = 0
+        var duplicatesSkipped = 0
+        var podcastsSkipped = 0
+        var audiobooksSkipped = 0
+        var privateSessionsSkipped = 0
+        var lowQualitySkipped = 0
+        var musicProcessedSoFar = 0
+
+        // Track cache persists across files so a track resolved in an earlier file
+        // is reused in later files without re-querying the database.
+        val trackCache = boundedImportCache<String, Long>(MAX_CACHE_SIZE)
+        val processedFiles = mutableMapOf<okio.ByteString, Int>()
+
+        val importContext = coroutineContext
+        val checkActive = { importContext.ensureActive() }
+        for ((index, uri) in boundedUris.withIndex()) {
+            coroutineContext.ensureActive()
+
+            val fileName = getFileName(context, uri) ?: "file_${index + 1}"
+            _importState.value = ImportState.Parsing(fileName, index, boundedUris.size)
+
+            try {
+                val fileSize = getFileSize(context, uri)
+                if (fileSize != null && fileSize > MAX_FILE_SIZE_BYTES) {
+                    addCappedError(
+                        errors,
+                        "File too large (${fileSize / 1_048_576}MB): $fileName"
+                    )
+                    continue
+                }
+
+                // ponytail: byte cap enforced during read — OpenableColumns.SIZE is
+                // null/spoofable on some providers, so the pre-check above is advisory only.
+                val stagedFile = File.createTempFile(
+                    "tempo-spotify-",
+                    ".jsonl",
+                    context.cacheDir
                 )
-            }
-            val boundedUris = uniqueUris.take(MAX_FILES_PER_IMPORT)
-            var filesProcessed = 0
-            var totalEntries = 0
-            var tracksImported = 0
-            var eventsCreated = 0
-            var eventsReconciled = 0
-            var duplicatesSkipped = 0
-            var podcastsSkipped = 0
-            var lowQualitySkipped = 0
-            var musicProcessedSoFar = 0
-
-            // Track cache persists across files so a track resolved in an earlier file
-            // is reused in later files without re-querying the database.
-            val trackCache = boundedImportCache<String, Long>(MAX_CACHE_SIZE)
-            val processedFiles = mutableMapOf<okio.ByteString, Int>()
-
-            for ((index, uri) in boundedUris.withIndex()) {
-                coroutineContext.ensureActive()
-
-                val fileName = getFileName(context, uri) ?: "file_${index + 1}"
-                _importState.value = ImportState.Parsing(fileName, index, boundedUris.size)
-
                 try {
-                    val fileSize = getFileSize(context, uri)
-                    if (fileSize != null && fileSize > MAX_FILE_SIZE_BYTES) {
+                    var stagedHash: okio.ByteString? = null
+                    val parseResult = context.contentResolver.openInputStream(uri)?.use { raw ->
+                        BudgetedImportStream(raw, MAX_FILE_SIZE_BYTES, checkActive).use { capped ->
+                            val hashingSink = HashingSink.sha256(stagedFile.sink())
+                            hashingSink.buffer().use { sink ->
+                                reader.parse(
+                                    capped,
+                                    fileName,
+                                    sink,
+                                    includePrivateSessions,
+                                    checkActive
+                                )
+                            }
+                                .also { stagedHash = hashingSink.hash }
+                        }
+                    } ?: ParseResult(0, 0, 0).also {
+                        addCappedError(errors, "Could not open: $fileName")
+                    }
+
+                    privateSessionsSkipped += parseResult.privateSessionCount
+
+                    if (parseResult.malformedCount > 0) {
                         addCappedError(
                             errors,
-                            "File too large (${fileSize / 1_048_576}MB): $fileName"
+                            "Skipped ${parseResult.malformedCount} malformed entries in $fileName"
                         )
+                    }
+
+                    if (parseResult.entryCount == 0 && parseResult.malformedCount == 0 &&
+                        parseResult.privateSessionCount == 0 &&
+                        !errors.any { it.contains(fileName) }
+                    ) {
+                        addCappedError(errors, "No valid entries in: $fileName")
                         continue
                     }
 
-                    // ponytail: byte cap enforced during read — OpenableColumns.SIZE is
-                    // null/spoofable on some providers, so the pre-check above is advisory only.
-                    val stagedFile = File.createTempFile(
-                        "tempo-spotify-",
-                        ".jsonl",
-                        context.cacheDir
-                    )
-                    try {
-                        var stagedHash: okio.ByteString? = null
-                        val parseResult = context.contentResolver.openInputStream(uri)?.use { raw ->
-                            CappedInputStream(raw, MAX_FILE_SIZE_BYTES).use { capped ->
-                                val hashingSink = HashingSink.sha256(stagedFile.sink())
-                                hashingSink.buffer().use { sink ->
-                                    parseJsonStream(capped, fileName, sink)
-                                }
-                                    .also { stagedHash = hashingSink.hash }
-                            }
-                        } ?: ParseResult(0, 0, 0).also {
-                            addCappedError(errors, "Could not open: $fileName")
-                        }
-
-                        if (parseResult.malformedCount > 0) {
-                            addCappedError(
-                                errors,
-                                "Skipped ${parseResult.malformedCount} malformed entries in $fileName"
-                            )
-                        }
-
-                        if (parseResult.entryCount == 0 && parseResult.malformedCount == 0 &&
-                            !errors.any { it.contains(fileName) }
-                        ) {
-                            addCappedError(errors, "No valid entries in: $fileName")
-                            continue
-                        }
-
-                        if (parseResult.entryCount == 0) continue
-
-                        val filePodcasts = parseResult.podcastCount
-
-                        totalEntries += parseResult.entryCount
-                        podcastsSkipped += filePodcasts
-
-                        val musicEntries = parseResult.entryCount - filePodcasts
-                        val repeatedLowQuality = stagedHash?.let(processedFiles::get)
-                        if (repeatedLowQuality != null) {
-                            lowQualitySkipped += repeatedLowQuality
-                            duplicatesSkipped += musicEntries - repeatedLowQuality
-                            musicProcessedSoFar += musicEntries
-                            filesProcessed++
-                            continue
-                        }
-
-                        var fileMusicProcessed = 0
-                        var tracksInFile = 0
-                        var eventsInFile = 0
-                        var reconciledInFile = 0
-                        var duplicatesInFile = 0
-                        var lowQualityInFile = 0
-                        val chunk = ArrayList<ParsedEntry>(FLUSH_BATCH_SIZE)
-                        val entryAdapter = moshi.adapter(ParsedEntry::class.java)
-                        stagedFile.source().buffer().use { staged ->
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val line = staged.readUtf8Line() ?: break
-                                val entry = entryAdapter.fromJson(line) ?: continue
-                                if (entry.isPodcast) continue
-                                chunk.add(entry)
-                                if (chunk.size == FLUSH_BATCH_SIZE) {
-                                    val counts = processAndFlushEntries(
-                                        chunk,
-                                        trackCache,
-                                        musicProcessedSoFar + fileMusicProcessed,
-                                        totalEntries - podcastsSkipped,
-                                        errors
-                                    )
-                                    tracksInFile += counts.tracksImported
-                                    eventsInFile += counts.eventsCreated
-                                    reconciledInFile += counts.eventsReconciled
-                                    duplicatesInFile += counts.duplicatesSkipped
-                                    lowQualityInFile += counts.lowQualitySkipped
-                                    fileMusicProcessed += chunk.size
-                                    chunk.clear()
-                                }
-                            }
-                        }
-                        if (chunk.isNotEmpty()) {
-                            val counts = processAndFlushEntries(
-                                chunk,
-                                trackCache,
-                                musicProcessedSoFar + fileMusicProcessed,
-                                totalEntries - podcastsSkipped,
-                                errors
-                            )
-                            tracksInFile += counts.tracksImported
-                            eventsInFile += counts.eventsCreated
-                            reconciledInFile += counts.eventsReconciled
-                            duplicatesInFile += counts.duplicatesSkipped
-                            lowQualityInFile += counts.lowQualitySkipped
-                            fileMusicProcessed += chunk.size
-                        }
-
-                        musicProcessedSoFar += fileMusicProcessed
-                        tracksImported += tracksInFile
-                        eventsCreated += eventsInFile
-                        eventsReconciled += reconciledInFile
-                        duplicatesSkipped += duplicatesInFile
-                        lowQualitySkipped += lowQualityInFile
-
-                        if (fileMusicProcessed == musicEntries &&
-                            eventsInFile + duplicatesInFile + lowQualityInFile == fileMusicProcessed
-                        ) {
-                            stagedHash?.let { processedFiles[it] = lowQualityInFile }
-                        }
-                        filesProcessed++
-                        Log.i(TAG, "Processed ${parseResult.entryCount} entries from $fileName")
-                    } finally {
-                        stagedFile.delete()
+                    if (parseResult.entryCount == 0) {
+                        if (parseResult.privateSessionCount > 0) filesProcessed++
+                        continue
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to parse $fileName", e)
-                    // ponytail: no e.message — exception text can carry paths/SQL internals.
-                    addCappedError(errors, "Failed to parse $fileName")
+
+                    val filePodcasts = parseResult.podcastCount
+                    val fileAudiobooks = parseResult.audiobookCount
+
+                    totalEntries += parseResult.entryCount
+                    podcastsSkipped += filePodcasts
+                    audiobooksSkipped += fileAudiobooks
+
+                    val musicEntries = parseResult.entryCount - filePodcasts - fileAudiobooks
+                    val repeatedLowQuality = stagedHash?.let(processedFiles::get)
+                    if (repeatedLowQuality != null) {
+                        lowQualitySkipped += repeatedLowQuality
+                        duplicatesSkipped += musicEntries - repeatedLowQuality
+                        musicProcessedSoFar += musicEntries
+                        filesProcessed++
+                        continue
+                    }
+
+                    var fileMusicProcessed = 0
+                    var tracksInFile = 0
+                    var eventsInFile = 0
+                    var reconciledInFile = 0
+                    var duplicatesInFile = 0
+                    var lowQualityInFile = 0
+                    val chunk = ArrayList<ParsedEntry>(FLUSH_BATCH_SIZE)
+                    val entryAdapter = moshi.adapter(ParsedEntry::class.java)
+                    stagedFile.source().buffer().use { staged ->
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val line = staged.readUtf8Line() ?: break
+                            val entry = entryAdapter.fromJson(line) ?: continue
+                            if (entry.isPodcast || entry.isAudiobook) continue
+                            chunk.add(entry)
+                            if (chunk.size == FLUSH_BATCH_SIZE) {
+                                val counts = processAndFlushEntries(
+                                    chunk,
+                                    trackCache,
+                                    musicProcessedSoFar + fileMusicProcessed,
+                                    totalEntries - podcastsSkipped - audiobooksSkipped,
+                                    errors
+                                )
+                                tracksInFile += counts.tracksImported
+                                eventsInFile += counts.eventsCreated
+                                reconciledInFile += counts.eventsReconciled
+                                duplicatesInFile += counts.duplicatesSkipped
+                                lowQualityInFile += counts.lowQualitySkipped
+                                fileMusicProcessed += chunk.size
+                                chunk.clear()
+                            }
+                        }
+                    }
+                    if (chunk.isNotEmpty()) {
+                        val counts = processAndFlushEntries(
+                            chunk,
+                            trackCache,
+                            musicProcessedSoFar + fileMusicProcessed,
+                            totalEntries - podcastsSkipped - audiobooksSkipped,
+                            errors
+                        )
+                        tracksInFile += counts.tracksImported
+                        eventsInFile += counts.eventsCreated
+                        reconciledInFile += counts.eventsReconciled
+                        duplicatesInFile += counts.duplicatesSkipped
+                        lowQualityInFile += counts.lowQualitySkipped
+                        fileMusicProcessed += chunk.size
+                    }
+
+                    musicProcessedSoFar += fileMusicProcessed
+                    tracksImported += tracksInFile
+                    eventsCreated += eventsInFile
+                    eventsReconciled += reconciledInFile
+                    duplicatesSkipped += duplicatesInFile
+                    lowQualitySkipped += lowQualityInFile
+
+                    if (fileMusicProcessed == musicEntries &&
+                        eventsInFile + duplicatesInFile + lowQualityInFile == fileMusicProcessed
+                    ) {
+                        stagedHash?.let { processedFiles[it] = lowQualityInFile }
+                    }
+                    filesProcessed++
+                    Log.i(TAG, "Processed ${parseResult.entryCount} entries from $fileName")
+                } finally {
+                    stagedFile.delete()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to parse $fileName", e)
+                // ponytail: no e.message — exception text can carry paths/SQL internals.
+                addCappedError(errors, "Failed to parse $fileName")
             }
-
-            if (totalEntries == 0 && errors.isEmpty()) {
-                errors.add("No entries found in files")
-            }
-
-            val result = ImportResult(
-                tracksImported = tracksImported,
-                eventsCreated = eventsCreated,
-                duplicatesSkipped = duplicatesSkipped,
-                podcastsSkipped = podcastsSkipped,
-                lowQualitySkipped = lowQualitySkipped,
-                filesProcessed = filesProcessed,
-                totalEntries = totalEntries,
-                errors = errors
-            )
-
-            if (eventsCreated > 0 || eventsReconciled > 0 || tracksImported > 0) {
-                statsRepository.invalidateCache()
-                refreshCoordinator.notifyNewTrackRecorded()
-            }
-            _importState.value = ImportState.Completed(result)
-            Log.i(
-                TAG,
-                "Import complete: $tracksImported tracks, $eventsCreated events, $duplicatesSkipped duplicates, $podcastsSkipped podcasts, $lowQualitySkipped low-quality skipped"
-            )
-            result
         }
+
+        if (totalEntries == 0 && privateSessionsSkipped == 0 && errors.isEmpty()) {
+            errors.add("No entries found in files")
+        }
+
+        val result = ImportResult(
+            tracksImported = tracksImported,
+            eventsCreated = eventsCreated,
+            duplicatesSkipped = duplicatesSkipped,
+            podcastsSkipped = podcastsSkipped,
+            lowQualitySkipped = lowQualitySkipped,
+            filesProcessed = filesProcessed,
+            totalEntries = totalEntries,
+            privateSessionsSkipped = privateSessionsSkipped,
+            audiobooksSkipped = audiobooksSkipped,
+            errors = errors
+        )
+
+        if (eventsCreated > 0 || eventsReconciled > 0 || tracksImported > 0) {
+            statsRepository.invalidateCache()
+            refreshCoordinator.notifyNewTrackRecorded()
+        }
+        _importState.value = ImportState.Completed(result)
+        Log.i(
+            TAG,
+            "Import complete: $tracksImported tracks, $eventsCreated events, $duplicatesSkipped duplicates, $podcastsSkipped podcasts, $lowQualitySkipped low-quality skipped"
+        )
+        result
+    }
 
     private data class EntryProcessCounts(
         val tracksImported: Int,
@@ -468,369 +479,6 @@ class SpotifyJsonImportService @Inject constructor(
         }
     }
 
-    // ponytail: hard byte cap for providers whose OpenableColumns.SIZE is null/wrong.
-    private class CappedInputStream(stream: InputStream, private val maxBytes: Long) :
-        FilterInputStream(stream) {
-        private var bytesRead = 0L
-        private fun count(n: Int) {
-            if (n <= 0) return
-            bytesRead += n
-            if (bytesRead >
-                maxBytes
-            ) {
-                throw IOException("File exceeds ${maxBytes / 1_048_576}MB limit")
-            }
-        }
-        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
-        override fun read(b: ByteArray, off: Int, len: Int): Int =
-            super.read(b, off, len).also { count(it) }
-    }
-
-    private data class ParseResult(
-        val entryCount: Int,
-        val podcastCount: Int,
-        val malformedCount: Int
-    )
-
-    private fun parseJsonStream(
-        inputStream: InputStream,
-        fileName: String,
-        sink: BufferedSink
-    ): ParseResult {
-        val source = inputStream.source().buffer()
-
-        if (fileName.contains("endsong", ignoreCase = true)) {
-            return parseEndsongStream(source, sink)
-        }
-
-        // ponytail: Spotify extended data export ships as "Streaming_History_Audio_*.json"
-        // / "Streaming_History_Video_*.json" (underscored) with the endsong field schema
-        // (ts, ms_played, master_metadata_*) in a JSON array. Legacy "StreamingHistory*.json"
-        // (no underscores) uses the old endTime/trackName schema handled below.
-        if (fileName.contains("streaming_history", ignoreCase = true)) {
-            return parseEndsongStream(source, sink)
-        }
-
-        if (fileName.contains("StreamingHistory", ignoreCase = true)) {
-            return parseStreamingHistoryStream(source, sink)
-        }
-
-        val peekSource = source.peek()
-        val firstChar = skipWhitespace(peekSource)
-
-        return when {
-            firstChar == '['.code.toLong() -> {
-                // Detect schema by peeking at the first array element's keys so
-                // generically-named files still route to the correct parser.
-                // ponytail: key-presence check (ts/ms_played vs endTime), order-independent.
-                if (isArrayEndsongSchema(source.peek())) {
-                    parseEndsongStream(source, sink)
-                } else {
-                    parseStreamingHistoryStream(source, sink)
-                }
-            }
-            firstChar == '{'.code.toLong() -> parseEndsongNdjsonStream(source, sink)
-            else -> {
-                Log.w(TAG, "Unknown format for $fileName, attempting StreamingHistory parse")
-                parseStreamingHistoryStream(source, sink)
-            }
-        }
-    }
-
-    private fun isArrayEndsongSchema(peekSource: okio.BufferedSource): Boolean {
-        return try {
-            val reader = JsonReader.of(peekSource)
-            reader.beginArray()
-            if (!reader.hasNext()) return false
-            reader.beginObject()
-            while (reader.hasNext()) {
-                // ponytail: short-circuit once an endsong marker key is seen
-                if (reader.nextName() == "ts") return true
-                reader.skipValue()
-            }
-            false
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private fun skipWhitespace(source: okio.BufferedSource): Long {
-        while (!source.exhausted()) {
-            val b = source.readByte().toInt()
-            if (!b.toChar().isWhitespace()) {
-                return b.toLong()
-            }
-        }
-        return -1
-    }
-
-    private fun parseStreamingHistoryStream(
-        source: okio.BufferedSource,
-        sink: BufferedSink
-    ): ParseResult {
-        val reader = JsonReader.of(source)
-        var entries = 0
-        var podcasts = 0
-        var malformed = 0
-
-        reader.beginArray()
-        while (reader.hasNext()) {
-            val entry = try {
-                readStreamingHistoryEntry(reader)
-            } catch (e: Exception) {
-                reader.skipValue()
-                malformed++
-                continue
-            }
-            if (entry != null) {
-                if (entries >=
-                    MAX_PARSED_ENTRIES_PER_FILE
-                ) {
-                    throw IOException("Spotify export exceeds the row limit")
-                }
-                writeParsedEntry(sink, entry)
-                entries++
-                if (entry.isPodcast) podcasts++
-            } else {
-                malformed++
-            }
-        }
-        reader.endArray()
-        return ParseResult(entries, podcasts, malformed)
-    }
-
-    private fun readStreamingHistoryEntry(reader: JsonReader): ParsedEntry? {
-        var endTime: String? = null
-        var artistName: String? = null
-        var trackName: String? = null
-        var albumName: String? = null
-        var trackUri: String? = null
-        var msPlayed: Long? = null
-
-        reader.beginObject()
-        while (reader.hasNext()) {
-            when (reader.nextName()) {
-                "endTime" -> endTime = reader.nextString()
-                "artistName" -> artistName = reader.nextStringOrNull()
-                "trackName" -> trackName = reader.nextStringOrNull()
-                "albumName" -> albumName = reader.nextStringOrNull()
-                "trackUri" -> trackUri = reader.nextStringOrNull()
-                "msPlayed" -> msPlayed = reader.nextLongOrNull()
-                else -> reader.skipValue()
-            }
-        }
-        reader.endObject()
-
-        if (trackName.isNullOrBlank() || artistName.isNullOrBlank()) return null
-
-        val spotifyTrackId = trackUri?.let {
-            if (it.startsWith("spotify:track:")) it.removePrefix("spotify:track:") else null
-        }
-
-        return ParsedEntry(
-            trackName = sanitizeString(trackName),
-            artistName = sanitizeString(artistName),
-            albumName = albumName?.let { sanitizeString(it) },
-            spotifyTrackId = spotifyTrackId,
-            endTimeMillis = parseTimestamp(endTime),
-            msPlayed = sanitizeMsPlayed(msPlayed)
-        )
-    }
-
-    private fun parseEndsongStream(source: okio.BufferedSource, sink: BufferedSink): ParseResult {
-        val reader = JsonReader.of(source)
-
-        val peekSource = source.peek()
-        val firstChar = skipWhitespace(peekSource)
-
-        if (firstChar == '['.code.toLong()) {
-            var entries = 0
-            var podcasts = 0
-            var malformed = 0
-            reader.beginArray()
-            while (reader.hasNext()) {
-                val entry = try {
-                    readEndsongEntry(reader)
-                } catch (e: Exception) {
-                    reader.skipValue()
-                    malformed++
-                    continue
-                }
-                if (entry != null) {
-                    if (entries >=
-                        MAX_PARSED_ENTRIES_PER_FILE
-                    ) {
-                        throw IOException("Spotify export exceeds the row limit")
-                    }
-                    writeParsedEntry(sink, entry)
-                    entries++
-                    if (entry.isPodcast) podcasts++
-                } else {
-                    malformed++
-                }
-            }
-            reader.endArray()
-            return ParseResult(entries, podcasts, malformed)
-        } else {
-            return parseEndsongNdjsonStream(source, sink)
-        }
-    }
-
-    private fun parseEndsongNdjsonStream(
-        source: okio.BufferedSource,
-        sink: BufferedSink
-    ): ParseResult {
-        var entries = 0
-        var podcasts = 0
-        var malformed = 0
-        val adapter = moshi.adapter(SpotifyEndsongEntry::class.java)
-
-        while (!source.exhausted()) {
-            val line = readBoundedNdjsonLine(source) ?: break
-            if (line.isBlank()) continue
-            val parsed = try {
-                val entry = adapter.fromJson(line)
-                convertEndsongEntry(entry)
-            } catch (e: Exception) {
-                malformed++
-                continue
-            }
-            if (parsed != null) {
-                if (entries >=
-                    MAX_PARSED_ENTRIES_PER_FILE
-                ) {
-                    throw IOException("Spotify export exceeds the row limit")
-                }
-                writeParsedEntry(sink, parsed)
-                entries++
-                if (parsed.isPodcast) podcasts++
-            } else {
-                malformed++
-            }
-        }
-        if (malformed > 0) {
-            Log.w(TAG, "Skipped $malformed malformed NDJSON lines")
-        }
-        return ParseResult(entries, podcasts, malformed)
-    }
-
-    private fun writeParsedEntry(sink: BufferedSink, entry: ParsedEntry) {
-        moshi.adapter(ParsedEntry::class.java).toJson(sink, entry)
-        sink.writeUtf8("\n")
-    }
-
-    /** Reads an NDJSON record incrementally so one hostile line cannot allocate the whole file. */
-    private fun readBoundedNdjsonLine(source: okio.BufferedSource): String? {
-        val line = Buffer()
-        while (!source.exhausted()) {
-            val next = source.readByte()
-            if (next == '\n'.code.toByte()) return line.readUtf8().removeSuffix("\r")
-            if (line.size >=
-                MAX_NDJSON_LINE_BYTES
-            ) {
-                throw IOException("Spotify JSON line exceeds the size limit")
-            }
-            line.writeByte(next.toInt())
-        }
-        return if (line.size == 0L) null else line.readUtf8().removeSuffix("\r")
-    }
-
-    private fun readEndsongEntry(reader: JsonReader): ParsedEntry? {
-        var timestamp: String? = null
-        var msPlayed: Long? = null
-        var trackName: String? = null
-        var artistName: String? = null
-        var albumName: String? = null
-        var trackUri: String? = null
-        var episodeName: String? = null
-        var episodeShowName: String? = null
-        var episodeUri: String? = null
-        var reasonEnd: String? = null
-        var skipped: Boolean? = null
-
-        reader.beginObject()
-        while (reader.hasNext()) {
-            when (reader.nextName()) {
-                "ts" -> timestamp = reader.nextStringOrNull()
-                "ms_played" -> msPlayed = reader.nextLongOrNull()
-                "master_metadata_track_name" -> trackName = reader.nextStringOrNull()
-                "master_metadata_album_artist_name" -> artistName = reader.nextStringOrNull()
-                "master_metadata_album_album_name" -> albumName = reader.nextStringOrNull()
-                "spotify_track_uri" -> trackUri = reader.nextStringOrNull()
-                "episode_name" -> episodeName = reader.nextStringOrNull()
-                "episode_show_name" -> episodeShowName = reader.nextStringOrNull()
-                "spotify_episode_uri" -> episodeUri = reader.nextStringOrNull()
-                "reason_end" -> reasonEnd = reader.nextStringOrNull()
-                "skipped" -> skipped = reader.nextBooleanOrNull()
-                else -> reader.skipValue()
-            }
-        }
-        reader.endObject()
-
-        val isPodcast = episodeUri != null || episodeName != null
-        if (isPodcast) {
-            val name = episodeName ?: trackName ?: return null
-            val artist = episodeShowName ?: artistName ?: return null
-            return ParsedEntry(
-                trackName = sanitizeString(name),
-                artistName = sanitizeString(artist),
-                albumName = null,
-                spotifyTrackId = null,
-                endTimeMillis = parseTimestamp(timestamp),
-                msPlayed = sanitizeMsPlayed(msPlayed),
-                isPodcast = true
-            )
-        }
-
-        if (trackName.isNullOrBlank() || artistName.isNullOrBlank()) return null
-
-        val spotifyTrackId = trackUri?.let {
-            if (it.startsWith("spotify:track:")) it.removePrefix("spotify:track:") else null
-        }
-
-        return ParsedEntry(
-            trackName = sanitizeString(trackName),
-            artistName = sanitizeString(artistName),
-            albumName = albumName?.let { sanitizeString(it) },
-            spotifyTrackId = spotifyTrackId,
-            endTimeMillis = parseTimestamp(timestamp),
-            msPlayed = sanitizeMsPlayed(msPlayed),
-            wasSkipped = skipped == true || reasonEnd in SKIP_REASONS
-        )
-    }
-
-    private fun convertEndsongEntry(entry: SpotifyEndsongEntry?): ParsedEntry? {
-        if (entry == null) return null
-
-        if (entry.isPodcast) {
-            return ParsedEntry(
-                trackName = sanitizeString(entry.episodeName ?: entry.trackName ?: return null),
-                artistName = sanitizeString(
-                    entry.episodeShowName ?: entry.artistName ?: return null
-                ),
-                albumName = null,
-                spotifyTrackId = null,
-                endTimeMillis = entry.timestampMillis,
-                msPlayed = sanitizeMsPlayed(entry.msPlayed),
-                isPodcast = true
-            )
-        }
-
-        val trackName = entry.trackName ?: return null
-        val artistName = entry.artistName ?: return null
-        if (trackName.isBlank() || artistName.isBlank()) return null
-
-        return ParsedEntry(
-            trackName = sanitizeString(trackName),
-            artistName = sanitizeString(artistName),
-            albumName = entry.albumName?.let { sanitizeString(it) },
-            spotifyTrackId = entry.spotifyTrackId,
-            endTimeMillis = entry.timestampMillis,
-            msPlayed = sanitizeMsPlayed(entry.msPlayed),
-            wasSkipped = entry.skipped == true || entry.reasonEnd in SKIP_REASONS
-        )
-    }
-
     private sealed class ProcessResult {
         object NewTrack : ProcessResult()
         object ExistingTrack : ProcessResult()
@@ -899,12 +547,18 @@ class SpotifyJsonImportService @Inject constructor(
         // duration was exactly ms_played; this can inflate full-play statistics.
         // A zero completion here means "unknown" (the legacy DB column is non-null).
         val listenedMs = entry.msPlayed.coerceAtLeast(0L)
+        val flags = (if (entry.offline) FLAG_OFFLINE else 0) or
+            (if (entry.privateSession) FLAG_PRIVATE_SESSION else 0)
         return ListeningEvent(
             track_id = trackId,
             timestamp = (entry.endTimeMillis - listenedMs).coerceAtLeast(0L),
             playDuration = listenedMs,
             completionPercentage = 0,
             source = IMPORT_SOURCE,
+            timestampBasis = "end",
+            durationBasis = "measured",
+            skipBasis = entry.skipBasis,
+            importFlags = flags.takeIf { it != 0 },
             wasSkipped = entry.wasSkipped,
             isReplay = false,
             estimatedDurationMs = null,
@@ -931,15 +585,6 @@ class SpotifyJsonImportService @Inject constructor(
             cacheTimestamp = System.currentTimeMillis(),
             lastEnrichmentAttempt = System.currentTimeMillis()
         )
-
-    private fun parseTimestamp(value: String?): Long = parseSpotifyTimestamp(value)
-
-    private fun sanitizeMsPlayed(msPlayed: Long?): Long {
-        if (msPlayed == null || msPlayed < 0) return 0L
-        return msPlayed.coerceAtMost(MAX_MS_PLAYED)
-    }
-
-    private fun sanitizeString(value: String): String = value.trim().take(MAX_STRING_LENGTH)
 
     private fun getFileSize(context: Context, uri: Uri): Long? = try {
         context.contentResolver.query(
@@ -986,25 +631,4 @@ class SpotifyJsonImportService @Inject constructor(
     fun resetState() {
         _importState.value = ImportState.Idle
     }
-}
-
-private fun JsonReader.nextStringOrNull(): String? = if (peek() == JsonReader.Token.NULL) {
-    nextNull<Unit>()
-    null
-} else {
-    nextString()
-}
-
-private fun JsonReader.nextLongOrNull(): Long? = if (peek() == JsonReader.Token.NULL) {
-    nextNull<Unit>()
-    null
-} else {
-    nextLong()
-}
-
-private fun JsonReader.nextBooleanOrNull(): Boolean? = if (peek() == JsonReader.Token.NULL) {
-    nextNull<Unit>()
-    null
-} else {
-    nextBoolean()
 }

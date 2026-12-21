@@ -3,6 +3,8 @@ package me.avinas.tempo.data.desktop
 import com.squareup.moshi.JsonReader
 import java.io.EOFException
 import java.io.InputStream
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import okio.buffer
 import okio.source
 
@@ -47,80 +49,62 @@ internal class ExtensionPlaysJsonParser(
      * Reads [stream] to completion, invoking [onRecord] for each valid play.
      */
     suspend fun parse(stream: InputStream, onRecord: suspend (Record) -> Unit): Summary {
-        var parsed = 0
-        var malformed = 0
-        var truncated = false
-
+        var cursor = RecordCursor(parsed = 0, malformed = 0)
         JsonReader.of(stream.source().buffer()).use { reader ->
             // Only the first peek may return EOF without error (empty file).
-            if (!hasContent(reader)) {
-                return Summary(parsed = 0, malformed = 0, truncated = false)
-            }
-
-            // Process top-level array or wrapper object.
-            while (reader.peek() != JsonReader.Token.END_DOCUMENT) {
-                when (reader.peek()) {
-                    JsonReader.Token.BEGIN_ARRAY -> {
-                        reader.beginArray()
-                        var cursor = RecordCursor(parsed, malformed)
-                        while (reader.hasNext() && !cursor.full) {
-                            cursor = readArrayElement(reader, cursor, onRecord)
-                        }
-                        parsed = cursor.parsed
-                        malformed = cursor.malformed
-                        if (cursor.full) {
-                            truncated = true
-                            break
-                        }
-                        reader.endArray()
+            if (hasContent(reader)) {
+                while (!cursor.truncated && reader.peek() != JsonReader.Token.END_DOCUMENT) {
+                    currentCoroutineContext().ensureActive()
+                    when (reader.peek()) {
+                        JsonReader.Token.BEGIN_ARRAY -> cursor = readArray(reader, cursor, onRecord)
+                        JsonReader.Token.BEGIN_OBJECT ->
+                            cursor =
+                                readWrapper(reader, cursor, onRecord)
+                        else -> reader.skipValue()
                     }
-
-                    JsonReader.Token.BEGIN_OBJECT -> {
-                        // A wrapper object: consume it, feeding play-array values through the
-                        // same per-record path and skipping every other key.
-                        reader.beginObject()
-                        var wrapperFull = false
-                        while (reader.hasNext() && !wrapperFull && !parsedAtCapacity(parsed)) {
-                            val name = reader.nextName()
-                            val isPlayArray =
-                                reader.peek() == JsonReader.Token.BEGIN_ARRAY &&
-                                    name.lowercase() in WRAPPER_ARRAY_KEYS
-                            if (!isPlayArray) {
-                                reader.skipValue()
-                                continue
-                            }
-                            reader.beginArray()
-                            var cursor = RecordCursor(parsed, malformed)
-                            while (reader.hasNext() && !cursor.full) {
-                                cursor = readArrayElement(reader, cursor, onRecord)
-                            }
-                            parsed = cursor.parsed
-                            malformed = cursor.malformed
-                            if (cursor.full) {
-                                wrapperFull = true
-                                truncated = true
-                                break
-                            }
-                            reader.endArray()
-                        }
-                        if (truncated) break
-                        reader.endObject()
-                    }
-
-                    JsonReader.Token.NULL -> reader.nextNull<Any>()
-
-                    // Skip unexpected top-level primitive tokens.
-                    else -> reader.skipValue()
                 }
             }
         }
-
-        return Summary(parsed = parsed, malformed = malformed, truncated = truncated)
+        return Summary(cursor.parsed, cursor.malformed, cursor.truncated)
     }
 
-    private val RecordCursor.full: Boolean get() = parsedAtCapacity(parsed)
+    private suspend fun readArray(
+        reader: JsonReader,
+        start: RecordCursor,
+        onRecord: suspend (Record) -> Unit
+    ): RecordCursor {
+        reader.beginArray()
+        var cursor = start
+        while (reader.hasNext()) {
+            currentCoroutineContext().ensureActive()
+            if (cursor.parsed >= maxRecords) return cursor.copy(truncated = true)
+            cursor = readArrayElement(reader, cursor, onRecord)
+        }
+        reader.endArray()
+        return cursor
+    }
 
-    private fun parsedAtCapacity(parsed: Int): Boolean = parsed >= maxRecords
+    private suspend fun readWrapper(
+        reader: JsonReader,
+        start: RecordCursor,
+        onRecord: suspend (Record) -> Unit
+    ): RecordCursor {
+        reader.beginObject()
+        var cursor = start
+        while (!cursor.truncated && reader.hasNext()) {
+            currentCoroutineContext().ensureActive()
+            val name = reader.nextName()
+            if (name.lowercase() in WRAPPER_ARRAY_KEYS &&
+                reader.peek() == JsonReader.Token.BEGIN_ARRAY
+            ) {
+                cursor = readArray(reader, cursor, onRecord)
+            } else {
+                reader.skipValue()
+            }
+        }
+        if (!cursor.truncated) reader.endObject()
+        return cursor
+    }
 
     // Consume one element of a play array.
     private suspend fun readArrayElement(
@@ -141,7 +125,11 @@ internal class ExtensionPlaysJsonParser(
         }
     }
 
-    private data class RecordCursor(val parsed: Int, val malformed: Int)
+    private data class RecordCursor(
+        val parsed: Int,
+        val malformed: Int,
+        val truncated: Boolean = false
+    )
 
     // Returns false if the stream is empty at the start.
     private fun hasContent(reader: JsonReader): Boolean = try {

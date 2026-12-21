@@ -129,7 +129,7 @@ internal class BackupArchiveReader(
 
         val data = exportData
             ?: return Result.Error("Invalid backup file: no data found")
-        if (data.version > TempoExportData.CURRENT_VERSION) {
+        if (data.version > TempoExportData.IMPORT_PROVENANCE_VERSION) {
             return Result.Error("Backup is from a newer app version. Please update Tempo.")
         }
 

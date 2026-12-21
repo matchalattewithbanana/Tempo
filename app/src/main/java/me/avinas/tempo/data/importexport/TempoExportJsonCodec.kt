@@ -14,6 +14,7 @@ import me.avinas.tempo.data.local.entities.ArtistAlias
 import me.avinas.tempo.data.local.entities.Badge
 import me.avinas.tempo.data.local.entities.DailyChallenge
 import me.avinas.tempo.data.local.entities.EnrichedMetadata
+import me.avinas.tempo.data.local.entities.ImportBatch
 import me.avinas.tempo.data.local.entities.LastFmImportMetadata
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.local.entities.ManualContentMark
@@ -36,12 +37,13 @@ import me.avinas.tempo.data.local.entities.UserPreferences
  *
  * The wire format is field-for-field identical to the previous whole-object Moshi
  * serialization of [TempoExportData]: same property names, same per-entity JSON
- * (identical adapters from the same [Moshi] instance), nulls omitted. Old backups
- * remain importable and new backups remain readable by the old whole-object
- * adapter (field order is irrelevant to JSON parsers).
+ * (identical adapters from the same [Moshi] instance), nulls omitted.
+ * Format 14 and earlier remain importable. Format 15 carries import provenance
+ * so older readers can explicitly decline a backup they cannot preserve.
  */
 internal class TempoExportJsonCodec(private val moshi: Moshi) {
 
+    private val batchAdapter: JsonAdapter<ImportBatch> = moshi.adapter(ImportBatch::class.java)
     private val trackAdapter: JsonAdapter<Track> = moshi.adapter(Track::class.java)
     private val artistAdapter: JsonAdapter<Artist> = moshi.adapter(Artist::class.java)
     private val albumAdapter: JsonAdapter<Album> = moshi.adapter(Album::class.java)
@@ -137,6 +139,13 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         ) {
             "Manual track and artist choices require the full backup format."
         }
+        check(
+            shell.importBatches.isEmpty() ||
+                shell.version >= TempoExportData.IMPORT_PROVENANCE_VERSION
+        ) {
+            "Import batch manifests require backup format 15"
+        }
+        val batchIds = validateImportBatches(shell.importBatches)
         writer.beginObject()
 
         writer.name("version").value(shell.version)
@@ -147,6 +156,9 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
         shell.userProfileImagePath?.let { writer.name("userProfileImagePath").value(it) }
         shell.appearance?.let { writer.name("appearance").value(it) }
 
+        if (shell.importBatches.isNotEmpty()) {
+            writeArray(writer, "importBatches", batchAdapter, shell.importBatches)
+        }
         writeArray(writer, "tracks", trackAdapter, shell.tracks)
         writeArray(writer, "artists", artistAdapter, shell.artists)
         writeArray(writer, "albums", albumAdapter, shell.albums)
@@ -165,6 +177,15 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
                 }
             ) { "Unmapped observation owner" }
             for (event in page) {
+                check(
+                    !event.hasImportProvenance() ||
+                        shell.version >= TempoExportData.IMPORT_PROVENANCE_VERSION
+                ) {
+                    "Import provenance requires backup format 15"
+                }
+                check(event.importBatchId?.let { it in batchIds } != false) {
+                    "Listening event references a missing import batch"
+                }
                 val observations = evidence[event.id].orEmpty()
                 check(observations.isEmpty() || shell.version >= 12) {
                     "Listening observation evidence requires full backup format 12"
@@ -260,6 +281,9 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
      */
     fun read(reader: JsonReader, handlers: StreamHandlers): TempoExportData {
         var version = TempoExportData.CURRENT_VERSION
+        var batches: List<ImportBatch>? = null
+        val referencedBatches = mutableSetOf<String>()
+        var hasProvenance = false
         var evidenceCount = 0
         var exportedAt = 0L
         var appVersion = ""
@@ -301,6 +325,17 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
                 } else {
                     reader.skipValue()
                 }
+                "importBatches" -> {
+                    check(batches == null) { "Duplicate import batch manifest" }
+                    batches = buildList {
+                        streamArray(reader, batchAdapter) { batch ->
+                            check(size < BackupArchivePolicy.MAX_IMPORT_BATCHES) {
+                                "Backup exceeds supported import batch count"
+                            }
+                            add(batch)
+                        }
+                    }
+                }
                 "tracks" -> tracks = readArray(reader, trackAdapter)
                 "artists" -> artists = readArray(reader, artistAdapter)
                 "albums" -> albums = readArray(reader, albumAdapter)
@@ -322,6 +357,16 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
                                 "Restore handler cannot preserve listening observations"
                             }
                             val event = requireNotNull(listeningEventAdapter.fromJson(reader))
+                            hasProvenance = hasProvenance || event.hasImportProvenance()
+                            event.importBatchId?.let { id ->
+                                check(id.length in 1..128) { "Invalid backup import batch ID" }
+                                referencedBatches.add(id)
+                                check(
+                                    referencedBatches.size <= BackupArchivePolicy.MAX_IMPORT_BATCHES
+                                ) {
+                                    "Backup exceeds supported import batch count"
+                                }
+                            }
                             if (withEvidence != null) {
                                 withEvidence(event, observations)
                             } else {
@@ -366,6 +411,15 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             }
         }
         reader.endObject()
+        val importedBatches = batches.orEmpty()
+        check(
+            (!hasProvenance && importedBatches.isEmpty()) ||
+                version >= TempoExportData.IMPORT_PROVENANCE_VERSION
+        ) { "Import provenance requires backup format 15" }
+        val batchesById = validateImportBatches(importedBatches)
+        check(referencedBatches.all { it in batchesById }) {
+            "Listening event references a missing import batch"
+        }
         check(evidenceCount == 0 || version >= 12) {
             "Observation evidence requires backup format 12"
         }
@@ -409,9 +463,25 @@ internal class TempoExportJsonCodec(private val moshi: Moshi) {
             lastFmImportMetadata = lastFmImportMetadata,
             localImageManifest = localImageManifest,
             hotlinkedUrls = hotlinkedUrls,
-            imageManifest = imageManifest
+            imageManifest = imageManifest,
+            importBatches = importedBatches
         )
     }
+
+    private fun validateImportBatches(batches: List<ImportBatch>): Set<String> {
+        val ids = mutableSetOf<String>()
+        check(batches.size <= BackupArchivePolicy.MAX_IMPORT_BATCHES)
+        for (batch in batches) {
+            check(batch.id.length in 1..128 && ids.add(batch.id)) {
+                "Duplicate or invalid backup import batch ID"
+            }
+        }
+        return ids
+    }
+
+    private fun ListeningEvent.hasImportProvenance(): Boolean =
+        importBatchId != null || timestampBasis != null || durationBasis != null ||
+            skipBasis != null || importFlags != null
 
     /**
      * Inspect only the current event object; the real reader then decodes its

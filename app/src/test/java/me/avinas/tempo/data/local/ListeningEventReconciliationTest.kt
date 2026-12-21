@@ -432,4 +432,17 @@ class ListeningEventReconciliationTest {
         assertEquals(0, plan.skipped)
         assertTrue(plan.toDelete.isEmpty())
     }
+
+    @Test
+    fun unknownAndKnownSourcesNeverReplaceEachOther() {
+        val known = play("com.spotify.music")
+        val unknown = play("com.example.customplayer")
+        for ((existing, incoming) in listOf(known to unknown, unknown to known)) {
+            val slot = ListeningEventReconciliation.Slot(existing, existingId = 42L, trackId = 7L)
+            val candidates = ListeningEventReconciliation.Candidates(emptyMap()).apply { add(slot) }
+            assertNull(candidates.closest(7L, incoming))
+            assertFalse(ListeningEventReconciliation.shouldReplace(slot, incoming, false))
+            assertFalse(ListeningEventReconciliation.shouldReplace(slot, incoming, true))
+        }
+    }
 }

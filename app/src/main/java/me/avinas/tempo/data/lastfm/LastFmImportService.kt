@@ -12,8 +12,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.BuildConfig
+import me.avinas.tempo.data.importexport.boundedImportCache
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
@@ -98,7 +101,6 @@ constructor(
         const val IMPORT_SOURCE = "fm.last.import"
 
         // Default values for imported events (Last.fm doesn't provide these)
-        private const val DEFAULT_DURATION_MS = 210_000L // 3.5 minutes
 
         // An imported scrobble means the track was played, not that it was played to the
         // end. 80 matches the other importers (Spotify/YouTube) and is the documented
@@ -317,8 +319,7 @@ constructor(
     private val pendingMetadata = mutableListOf<EnrichedMetadata>()
 
     // Real track durations harvested from user.getTopTracks (seconds → ms), keyed like
-    // [trackCache]. Last.fm scrobbles carry no duration, so without this every imported play
-    // is stamped with DEFAULT_DURATION_MS and reported listening time is inflated.
+    // [trackCache]. Individual scrobbles carry no duration.
     private val knownDurations = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     // API Error Handling
@@ -759,13 +760,16 @@ constructor(
         }
     }
 
-    /**
-     * Sync new scrobbles since the last import.
-     * Uses the syncCursor from the previous import to only fetch new data.
-     *
-     * @return Number of new scrobbles imported, or -1 if sync failed
-     */
-    suspend fun syncNewScrobbles(): Result<Int> = withContext(Dispatchers.IO) {
+    private val syncMutex = Mutex()
+
+    data class SyncResult(val newScrobbles: Int, val possibleGap: SyncGap? = null)
+
+    data class SyncGap(val fromMs: Long, val toMs: Long)
+
+    /** Commit reachable scrobbles without advancing past a gap in the requested window. */
+    suspend fun syncNewScrobbles(): Result<SyncResult> = syncMutex.withLock { syncWindow() }
+
+    private suspend fun syncWindow(): Result<SyncResult> = withContext(Dispatchers.IO) {
         try {
             // Get the latest completed import
             val lastImport = importMetadataDao.getLatestCompleted()
@@ -777,34 +781,30 @@ constructor(
             }
 
             val username = lastImport.lastfmUsername
+            val through = System.currentTimeMillis() / 1_000L
             // Fall back to importCompletedAt (in seconds) so we catch any scrobbles
             // that happened after the initial import finished. Never fall back to "now"
             // because that would fetch zero results (asking for scrobbles in the future).
-            val syncCursor =
-                lastImport.lastSyncCursor
-                    ?: lastImport.importCompletedAt?.let { it / 1000 }
-                    ?: 0L
+            val syncCursor = (
+                lastImport.lastSyncCursor ?: lastImport.importCompletedAt?.let { it / 1_000L } ?: 0L
+                ).coerceIn(0L, through)
 
             Log.i(
                 TAG,
                 "Syncing scrobbles for $username since ${java.util.Date(syncCursor * 1000)}"
             )
 
-            _progress.value = ImportProgress.Processing("Syncing recent scrobbles...")
-
             var newScrobbles = 0
             var reconciledScrobbles = 0
             var page = 1
             var hasMore = true
             var skippedPages = 0
-            // Oldest/newest scrobble timestamps we actually saw this run. The cursor advances
-            // only as far as we got - see the watermark update after the loop.
-            var minProcessedMs = Long.MAX_VALUE
-            var maxProcessedMs = Long.MIN_VALUE
-            var processedAny = false
+            var newestProcessedMs: Long? = null
+            var invalidRows = false
             // Local resolved-track cache: sync resolves one track per scrobble, and without
             // this each resolution is 2-3 full scans of the tracks table.
             val syncTrackCache = HashMap<String, Track>()
+            val durations = boundedImportCache<Long, Long?>(TRACK_CACHE_MAX_ENTRIES)
 
             // Fetch recent scrobbles after the sync cursor
             while (hasMore && page <= SYNC_MAX_PAGES) {
@@ -815,7 +815,8 @@ constructor(
                             apiKey = API_KEY,
                             limit = PAGE_SIZE,
                             page = page,
-                            from = syncCursor // Only get scrobbles after this timestamp
+                            from = syncCursor,
+                            to = through
                         )
                     }
 
@@ -827,9 +828,14 @@ constructor(
                     }
 
                 val recentTracks = response.recenttracks
-                val scrobbles = recentTracks?.track ?: emptyList()
-
+                val scrobbles = recentTracks?.track
+                if (checkApiError(response.error, response.message) != null || scrobbles == null) {
+                    skippedPages++
+                    break
+                }
+                val lastPage = recentTracks?.attr?.getTotalPages()
                 if (scrobbles.isEmpty()) {
+                    if (lastPage != null && page <= lastPage) skippedPages++
                     hasMore = false
                     break
                 }
@@ -841,13 +847,17 @@ constructor(
                     // Skip "now playing" tracks (no timestamp)
                     if (scrobble.isNowPlaying()) continue
 
-                    val timestamp = scrobble.getTimestampMs() ?: continue
-                    val artistName = scrobble.artist?.getArtistName() ?: continue
-                    val trackTitle = scrobble.name ?: continue
-
-                    processedAny = true
-                    if (timestamp < minProcessedMs) minProcessedMs = timestamp
-                    if (timestamp > maxProcessedMs) maxProcessedMs = timestamp
+                    val timestamp = scrobble.getTimestampMs()
+                    val artistName = scrobble.artist?.getArtistName()
+                    val trackTitle = scrobble.name
+                    if (timestamp == null || timestamp <= 0 || timestamp / 1_000L > through ||
+                        artistName.isNullOrBlank() || trackTitle.isNullOrBlank()
+                    ) {
+                        invalidRows = true
+                        continue
+                    }
+                    if (timestamp / 1_000L < syncCursor) continue
+                    newestProcessedMs = maxOf(newestProcessedMs ?: timestamp, timestamp)
 
                     // Find or create track (cached per sync run)
                     val cacheKey = cacheKeyFor(trackTitle, artistName)
@@ -872,10 +882,9 @@ constructor(
                         syncTrackCache[cacheKey] = track
                     }
                     val trackId = track.id
-                    // Real track length if the row has one, otherwise the app-wide assumed
-                    // play length. Only the real one is claimed as the track's duration.
-                    val knownDurationMs = track.duration?.takeIf { it > 0 }
-                    val playDurationMs = knownDurationMs ?: DEFAULT_DURATION_MS
+                    val knownDurationMs = lastFmTrackLength(track) {
+                        cachedEnrichedLength(trackId, durations)
+                    }
 
                     // Replay detection from the page already in memory, matching the
                     // import path. The old per-scrobble wasRecentlyPlayed() call was one
@@ -894,7 +903,7 @@ constructor(
                         ListeningEvent(
                             track_id = trackId,
                             timestamp = timestamp,
-                            playDuration = playDurationMs,
+                            playDuration = knownDurationMs ?: 0L,
                             completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                             source = IMPORT_SOURCE,
                             wasSkipped = false,
@@ -920,53 +929,33 @@ constructor(
                 }
 
                 // Check if there are more pages
-                val attr = recentTracks?.attr
-                val totalPages = attr?.getTotalPages() ?: 1
-                hasMore = page < totalPages
+                // Missing pagination metadata cannot demonstrate that a full page was the last.
+                hasMore = if (lastPage == null || lastPage <= 0) {
+                    scrobbles.size >= PAGE_SIZE
+                } else {
+                    page < lastPage
+                }
                 page++
 
                 delay(RATE_LIMIT_MS)
             }
 
-            // Advance the cursor only as far as this run actually got - never to "now".
-            // A failed or capped page would otherwise be skipped forever and those scrobbles
-            // silently lost. On a clean full walk we can jump to the newest scrobble seen;
-            // on an early stop we only advance to the oldest one, so the next sync re-reads
-            // the gap (Last.fm's `from` is inclusive and dedup handles the overlap).
-            if (page > SYNC_MAX_PAGES && hasMore) {
-                Log.w(
-                    TAG,
-                    "Sync stopped at the $SYNC_MAX_PAGES page cap with more history pending"
+            val fullyScanned = !hasMore && skippedPages == 0 && !invalidRows
+            val gap = if (fullyScanned) {
+                val newCursor = SyncWatermark.nextCursor(
+                    syncCursor,
+                    newestProcessedMs,
+                    fullyScanned
                 )
-            }
-            val now = System.currentTimeMillis()
-            if (processedAny) {
-                val fullyScanned = !hasMore && skippedPages == 0
-                val newCursor =
-                    SyncWatermark.nextCursor(
-                        currentCursor = syncCursor,
-                        minProcessedMs = minProcessedMs,
-                        maxProcessedMs = maxProcessedMs,
-                        fullyScanned = fullyScanned
-                    )
-                if (newCursor > syncCursor) {
-                    importMetadataDao.updateSyncCursor(
-                        id = lastImport.id,
-                        cursor = newCursor,
-                        timestamp = now
-                    )
-                    Log.i(
-                        TAG,
-                        "Sync cursor advanced $syncCursor → $newCursor (fullyScanned=$fullyScanned)"
-                    )
-                }
-            } else {
-                // Nothing to process: just record that we checked.
                 importMetadataDao.updateSyncCursor(
-                    id = lastImport.id,
-                    cursor = syncCursor,
-                    timestamp = now
+                    lastImport.id,
+                    newCursor,
+                    System.currentTimeMillis()
                 )
+                null
+            } else {
+                Log.w(TAG, "Retaining Last.fm cursor after an incomplete sync")
+                SyncGap(syncCursor * 1_000L, through * 1_000L)
             }
 
             // Upgrading a lower-authority play also changes the displayed totals.
@@ -978,27 +967,11 @@ constructor(
                 TAG,
                 "Sync complete: $newScrobbles new scrobbles imported (skippedPages=$skippedPages)"
             )
-            _progress.value =
-                ImportProgress.Completed(
-                    ImportResult(
-                        success = true,
-                        eventsImported = newScrobbles.toLong(),
-                        tracksCreated = 0,
-                        artistsCreated = 0,
-                        scrobblesArchived = 0,
-                        duplicatesSkipped = 0,
-                        totalProcessed = newScrobbles.toLong(),
-                        skippedPages = skippedPages
-                    )
-                )
-
-            Result.success(newScrobbles)
+            Result.success(SyncResult(newScrobbles, gap))
         } catch (e: CancellationException) {
-            _progress.value = ImportProgress.Idle
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Sync failed", e)
-            _progress.value = ImportProgress.Failed(e.message ?: "Sync failed")
             Result.failure(e)
         }
     }
@@ -1247,6 +1220,7 @@ constructor(
 
         // Batch active events for efficient inserts
         val activeEventsBatch = mutableListOf<ListeningEvent>()
+        val durations = boundedImportCache<Long, Long?>(TRACK_CACHE_MAX_ENTRIES)
 
         // Calculate recent cutoff timestamp for tiered imports.
         // Anchored to the import's start instant, not "now": a resumed import must classify
@@ -1382,7 +1356,12 @@ constructor(
                 if (shouldBeActive) {
                     // Process as active event with batch support
                     val result =
-                        prepareScrobbleForActive(scrobble, timestampMs, activeEventsBatch)
+                        prepareScrobbleForActive(
+                            scrobble,
+                            timestampMs,
+                            activeEventsBatch,
+                            durations
+                        )
                     when (result) {
                         is ScrobblePrepareResult.Ready -> {
                             activeEventsBatch.add(result.event)
@@ -1593,7 +1572,8 @@ constructor(
     private suspend fun prepareScrobbleForActive(
         scrobble: LastFmScrobble,
         timestampMs: Long,
-        pendingEvents: List<ListeningEvent>
+        pendingEvents: List<ListeningEvent>,
+        durations: MutableMap<Long, Long?>
     ): ScrobblePrepareResult {
         val trackTitle = scrobble.name ?: return ScrobblePrepareResult.Error("No track name")
         val artistName =
@@ -1615,9 +1595,7 @@ constructor(
                         album = scrobble.album?.name,
                         albumArtUrl = scrobble.getBestImageUrl(),
                         musicbrainzId = scrobble.mbid,
-                        // Persist the duration harvested from user.getTopTracks onto the track
-                        // row. Without this it only lives in the in-memory map for this run and
-                        // every later sync falls back to DEFAULT_DURATION_MS.
+                        // Persist the measured track length harvested from user.getTopTracks.
                         duration = knownDurations[cacheKey]
                     )
                 )
@@ -1651,23 +1629,14 @@ constructor(
         // (DB check skipped for performance - imported data replay detection is best-effort)
         val isReplay = hasNearbyInBatch
 
-        // Create listening event.
-        // Duration: prefer the real value from user.getTopTracks, then whatever the resolved
-        // track already carries (e.g. learned from live playback). Last.fm scrobbles have no
-        // duration of their own.
-        //
-        // When neither source has it, playDuration falls back to the app-wide 3.5-minute
-        // assumption (Last.fm only scrobbles a play of at least 4 minutes or half the track, so
-        // this is a conservative estimate rather than a measurement). estimatedDurationMs and
-        // endTimestamp stay NULL in that case so nothing downstream mistakes the assumed length
-        // for the track's real length.
-        val knownDurationMs = knownDurations[cacheKey] ?: finalTrack.duration?.takeIf { it > 0 }
-        val playDurationMs = knownDurationMs ?: DEFAULT_DURATION_MS
+        val knownDurationMs = lastFmTrackLength(finalTrack, knownDurations[cacheKey]) {
+            cachedEnrichedLength(finalTrack.id, durations)
+        }
         val event =
             ListeningEvent(
                 track_id = finalTrack.id,
                 timestamp = timestampMs,
-                playDuration = playDurationMs,
+                playDuration = knownDurationMs ?: 0L,
                 completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                 source = IMPORT_SOURCE,
                 wasSkipped = false,
@@ -1679,6 +1648,13 @@ constructor(
             )
 
         return ScrobblePrepareResult.Ready(event, isNewTrack, isNewArtist)
+    }
+
+    private suspend fun cachedEnrichedLength(trackId: Long, cache: MutableMap<Long, Long?>): Long? {
+        if (cache.containsKey(trackId)) return cache[trackId]
+        return enrichedMetadataDao.getTrackDurationForPersistence(trackId).also {
+            cache[trackId] = it
+        }
     }
 
     private suspend fun queueEnrichedMetadata(track: Track, scrobble: LastFmScrobble) {
@@ -1934,7 +1910,6 @@ constructor(
                         )
                 val result = appDatabase.promoteVerifiedArchive(
                     snapshot = archive,
-                    defaultDurationMs = DEFAULT_DURATION_MS,
                     completionPercentage = DEFAULT_COMPLETION_PERCENTAGE,
                     replayThresholdMs = REPLAY_THRESHOLD_MS
                 )
@@ -2215,31 +2190,6 @@ constructor(
         }
 
         pruned
-    }
-}
-
-/**
- * Where the incremental-sync cursor is allowed to move to after a sync run.
- *
- * The cursor is the `from` timestamp of the next Last.fm `getRecentTracks` call, so moving it
- * too far forward loses scrobbles permanently: anything between the old and new cursor is never
- * fetched again. The rule is therefore "advance only as far as this run actually got":
- *
- * - nothing processed → leave the cursor alone (a failed first page must be retried);
- * - a clean full walk → the newest scrobble seen is safe, everything up to it is in the DB;
- * - early stop (page cap, fetch failure, skipped page) → only the *oldest* scrobble seen, so
- *   the next run re-reads the gap. Last.fm's `from` is inclusive and the dedup pass absorbs
- *   the overlap, so re-reading is free of duplicates.
- */
-internal object SyncWatermark {
-    fun nextCursor(
-        currentCursor: Long,
-        minProcessedMs: Long,
-        maxProcessedMs: Long,
-        fullyScanned: Boolean
-    ): Long {
-        val watermarkMs = if (fullyScanned) maxProcessedMs else minProcessedMs
-        return maxOf(watermarkMs / 1000, currentCursor)
     }
 }
 

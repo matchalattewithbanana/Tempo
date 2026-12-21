@@ -3,6 +3,7 @@ package me.avinas.tempo.data.local.dao
 import androidx.room.withTransaction
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import me.avinas.tempo.data.lastfm.lastFmTrackLength
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.entities.ListeningEvent
@@ -19,7 +20,6 @@ internal data class VerifiedArchivePromotion(
 /** Retire compressed history only after every play has exact, durable coverage. */
 internal suspend fun AppDatabase.promoteVerifiedArchive(
     snapshot: ScrobbleArchive,
-    defaultDurationMs: Long,
     completionPercentage: Int,
     replayThresholdMs: Long
 ): VerifiedArchivePromotion {
@@ -82,7 +82,9 @@ internal suspend fun AppDatabase.promoteVerifiedArchive(
         }
         var previous: Long? = null
         val pending = ArrayList<ListeningEvent>()
-        val knownDuration = track.duration?.takeIf { it > 0L }
+        val knownDuration = lastFmTrackLength(track) {
+            enrichedMetadataDao().getTrackDurationForPersistence(track.id)
+        }
         for (timestamp in timestamps) {
             currentCoroutineContext().ensureActive()
             val last = previous
@@ -98,7 +100,7 @@ internal suspend fun AppDatabase.promoteVerifiedArchive(
             pending += ListeningEvent(
                 track_id = track.id,
                 timestamp = timestamp,
-                playDuration = knownDuration ?: defaultDurationMs,
+                playDuration = knownDuration ?: 0L,
                 completionPercentage = completionPercentage,
                 source = "fm.last.import.promoted",
                 isReplay = replay,

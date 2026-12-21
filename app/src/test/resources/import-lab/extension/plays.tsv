@@ -1,0 +1,4 @@
+title	artist	timestampUtc	durationMs	listenedMs	skipped	sessionId
+A Quiet Harbour	North Window	1699500000000	203000	190000	false	fixture-1
+Side Street	Juniper Lookout	1699500200000	81000	32000	true	fixture-2
+parsed	2	malformed	1	truncated	false

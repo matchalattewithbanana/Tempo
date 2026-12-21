@@ -1,0 +1,40 @@
+[
+  {
+    "header": "YouTube Music",
+    "title": "Song A",
+    "titleUrl": "https://music.youtube.com/watch?v=aaaaaaaaaaa",
+    "time": "2024-05-01T15:30:00Z",
+    "products": [
+      "YouTube Music"
+    ],
+    "subtitles": [
+      {
+        "name": "Artist A - Topic",
+        "url": "https://www.youtube.com/channel/UC111111111111111111111"
+      },
+      {
+        "name": "Album A",
+        "url": "https://www.youtube.com/playlist?list=OLAK5uy_test"
+      }
+    ]
+  },
+  {
+    "header": "Watched on YouTube Music",
+    "title": "Song B",
+    "titleUrl": "https://www.youtube.com/watch?v=bbbbbbbbbbb",
+    "time": "2025-01-15T10:00:00Z",
+    "products": [
+      "YouTube Music"
+    ],
+    "subtitles": [
+      {
+        "name": "Release",
+        "url": "https://music.youtube.com/playlist?list=OLAK5uy_release"
+      },
+      {
+        "name": "Artist B - Topic",
+        "url": "https://www.youtube.com/channel/UC222222222222222222222"
+      }
+    ]
+  }
+]

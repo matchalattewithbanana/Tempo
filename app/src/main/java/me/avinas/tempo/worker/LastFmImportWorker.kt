@@ -634,8 +634,12 @@ constructor(
             val result = lastFmImportService.syncNewScrobbles()
 
             result.fold(
-                onSuccess = { newCount ->
-                    Log.i(TAG, "Incremental sync completed: $newCount new scrobbles imported")
+                onSuccess = { sync ->
+                    Log.i(
+                        TAG,
+                        "Incremental sync imported ${sync.newScrobbles} scrobbles " +
+                            "(possible gap: ${sync.possibleGap != null})"
+                    )
                     Result.success()
                 },
                 onFailure = { error ->

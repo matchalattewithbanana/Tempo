@@ -43,7 +43,12 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 was_interrupted INTEGER NOT NULL,
                 volume_level INTEGER,
                 tz_offset_minutes INTEGER,
-                has_evidence INTEGER NOT NULL DEFAULT 0
+                has_evidence INTEGER NOT NULL DEFAULT 0,
+                import_batch_id TEXT,
+                timestamp_basis TEXT,
+                duration_basis TEXT,
+                skip_basis TEXT,
+                import_flags INTEGER
             )
             """.trimIndent()
         )
@@ -96,7 +101,7 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
 
     fun stage(event: ListeningEvent, evidence: List<BackupListeningObservation> = emptyList()) {
         val values =
-            ContentValues(18).apply {
+            ContentValues(23).apply {
                 put("track_id", event.track_id)
                 put("timestamp", event.timestamp)
                 put("play_duration", event.playDuration)
@@ -115,6 +120,11 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 putNullableInt("volume_level", event.volumeLevel)
                 putNullableInt("tz_offset_minutes", event.tzOffsetMinutes)
                 put("has_evidence", if (evidence.isEmpty()) 0 else 1)
+                put("import_batch_id", event.importBatchId)
+                put("timestamp_basis", event.timestampBasis)
+                put("duration_basis", event.durationBasis)
+                put("skip_basis", event.skipBasis)
+                putNullableInt("import_flags", event.importFlags)
             }
         val owner = database.insertOrThrow("listening_events_stage", null, values)
         check(owner > 0) { "Unable to stage listening event" }
@@ -237,7 +247,12 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                         wasInterrupted = cursor.getInt(14) != 0,
                         volumeLevel = cursor.intOrNull(15),
                         contentFingerprint = null,
-                        tzOffsetMinutes = cursor.intOrNull(16)
+                        tzOffsetMinutes = cursor.intOrNull(16),
+                        importBatchId = cursor.stringOrNull(19),
+                        timestampBasis = cursor.stringOrNull(20),
+                        durationBasis = cursor.stringOrNull(21),
+                        skipBasis = cursor.stringOrNull(22),
+                        importFlags = cursor.intOrNull(23)
                     ),
                     if (cursor.getInt(18) != 0) readEvidence(cursor.getLong(17)) else emptyList()
                 )
@@ -352,7 +367,12 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 "volume_level",
                 "tz_offset_minutes",
                 "seq",
-                "has_evidence"
+                "has_evidence",
+                "import_batch_id",
+                "timestamp_basis",
+                "duration_basis",
+                "skip_basis",
+                "import_flags"
             )
 
         val ARCHIVE_COLUMNS =

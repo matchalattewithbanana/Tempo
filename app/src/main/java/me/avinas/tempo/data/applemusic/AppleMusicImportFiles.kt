@@ -8,12 +8,14 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
+import me.avinas.tempo.data.imports.ImportByteBudget
+import me.avinas.tempo.data.imports.ImportByteLimitExceeded
 
 internal class AppleMusicImportFiles(
     private val directory: File,
     private val checkActive: () -> Unit
 ) {
-    private var bytesRead = 0L
+    private val byteBudget = ImportByteBudget(MAX_EXPANDED_BYTES)
     private var zipEntries = 0
     val activity = mutableListOf<File>()
     val metadata = mutableListOf<File>()
@@ -74,10 +76,14 @@ internal class AppleMusicImportFiles(
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
                 checkActive()
-                val size = input.read(buffer)
+                val size = try {
+                    input.read(buffer, 0, byteBudget.readLength(buffer.size)).also { count ->
+                        if (count > 0) byteBudget.consume(count)
+                    }
+                } catch (_: ImportByteLimitExceeded) {
+                    throw TooLarge()
+                }
                 if (size < 0) break
-                bytesRead += size
-                if (bytesRead > MAX_EXPANDED_BYTES) throw TooLarge()
                 output?.write(buffer, 0, size)
             }
         }
