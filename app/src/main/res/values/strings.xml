@@ -2636,4 +2636,8 @@
         <item quantity="other">Synced %1$d new scrobbles on %2$s</item>
     </plurals>
     <string name="spotify_report_audiobooks">Audiobooks skipped</string>
+    <string name="settings_health_last_disconnection">Last listener disconnection</string>
+    <string name="settings_health_gap_active">Disconnected since %1$s</string>
+    <string name="settings_health_gap_closed">%1$s to %2$s</string>
+    <string name="settings_health_gap_datetime">%1$s, %2$s</string>
 </resources>

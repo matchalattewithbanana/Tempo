@@ -12,8 +12,11 @@ internal enum class TrackingListenerState {
 
 internal data class TrackingHealthOverview(
     val listenerState: TrackingListenerState,
-    val lastPlayerSignalAgeMs: Long?
+    val lastPlayerSignalAgeMs: Long?,
+    val listenerGap: TrackingListenerGap?
 )
+
+internal data class TrackingListenerGap(val disconnectedAtMs: Long, val reconnectedAtMs: Long?)
 
 /** Pure interpretation of persisted listener/callback timestamps; no track metadata is read. */
 internal fun evaluateTrackingHealth(
@@ -22,7 +25,9 @@ internal fun evaluateTrackingHealth(
     lastHeartbeatAtMs: Long,
     lastNotificationCallbackAtMs: Long,
     lastMediaSessionCallbackAtMs: Long,
-    nowMs: Long
+    nowMs: Long,
+    lastListenerConnectedAtMs: Long = 0L,
+    lastListenerDisconnectedAtMs: Long = 0L
 ): TrackingHealthOverview {
     val heartbeatAge = ageAt(nowMs, lastHeartbeatAtMs)
     val status = when {
@@ -33,9 +38,22 @@ internal fun evaluateTrackingHealth(
         else -> TrackingListenerState.CONNECTED
     }
     val latestSignal = maxOf(lastNotificationCallbackAtMs, lastMediaSessionCallbackAtMs)
+    val listenerGap = if (permissionGranted && ageAt(nowMs, lastListenerDisconnectedAtMs) != null) {
+        val reconnected = lastListenerConnectedAtMs.takeIf {
+            it in lastListenerDisconnectedAtMs..nowMs
+        }
+        if (reconnected != null || !listenerConnected) {
+            TrackingListenerGap(lastListenerDisconnectedAtMs, reconnected)
+        } else {
+            null
+        }
+    } else {
+        null
+    }
     return TrackingHealthOverview(
         listenerState = status,
-        lastPlayerSignalAgeMs = ageAt(nowMs, latestSignal)
+        lastPlayerSignalAgeMs = ageAt(nowMs, latestSignal),
+        listenerGap = listenerGap
     )
 }
 

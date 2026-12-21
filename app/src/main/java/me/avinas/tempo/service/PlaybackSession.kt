@@ -1,11 +1,15 @@
 package me.avinas.tempo.service
 
 import android.util.Log
+import java.time.ZoneId
+import me.avinas.tempo.data.local.DeviceTimeZone
 
 internal interface PlaybackClock {
     fun wallTimeMillis(): Long
 
     fun elapsedTimeMillis(): Long
+
+    fun deviceZone(): ZoneId = ZoneId.systemDefault()
 }
 
 internal object SystemPlaybackClock : PlaybackClock {
@@ -80,6 +84,8 @@ internal data class PlaybackSession(
     // This prevents the initial position from being counted as played time
     var hasReceivedInitialPosition: Boolean = false
 ) {
+    val startOffsetMinutes = DeviceTimeZone.offsetMinutesAt(startTimestamp, clock.deviceZone())
+
     @Synchronized
     fun recoverySnapshot() = SessionState(
         sessionId = sessionId,
@@ -113,7 +119,11 @@ internal data class PlaybackSession(
     private val recoveredListeningMs: Long = accumulatedPositionMs.coerceAtLeast(0L)
     private var wallClockPlayedMs: Long = 0L
 
-    private var lastResumeMonotonicMs: Long = clock.elapsedTimeMillis()
+    private val startedElapsedMs = clock.elapsedTimeMillis()
+    private var lastResumeMonotonicMs = startedElapsedMs
+    private var lastPositionElapsedMs: Long? = null
+    private var lastPauseElapsedMs: Long? = null
+    private var lastStateChangeElapsedMs = startedElapsedMs
     private var observedPositionProgress: Boolean = false
 
     /**
@@ -133,10 +143,23 @@ internal data class PlaybackSession(
             .coerceAtLeast(0L)
     }
 
+    @Synchronized
+    fun eventWindow(): PlaybackEventWindow = PlaybackEventWindow.forSession(
+        startedAtMs = startTimestamp,
+        nowMs = clock.wallTimeMillis(),
+        elapsedMs = (clock.elapsedTimeMillis() - startedElapsedMs).coerceAtLeast(0L),
+        listenedMs = calculateCurrentPlayDuration()
+    )
+
+    @Synchronized
+    fun lastSignalElapsedMs(): Long =
+        maxOf(lastPositionElapsedMs ?: startedElapsedMs, lastStateChangeElapsedMs)
+
     /** Applies a MediaSession position update; `newPosition` is in ms. */
     @Synchronized
     fun updatePosition(newPosition: Long, isCurrentlyPlaying: Boolean, playbackSpeed: Float = 1f) {
         val now = clock.wallTimeMillis()
+        val elapsed = clock.elapsedTimeMillis()
         positionUpdatesCount++
 
         // Validate position is reasonable
@@ -151,6 +174,7 @@ internal data class PlaybackSession(
             lastRecordedPosition = newPosition
             lastKnownPosition = newPosition
             lastPositionUpdateTime = now
+            lastPositionElapsedMs = elapsed
             // First baseline is not a state transition: the caller must
             // still run pause()/resume() and close the monotonic timer.
             hasReceivedInitialPosition = true
@@ -179,7 +203,8 @@ internal data class PlaybackSession(
             val delta = newPosition - lastRecordedPosition
 
             // Enhanced sanity check for seek detection
-            val timeElapsed = now - lastPositionUpdateTime
+            val timeElapsed = lastPositionElapsedMs?.let { elapsed - it }
+                ?: (now - lastPositionUpdateTime)
             val maxReasonableDelta = PlaybackPositionDeltaPolicy.maximumExpectedProgressMs(
                 timeElapsed,
                 playbackSpeed
@@ -258,6 +283,7 @@ internal data class PlaybackSession(
         lastRecordedPosition = newPosition
         lastKnownPosition = newPosition
         lastPositionUpdateTime = now
+        lastPositionElapsedMs = elapsed
         // Do not change isPlaying here. Callers must invoke resume()/pause()
         // so pause counts, pause duration, and state transitions are retained.
     }
@@ -267,10 +293,10 @@ internal data class PlaybackSession(
      */
     @Synchronized fun pause() {
         if (isPlaying) {
-            wallClockPlayedMs += (
-                (clock.elapsedTimeMillis()) -
-                    lastResumeMonotonicMs
-                ).coerceAtLeast(0L)
+            val elapsed = clock.elapsedTimeMillis()
+            wallClockPlayedMs += (elapsed - lastResumeMonotonicMs).coerceAtLeast(0L)
+            lastPauseElapsedMs = elapsed
+            lastStateChangeElapsedMs = elapsed
             isPlaying = false
             pauseCount++
             lastPauseTimestamp = clock.wallTimeMillis()
@@ -284,10 +310,13 @@ internal data class PlaybackSession(
     @Synchronized fun resume() {
         if (!isPlaying) {
             val now = clock.wallTimeMillis()
+            val elapsed = clock.elapsedTimeMillis()
 
             // Calculate pause duration
             lastPauseTimestamp?.let { pauseStart ->
-                val pauseDuration = now - pauseStart
+                val pauseDuration =
+                    (lastPauseElapsedMs?.let { elapsed - it } ?: (now - pauseStart))
+                        .coerceAtLeast(0L)
                 totalPauseDurationMs += pauseDuration
                 Log.d(
                     "PlaybackSession",
@@ -296,10 +325,13 @@ internal data class PlaybackSession(
             }
 
             isPlaying = true
-            lastResumeMonotonicMs = clock.elapsedTimeMillis()
+            lastResumeMonotonicMs = elapsed
+            lastStateChangeElapsedMs = elapsed
             // Reset position update time so we don't accumulate the pause gap
             lastPositionUpdateTime = now
+            lastPositionElapsedMs = elapsed
             lastPauseTimestamp = null
+            lastPauseElapsedMs = null
         }
     }
 
