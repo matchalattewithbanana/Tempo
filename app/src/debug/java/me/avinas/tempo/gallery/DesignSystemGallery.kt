@@ -45,8 +45,10 @@ import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.designsystem.TempoTextField
 import me.avinas.tempo.ui.appearance.AppearancePreset
+import me.avinas.tempo.ui.appearance.AppearanceRuntimePolicy
 import me.avinas.tempo.ui.appearance.AppearanceSettings
 import me.avinas.tempo.ui.appearance.AppearanceTone
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicyOverride
 import me.avinas.tempo.ui.components.ArtworkImage
 import me.avinas.tempo.ui.components.ConnectedButtonGroup
 import me.avinas.tempo.ui.components.NumberRoll
@@ -76,7 +78,11 @@ internal fun DesignSystemGallery(
 ) {
     val density = Density(LocalDensity.current.density, fontScale)
     val settings = AppearanceSettings(preset = preset, tone = tone, reduceMotion = true)
-    CompositionLocalProvider(LocalDensity provides density) {
+    val policy = remember { AppearanceRuntimePolicy(reduceMotion = true) }
+    CompositionLocalProvider(
+        LocalDensity provides density,
+        LocalAppearanceRuntimePolicyOverride provides policy
+    ) {
         TempoTheme(appearance = settings, preview = true) {
             Surface {
                 Column(
