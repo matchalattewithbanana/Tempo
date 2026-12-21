@@ -151,7 +151,7 @@ fun MilestoneShareCard(
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "·",
+                        text = stringResource(R.string.sample_middle_dot),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.textSecondary
                     )

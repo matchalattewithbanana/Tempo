@@ -213,30 +213,17 @@ fun HourlyChart(hourlyData: List<HourlyDistribution>) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    "12 AM",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.mutedText,
-                    fontSize = 10.sp
-                )
-                Text(
-                    "6 AM",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.mutedText,
-                    fontSize = 10.sp
-                )
-                Text(
-                    "12 PM",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.mutedText,
-                    fontSize = 10.sp
-                )
-                Text(
-                    "6 PM",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.mutedText,
-                    fontSize = 10.sp
-                )
+                val locale = me.avinas.tempo.ui.util.observableLocale()
+                val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "ha")
+                val formatter = java.time.format.DateTimeFormatter.ofPattern(pattern, locale)
+                for (hour in listOf(0, 6, 12, 18)) {
+                    Text(
+                        java.time.LocalTime.of(hour, 0).format(formatter),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.mutedText,
+                        fontSize = 10.sp
+                    )
+                }
             }
         }
     }

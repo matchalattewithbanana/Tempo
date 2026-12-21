@@ -633,7 +633,7 @@ private fun ScrubbableRhythmChart(
                         color = appearancePalette.onSurface
                     )
                     Text(
-                        text = "·",
+                        text = stringResource(R.string.sample_middle_dot),
                         style = CaptionSmall,
                         color = appearancePalette.mutedText
                     )

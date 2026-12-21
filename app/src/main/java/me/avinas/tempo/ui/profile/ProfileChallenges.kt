@@ -297,7 +297,7 @@ private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifi
                         )
                     }
                     Text(
-                        text = "·",
+                        text = stringResource(R.string.sample_middle_dot),
                         style = MaterialTheme.typography.labelSmall,
                         color = appearancePalette.mutedText
                     )

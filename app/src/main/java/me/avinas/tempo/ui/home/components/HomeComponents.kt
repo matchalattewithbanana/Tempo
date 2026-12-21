@@ -140,7 +140,7 @@ fun HeroCard(
 
                 if (scrubbingLabel != null) {
                     Text(
-                        text = "• $scrubbingLabel",
+                        text = stringResource(R.string.list_bullet_item, scrubbingLabel),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.SemiBold

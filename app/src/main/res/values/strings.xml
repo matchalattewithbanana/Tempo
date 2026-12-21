@@ -2509,4 +2509,59 @@
     <string name="spotify_report_podcasts">Podcasts skipped</string>
     <string name="spotify_report_low_quality">Low-quality plays skipped</string>
     <string name="spotify_report_files">Files processed</string>
+    <string name="share_badge_caption">%1$s %2$s</string>
+    <string name="share_badge_category">✦ %1$s DISCIPLINE</string>
+    <string name="share_badge_rarity">%1$s Tier</string>
+    <string name="desktop_field_label">%1$s:</string>
+    <string name="metric_detail">· %1$s</string>
+    <string name="backup_device_suffix">\u0020• %1$s</string>
+    <string name="backup_restore_tips_body">• Google Drive backups are stored in your Drive account\n• Only the 5 most recent backups are kept\n• Album art from streaming services will be re-downloaded\n• Local album art is only included if toggled on</string>
+    <string name="profile_threshold">%1$,d</string>
+    <plurals name="profile_remaining_plays">
+        <item quantity="one">%1$,d play to go</item>
+        <item quantity="other">%1$,d plays to go</item>
+    </plurals>
+    <plurals name="profile_remaining_hours">
+        <item quantity="one">%1$,d hour to go</item>
+        <item quantity="other">%1$,d hours to go</item>
+    </plurals>
+    <plurals name="profile_remaining_days">
+        <item quantity="one">%1$,d day to go</item>
+        <item quantity="other">%1$,d days to go</item>
+    </plurals>
+    <plurals name="profile_remaining_artists">
+        <item quantity="one">%1$,d artist to go</item>
+        <item quantity="other">%1$,d artists to go</item>
+    </plurals>
+    <plurals name="profile_remaining_genres">
+        <item quantity="one">%1$,d genre to go</item>
+        <item quantity="other">%1$,d genres to go</item>
+    </plurals>
+    <plurals name="profile_remaining_late_night_plays">
+        <item quantity="one">%1$,d late-night play to go</item>
+        <item quantity="other">%1$,d late-night plays to go</item>
+    </plurals>
+    <plurals name="profile_remaining_early_plays">
+        <item quantity="one">%1$,d early play to go</item>
+        <item quantity="other">%1$,d early plays to go</item>
+    </plurals>
+    <plurals name="profile_remaining_sessions">
+        <item quantity="one">%1$,d session to go</item>
+        <item quantity="other">%1$,d sessions to go</item>
+    </plurals>
+    <plurals name="profile_remaining_level">
+        <item quantity="one">%1$,d level to go</item>
+        <item quantity="other">%1$,d levels to go</item>
+    </plurals>
+    <plurals name="profile_remaining_count">
+        <item quantity="one">%1$,d to go</item>
+        <item quantity="other">%1$,d to go</item>
+    </plurals>
+
+    <!-- Decorative marks and fixed input examples. -->
+    <string name="sample_music_glyph" translatable="false">♫</string>
+    <string name="sample_middle_dot" translatable="false">·</string>
+    <string name="sample_right_arrow" translatable="false">→</string>
+    <string name="sample_accent_example" translatable="false">#008E77</string>
+    <string name="sample_palette_example" translatable="false">#78ABCD</string>
 </resources>

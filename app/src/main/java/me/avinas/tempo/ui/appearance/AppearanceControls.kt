@@ -491,7 +491,7 @@ internal fun AppearancePresetCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "♫",
+                                stringResource(R.string.sample_music_glyph),
                                 color = palette.onAccent,
                                 style = MaterialTheme.typography.titleMedium
                             )
@@ -707,7 +707,7 @@ internal fun CustomAccentPicker(selected: String?, enabled: Boolean, onSelect: (
                     onValueChange = { input = it.take(16) },
                     singleLine = true,
                     label = { Text(stringResource(R.string.appearance_hex_label)) },
-                    supportingText = { Text("#008E77") },
+                    supportingText = { Text(stringResource(R.string.sample_accent_example)) },
                     isError = input.isNotBlank() && hex == null,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters

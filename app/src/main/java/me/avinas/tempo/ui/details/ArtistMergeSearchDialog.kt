@@ -373,7 +373,7 @@ private fun ArtistSearchItem(artist: Artist, onClick: () -> Unit, modifier: Modi
         }
 
         Text(
-            text = "→",
+            text = stringResource(R.string.sample_right_arrow),
             color = appearancePalette.mutedText,
             style = MaterialTheme.typography.titleMedium
         )
