@@ -2619,4 +2619,9 @@
     <string name="spotify_import_include_private_sessions">Include private-session plays</string>
     <string name="spotify_import_private_sessions_description">Plays marked private in your export are skipped by default.</string>
     <string name="spotify_report_private_sessions_skipped">Private-session plays skipped</string>
+    <string name="apple_music_preview_checking">Checking selected files…</string>
+    <string name="apple_music_preview_eligible">Eligible plays: %1$,d of %2$,d rows</string>
+    <string name="apple_music_preview_range">Eligible dates (UTC): %1$s to %2$s</string>
+    <string name="apple_music_preview_exact_matches">Exact History matches: %1$,d in a sample of %2$,d eligible plays</string>
+    <string name="apple_music_preview_cache">Temporary storage checked. CSV files used %1$s.</string>
 </resources>

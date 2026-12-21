@@ -62,6 +62,15 @@ names, local paths, timestamps, and identifiers. Duplicate and replacement
 decisions appear as totals because the database result does not attribute each
 decision to an input row.
 
+## Apple Music preview
+
+The preview stages and scans the selected files without modifying the library.
+It reports the eligible play count, date range in UTC, and temporary storage
+used. It checks up to 200 eligible rows for exact matches against saved Apple
+Music plays. The sample does not include proposed aliases, fuzzy cross-source
+matches, or duplicates within the new selection. Import reads the selected
+files again after confirmation and applies the full reconciliation policy.
+
 ## Spotify private sessions
 
 Spotify export files may mark individual plays with `incognito_mode`. Both
@@ -75,10 +84,17 @@ streak and session metrics before it is re-enabled.
 
 ## Remaining gates
 
-These changes cover part of I0 through I2. The remaining fixture providers,
-cross-source and crash/resume matrix, dry-run date ranges and duplicate
-estimates, and uniform byte ceilings across providers still need work.
-The owner approved a dedicated Room 64 migration PR for import batches and
-persisted provenance. Undo and resume still require integration and recovery
-tests. The shared provider
-pipeline, sync-gap reporting, large-import budgets and final audit remain open.
+These changes cover part of I0 through I2 and I5. The broader fixture corpus,
+cross-source and crash/resume matrix, previews for other providers, and uniform
+byte ceilings still need work. The Room 64 migration is in a dedicated PR.
+Recovery still requires transactional checkpoints, tests for exact undo, and
+a backup round-trip that retains new provenance. The shared provider pipeline,
+sync-gap reporting, large-import budgets and final audit remain open.
+
+The owner chose existing provider-specific minimums, enrichment before an
+unknown Last.fm duration, and retaining staged data only when resume needs it.
+The Musicolet ceiling stays at 500,000 events. Deezer keeps its existing
+timestamp interpretation until redacted reference exports are available.
+The owner allows verified higher-confidence evidence to replace a measured
+live play. Until provenance distinguishes comparable measurements and undo
+can restore both the play and its observations, current matching stays in force.

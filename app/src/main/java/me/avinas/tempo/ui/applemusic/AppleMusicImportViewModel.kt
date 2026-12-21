@@ -20,6 +20,15 @@ class AppleMusicImportViewModel @Inject constructor(private val importer: AppleM
     private val _state = MutableStateFlow<State>(State.Ready)
     val state = _state.asStateFlow()
     private var importJob: Job? = null
+    private var previewJob: Job? = null
+    private val _preview = MutableStateFlow<PreviewState?>(null)
+    val preview = _preview.asStateFlow()
+
+    sealed interface PreviewState {
+        data object Loading : PreviewState
+        data class Ready(val preview: AppleMusicImportService.Preview) : PreviewState
+        data class Failed(val problem: AppleMusicImportService.Problem) : PreviewState
+    }
 
     private val _reportStatus = MutableStateFlow<ReportStatus?>(null)
     val reportStatus = _reportStatus.asStateFlow()
@@ -48,13 +57,34 @@ class AppleMusicImportViewModel @Inject constructor(private val importer: AppleM
     enum class ReportStatus { SAVING, SAVED, FAILED }
 
     fun selectFiles(files: List<Uri>) {
-        if (_state.value == State.Ready) _files.value = files
+        if (_state.value != State.Ready || files.isEmpty()) return
+        previewJob?.cancel()
+        _files.value = files
+        _preview.value = PreviewState.Loading
+        previewJob = viewModelScope.launch {
+            _preview.value = try {
+                PreviewState.Ready(importer.preview(files))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: AppleMusicImportService.ImportException) {
+                PreviewState.Failed(failure.problem)
+            } catch (_: Exception) {
+                PreviewState.Failed(AppleMusicImportService.Problem.UNREADABLE)
+            }
+        }
+    }
+
+    fun clearSelection() {
+        previewJob?.cancel()
+        _preview.value = null
+        _files.value = emptyList()
     }
 
     fun start() {
         if (importJob?.isCompleted == false || _state.value != State.Ready) return
+        val candidate = _preview.value as? PreviewState.Ready ?: return
         val files = _files.value
-        if (files.isEmpty()) return
+        if (files.isEmpty() || candidate.preview.eligibleRows == 0) return
 
         var progress = AppleMusicImportService.Summary()
         _state.value = State.Importing(progress)
@@ -83,7 +113,7 @@ class AppleMusicImportViewModel @Inject constructor(private val importer: AppleM
     fun reset() {
         if (_reportStatus.value == ReportStatus.SAVING) return
         _reportStatus.value = null
-        _files.value = emptyList()
+        clearSelection()
         _state.value = State.Ready
     }
 

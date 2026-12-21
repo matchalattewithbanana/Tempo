@@ -9,10 +9,13 @@ import java.io.IOException
 import java.nio.file.Files
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.DeviceTimeZone
+import me.avinas.tempo.data.local.EventFingerprint
+import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.SourceAuthority
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.entities.ListeningEvent
@@ -48,6 +51,16 @@ class AppleMusicImportService @Inject constructor(
             get() = nonPlayback + invalid + shortPlays + missingArtist - issues.size
     }
 
+    data class Preview(
+        val rowsRead: Int,
+        val eligibleRows: Int,
+        val firstPlay: Long?,
+        val lastPlay: Long?,
+        val duplicateSampleSize: Int,
+        val exactMatches: Int,
+        val stagedBytes: Long
+    )
+
     enum class Problem { MISSING_ACTIVITY, UNSUPPORTED_COLUMNS, TOO_LARGE, UNREADABLE }
     class ImportException(val problem: Problem) : IOException()
 
@@ -62,28 +75,61 @@ class AppleMusicImportService @Inject constructor(
         }
     }
 
+    suspend fun preview(uris: List<Uri>): Preview = withContext(Dispatchers.IO) {
+        withStagedFiles(uris) { files, artists, checkActive ->
+            var rowsRead = 0
+            var eligibleRows = 0
+            var firstPlay: Long? = null
+            var lastPlay: Long? = null
+            val sample = mutableListOf<String>()
+            var sampleSize = 0
+            scanActivity(
+                files = files,
+                artists = artists,
+                checkActive = checkActive,
+                onRow = { rowsRead++ },
+                onIssue = { _, _, _ -> }
+            ) { play ->
+                eligibleRows++
+                firstPlay = minOf(firstPlay ?: play.start, play.start)
+                lastPlay = maxOf(lastPlay ?: play.start, play.start)
+                if (sampleSize < PREVIEW_SAMPLE_SIZE) {
+                    sampleSize++
+                    val track = database.trackDao()
+                        .findByTitleAndArtist(play.track.title, play.track.artist)
+                    if (track != null) {
+                        val event = ListeningImportPolicy.normalizeTiming(play.toEvent(track.id))
+                        sample.add(EventFingerprint.compute(event))
+                    }
+                }
+            }
+            val existing = if (sample.isEmpty()) {
+                emptySet()
+            } else {
+                listeningEventDao.getExistingFingerprints(sample.distinct()).toSet()
+            }
+            Preview(
+                rowsRead = rowsRead,
+                eligibleRows = eligibleRows,
+                firstPlay = firstPlay,
+                lastPlay = lastPlay,
+                duplicateSampleSize = sampleSize,
+                exactMatches = sample.count { it in existing },
+                stagedBytes = (files.activity + files.metadata).sumOf { it.length() }
+            )
+        }
+    }
+
     suspend fun importHistory(uris: List<Uri>, onProgress: (Summary) -> Unit): Summary =
         withContext(Dispatchers.IO) {
-            val directory = Files.createTempDirectory(
-                context.cacheDir.toPath(),
-                "apple-music-"
-            ).toFile()
-
-            val checkActive = { coroutineContext.ensureActive() }
             var summary = Summary()
             var rowsRead = 0
             val issues = mutableListOf<AppleMusicRowIssue>()
-
-            fun recordIssue(fileNumber: Int, rowNumber: Int, reason: AppleMusicRowIssue.Reason) {
-                if (issues.size < AppleMusicIssueReport.MAX_ISSUES) {
-                    issues.add(AppleMusicRowIssue(fileNumber, rowNumber, reason))
-                }
-            }
+            var attemptedWrite = false
+            val pending = ArrayList<Play>(BATCH_SIZE)
 
             fun progressSnapshot(): Summary =
                 summary.copy(rowsRead = rowsRead, issues = issues.toList())
-            var attemptedWrite = false
-            val pending = ArrayList<Play>(BATCH_SIZE)
 
             suspend fun flush() {
                 if (pending.isEmpty()) return
@@ -105,7 +151,6 @@ class AppleMusicImportService @Inject constructor(
                     listeningEventDao.insertAllBatchedWithDedup(events)
                 }
                 summary = summary.copy(
-                    rowsRead = rowsRead,
                     imported = summary.imported + result.newlyAdded,
                     duplicates = summary.duplicates + result.skipped,
                     reconciled = summary.reconciled + result.replaced
@@ -115,125 +160,158 @@ class AppleMusicImportService @Inject constructor(
             }
 
             try {
-                val files = AppleMusicImportFiles(directory, checkActive)
-                uris.distinct().forEach { files.add(context.contentResolver, it) }
-                if (files.activity.isEmpty()) throw ImportException(Problem.MISSING_ACTIVITY)
-
-                // Validate every selected play log before writing the first batch.
-                files.activity.forEach { file ->
-                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
-                        AppleMusicCsv(reader).use { csv ->
-                            if (!csv.isPlayActivity()) {
-                                throw ImportException(
-                                    Problem.UNSUPPORTED_COLUMNS
-                                )
+                withStagedFiles(uris) { files, artists, checkActive ->
+                    scanActivity(
+                        files = files,
+                        artists = artists,
+                        checkActive = checkActive,
+                        onRow = {
+                            if (++rowsRead % 1_000 == 0) onProgress(progressSnapshot())
+                        },
+                        onIssue = { file, row, reason ->
+                            summary = when (reason) {
+                                AppleMusicRowIssue.Reason.NON_PLAYBACK ->
+                                    summary.copy(nonPlayback = summary.nonPlayback + 1)
+                                AppleMusicRowIssue.Reason.INVALID_PLAY ->
+                                    summary.copy(invalid = summary.invalid + 1)
+                                AppleMusicRowIssue.Reason.BELOW_MINIMUM_DURATION ->
+                                    summary.copy(shortPlays = summary.shortPlays + 1)
+                                AppleMusicRowIssue.Reason.MISSING_ARTIST ->
+                                    summary.copy(missingArtist = summary.missingArtist + 1)
+                            }
+                            if (issues.size < AppleMusicIssueReport.MAX_ISSUES) {
+                                issues.add(AppleMusicRowIssue(file, row, reason))
                             }
                         }
+                    ) { play ->
+                        pending.add(play)
+                        if (pending.size == BATCH_SIZE) flush()
                     }
+                    flush()
                 }
-
-                val artists = ArtistIndex()
-                // Learn both the older logs' explicit artist credits and the companion files.
-                // Conflicting credits disable title-only fallback for that title.
-                (files.activity + files.metadata).forEach { file ->
-                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
-                        AppleMusicCsv(reader).use { csv ->
-                            while (true) {
-                                checkActive()
-                                val row = csv.next() ?: break
-                                artists.add(row)
-                            }
-                        }
-                    }
-                }
-
-                val minimumPlay = TrackingRulesPreferences(context).minimumPlayDurationMs
-                for ((fileIndex, file) in files.activity.withIndex()) {
-                    var rowNumber = 0
-                    AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
-                        AppleMusicCsv(reader).use { csv ->
-                            while (true) {
-                                checkActive()
-                                val row = csv.next() ?: break
-                                rowsRead++
-                                rowNumber++
-                                if (rowsRead % 1_000 == 0) {
-                                    onProgress(progressSnapshot())
-                                }
-                                if (!row.isPlayback()) {
-                                    summary = summary.copy(nonPlayback = summary.nonPlayback + 1)
-                                    recordIssue(
-                                        fileIndex + 1,
-                                        rowNumber,
-                                        AppleMusicRowIssue.Reason.NON_PLAYBACK
-                                    )
-                                    continue
-                                }
-
-                                val duration = row.playedMs()
-                                val start = duration?.let { row.startMs(it) }
-                                val title = row.title()
-                                if (
-                                    duration == null || start == null ||
-                                    start < EARLIEST_TIMESTAMP ||
-                                    start > System.currentTimeMillis() || title.isBlank()
-                                ) {
-                                    summary = summary.copy(invalid = summary.invalid + 1)
-                                    recordIssue(
-                                        fileIndex + 1,
-                                        rowNumber,
-                                        AppleMusicRowIssue.Reason.INVALID_PLAY
-                                    )
-                                    continue
-                                }
-                                if (duration == 0L || duration < minimumPlay) {
-                                    summary = summary.copy(shortPlays = summary.shortPlays + 1)
-                                    recordIssue(
-                                        fileIndex + 1,
-                                        rowNumber,
-                                        AppleMusicRowIssue.Reason.BELOW_MINIMUM_DURATION
-                                    )
-                                    continue
-                                }
-                                val artist = artists.resolve(row)
-                                if (artist.isNullOrBlank()) {
-                                    summary =
-                                        summary.copy(missingArtist = summary.missingArtist + 1)
-                                    recordIssue(
-                                        fileIndex + 1,
-                                        rowNumber,
-                                        AppleMusicRowIssue.Reason.MISSING_ARTIST
-                                    )
-                                    continue
-                                }
-
-                                pending += Play(
-                                    track = TrackResolver.Query(
-                                        title = title,
-                                        artist = artist,
-                                        album = row.album().ifBlank { null },
-                                        duration = row.trackMs()
-                                    ),
-                                    start = start,
-                                    duration = duration,
-                                    end = row.endMs()?.takeIf { it >= start },
-                                    offsetMinutes = row.offsetMinutes(),
-                                    endReason = row.get("End Reason Type")
-                                )
-                                if (pending.size == BATCH_SIZE) flush()
-                            }
-                        }
-                    }
-                }
-                flush()
                 progressSnapshot()
-            } catch (_: AppleMusicImportFiles.TooLarge) {
-                throw ImportException(Problem.TOO_LARGE)
             } finally {
-                directory.deleteRecursively()
                 if (attemptedWrite) statsRepository.invalidateCache()
             }
         }
+
+    private suspend fun <T> withStagedFiles(
+        uris: List<Uri>,
+        read: suspend (AppleMusicImportFiles, ArtistIndex, () -> Unit) -> T
+    ): T {
+        val directory = Files.createTempDirectory(
+            context.cacheDir.toPath(),
+            "apple-music-"
+        ).toFile()
+        val jobContext = currentCoroutineContext()
+        val checkActive = { jobContext.ensureActive() }
+        try {
+            val files = AppleMusicImportFiles(directory, checkActive)
+            uris.distinct().forEach { files.add(context.contentResolver, it) }
+            if (files.activity.isEmpty()) throw ImportException(Problem.MISSING_ACTIVITY)
+
+            val artists = ArtistIndex()
+            // Scan every input before import writes or the preview reports readiness.
+            (files.activity + files.metadata).forEachIndexed { index, file ->
+                AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
+                    AppleMusicCsv(reader).use { csv ->
+                        if (index < files.activity.size && !csv.isPlayActivity()) {
+                            throw ImportException(Problem.UNSUPPORTED_COLUMNS)
+                        }
+                        while (true) {
+                            checkActive()
+                            val row = csv.next() ?: break
+                            artists.add(row)
+                        }
+                    }
+                }
+            }
+            return read(files, artists, checkActive)
+        } catch (_: AppleMusicImportFiles.TooLarge) {
+            throw ImportException(Problem.TOO_LARGE)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    private suspend fun scanActivity(
+        files: AppleMusicImportFiles,
+        artists: ArtistIndex,
+        checkActive: () -> Unit,
+        onRow: () -> Unit,
+        onIssue: (Int, Int, AppleMusicRowIssue.Reason) -> Unit,
+        onPlay: suspend (Play) -> Unit
+    ) {
+        val minimumPlay = TrackingRulesPreferences(context).minimumPlayDurationMs
+        val now = System.currentTimeMillis()
+        for ((fileIndex, file) in files.activity.withIndex()) {
+            var rowNumber = 0
+            AppleMusicCsvEncoding.open(file.inputStream()).use { reader ->
+                AppleMusicCsv(reader).use { csv ->
+                    while (true) {
+                        checkActive()
+                        val row = csv.next() ?: break
+                        rowNumber++
+                        onRow()
+                        val result = classify(row, artists, minimumPlay, now)
+                        when (result) {
+                            is ActivityRow.Eligible -> onPlay(result.play)
+                            is ActivityRow.Skipped -> onIssue(
+                                fileIndex + 1,
+                                rowNumber,
+                                result.reason
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun classify(
+        row: AppleMusicCsv.Row,
+        artists: ArtistIndex,
+        minimumPlay: Long,
+        now: Long
+    ): ActivityRow {
+        if (!row.isPlayback()) return ActivityRow.Skipped(AppleMusicRowIssue.Reason.NON_PLAYBACK)
+
+        val duration = row.playedMs()
+        val start = duration?.let { row.startMs(it) }
+        val title = row.title()
+        if (duration == null || start == null || start !in EARLIEST_TIMESTAMP..now ||
+            title.isBlank()
+        ) {
+            return ActivityRow.Skipped(AppleMusicRowIssue.Reason.INVALID_PLAY)
+        }
+        if (duration == 0L || duration < minimumPlay) {
+            return ActivityRow.Skipped(AppleMusicRowIssue.Reason.BELOW_MINIMUM_DURATION)
+        }
+        val artist = artists.resolve(row)
+        if (artist.isNullOrBlank()) {
+            return ActivityRow.Skipped(AppleMusicRowIssue.Reason.MISSING_ARTIST)
+        }
+        return ActivityRow.Eligible(
+            Play(
+                track = TrackResolver.Query(
+                    title = title,
+                    artist = artist,
+                    album = row.album().ifBlank { null },
+                    duration = row.trackMs()
+                ),
+                start = start,
+                duration = duration,
+                end = row.endMs()?.takeIf { it >= start },
+                offsetMinutes = row.offsetMinutes(),
+                endReason = row.get("End Reason Type")
+            )
+        )
+    }
+
+    private sealed interface ActivityRow {
+        data class Eligible(val play: Play) : ActivityRow
+        data class Skipped(val reason: AppleMusicRowIssue.Reason) : ActivityRow
+    }
 
     private class ArtistIndex {
         private val byTitle = mutableMapOf<String, String>()
@@ -306,6 +384,7 @@ class AppleMusicImportService @Inject constructor(
 
     private companion object {
         const val BATCH_SIZE = 250
+        const val PREVIEW_SAMPLE_SIZE = 200
         const val MAX_NAME_LENGTH = 512
         const val MAX_ARTIST_KEYS = 100_000
         const val EARLIEST_TIMESTAMP = 1_420_070_400_000L // 2015-01-01 UTC
