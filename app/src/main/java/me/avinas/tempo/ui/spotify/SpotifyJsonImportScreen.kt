@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.spotify.SpotifyJsonImportService
 import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.imports.ImportStep
 import me.avinas.tempo.ui.imports.ImportStepHeading
@@ -84,11 +85,13 @@ fun SpotifyJsonImportScreen(
     val context = LocalContext.current
 
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var includePrivateSessions by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         selectedUris = uris
+        includePrivateSessions = false
     }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
@@ -154,6 +157,8 @@ fun SpotifyJsonImportScreen(
                     is SpotifyJsonImportUiState.Idle -> {
                         IdleContent(
                             selectedUris = selectedUris,
+                            includePrivateSessions = includePrivateSessions,
+                            onIncludePrivateSessionsChange = { includePrivateSessions = it },
                             onSelectFiles = {
                                 filePickerLauncher.launch(
                                     arrayOf("application/json", "text/plain", "*/*")
@@ -162,12 +167,16 @@ fun SpotifyJsonImportScreen(
                             onImport = {
                                 if (selectedUris.isNotEmpty()) {
                                     val selection = selectedUris.toList()
+                                    val includePrivate = includePrivateSessions
                                     reviewImport(selection.size) {
-                                        viewModel.importFiles(context, selection)
+                                        viewModel.importFiles(context, selection, includePrivate)
                                     }
                                 }
                             },
-                            onClearSelection = { selectedUris = emptyList() }
+                            onClearSelection = {
+                                selectedUris = emptyList()
+                                includePrivateSessions = false
+                            }
                         )
                     }
 
@@ -181,6 +190,7 @@ fun SpotifyJsonImportScreen(
                             onDone = {
                                 viewModel.resetState()
                                 selectedUris = emptyList()
+                                includePrivateSessions = false
                             },
                             onNavigateBack = onNavigateBack
                         )
@@ -206,6 +216,8 @@ fun SpotifyJsonImportScreen(
 @Composable
 private fun IdleContent(
     selectedUris: List<Uri>,
+    includePrivateSessions: Boolean,
+    onIncludePrivateSessionsChange: (Boolean) -> Unit,
     onSelectFiles: () -> Unit,
     onImport: () -> Unit,
     onClearSelection: () -> Unit
@@ -288,6 +300,13 @@ private fun IdleContent(
                         )
                     }
                 }
+
+                TempoSwitchRow(
+                    title = stringResource(R.string.spotify_import_include_private_sessions),
+                    subtitle = stringResource(R.string.spotify_import_private_sessions_description),
+                    checked = includePrivateSessions,
+                    onCheckedChange = onIncludePrivateSessionsChange
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -451,6 +470,12 @@ private fun CompletedContent(
             StatRow(stringResource(R.string.spotify_report_duplicates), result.duplicatesSkipped)
             if (result.podcastsSkipped > 0) {
                 StatRow(stringResource(R.string.spotify_report_podcasts), result.podcastsSkipped)
+            }
+            if (result.privateSessionsSkipped > 0) {
+                StatRow(
+                    stringResource(R.string.spotify_report_private_sessions_skipped),
+                    result.privateSessionsSkipped
+                )
             }
             if (result.lowQualitySkipped > 0) {
                 StatRow(

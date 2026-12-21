@@ -33,7 +33,7 @@ class SpotifyJsonImportViewModel @Inject constructor(
 
     val importState = spotifyJsonImportService.importState
 
-    fun importFiles(context: Context, uris: List<Uri>) {
+    fun importFiles(context: Context, uris: List<Uri>, includePrivateSessions: Boolean = false) {
         if (uris.isEmpty()) {
             _uiState.value = SpotifyJsonImportUiState.Error("No files selected")
             return
@@ -50,7 +50,8 @@ class SpotifyJsonImportViewModel @Inject constructor(
                 // ponytail: app context — the Activity may be gone long before a big import ends.
                 val result = spotifyJsonImportService.importFromUris(
                     context.applicationContext,
-                    uris
+                    uris,
+                    includePrivateSessions = includePrivateSessions
                 )
                 tracker.track(
                     ImportRun(

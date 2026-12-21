@@ -2616,4 +2616,7 @@
     <string name="youtube_import_html_size_limit">%1$s exceeds the HTML size limit. Export your watch history as JSON and try again.</string>
     <string name="youtube_import_archive_size_limit">%1$s exceeds the expanded archive size limit. Select the watch-history files directly.</string>
     <string name="youtube_import_archive_play_limit">%1$s contains more plays than can be imported at once. Import the other history files separately.</string>
+    <string name="spotify_import_include_private_sessions">Include private-session plays</string>
+    <string name="spotify_import_private_sessions_description">Plays marked private in your export are skipped by default.</string>
+    <string name="spotify_report_private_sessions_skipped">Private-session plays skipped</string>
 </resources>

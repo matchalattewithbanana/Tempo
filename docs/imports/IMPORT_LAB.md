@@ -7,7 +7,7 @@ not belong in the repository.
 | Provider | Current baseline | Fixture status |
 | --- | --- | --- |
 | Apple Music | Legacy and recent CSV activity and daily aggregate detection | CSV fixtures with reviewed expected rows |
-| Spotify | UTC timestamp conversion across supported precisions | Seeded timestamp test |
+| Spotify | Legacy, extended array and NDJSON staging and row counts | Synthetic exports with reviewed TSV goldens and a seeded timestamp test |
 | Deezer | Workbook columns, date systems, and malformed row counts | English 1900 and French 1904 fixture workbooks |
 | YouTube Music | Archive recognition and subtitle roles | Mixed Takeout JSON and expected rows |
 | Last.fm | Archive page selection, cursor behavior, and reported counts | In-memory cases |
@@ -62,12 +62,23 @@ names, local paths, timestamps, and identifiers. Duplicate and replacement
 decisions appear as totals because the database result does not attribute each
 decision to an input row.
 
+## Spotify private sessions
+
+Spotify export files may mark individual plays with `incognito_mode`. Both
+extended export readers skip these rows before writing the staging file unless
+the listener opts in for that import. The result counts skipped private plays
+separately. Legacy account exports without the flag retain their normal behavior.
+
+Spotify API history reconstruction is still disabled. The agreed opt-in
+requires estimating provenance and excluding estimates from time-of-day,
+streak and session metrics before it is re-enabled.
+
 ## Remaining gates
 
 These changes cover part of I0 through I2. The remaining fixture providers,
 cross-source and crash/resume matrix, dry-run date ranges and duplicate
 estimates, and uniform byte ceilings across providers still need work.
-Import batches, rollback and persisted provenance require explicit Room
-schema approval. Estimated-play analytics and private-session defaults need
-the product decisions in the Import Reliability plan. The shared provider
+The owner approved a dedicated Room 64 migration PR for import batches and
+persisted provenance. Undo and resume still require integration and recovery
+tests. The shared provider
 pipeline, sync-gap reporting, large-import budgets and final audit remain open.

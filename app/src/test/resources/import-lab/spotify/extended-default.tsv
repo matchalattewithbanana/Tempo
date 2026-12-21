@@ -1,0 +1,5 @@
+title	artist	endUtc	listenedMs	trackId	skipped	podcast	private
+Public Song	Művész	1705329010000	98000	sampleTrack	true	false	false
+Episode	Show	1705329557000	210000		false	true	false
+rows	podcasts	malformed	privateSkipped
+2	1	1	1
