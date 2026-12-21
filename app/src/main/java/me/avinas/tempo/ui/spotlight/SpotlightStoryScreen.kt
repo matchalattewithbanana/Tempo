@@ -450,7 +450,7 @@ fun SpotlightStoryScreen(
                         .padding(bottom = 24.dp)
                 ) {
                     Text(
-                        text = "Tempo Spotlight",
+                        text = stringResource(R.string.home_spotlight_title),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             shadow = androidx.compose.ui.graphics.Shadow(
@@ -819,7 +819,7 @@ fun ShadowStoryRenderer(
                                         .padding(bottom = 24.dp)
                                 ) {
                                     Text(
-                                        text = "Tempo Spotlight",
+                                        text = stringResource(R.string.home_spotlight_title),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.Bold,
                                             shadow = androidx.compose.ui.graphics.Shadow(

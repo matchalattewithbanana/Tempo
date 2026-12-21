@@ -150,7 +150,7 @@ fun DashboardCosmicClockCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
                 icon = Icons.Outlined.Schedule,
-                title = "Circadian Rhythm",
+                title = stringResource(R.string.spotlight_circadian),
                 iconColor = GoldenAmber,
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -394,11 +394,16 @@ fun DashboardCosmicClockCard(
                     )
 
                     // Peak Time Display
-                    val amPm = if (peakHour < 12) "AM" else "PM"
-                    val hour12 = if (peakHour % 12 == 0) 12 else peakHour % 12
+                    val locale = me.avinas.tempo.ui.util.observableLocale()
+                    val hourLabel = remember(locale, peakHour) {
+                        val pattern = android.text.format.DateFormat
+                            .getBestDateTimePattern(locale, "ha")
+                        java.time.LocalTime.of(peakHour % 24, 0)
+                            .format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
+                    }
 
                     Text(
-                        text = "$hour12 $amPm",
+                        text = hourLabel,
                         style = MaterialTheme.typography.displaySmall.copy(
                             shadow = Shadow(color = GoldenAmber, blurRadius = 24f)
                         ),
@@ -422,12 +427,12 @@ fun DashboardCosmicClockCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            "DAY (${data.dayPercentage}%)",
+                            stringResource(R.string.spotlight_day_percentage, data.dayPercentage),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White
                         )
                         Text(
-                            "Solar Power",
+                            stringResource(R.string.spotlight_solar_power),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF94A3B8)
                         )
@@ -440,12 +445,15 @@ fun DashboardCosmicClockCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "NIGHT (${data.nightPercentage}%)",
+                            stringResource(
+                                R.string.spotlight_night_percentage,
+                                data.nightPercentage
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White
                         )
                         Text(
-                            "Lunar Calm",
+                            stringResource(R.string.spotlight_lunar_calm),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF94A3B8)
                         )

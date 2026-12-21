@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import me.avinas.tempo.R
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.theme.ElectricBlue
@@ -82,7 +84,7 @@ fun DashboardWeekendWarriorCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
                 icon = Icons.Outlined.Architecture,
-                title = "The Weekly Pulse",
+                title = stringResource(R.string.spotlight_weekly_pulse),
                 iconColor = TempoSecondary, // Teal
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -205,13 +207,13 @@ fun DashboardWeekendWarriorCard(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "${data.weekdayAverage}",
+                            text = stringResource(R.string.metric_integer, data.weekdayAverage),
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "WEEKDAY",
+                            text = stringResource(R.string.spotlight_weekday).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF94A3B8),
                             letterSpacing = 2.sp
@@ -220,13 +222,13 @@ fun DashboardWeekendWarriorCard(
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "${data.weekendAverage}",
+                            text = stringResource(R.string.metric_integer, data.weekendAverage),
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "WEEKEND",
+                            text = stringResource(R.string.spotlight_weekend).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFFFDA4AF), // Rose 300
                             letterSpacing = 2.sp
@@ -255,7 +257,7 @@ fun DashboardForgottenFavoriteCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
                 icon = Icons.Outlined.History,
-                title = "Forgotten Favorite",
+                title = stringResource(R.string.stats_forgetten_fav),
                 iconColor = Color(0xFFD6D3D1),
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -343,7 +345,7 @@ fun DashboardForgottenFavoriteCard(
                     // "Days Lost" - Calligraphic Gold Centerpiece
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "${data.daysSinceLastPlay}",
+                            text = stringResource(R.string.metric_integer, data.daysSinceLastPlay),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(GoldenAmber, Color(0xFF92400E))
@@ -352,7 +354,7 @@ fun DashboardForgottenFavoriteCard(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "days lost",
+                            text = stringResource(R.string.spotlight_days_lost),
                             style = MaterialTheme.typography.labelMedium,
                             color = GoldenAmber.copy(alpha = 0.8f),
                             modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
@@ -370,7 +372,7 @@ fun DashboardForgottenFavoriteCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "Restored from memory",
+                        text = stringResource(R.string.share_restored),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFA8A29E)
                     )
@@ -397,7 +399,7 @@ fun DashboardDeepDiveCard(
         Column {
             DashboardHeader(
                 icon = Icons.Outlined.PlayArrow,
-                title = "Sonic Immersion",
+                title = stringResource(R.string.audio_sonic),
                 iconColor = ElectricBlue,
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -514,13 +516,13 @@ fun DashboardDeepDiveCard(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "${data.durationMinutes}",
+                            text = stringResource(R.string.metric_integer, data.durationMinutes),
                             style = MaterialTheme.typography.displayMedium,
                             color = Color.White,
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "MINUTES",
+                            text = stringResource(R.string.stats_duration_minutes).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF38BDF8),
                             letterSpacing = 2.sp
@@ -531,7 +533,7 @@ fun DashboardDeepDiveCard(
 
             // Time Context (Curved or Bottom)
             Text(
-                text = "${data.timeOfDay} • ${data.date}",
+                text = stringResource(R.string.spotlight_session_date, data.timeOfDay, data.date),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFBAE6FD),
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
