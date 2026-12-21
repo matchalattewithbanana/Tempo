@@ -84,7 +84,7 @@ fun DashboardWeekendWarriorCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
                 icon = Icons.Outlined.Architecture,
-                title = "The Weekly Pulse",
+                title = stringResource(R.string.spotlight_weekly_pulse),
                 iconColor = TempoSecondary, // Teal
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -207,7 +207,7 @@ fun DashboardWeekendWarriorCard(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "${data.weekdayAverage}",
+                            text = stringResource(R.string.metric_integer, data.weekdayAverage),
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
@@ -222,7 +222,7 @@ fun DashboardWeekendWarriorCard(
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "${data.weekendAverage}",
+                            text = stringResource(R.string.metric_integer, data.weekendAverage),
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
@@ -257,7 +257,7 @@ fun DashboardForgottenFavoriteCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             DashboardHeader(
                 icon = Icons.Outlined.History,
-                title = "Forgotten Favorite",
+                title = stringResource(R.string.stats_forgetten_fav),
                 iconColor = Color(0xFFD6D3D1),
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -345,7 +345,7 @@ fun DashboardForgottenFavoriteCard(
                     // "Days Lost" - Calligraphic Gold Centerpiece
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "${data.daysSinceLastPlay}",
+                            text = stringResource(R.string.metric_integer, data.daysSinceLastPlay),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(GoldenAmber, Color(0xFF92400E))
@@ -399,7 +399,7 @@ fun DashboardDeepDiveCard(
         Column {
             DashboardHeader(
                 icon = Icons.Outlined.PlayArrow,
-                title = "Sonic Immersion",
+                title = stringResource(R.string.audio_sonic),
                 iconColor = ElectricBlue,
                 showShareButton = showShareButton,
                 onShareClick = onShareClick
@@ -516,7 +516,7 @@ fun DashboardDeepDiveCard(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "${data.durationMinutes}",
+                            text = stringResource(R.string.metric_integer, data.durationMinutes),
                             style = MaterialTheme.typography.displayMedium,
                             color = Color.White,
                             fontWeight = FontWeight.Black
@@ -533,7 +533,7 @@ fun DashboardDeepDiveCard(
 
             // Time Context (Curved or Bottom)
             Text(
-                text = "${data.timeOfDay} • ${data.date}",
+                text = stringResource(R.string.spotlight_session_date, data.timeOfDay, data.date),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFBAE6FD),
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)

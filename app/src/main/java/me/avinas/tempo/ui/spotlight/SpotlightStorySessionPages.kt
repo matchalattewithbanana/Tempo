@@ -507,7 +507,7 @@ fun TimeOfDayVibesPage(page: SpotlightStoryPage.TimeOfDayVibes) {
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "${period.percent}%",
+                                    text = stringResource(R.string.metric_percent, period.percent),
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontSize = dimens.textLabel
                                     ),
@@ -649,7 +649,7 @@ fun AudioMoodPage(page: SpotlightStoryPage.AudioMood) {
                                 color = Color.White.copy(alpha = 0.9f)
                             )
                             Text(
-                                text = "$percent%",
+                                text = stringResource(R.string.metric_percent, percent),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontSize = dimens.textBody
                                 ),

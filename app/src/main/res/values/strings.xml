@@ -2453,4 +2453,16 @@
     <string name="spotlight_approved">Approved</string>
     <string name="spotlight_listening_share">Sources confirm this artist has captured %1$d%% of total listening time, marking an unprecedented rise in the charts.</string>
     <string name="spotlight_entire_catalog">You don\'t just play the hits. You explored %1$s\'s entire catalog.</string>
+    <string name="metric_integer">%1$d</string>
+    <string name="metric_percent">%1$d%%</string>
+    <string name="metric_rank">#%1$d</string>
+    <string name="spotlight_peak_minutes">%1$d MIN</string>
+    <string name="spotlight_session_date">%1$s • %2$s</string>
+    <string name="spotlight_qr_image">QR Code</string>
+    <string name="spotlight_show_qr">Show QR Code</string>
+    <string name="spotlight_picker_weekly">Weekly Pulse</string>
+    <string name="spotlight_picker_obsession">New Obsession</string>
+    <string name="spotlight_picker_access">Early Access Pass</string>
+    <string name="spotlight_picker_cut">Deep Cut</string>
+    <string name="spotlight_picker_horizon">Sonic Horizon</string>
 </resources>

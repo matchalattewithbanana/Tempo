@@ -283,7 +283,7 @@ fun DashboardNewObsessionCard(
                             letterSpacing = 1.sp
                         )
                         Text(
-                            text = "${data.playCount}",
+                            text = stringResource(R.string.metric_integer, data.playCount),
                             style = MaterialTheme.typography.titleLarge,
                             color = paperColor,
                             fontWeight = FontWeight.Black
@@ -424,7 +424,7 @@ fun DashboardListeningPeakCard(
             Column(modifier = Modifier.fillMaxWidth()) {
                 DashboardHeader(
                     icon = Icons.Outlined.GraphicEq,
-                    title = "Harmonic Resonance",
+                    title = stringResource(R.string.audio_harmonic),
                     iconColor = Color(0xFF38BDF8),
                     showShareButton = showShareButton,
                     onShareClick = onShareClick
@@ -466,7 +466,10 @@ fun DashboardListeningPeakCard(
 
                         // Styled Value
                         Text(
-                            text = "${data.totalMinutes} MIN",
+                            text = stringResource(
+                                R.string.spotlight_peak_minutes,
+                                data.totalMinutes
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFF38BDF8),
                             fontWeight = FontWeight.Medium
@@ -554,7 +557,7 @@ fun DashboardEarlyAdopterCard(
 
                         CachedAsyncImage(
                             imageUrl = qrUrl,
-                            contentDescription = "QR Code",
+                            contentDescription = stringResource(R.string.spotlight_qr_image),
                             modifier = Modifier.size(220.dp).padding(10.dp),
                             contentScale = ContentScale.Fit
                         )
@@ -864,7 +867,7 @@ fun DashboardEarlyAdopterCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.QrCode2, // Techy icon
-                    contentDescription = "Show QR Code",
+                    contentDescription = stringResource(R.string.spotlight_show_qr),
                     tint = Color.White.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp)
                 )

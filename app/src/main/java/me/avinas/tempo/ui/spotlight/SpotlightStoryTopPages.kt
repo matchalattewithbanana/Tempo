@@ -460,7 +460,10 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text(
-                                                    text = "#${artist.rank}",
+                                                    text = stringResource(
+                                                        R.string.metric_rank,
+                                                        artist.rank
+                                                    ),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = Color.White.copy(alpha = 0.6f),
                                                     modifier = Modifier.width(
@@ -521,7 +524,10 @@ fun TopArtistPage(page: SpotlightStoryPage.TopArtist) {
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "#${lastArtist.rank}",
+                                        text = stringResource(
+                                            R.string.metric_rank,
+                                            lastArtist.rank
+                                        ),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = dimens.textLabel
                                         ),
@@ -767,7 +773,10 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                                                 modifier = Modifier.fillMaxSize()
                                             ) {
                                                 Text(
-                                                    text = "#${item.rank}",
+                                                    text = stringResource(
+                                                        R.string.metric_rank,
+                                                        item.rank
+                                                    ),
                                                     style =
                                                     MaterialTheme.typography.labelSmall.copy(
                                                         fontSize = dimens.textLabel
@@ -848,7 +857,7 @@ fun TopSongsPage(page: SpotlightStoryPage.TopSongs) {
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "#${lastItem.rank}",
+                                        text = stringResource(R.string.metric_rank, lastItem.rank),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = dimens.textLabel
                                         ),
@@ -989,7 +998,10 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                             )
                             Spacer(modifier = Modifier.height(8.dp * dimens.scale))
                             Text(
-                                text = "${page.topGenrePercentage}%",
+                                text = stringResource(
+                                    R.string.metric_percent,
+                                    page.topGenrePercentage
+                                ),
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontSize = dimens.textTitle
                                 ),
@@ -1085,7 +1097,10 @@ fun TopGenresPage(page: SpotlightStoryPage.TopGenres) {
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${genre.percentage}%",
+                                            text = stringResource(
+                                                R.string.metric_percent,
+                                                genre.percentage
+                                            ),
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontSize = (
                                                     dimens.textLabel.value *
