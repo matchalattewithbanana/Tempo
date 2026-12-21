@@ -27,7 +27,11 @@ import me.avinas.tempo.R
 /** Unified error state for Home, Stats and History. Focusable native action
  * and Material error-container contrast work in both Light and OLED themes. */
 @Composable
-internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
+internal fun LoadErrorNotice(
+    message: String,
+    onRetry: () -> Unit,
+    actionLabel: String = stringResource(R.string.common_retry)
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -60,7 +64,7 @@ internal fun LoadErrorNotice(message: String, onRetry: () -> Unit) {
                     shapes = ButtonDefaults.shapes()
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null)
-                    Text(stringResource(R.string.common_retry))
+                    Text(actionLabel)
                 }
             }
         }

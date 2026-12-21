@@ -81,6 +81,9 @@ import me.avinas.tempo.ui.home.components.TodaysListenWidget
 import me.avinas.tempo.ui.home.components.TodaysOverviewOverlay
 import me.avinas.tempo.ui.profile.CompactLevelRing
 import me.avinas.tempo.ui.spotlight.SpotlightPeriodFormatter
+import me.avinas.tempo.ui.state.LoadIssue
+import me.avinas.tempo.ui.state.resolveUiState
+import me.avinas.tempo.ui.state.screenStateItems
 import me.avinas.tempo.ui.stats.StatsShareDialog
 import me.avinas.tempo.ui.stats.StatsTab
 import me.avinas.tempo.ui.theme.InsightAcousticness
@@ -297,27 +300,24 @@ fun HomeScreen(
                         )
                     }
 
-                    if (uiState.loadFailed && !flags.isLoading) {
-                        item(key = "load_error") {
-                            me.avinas.tempo.ui.components.LoadErrorNotice(
-                                message = stringResource(
-                                    when {
-                                        uiState.hasData -> R.string.listen_refresh_failed
-                                        uiState.hasLoadedTotals -> R.string.home_partial_load_failed
-                                        else -> R.string.home_load_failed
-                                    }
-                                ),
-                                onRetry = { scope.launch { viewModel.refresh() } }
-                            )
+                    val state = resolveUiState(
+                        snapshot = uiState.takeIf { it.hasData },
+                        loading = flags.isLoading && !uiState.hasLoadedTotals,
+                        failed = uiState.loadFailed && !flags.isLoading,
+                        failure = if (uiState.hasLoadedTotals) {
+                            LoadIssue.HOME_SECTIONS
+                        } else {
+                            LoadIssue.HOME
                         }
-                    }
-
-                    if (!uiState.hasLoadedTotals && flags.isLoading) {
-                        item(key = "loading") {
-                            me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton()
-                        }
-                    } else if (uiState.hasLoadedTotals && !uiState.hasData) {
-                        item(key = "empty") {
+                    )
+                    screenStateItems(
+                        state = state,
+                        loadingKey = "loading",
+                        errorKey = "load_error",
+                        emptyKey = "empty",
+                        retry = { scope.launch { viewModel.refresh() } },
+                        skeleton = { me.avinas.tempo.ui.components.TempoHomeLoadingSkeleton() },
+                        empty = {
                             me.avinas.tempo.ui.components.EmptyState(
                                 modifier = Modifier.fillMaxWidth(),
                                 timeRange =
@@ -325,7 +325,7 @@ fun HomeScreen(
                                 onCheckSupportedApps = onNavigateToSupportedApps
                             )
                         }
-                    }
+                    )
                     appearance.homeOrder.filter {
                         it !in appearance.hiddenHomeSections
                     }.forEach { section ->
