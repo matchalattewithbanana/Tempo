@@ -7,8 +7,11 @@ import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.nio.file.Files
+import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -18,6 +21,7 @@ import me.avinas.tempo.data.local.EventFingerprint
 import me.avinas.tempo.data.local.ListeningImportPolicy
 import me.avinas.tempo.data.local.SourceAuthority
 import me.avinas.tempo.data.local.dao.ListeningEventDao
+import me.avinas.tempo.data.local.entities.ImportBatch
 import me.avinas.tempo.data.local.entities.ListeningEvent
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.repository.ArtistLinkingService
@@ -127,6 +131,16 @@ class AppleMusicImportService @Inject constructor(
             val issues = mutableListOf<AppleMusicRowIssue>()
             var attemptedWrite = false
             val pending = ArrayList<Play>(BATCH_SIZE)
+            val batches = database.importBatchDao()
+            val started = ImportBatch(
+                id = UUID.randomUUID().toString(),
+                provider = "apple_music",
+                parserVersion = 1,
+                startedAt = System.currentTimeMillis(),
+                status = "in_progress",
+                firstPlayAt = null,
+                lastPlayAt = null
+            )
 
             fun progressSnapshot(): Summary =
                 summary.copy(rowsRead = rowsRead, issues = issues.toList())
@@ -135,6 +149,7 @@ class AppleMusicImportService @Inject constructor(
                 if (pending.isEmpty()) return
                 attemptedWrite = true
                 val result = database.withTransaction {
+                    val manifest = batches.get(started.id) ?: started.also { batches.insert(it) }
                     val trackIds = mutableMapOf<TrackResolver.Query, Long>()
                     val events = pending.map { play ->
                         val trackId =
@@ -146,9 +161,25 @@ class AppleMusicImportService @Inject constructor(
                                     trackIds[play.track] = resolved.trackId
                                     resolved.trackId
                                 }
-                        play.toEvent(trackId)
+                        play.toEvent(trackId, started.id)
                     }
-                    listeningEventDao.insertAllBatchedWithDedup(events)
+                    val result = listeningEventDao.insertAllBatchedWithDedup(events)
+                    val earliest = pending.minOf { it.start }
+                    val latest = pending.maxOf { it.start }
+                    check(
+                        batches.update(
+                            manifest.copy(
+                                firstPlayAt = minOf(manifest.firstPlayAt ?: earliest, earliest),
+                                lastPlayAt = maxOf(manifest.lastPlayAt ?: latest, latest),
+                                rowsRead = rowsRead.toLong(),
+                                rowsInserted = manifest.rowsInserted + result.newlyAdded,
+                                rowsReconciled = manifest.rowsReconciled + result.replaced,
+                                rowsSkipped = rowsRead.toLong() - manifest.rowsInserted -
+                                    result.newlyAdded - manifest.rowsReconciled - result.replaced
+                            )
+                        ) == 1
+                    )
+                    result
                 }
                 summary = summary.copy(
                     imported = summary.imported + result.newlyAdded,
@@ -188,12 +219,40 @@ class AppleMusicImportService @Inject constructor(
                         if (pending.size == BATCH_SIZE) flush()
                     }
                     flush()
+                    database.withTransaction {
+                        val manifest = batches.get(started.id)
+                        if (manifest != null) {
+                            check(
+                                batches.update(
+                                    manifest.copy(
+                                        status = "complete",
+                                        rowsRead = rowsRead.toLong(),
+                                        rowsSkipped = rowsRead.toLong() - manifest.rowsInserted -
+                                            manifest.rowsReconciled
+                                    )
+                                ) == 1
+                            )
+                        }
+                    }
                 }
                 progressSnapshot()
+            } catch (cancelled: CancellationException) {
+                if (attemptedWrite) markInterrupted(started.id, "cancelled")
+                throw cancelled
+            } catch (failure: Exception) {
+                if (attemptedWrite) markInterrupted(started.id, "failed")
+                throw failure
             } finally {
                 if (attemptedWrite) statsRepository.invalidateCache()
             }
         }
+
+    private suspend fun markInterrupted(id: String, status: String) {
+        withContext(NonCancellable) {
+            // Reporting status must not mask the original import failure.
+            runCatching { database.importBatchDao().markInterrupted(id, status) }
+        }
+    }
 
     private suspend fun <T> withStagedFiles(
         uris: List<Uri>,
@@ -300,6 +359,7 @@ class AppleMusicImportService @Inject constructor(
                     duration = row.trackMs()
                 ),
                 start = start,
+                timestampBasis = if (row.reportedStartMs() != null) "start" else "end",
                 duration = duration,
                 end = row.endMs()?.takeIf { it >= start },
                 offsetMinutes = row.offsetMinutes(),
@@ -357,12 +417,13 @@ class AppleMusicImportService @Inject constructor(
     private data class Play(
         val track: TrackResolver.Query,
         val start: Long,
+        val timestampBasis: String,
         val duration: Long,
         val end: Long?,
         val offsetMinutes: Int?,
         val endReason: String
     ) {
-        fun toEvent(trackId: Long): ListeningEvent {
+        fun toEvent(trackId: Long, batchId: String? = null): ListeningEvent {
             val completion = when {
                 track.duration != null -> (duration * 100 / track.duration).toInt().coerceIn(1, 100)
                 endReason.equals("NATURAL_END_OF_TRACK", ignoreCase = true) -> 100
@@ -377,7 +438,16 @@ class AppleMusicImportService @Inject constructor(
                 wasSkipped = endReason.startsWith("TRACK_SKIPPED", ignoreCase = true) ||
                     completion in 1..29,
                 endTimestamp = end ?: (start + duration),
-                tzOffsetMinutes = offsetMinutes ?: DeviceTimeZone.offsetMinutesAt(start)
+                tzOffsetMinutes = offsetMinutes ?: DeviceTimeZone.offsetMinutesAt(start),
+                importBatchId = batchId,
+                timestampBasis = timestampBasis,
+                durationBasis = "measured",
+                skipBasis = when {
+                    endReason.startsWith("TRACK_SKIPPED", ignoreCase = true) ||
+                        endReason.equals("NATURAL_END_OF_TRACK", ignoreCase = true) -> "provided"
+                    track.duration != null -> "derived"
+                    else -> null
+                }
             )
         }
     }

@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -77,6 +78,22 @@ public class AppleMusicFixtureTest {
                 assertEquals(Long.valueOf(71100L), row.playedMs());
                 assertNull(csv.next());
             }
+        }
+    }
+
+    @Test
+    public void reportedStartIsDistinctFromEndDerivedStart() throws IOException {
+        String input = "Content Name,Artist Name,Event Start Timestamp,Event End Timestamp,"
+            + "Play Duration Milliseconds\n"
+            + "Explicit,Artist,2024-03-01T00:00:01Z,2024-03-01T00:01:00Z,46000\n"
+            + "Derived,Artist,,2024-03-01T00:01:00Z,46000\n";
+        try (AppleMusicCsv csv = new AppleMusicCsv(new StringReader(input))) {
+            AppleMusicCsv.Row explicit = csv.next();
+            AppleMusicCsv.Row derived = csv.next();
+            assertEquals("2024-03-01T00:00:01Z", instant(explicit.reportedStartMs()));
+            assertEquals(explicit.reportedStartMs(), explicit.startMs(explicit.playedMs()));
+            assertNull(derived.reportedStartMs());
+            assertEquals("2024-03-01T00:00:14Z", instant(derived.startMs(derived.playedMs())));
         }
     }
 

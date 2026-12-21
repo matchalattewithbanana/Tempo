@@ -192,8 +192,12 @@ final class AppleMusicCsv implements Closeable {
             return value != null && value > 0 ? value : null;
         }
 
+        Long reportedStartMs() {
+            return timestamp(get(START));
+        }
+
         Long startMs(long playedMs) {
-            Long start = timestamp(get(START));
+            Long start = reportedStartMs();
             if (start != null) return start;
             Long end = endMs();
             return end == null ? null : end - playedMs;

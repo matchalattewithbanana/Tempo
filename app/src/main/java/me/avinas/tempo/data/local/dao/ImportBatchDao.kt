@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import me.avinas.tempo.data.local.entities.ImportBatch
 
 @Dao
@@ -16,4 +17,10 @@ interface ImportBatchDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(batch: ImportBatch)
+
+    @Update
+    suspend fun update(batch: ImportBatch): Int
+
+    @Query("UPDATE import_batches SET status = :status WHERE id = :id AND status = 'in_progress'")
+    suspend fun markInterrupted(id: String, status: String)
 }

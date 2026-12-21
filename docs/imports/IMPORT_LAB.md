@@ -104,9 +104,12 @@ committed scrobbles survive retries and are deduplicated.
 
 These changes cover part of I0 through I2 and I5. The broader fixture corpus,
 cross-source and crash/resume matrix, previews for other providers, and uniform
-byte ceilings still need work. The Room 64 migration is in a dedicated PR.
-Recovery still requires transactional checkpoints, tests for exact undo, and
-a backup round-trip that retains new provenance. The shared provider pipeline,
+byte ceilings still need work. Room 64 stores the manifest and per-event
+provenance. Apple Music updates its
+manifest and writes eligible events in the same SQLite transaction. Backups
+with new provenance use wire format 15 to preserve the manifest and event
+fields. Other backups still use format 14. Exact undo and process-death resume
+still need recovery integration tests and transactional checkpoint support. The shared provider pipeline,
 sync-gap reporting, large-import budgets and final audit remain open.
 
 The owner chose existing provider-specific minimums, enrichment before an
