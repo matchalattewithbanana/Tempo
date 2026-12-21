@@ -38,18 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.BrandColors
+import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.designsystem.TempoShapes
-import me.avinas.tempo.ui.components.TempoDialogBody
-import me.avinas.tempo.ui.components.TempoDialogDangerButton
-import me.avinas.tempo.ui.components.TempoDialogIcon
-import me.avinas.tempo.ui.components.TempoDialogSecondaryButton
-import me.avinas.tempo.ui.components.TempoDialogSurface
-import me.avinas.tempo.ui.components.TempoDialogTitle
-import me.avinas.tempo.ui.components.TempoIcons
-import me.avinas.tempo.ui.theme.TempoError
 
 /**
  * Spotify settings section for managing Spotify connection.
@@ -295,32 +287,16 @@ fun SpotifyDisconnectDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        TempoDialogSurface(modifier = modifier) {
-            TempoDialogIcon(
-                icon = TempoIcons.AlertCircle,
-                tint = TempoError,
-                size = 48
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            TempoDialogTitle(text = "Disconnect Spotify?")
-            Spacer(modifier = Modifier.height(8.dp))
-            TempoDialogBody(
-                text = "This will remove audio feature data. Your listening history will remain, " +
-                    "but advanced stats like mood and energy analysis will no longer be available."
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            TempoDialogDangerButton(
-                text = "Disconnect",
-                onClick = onConfirm
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            TempoDialogSecondaryButton(
-                text = "Cancel",
-                onClick = onDismiss
-            )
-        }
-    }
+    TempoConfirmationDialog(
+        title = stringResource(R.string.spotify_disconnect_title),
+        message = stringResource(R.string.spotify_disconnect_msg),
+        confirmLabel = stringResource(R.string.spotify_disconnect),
+        cancelLabel = stringResource(R.string.common_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        destructive = true
+    )
 }
 
 /**

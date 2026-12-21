@@ -124,7 +124,8 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                 confirmSessionDiscard = false
                 viewModel.discardSessionRecovery()
             },
-            onDismiss = { confirmSessionDiscard = false }
+            onDismiss = { confirmSessionDiscard = false },
+            destructive = true
         )
     }
 
@@ -138,7 +139,8 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                 confirmRecoveryDiscard = false
                 viewModel.discardRecoveryData()
             },
-            onDismiss = { confirmRecoveryDiscard = false }
+            onDismiss = { confirmRecoveryDiscard = false },
+            destructive = true
         )
     }
 
