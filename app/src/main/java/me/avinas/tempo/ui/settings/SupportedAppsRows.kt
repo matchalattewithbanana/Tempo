@@ -48,7 +48,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -86,6 +85,7 @@ import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences.DurationMode
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
@@ -187,7 +187,7 @@ internal fun TrackingRulesCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(
+                TempoSwitch(
                     checked = trackUnrecognizedApps,
                     onCheckedChange = onTrackUnrecognizedChange,
                     colors = SwitchDefaults.colors(
@@ -338,7 +338,7 @@ internal fun AppPreferenceItem(
                 }
             }
 
-            Switch(
+            TempoSwitch(
                 checked = app.isEnabled,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(

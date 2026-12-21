@@ -36,7 +36,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -85,6 +84,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import me.avinas.tempo.R
 import me.avinas.tempo.data.repository.SortBy
 import me.avinas.tempo.data.stats.TimeRange
+import me.avinas.tempo.designsystem.TempoSwitch
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.ShareCardBackground
 import me.avinas.tempo.ui.components.SharePreviewDialog
@@ -214,7 +214,10 @@ internal fun AlbumPosterEditor(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(checked = draft.showLabels, onCheckedChange = viewModel::setLabels)
+                        TempoSwitch(
+                            checked = draft.showLabels,
+                            onCheckedChange = viewModel::setLabels
+                        )
                         Text(
                             stringResource(R.string.album_poster_labels),
                             modifier = Modifier.padding(start = 12.dp)
