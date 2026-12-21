@@ -1,11 +1,43 @@
 package me.avinas.tempo.data.spotify
 
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SpotifyJsonModelsTest {
+
+    @Test
+    fun exportPrecisionsAgreeAcrossCalendarBoundaries() {
+        val random = Random(20261221)
+        val seconds = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+        val minutes = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
+        val start = Instant.parse("2008-01-01T00:00:00Z").toEpochMilli()
+        val end = Instant.parse("2026-12-01T00:00:00Z").toEpochMilli()
+        val edges = listOf(
+            "2024-02-29T23:59:59.999Z",
+            "2024-03-01T00:00:00Z",
+            "2025-12-31T23:59:00.001Z",
+            "2026-01-01T00:00:00Z"
+        )
+        repeat(256) { index ->
+            val time = edges.getOrNull(index)?.let { Instant.parse(it).toEpochMilli() }
+                ?: random.nextLong(start, end)
+            val instant = Instant.ofEpochMilli(time)
+            val utc = instant.atOffset(ZoneOffset.UTC)
+            val local = utc.toLocalDateTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            val minute = parseSpotifyTimestamp(utc.format(minutes))
+            val second = parseSpotifyTimestamp(utc.format(seconds))
+            assertEquals(instant.toString(), time, parseSpotifyTimestamp(instant.toString()))
+            assertEquals(local, time, parseSpotifyTimestamp(local))
+            assertEquals(instant.toString(), time - time % 1_000, second)
+            assertEquals(instant.toString(), time - time % 60_000, minute)
+        }
+    }
 
     private fun expectedEpochMillis(
         year: Int,
