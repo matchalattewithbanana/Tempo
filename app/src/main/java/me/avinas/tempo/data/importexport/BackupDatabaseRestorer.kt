@@ -2,6 +2,8 @@ package me.avinas.tempo.data.importexport
 
 import android.util.Log
 import androidx.room.withTransaction
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.ArchiveTimestampCodec
 import me.avinas.tempo.data.local.EventFingerprint
@@ -70,6 +72,7 @@ internal class BackupDatabaseRestorer(
         onProgress(ImportExportProgress("Importing track-artist links...", 55, 100))
         restoreTrackArtists(data, tracks.ids, artists.ids)
 
+        restoreImportBatches(data)
         onProgress(ImportExportProgress("Importing listening history...", 65, 100))
         val events = replayStagedEvents(
             stagingStore = stagingStore,
@@ -613,6 +616,50 @@ internal class BackupDatabaseRestorer(
         }
     }
 
+    private suspend fun restoreImportBatches(data: TempoExportData) {
+        val dao = database.importBatchDao()
+        for (batch in data.importBatches) {
+            currentCoroutineContext().ensureActive()
+            val existing = dao.get(batch.id)
+            if (existing == null) {
+                dao.insert(batch)
+            } else {
+                check(
+                    existing.provider == batch.provider &&
+                        existing.parserVersion == batch.parserVersion &&
+                        existing.startedAt == batch.startedAt
+                ) { "Backup import batch conflicts with the local batch ID" }
+            }
+        }
+    }
+
+    private fun ListeningEvent.withProvenanceFrom(
+        preferred: ListeningEvent,
+        fallback: ListeningEvent
+    ) = if (
+        preferred.importBatchId != null ||
+        preferred.timestampBasis != null ||
+        preferred.durationBasis != null ||
+        preferred.skipBasis != null ||
+        preferred.importFlags != null
+    ) {
+        copy(
+            importBatchId = preferred.importBatchId,
+            timestampBasis = preferred.timestampBasis,
+            durationBasis = preferred.durationBasis,
+            skipBasis = preferred.skipBasis,
+            importFlags = preferred.importFlags
+        )
+    } else {
+        copy(
+            importBatchId = fallback.importBatchId,
+            timestampBasis = fallback.timestampBasis,
+            durationBasis = fallback.durationBasis,
+            skipBasis = fallback.skipBasis,
+            importFlags = fallback.importFlags
+        )
+    }
+
     private suspend fun replayStagedEvents(
         stagingStore: RestoreStagingStore,
         trackIdMap: Map<Long, Long>,
@@ -698,12 +745,13 @@ internal class BackupDatabaseRestorer(
                     id
                 } else {
                     check(stagingStore.claimOwner(match.id))
-                    if (conflictStrategy == ImportConflictStrategy.REPLACE &&
-                        match != canonical.copy(id = match.id)
-                    ) {
-                        check(
-                            dao.updateExistingForRestore(listOf(canonical.copy(id = match.id))) == 1
-                        )
+                    val restored = if (conflictStrategy == ImportConflictStrategy.REPLACE) {
+                        canonical.copy(id = match.id).withProvenanceFrom(match, canonical)
+                    } else {
+                        match.withProvenanceFrom(match, canonical)
+                    }
+                    if (match != restored) {
+                        check(dao.updateExistingForRestore(listOf(restored)) == 1)
                         replaced++
                         updated++
                     } else {

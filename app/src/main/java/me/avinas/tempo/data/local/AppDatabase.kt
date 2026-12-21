@@ -14,6 +14,7 @@ import me.avinas.tempo.data.local.dao.DesktopPairingDao
 import me.avinas.tempo.data.local.dao.DetectedAppDao
 import me.avinas.tempo.data.local.dao.EnrichedMetadataDao
 import me.avinas.tempo.data.local.dao.GamificationDao
+import me.avinas.tempo.data.local.dao.ImportBatchDao
 import me.avinas.tempo.data.local.dao.LastFmImportMetadataDao
 import me.avinas.tempo.data.local.dao.ListeningEventDao
 import me.avinas.tempo.data.local.dao.ManualContentMarkDao
@@ -82,6 +83,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 
     abstract fun listeningEventDao(): ListeningEventDao
+
+    abstract fun importBatchDao(): ImportBatchDao
 
     abstract fun artistDao(): ArtistDao
 
