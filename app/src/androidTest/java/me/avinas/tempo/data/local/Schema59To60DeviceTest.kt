@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +25,7 @@ class Schema59To60DeviceTest {
     @Test fun historicalUpgradeValidatesEverySchemaBoundary() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        for (version in listOf(55, 58, 59, 60, 61, 62)) {
+        for (version in listOf(55, 58, 59, 60, 61, 62, 63)) {
             val name = "migration-$version-${AppDatabase.VERSION}"
             context.deleteDatabase(name)
             try {
@@ -70,9 +71,7 @@ class Schema59To60DeviceTest {
                         db.execSQL(
                             "INSERT INTO listening_events(id,track_id,timestamp,playDuration,completionPercentage,source) VALUES (1,1,1700000000000,60001,80,'com.spotify.music')"
                         )
-                        if (version >=
-                            58
-                        ) {
+                        if (version >= 58) {
                             db.execSQL(
                                 "CREATE INDEX IF NOT EXISTS index_tracks_title_lower ON tracks(title COLLATE NOCASE, artist COLLATE NOCASE)"
                             )
@@ -114,10 +113,13 @@ class Schema59To60DeviceTest {
                     assertEquals("EP", album.releaseType)
                     assertEquals(version >= 60, album.releaseYearManuallySet)
                     assertFalse(album.releaseTypeManuallySet)
-                    assertEquals(
-                        60001L,
-                        room.listeningEventDao().getEventsForTrack(1L).single().playDuration
-                    )
+                    val event = room.listeningEventDao().getEventsForTrack(1L).single()
+                    assertEquals(60001L, event.playDuration)
+                    assertNull(event.importBatchId)
+                    assertNull(event.timestampBasis)
+                    assertNull(event.durationBasis)
+                    assertNull(event.skipBasis)
+                    assertNull(event.importFlags)
                     assertEquals(
                         version >= 59,
                         room.trackDao().getTrackById(1L)?.albumManuallySet
