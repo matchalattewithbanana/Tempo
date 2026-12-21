@@ -251,7 +251,7 @@ internal fun TrackRankRow(rank: Int, track: TopTrack, accent: Color, onClick: ()
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
-                text = "${track.playCount}",
+                text = stringResource(R.string.metric_integer, track.playCount),
                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = DisplayFontFamily),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
