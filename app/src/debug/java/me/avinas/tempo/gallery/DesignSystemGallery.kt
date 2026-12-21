@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -53,6 +54,8 @@ import me.avinas.tempo.ui.theme.TempoTheme
 
 enum class GalleryPage { ACTIONS, INPUTS, SELECTION, CARDS, FEEDBACK }
 
+internal enum class GalleryOverlay { SHEET, CONFIRM, BUSY }
+
 class GalleryPages : PreviewParameterProvider<GalleryPage> {
     override val values = GalleryPage.entries.asSequence()
 }
@@ -68,7 +71,8 @@ internal fun DesignSystemGallery(
     page: GalleryPage,
     preset: AppearancePreset = AppearancePreset.ABYSS,
     tone: AppearanceTone = AppearanceTone.DARK,
-    fontScale: Float = LocalDensity.current.fontScale
+    fontScale: Float = LocalDensity.current.fontScale,
+    overlay: GalleryOverlay? = null
 ) {
     val density = Density(LocalDensity.current.density, fontScale)
     val settings = AppearanceSettings(preset = preset, tone = tone, reduceMotion = true)
@@ -84,7 +88,7 @@ internal fun DesignSystemGallery(
                         GalleryPage.INPUTS -> GalleryInputs()
                         GalleryPage.SELECTION -> GallerySelection()
                         GalleryPage.CARDS -> GalleryCards()
-                        GalleryPage.FEEDBACK -> GalleryFeedback()
+                        GalleryPage.FEEDBACK -> GalleryFeedback(overlay)
                     }
                 }
             }
@@ -152,9 +156,8 @@ private fun GalleryCards() {
 }
 
 @Composable
-private fun GalleryFeedback() {
-    var sheet by remember { mutableStateOf(false) }
-    var dialog by remember { mutableStateOf(false) }
+private fun GalleryFeedback(initial: GalleryOverlay?) {
+    var overlay by remember(initial) { mutableStateOf(initial) }
     var count by remember { mutableIntStateOf(42) }
     val title = stringResource(R.string.gallery_artist)
     TempoStatBlock(
@@ -165,17 +168,29 @@ private fun GalleryFeedback() {
     NumberRoll(count)
     TempoLinearProgress(reduceMotion = true, progress = { 0.6f })
     TempoCircularProgress(reduceMotion = true)
-    TempoActionButton(stringResource(R.string.gallery_sheet), { sheet = true })
-    TempoActionButton(stringResource(R.string.gallery_dialog), { dialog = true })
-    if (sheet) {
-        TempoModalSheet(onDismiss = { sheet = false }) {
-            TempoActionButton(stringResource(R.string.common_done), {
-                count++
-                sheet = false
-            })
+    TempoActionButton(
+        label = stringResource(R.string.gallery_sheet),
+        onClick = { overlay = GalleryOverlay.SHEET }
+    )
+    TempoActionButton(
+        label = stringResource(R.string.gallery_dialog),
+        onClick = { overlay = GalleryOverlay.CONFIRM }
+    )
+    val active = overlay ?: return
+    if (active == GalleryOverlay.SHEET) {
+        TempoModalSheet(
+            onDismiss = { overlay = null },
+            modifier = Modifier.testTag(active.name)
+        ) {
+            TempoActionButton(
+                label = stringResource(R.string.common_done),
+                onClick = {
+                    count++
+                    overlay = null
+                }
+            )
         }
-    }
-    if (dialog) {
+    } else {
         TempoConfirmationDialog(
             title = stringResource(R.string.gallery_reset),
             message = stringResource(R.string.gallery_caption),
@@ -183,9 +198,11 @@ private fun GalleryFeedback() {
             cancelLabel = stringResource(R.string.common_cancel),
             onConfirm = {
                 count = 42
-                dialog = false
+                overlay = null
             },
-            onDismiss = { dialog = false }
+            onDismiss = { overlay = null },
+            modifier = Modifier.testTag(active.name),
+            busy = active == GalleryOverlay.BUSY
         )
     }
 }

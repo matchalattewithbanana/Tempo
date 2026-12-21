@@ -269,10 +269,13 @@ composeCompiler {
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     val preset = providers.gradleProperty("tempo.gallery").orNull
     if (preset == null) {
-        exclude("me/avinas/tempo/gallery/DesignSystemGalleryTest.class")
+        exclude("me/avinas/tempo/gallery/**")
     } else {
         systemProperty("tempo.gallery", preset)
-        systemProperty("tempo.galleryTone", providers.gradleProperty("tempo.galleryTone").getOrElse("DARK"))
+        systemProperty(
+            "tempo.galleryTone",
+            providers.gradleProperty("tempo.galleryTone").getOrElse("DARK")
+        )
     }
     testLogging {
         events("failed")
