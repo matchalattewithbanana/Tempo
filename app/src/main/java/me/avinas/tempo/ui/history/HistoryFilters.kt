@@ -47,14 +47,15 @@ fun HistoryFilterSheetContent(
     currentShowSkips: Boolean,
     currentDays: Int?,
     onApply: (Int?, Boolean) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var showSkips by remember { mutableStateOf(currentShowSkips) }
     var selectedRange by remember { mutableStateOf(currentDays) }
     val haptics = LocalHapticFeedback.current
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
