@@ -2,6 +2,7 @@ package me.avinas.tempo.service
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,6 +40,24 @@ class ActiveSessionJournalTest {
             active = false
         }
         override suspend fun wasUncleanShutdown() = active
+    }
+
+    @Test fun activePlaybackCheckpointsProgressWithinTenSeconds() = runTest {
+        val storage = Storage(emptyMap())
+        val journal = ActiveSessionJournal(storage, backgroundScope)
+        val clock = object : PlaybackClock {
+            override fun wallTimeMillis() = 1_700_000_000_000L + testScheduler.currentTime
+
+            override fun elapsedTimeMillis() = testScheduler.currentTime
+        }
+        val session =
+            PlaybackSession("player", "Song", "Artist", null, clock = clock, isPlaying = true)
+        journal.ensureAutoSave { listOf(session) }
+        runCurrent()
+        advanceTimeBy(10_000L)
+        runCurrent()
+        assertEquals(10_000L, storage.saved.getValue(session.sessionId).totalPlayedMs)
+        journal.cancelAutoSave()
     }
 
     @Test fun checkpointBeforeRecoveryPreservesOldAndNewSessions() = runTest {

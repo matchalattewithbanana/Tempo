@@ -20,6 +20,68 @@ class ListeningEventReconciliationTest {
         sessionId = null
     )
 
+    @Test
+    fun measuredExportWinsOverInferredTrackingInEitherOrder() {
+        val live = ListeningEvent(
+            track_id = 1L,
+            timestamp = 1_700_000_000_000L,
+            endTimestamp = 1_700_000_120_000L,
+            playDuration = 120_000L,
+            completionPercentage = 80,
+            source = "com.spotify.music",
+            trackingConfidence = "inferred"
+        )
+        val exported = live.copy(
+            source = "com.spotify.music.import.json",
+            trackingConfidence = null,
+            durationBasis = "measured"
+        )
+        fun resolve(first: ListeningEvent, next: ListeningEvent): ListeningEvent {
+            val old = ListeningEventReconciliation.Slot(
+                ListeningImportPolicy.Play(first),
+                existingId = 4L,
+                trackId = 1L,
+                trackingConfidence = first.trackingConfidence,
+                durationBasis = first.durationBasis
+            )
+            val plan = ListeningEventReconciliation.plan(
+                listOf(next),
+                listOf(old),
+                emptyMap(),
+                false
+            )
+            if (plan.toDelete.isEmpty()) {
+                assertTrue(plan.toInsert.isEmpty())
+                return first
+            }
+            assertEquals(setOf(4L), plan.toDelete)
+            assertTrue(plan.insertedObservations.single().any { it.play == old.play })
+            return plan.toInsert.single()
+        }
+        for (confidence in listOf("estimated", "inferred", "player_reported", null)) {
+            val event = live.copy(trackingConfidence = confidence)
+            val winner = if (confidence == "estimated" ||
+                confidence == "inferred"
+            ) {
+                exported
+            } else {
+                event
+            }
+            assertEquals(winner, resolve(event, exported))
+            assertEquals(winner, resolve(exported, event))
+            for (batch in listOf(listOf(event, exported), listOf(exported, event))) {
+                val result = ListeningEventReconciliation.plan(
+                    batch,
+                    emptyList(),
+                    emptyMap(),
+                    false
+                )
+                assertEquals(listOf(winner), result.toInsert)
+            }
+        }
+        assertEquals(live, resolve(live, exported.copy(durationBasis = null)))
+    }
+
     @Test fun closestCandidateRespectsDirectTrackCompatibility() {
         val candidates = ListeningEventReconciliation.Candidates(
             equivalentByTrackId = mapOf(10L to listOf(10L))

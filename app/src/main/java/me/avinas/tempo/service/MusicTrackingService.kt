@@ -467,8 +467,6 @@ class MusicTrackingService : NotificationListenerService() {
         serviceScope.launch(Dispatchers.Main) {
             TrackingTrace.local.enabled.collectLatest { enabled ->
                 if (!enabled) return@collectLatest
-                val audioManager =
-                    getSystemService(AudioManager::class.java) ?: return@collectLatest
                 trackingOverlapEvidence = TrackingOverlapEvidence { activePlayers ->
                     TrackingTrace.local.record(
                         TrackingTrace.Event.PLAYER_OVERLAP,
@@ -1742,7 +1740,13 @@ class MusicTrackingService : NotificationListenerService() {
                 // A notification refresh does not prove that a paused player resumed.
                 // Prefer its actual MediaSession state when available.
                 when (controllerState) {
-                    PlaybackState.STATE_PAUSED -> {
+                    PlaybackState.STATE_PAUSED,
+                    PlaybackState.STATE_BUFFERING,
+                    PlaybackState.STATE_CONNECTING,
+                    PlaybackState.STATE_ERROR,
+                    PlaybackState.STATE_SKIPPING_TO_NEXT,
+                    PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+                    PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> {
                         if (session.isPlaying) {
                             session.pause()
                             serviceScope.launch {
@@ -2827,6 +2831,16 @@ class MusicTrackingService : NotificationListenerService() {
                 }
             }
             return
+        }
+
+        // Transient player states can arrive with missing or next-track metadata.
+        // Freeze the existing clock before identity matching can discard the callback.
+        if (state != null && state != PlaybackState.STATE_PLAYING) {
+            val current = playbackStates[packageName]
+            if (current?.isPlaying == true) {
+                current.pause()
+                serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
+            }
         }
 
         // Need metadata to process further

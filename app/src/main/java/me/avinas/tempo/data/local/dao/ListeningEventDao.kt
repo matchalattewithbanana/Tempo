@@ -44,7 +44,7 @@ interface ListeningEventDao {
     suspend fun getObservationOwnerIds(keys: List<String>): List<Long>
 
     @Query(
-        "SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id FROM listening_events WHERE id IN (:ids)"
+        "SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id, tracking_confidence AS trackingConfidence, duration_basis AS durationBasis FROM listening_events WHERE id IN (:ids)"
     )
     suspend fun getReconciliationEventsByIds(ids: List<Long>): List<ExistingEventRef>
 
@@ -266,7 +266,8 @@ interface ListeningEventDao {
      */
     @Query(
         """
-        SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id
+        SELECT id, track_id, timestamp, playDuration, source, content_fingerprint, end_timestamp, session_id,
+            tracking_confidence AS trackingConfidence, duration_basis AS durationBasis
         FROM listening_events
         WHERE track_id IN (:trackIds)
         AND timestamp BETWEEN :tsMin AND :tsMax
@@ -430,7 +431,9 @@ interface ListeningEventDao {
                         row.session_id
                     ),
                     existingId = row.id,
-                    trackId = row.track_id
+                    trackId = row.track_id,
+                    trackingConfidence = row.trackingConfidence,
+                    durationBasis = row.durationBasis
                 )
             }
 
@@ -548,7 +551,9 @@ interface ListeningEventDao {
         val source: String,
         val content_fingerprint: String?,
         val end_timestamp: Long?,
-        val session_id: String?
+        val session_id: String?,
+        val trackingConfidence: String? = null,
+        val durationBasis: String? = null
     )
 
     /** Desktop source → count breakdown. */

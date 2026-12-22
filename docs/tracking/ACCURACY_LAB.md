@@ -65,3 +65,36 @@ records explicitly.
 
 The device oracle, real-title corpus, app and OEM validation, and rollout
 of playback arbitration remain open.
+
+## Capture and reconciliation checks
+
+History shows inferred notification plays and estimated recovery plays by
+default. The playback filter can hide those rows. Legacy rows with unknown
+provenance stay visible. Filtering runs before pagination.
+
+The reconciliation suite exercises both arrival orders and both batch orders.
+A matched first-party export with a positive measured duration takes precedence
+over an inferred or recovered Android play. Player-reported Android plays and
+legacy rows keep their existing precedence. Source observations survive a
+replacement. The match window and the identity of each source observation
+stay independent of this decision.
+
+The journal requests a checkpoint every ten seconds during playback and every
+thirty seconds while paused. It skips writes for identical snapshots. The
+virtual-time test measures the scheduled checkpoint. Real process loss also
+depends on storage latency and Android scheduling.
+
+## Device evidence still needed
+
+Use the same playback sequence with trace recording disabled and enabled.
+Record Android version, device, player version, charging state, elapsed time,
+energy usage and the known play boundaries alongside each redacted export.
+Compare captured plays against that reference for recall, extra plays, and
+median and 95th percentile duration error. Measure the delay to History and
+the last durable checkpoint separately. A trace only covers the interval
+when the service was running. Count dropped records and incomplete intervals
+separately when evaluating outages.
+
+The trace and synthetic test results alone cannot establish the field targets.
+The per-player matrix needs real recordings and the YouTube preview needs a
+reviewed corpus of 1,000 titles before promotion.
