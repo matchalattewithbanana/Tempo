@@ -956,7 +956,8 @@ class MusicTrackingService : NotificationListenerService() {
                             ?: getOrInsertTrack(
                                 state.trackTitle,
                                 state.trackArtist,
-                                state.trackAlbum
+                                state.trackAlbum,
+                                sourcePackage = state.packageName
                             ).id
                     check(trackId > 0L) { "Could not resolve recovered session track" }
 
@@ -1826,7 +1827,8 @@ class MusicTrackingService : NotificationListenerService() {
                 // Asynchronously resolve and insert track before persisting child records
                 serviceScope.launch {
                     try {
-                        val track = getOrInsertTrack(title, artist, album)
+                        val track =
+                            getOrInsertTrack(title, artist, album, sourcePackage = packageName)
                         newSession.trackId = track.id
 
                         // Try to get duration from track or enriched metadata
@@ -1919,8 +1921,16 @@ class MusicTrackingService : NotificationListenerService() {
         title: String,
         artist: String,
         album: String?,
+        sourcePackage: String,
         metadata: LocalMediaMetadata? = null
     ): Track {
+        val trace = TrackingTrace.local
+        if (trace.enabled.value &&
+            YouTubeTrackingMetadata.preview(sourcePackage, title, artist) != null
+        ) {
+            trace.record(TrackingTrace.Event.YOUTUBE_METADATA_CANDIDATE)
+        }
+
         val cleanTitle =
             me.avinas.tempo.utils.ArtistParser
                 .cleanTrackTitle(title)
@@ -2427,7 +2437,12 @@ class MusicTrackingService : NotificationListenerService() {
             if (trackId == null) {
                 // Try to find the track by title/artist as a last resort
                 try {
-                    val track = getOrInsertTrack(session.title, session.artist, session.album)
+                    val track = getOrInsertTrack(
+                        session.title,
+                        session.artist,
+                        session.album,
+                        sourcePackage = session.packageName
+                    )
                     Log.d(
                         TAG,
                         "Found/created track ${track.id} for deferred save of '${session.title}'"
@@ -3129,7 +3144,13 @@ class MusicTrackingService : NotificationListenerService() {
                         val richMetadata =
                             LocalMediaMetadata.fromMediaMetadata(metadata, packageName)
                                 ?: localMetadata
-                        val track = getOrInsertTrack(title, artist, album, richMetadata)
+                        val track = getOrInsertTrack(
+                            title,
+                            artist,
+                            album,
+                            sourcePackage = packageName,
+                            metadata = richMetadata
+                        )
                         newSession.trackId = track.id
                         Log.d(TAG, "Track ID ${track.id} assigned for '$title' (via MediaSession)")
 
