@@ -148,6 +148,7 @@ android {
 
     buildTypes {
         debug {
+            isPseudoLocalesEnabled = true
             if (signingConfigs.findByName("ciDebug") != null) {
                 signingConfig = signingConfigs.getByName("ciDebug")
             }

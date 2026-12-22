@@ -285,27 +285,7 @@ fun AppearanceScreen(
         ) {
             item(key = "preview") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    val tone = tempoTileSwatch(TempoTileTone.SKY)
-                    TempoSettingsHeader(
-                        stringResource(R.string.appearance_gallery_heading),
-                        presetLabel(draft.preset),
-                        Icons.Rounded.Palette,
-                        tone.iconContainer,
-                        tone.foreground
-                    )
-                    Text(
-                        stringResource(R.string.appearance_gallery_description),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    ChoiceRow(
-                        R.string.appearance_tone_heading,
-                        AppearanceTone.entries,
-                        draft.tone,
-                        !busy,
-                        ::appearanceToneLabel
-                    ) {
-                        draft = draft.copy(tone = it)
-                    }
+                    AppearanceSettingsHeading(draft, busy) { draft = draft.copy(tone = it) }
                     ChoiceRow(
                         R.string.appearance_accent_source,
                         AppearanceAccentSource.entries.filter {
@@ -1003,4 +983,33 @@ private fun navigationStyleLabel(style: AppearanceNavigationStyle): Int = when (
     AppearanceNavigationStyle.BAR -> R.string.appearance_short_bar
     AppearanceNavigationStyle.FLOATING -> R.string.appearance_floating_dock
     AppearanceNavigationStyle.EXPRESSIVE -> R.string.appearance_expressive_dock
+}
+
+@Composable
+internal fun AppearanceSettingsHeading(
+    draft: AppearanceSettings,
+    busy: Boolean,
+    onTone: (AppearanceTone) -> Unit
+) {
+    val tone = tempoTileSwatch(TempoTileTone.SKY)
+    TempoSettingsHeader(
+        stringResource(R.string.appearance_gallery_heading),
+        presetLabel(draft.preset),
+        Icons.Rounded.Palette,
+        tone.iconContainer,
+        tone.foreground
+    )
+    Text(
+        stringResource(R.string.appearance_gallery_description),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    ChoiceRow(
+        R.string.appearance_tone_heading,
+        AppearanceTone.entries,
+        draft.tone,
+        !busy,
+        ::appearanceToneLabel
+    ) {
+        onTone(it)
+    }
 }

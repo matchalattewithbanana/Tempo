@@ -24,7 +24,11 @@ import me.avinas.tempo.utils.OemBackgroundHelper
 internal fun TrackingSettingsSection(
     state: LazyListState,
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onLowBatteryPause: (Boolean) -> Unit,
+    onMergeVersions: (Boolean) -> Unit,
+    onToggleFilterPodcasts: (Boolean) -> Unit,
+    onToggleFilterAudiobooks: (Boolean) -> Unit,
+    onToggleExtendedAudioAnalysis: (Boolean) -> Unit,
     spotifyBroadcastEnabled: Boolean,
     onSpotifyBroadcastEnabledChange: (Boolean) -> Unit,
     notificationListenerGranted: Boolean,
@@ -162,7 +166,7 @@ internal fun TrackingSettingsSection(
                         stringResource(R.string.settings_pause_tracking_off_desc)
                     },
                     checked = uiState.pauseTrackingOnLowBattery,
-                    onCheckedChange = viewModel::togglePauseTrackingOnLowBattery
+                    onCheckedChange = onLowBatteryPause
                 )
             }
 
@@ -199,20 +203,20 @@ internal fun TrackingSettingsSection(
                     title = stringResource(R.string.settings_smart_merge),
                     subtitle = stringResource(R.string.settings_smart_merge_desc),
                     checked = uiState.mergeAlternateVersions,
-                    onCheckedChange = viewModel::toggleMergeAlternateVersions
+                    onCheckedChange = onMergeVersions
                 )
                 TempoSettingsToggle(
                     title = stringResource(R.string.settings_filter_podcasts),
                     subtitle = stringResource(R.string.settings_filter_podcasts_desc),
                     checked = uiState.filterPodcasts,
-                    onCheckedChange = viewModel::toggleFilterPodcasts
+                    onCheckedChange = onToggleFilterPodcasts
                 )
 
                 TempoSettingsToggle(
                     title = stringResource(R.string.settings_filter_audiobooks),
                     subtitle = stringResource(R.string.settings_filter_audiobooks_desc),
                     checked = uiState.filterAudiobooks,
-                    onCheckedChange = viewModel::toggleFilterAudiobooks
+                    onCheckedChange = onToggleFilterAudiobooks
                 )
             }
         }
@@ -231,7 +235,7 @@ internal fun TrackingSettingsSection(
                     title = stringResource(R.string.settings_extended_audio),
                     subtitle = stringResource(R.string.settings_extended_audio_desc),
                     checked = uiState.extendedAudioAnalysisEnabled,
-                    onCheckedChange = viewModel::toggleExtendedAudioAnalysis
+                    onCheckedChange = onToggleExtendedAudioAnalysis
                 )
             }
         }

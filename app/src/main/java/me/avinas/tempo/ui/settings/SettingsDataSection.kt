@@ -16,7 +16,8 @@ import me.avinas.tempo.designsystem.TempoSettingsToggle
 internal fun DataSettingsSection(
     state: LazyListState,
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onSetAnalyticsEnabled: (Boolean) -> Unit,
+    onResetAnalyticsId: () -> Unit,
     backupOverview: BackupSettings,
     selectedCoverSourceName: String,
     onNavigate: (SettingsDestination) -> Unit,
@@ -105,13 +106,13 @@ internal fun DataSettingsSection(
                         title = stringResource(R.string.settings_analytics_toggle),
                         subtitle = stringResource(R.string.settings_analytics_toggle_desc),
                         checked = uiState.analyticsEnabled,
-                        onCheckedChange = viewModel::setAnalyticsEnabled
+                        onCheckedChange = onSetAnalyticsEnabled
                     )
 
                     TempoSettingsOption(
                         title = stringResource(R.string.settings_analytics_reset_id),
                         subtitle = stringResource(R.string.settings_analytics_reset_id_desc),
-                        onClick = viewModel::resetAnalyticsId
+                        onClick = onResetAnalyticsId
                     )
                 }
             }

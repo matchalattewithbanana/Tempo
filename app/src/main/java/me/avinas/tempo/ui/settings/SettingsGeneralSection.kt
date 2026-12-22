@@ -41,7 +41,13 @@ import me.avinas.tempo.ui.components.CachedAsyncImage
 internal fun GeneralSettingsSection(
     state: LazyListState,
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onRemoveProfileImage: () -> Unit,
+    onToggleDailySummary: (Boolean) -> Unit,
+    onToggleWeeklyRecap: (Boolean) -> Unit,
+    onToggleDailyChallenges: (Boolean) -> Unit,
+    onToggleAchievements: (Boolean) -> Unit,
+    onToggleGamificationEnabled: (Boolean) -> Unit,
+    onToggleHideStreaks: (Boolean) -> Unit,
     currentLanguageSubtitle: String,
     onEditName: () -> Unit,
     onPickProfileImage: () -> Unit,
@@ -158,7 +164,7 @@ internal fun GeneralSettingsSection(
                     }
                     if (!uiState.profileImagePath.isNullOrBlank()) {
                         TextButton(
-                            onClick = viewModel::removeProfileImage,
+                            onClick = onRemoveProfileImage,
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Text(
@@ -191,28 +197,28 @@ internal fun GeneralSettingsSection(
                     title = stringResource(R.string.settings_daily_summary),
                     subtitle = stringResource(R.string.settings_daily_summary_desc),
                     checked = uiState.dailySummaryEnabled,
-                    onCheckedChange = viewModel::toggleDailySummary
+                    onCheckedChange = onToggleDailySummary
                 )
 
                 TempoSettingsToggle(
                     title = stringResource(R.string.settings_weekly_recap),
                     subtitle = stringResource(R.string.settings_weekly_recap_desc),
                     checked = uiState.weeklyRecapEnabled,
-                    onCheckedChange = viewModel::toggleWeeklyRecap
+                    onCheckedChange = onToggleWeeklyRecap
                 )
                 if (uiState.isGamificationEnabled) {
                     TempoSettingsToggle(
                         title = stringResource(R.string.settings_daily_challenges),
                         subtitle = stringResource(R.string.settings_daily_challenges_desc),
                         checked = uiState.dailyChallengesEnabled,
-                        onCheckedChange = viewModel::toggleDailyChallenges
+                        onCheckedChange = onToggleDailyChallenges
                     )
 
                     TempoSettingsToggle(
                         title = stringResource(R.string.settings_achievements),
                         subtitle = stringResource(R.string.settings_achievements_desc),
                         checked = uiState.achievementsEnabled,
-                        onCheckedChange = viewModel::toggleAchievements
+                        onCheckedChange = onToggleAchievements
                     )
                 }
             }
@@ -225,14 +231,14 @@ internal fun GeneralSettingsSection(
                     title = stringResource(R.string.settings_enable_gamification),
                     subtitle = stringResource(R.string.settings_enable_gamification_desc),
                     checked = uiState.isGamificationEnabled,
-                    onCheckedChange = viewModel::toggleGamificationEnabled
+                    onCheckedChange = onToggleGamificationEnabled
                 )
 
                 TempoSettingsToggle(
                     title = stringResource(R.string.settings_hide_streaks),
                     subtitle = stringResource(R.string.settings_hide_streaks_desc),
                     checked = uiState.hideStreaks,
-                    onCheckedChange = viewModel::toggleHideStreaks
+                    onCheckedChange = onToggleHideStreaks
                 )
             }
         }
