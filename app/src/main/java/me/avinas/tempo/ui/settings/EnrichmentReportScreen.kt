@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,13 +41,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSettingsGroup
 import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSettingsRow
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
 import me.avinas.tempo.ui.components.tempoTileSwatch
-import me.avinas.tempo.ui.theme.GlassBorderSoft
 
 /**
  * Enrichment Report screen.
@@ -144,49 +144,44 @@ fun EnrichmentReportScreen(
                     }
                 }
 
-                // Breakdown
-                GlassCard(variant = GlassCardVariant.LowProminence) {
-                    Column {
+                TempoSettingsGroup {
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_total_tracks),
+                        stats.totalTracks
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_with_art),
+                        stats.withAlbumArt
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_without_art),
+                        stats.withoutAlbumArt
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_enriched),
+                        stats.enriched
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_pending),
+                        stats.pending
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_failed),
+                        stats.failed
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_skipped),
+                        stats.skipped
+                    )
+                    BreakdownRow(
+                        stringResource(R.string.enrichment_report_not_found),
+                        stats.notFound
+                    )
+                    if (stats.notQueued > 0) {
                         BreakdownRow(
-                            stringResource(R.string.enrichment_report_total_tracks),
-                            stats.totalTracks
+                            stringResource(R.string.enrichment_report_not_queued),
+                            stats.notQueued
                         )
-                        Divider()
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_with_art),
-                            stats.withAlbumArt
-                        )
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_without_art),
-                            stats.withoutAlbumArt
-                        )
-                        Divider()
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_enriched),
-                            stats.enriched
-                        )
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_pending),
-                            stats.pending
-                        )
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_failed),
-                            stats.failed
-                        )
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_skipped),
-                            stats.skipped
-                        )
-                        BreakdownRow(
-                            stringResource(R.string.enrichment_report_not_found),
-                            stats.notFound
-                        )
-                        if (stats.notQueued > 0) {
-                            BreakdownRow(
-                                stringResource(R.string.enrichment_report_not_queued),
-                                stats.notQueued
-                            )
-                        }
                     }
                 }
 
@@ -320,20 +315,8 @@ private fun CoverageBar(label: String, percent: Int, summary: String) {
 
 @Composable
 private fun BreakdownRow(label: String, value: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            stringResource(R.string.metric_integer, value),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-@Composable
-private fun Divider() {
-    HorizontalDivider(color = GlassBorderSoft)
+    TempoSettingsRow(
+        title = label,
+        trailing = { Text(stringResource(R.string.metric_integer, value)) }
+    )
 }

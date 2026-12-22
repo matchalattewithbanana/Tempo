@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +68,6 @@ import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
 import me.avinas.tempo.ui.components.tempoTileSwatch
-import me.avinas.tempo.ui.theme.GlassBorderSoft
 
 /**
  * The single "Data & diagnostics" surface: what Tempo sends on its own, and how it is
@@ -304,34 +302,41 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                     )
 
-                    AnalyticsCatalog.entries.forEachIndexed { index, entry ->
-                        if (index > 0) HorizontalDivider(color = GlassBorderSoft)
-                        Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                            Text(
-                                text = entry.event,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = entry.what,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = entry.properties.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = 0.78f
-                                )
-                            )
+                    TempoSettingsGroup {
+                        AnalyticsCatalog.entries.forEach { entry ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(TempoSpacing.medium)) {
+                                    Text(
+                                        text = entry.event,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = entry.what,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(
+                                            alpha = 0.75f
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = entry.properties.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = 0.78f
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
-
                     Text(
                         text = stringResource(R.string.what_we_collect_footer),
                         style = MaterialTheme.typography.bodySmall,
