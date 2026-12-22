@@ -2,13 +2,11 @@ package me.avinas.tempo.designsystem
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -71,7 +69,7 @@ fun TempoSettingsCookie(
         contentColor = foreground,
         shape = MaterialShapes.Cookie9Sided.toShape()
     ) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null) }
+        Icon(icon, contentDescription = null, modifier = Modifier.wrapContentSize())
     }
 }
 
@@ -86,7 +84,7 @@ fun TempoSettingsHeader(
     modifier: Modifier = Modifier,
     status: @Composable (() -> Unit)? = null
 ) {
-    Row(
+    TempoRow(
         modifier.fillMaxWidth().heightIn(min = TempoSettingsTokens.header)
             .padding(vertical = TempoSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +96,10 @@ fun TempoSettingsHeader(
             foreground,
             Modifier.size(TempoSettingsTokens.headerCookie)
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TempoSpacing.tiny)) {
+        TempoColumn(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(TempoSpacing.tiny)
+        ) {
             Text(
                 title,
                 Modifier.semantics {
@@ -124,7 +125,7 @@ fun TempoSettingsSectionHeader(
     modifier: Modifier = Modifier,
     first: Boolean = false
 ) {
-    Row(
+    TempoRow(
         modifier.padding(
             top = if (first) TempoSpacing.small else TempoSpacing.section,
             bottom = TempoSpacing.small
@@ -150,7 +151,7 @@ fun TempoSettingsSectionHeader(
 /** Clipping the visible children keeps the correct outer corners after filtering. */
 @Composable
 fun TempoSettingsGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
+    TempoColumn(
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
         verticalArrangement = Arrangement.spacedBy(TempoSettingsTokens.seam)
     ) { content() }
@@ -179,14 +180,14 @@ fun TempoSettingsRow(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Row(
+        TempoRow(
             action.fillMaxWidth().heightIn(min = TempoSettingsTokens.row)
                 .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium)
         ) {
             leading?.invoke()
-            Column(Modifier.weight(1f)) {
+            TempoColumn(Modifier.weight(1f)) {
                 Text(
                     title,
                     style = MaterialTheme.typography.bodyLarge,
@@ -252,7 +253,7 @@ fun TempoStatusChip(status: TempoStatus, label: String, modifier: Modifier = Mod
         color = scheme.surface,
         shape = TempoShapes.pill
     ) {
-        Row(
+        TempoRow(
             Modifier.heightIn(
                 min = TempoSettingsTokens.chip
             ).padding(horizontal = TempoSpacing.small),
