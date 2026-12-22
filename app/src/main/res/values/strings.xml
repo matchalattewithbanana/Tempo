@@ -2117,7 +2117,7 @@
     <string name="settings_spotify_device_broadcasts_desc">Use Spotify’s local playback broadcasts for real-time device status. Enable the matching option in Spotify’s Playback settings.</string>
     <string name="settings_spotify_verify_now">Verify now</string>
     <string name="settings_spotify_reconnect">Reconnect</string>
-    <string name="settings_spotify_reconnect_done">Spotify disconnected. Tap Spotify to authorize the updated permissions.</string>
+    <string name="settings_spotify_reconnect_done">Spotify disconnected. Sign in again to refresh permissions.</string>
     <string name="settings_spotify_sync_requested">Spotify verification requested</string>
     <string name="settings_spotify_client_id_required">Enter the 32 hexadecimal characters from your Spotify client ID.</string>
     <string name="settings_spotify_no_browser">No browser is available for Spotify login.</string>
@@ -2672,4 +2672,11 @@
     <string name="settings_account_connected">Connected</string>
     <string name="settings_import_providers">Spotify, Last.fm, YouTube Music, Deezer, Apple Music and Musicolet</string>
     <string name="settings_experimental">Experimental</string>
+    <string name="settings_spotify_paste">Paste client ID</string>
+    <string name="settings_spotify_test">Test connection</string>
+    <string name="settings_spotify_test_failed">Couldn\'t verify your Spotify connection. Check your network and try again.</string>
+    <string name="settings_spotify_test_ok">Spotify verified your connection.</string>
+    <string name="settings_spotify_default">Leave the field empty to use the built-in client ID.</string>
+    <string name="settings_spotify_saved">Client ID saved. Test the connection by signing in with Spotify.</string>
+    <string name="settings_spotify_disconnect_message">Disconnect Spotify and stop automatic verification? Your listening history will stay on this device.</string>
 </resources>

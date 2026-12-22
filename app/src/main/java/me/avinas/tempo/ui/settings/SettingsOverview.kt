@@ -60,6 +60,7 @@ internal fun SettingsOverview(
     spotifyConnected: Boolean,
     spotifyAccountLoaded: Boolean,
     isXiaomiDevice: Boolean,
+    onSpotify: () -> Unit = { onSectionSelected(SettingsSection.CONNECTIONS) },
     runtime: SettingsRuntimeStatus = SettingsRuntimeStatus(),
     language: String = "",
     version: String = "",
@@ -201,7 +202,14 @@ internal fun SettingsOverview(
                             } else {
                                 stringResource(R.string.settings_breadcrumb, sectionName, subtitle)
                             },
-                            onClick = { onSettingSelected(entry.group) }
+                            onClick = {
+                                when (entry.titleRes) {
+                                    R.string.settings_spotify_service_title,
+                                    R.string.settings_spotify_client_id_label,
+                                    R.string.settings_spotify_history_verification -> onSpotify()
+                                    else -> onSettingSelected(entry.group)
+                                }
+                            }
                         )
                     }
                     itemsIndexed(
