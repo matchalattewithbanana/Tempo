@@ -449,7 +449,12 @@ class MusicTrackingService : NotificationListenerService() {
                 positionMs,
                 if (playing) 1f else 0f
             ).build()
-        processPlaybackMetadata("com.spotify.music", metadata, playbackState)
+        processPlaybackMetadata(
+            "com.spotify.music",
+            metadata,
+            playbackState,
+            TrackingCapturePath.PLAYER_BROADCAST
+        )
         updateServiceLifecycle()
     }
 
@@ -1017,7 +1022,10 @@ class MusicTrackingService : NotificationListenerService() {
                             pauseCount = state.pauseCount,
                             sessionId = state.sessionId,
                             endTimestamp = window.endMs,
-                            wasInterrupted = true // Mark as recovered/interrupted session
+                            wasInterrupted = true,
+                            trackingCapturePath = "session_recovery",
+                            trackingDurationMethod = "session_recovery",
+                            trackingConfidence = "estimated"
                         )
 
                     // Queue acceptance alone is not a durability acknowledgement:
@@ -1807,7 +1815,8 @@ class MusicTrackingService : NotificationListenerService() {
                         estimatedDurationMs = cachedDuration,
                         accumulatedPositionMs = 0,
                         lastRecordedPosition = 0,
-                        isLikelyMusic = true
+                        isLikelyMusic = true,
+                        capturePath = TrackingCapturePath.NOTIFICATION
                     )
 
                 // Atomic put - thread-safe even without the outer lock
@@ -2585,6 +2594,14 @@ class MusicTrackingService : NotificationListenerService() {
                 seekCount = session.seekCount,
                 positionUpdatesCount = session.positionUpdatesCount,
                 wasInterrupted = session.wasInterrupted,
+                trackingCapturePath = session.capturePath?.wireValue,
+                trackingDurationMethod = "elapsed_playback",
+                trackingConfidence = when (session.capturePath) {
+                    TrackingCapturePath.MEDIA_SESSION, TrackingCapturePath.PLAYER_BROADCAST ->
+                        "player_reported"
+                    TrackingCapturePath.NOTIFICATION -> "inferred"
+                    null -> null
+                },
                 volumeLevel =
                 (
                     getSystemService(
@@ -2749,14 +2766,16 @@ class MusicTrackingService : NotificationListenerService() {
         processPlaybackMetadata(
             controller.packageName,
             controller.metadata,
-            controller.playbackState
+            controller.playbackState,
+            TrackingCapturePath.MEDIA_SESSION
         )
     }
 
     private fun processPlaybackMetadata(
         packageName: String,
         metadata: MediaMetadata?,
-        playbackState: PlaybackState?
+        playbackState: PlaybackState?,
+        capturePath: TrackingCapturePath
     ) {
         if (shouldPauseForBattery()) {
             SpotifyBroadcastPresence.clearForPackage(packageName)
@@ -3096,7 +3115,8 @@ class MusicTrackingService : NotificationListenerService() {
                         lastKnownPosition = currentPosition,
                         lastRecordedPosition = currentPosition,
                         accumulatedPositionMs = 0,
-                        isLikelyMusic = true
+                        isLikelyMusic = true,
+                        capturePath = capturePath
                     )
 
                 // Add to playback states immediately so we start tracking time

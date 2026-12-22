@@ -133,6 +133,31 @@ class RestoreStagingStoreInstrumentedTest {
     }
 
     @Test
+    fun preservesTrackingProvenanceInStagedRestore() = runBlocking {
+        val legacy = ListeningEvent(
+            track_id = 1,
+            timestamp = 1000,
+            playDuration = 95_000,
+            completionPercentage = 50,
+            source = "com.spotify.music"
+        )
+        val tracked = legacy.copy(
+            timestamp = 200_000,
+            trackingCapturePath = "media_session",
+            trackingDurationMethod = "elapsed_playback",
+            trackingConfidence = "player_reported"
+        )
+        store.writeBatch {
+            store.stage(legacy)
+            store.stage(tracked)
+        }
+        val restored = mutableListOf<ListeningEvent>()
+        store.forEachEventWithEvidence { event, _ -> restored.add(event) }
+
+        assertEquals(listOf(legacy, tracked), restored)
+    }
+
+    @Test
     fun repairsReadableArchiveSummariesWithoutChangingBlob() = runBlocking {
         val blob = java.nio.ByteBuffer.allocate(
             20

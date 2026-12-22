@@ -636,27 +636,36 @@ internal class BackupDatabaseRestorer(
     private fun ListeningEvent.withProvenanceFrom(
         preferred: ListeningEvent,
         fallback: ListeningEvent
-    ) = if (
-        preferred.importBatchId != null ||
-        preferred.timestampBasis != null ||
-        preferred.durationBasis != null ||
-        preferred.skipBasis != null ||
-        preferred.importFlags != null
-    ) {
-        copy(
-            importBatchId = preferred.importBatchId,
-            timestampBasis = preferred.timestampBasis,
-            durationBasis = preferred.durationBasis,
-            skipBasis = preferred.skipBasis,
-            importFlags = preferred.importFlags
-        )
-    } else {
-        copy(
-            importBatchId = fallback.importBatchId,
-            timestampBasis = fallback.timestampBasis,
-            durationBasis = fallback.durationBasis,
-            skipBasis = fallback.skipBasis,
-            importFlags = fallback.importFlags
+    ): ListeningEvent {
+        val imported = if (
+            preferred.importBatchId != null ||
+            preferred.timestampBasis != null ||
+            preferred.durationBasis != null ||
+            preferred.skipBasis != null ||
+            preferred.importFlags != null
+        ) {
+            preferred
+        } else {
+            fallback
+        }
+        val tracking = if (
+            preferred.trackingCapturePath != null ||
+            preferred.trackingDurationMethod != null ||
+            preferred.trackingConfidence != null
+        ) {
+            preferred
+        } else {
+            fallback
+        }
+        return copy(
+            importBatchId = imported.importBatchId,
+            timestampBasis = imported.timestampBasis,
+            durationBasis = imported.durationBasis,
+            skipBasis = imported.skipBasis,
+            importFlags = imported.importFlags,
+            trackingCapturePath = tracking.trackingCapturePath,
+            trackingDurationMethod = tracking.trackingDurationMethod,
+            trackingConfidence = tracking.trackingConfidence
         )
     }
 

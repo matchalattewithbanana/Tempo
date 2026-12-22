@@ -493,6 +493,36 @@ class TempoExportJsonCodecRoundTripTest {
             )
         }
 
+    @Test
+    fun `full backup round trips provenance alongside legacy plays`() = runBlocking {
+        val legacy = event(1, 1)
+        val tracked = event(1, 2).copy(
+            trackingCapturePath = "media_session",
+            trackingDurationMethod = "elapsed_playback",
+            trackingConfidence = "player_reported"
+        )
+        val buffer = Buffer()
+        var emitted = false
+        JsonWriter.of(buffer).use { writer ->
+            codec.write(
+                writer = writer,
+                shell = sampleShell(),
+                eventPages = {
+                    if (emitted) null else listOf(legacy, tracked).also { emitted = true }
+                },
+                archivePages = { null }
+            )
+        }
+
+        val actual = mutableListOf<ListeningEvent>()
+        codec.read(
+            JsonReader.of(buffer),
+            TempoExportJsonCodec.StreamHandlers(onListeningEvent = { actual.add(it) })
+        )
+
+        assertEquals(listOf(legacy, tracked), actual)
+    }
+
     @Test fun `legacy rows are delivered with empty evidence to the new handler`() = runBlocking {
         val events = mutableListOf<ListeningEvent>()
         codec.read(
