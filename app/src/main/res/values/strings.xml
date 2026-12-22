@@ -2696,4 +2696,7 @@
     <string name="settings_protection_step_3">Open recent apps and drag Tempo down to lock it</string>
     <string name="settings_protection_step_4">Security › Boost speed › Lock applications</string>
     <string name="settings_protection_step_5">Developer options for advanced users</string>
+    <string name="home_listening_rhythm">Listening rhythm</string>
+    <string name="home_ranking_tracks">Top tracks</string>
+    <string name="home_ranking_artists">Top artists</string>
 </resources>

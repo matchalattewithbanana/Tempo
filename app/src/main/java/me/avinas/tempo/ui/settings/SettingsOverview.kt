@@ -331,7 +331,7 @@ private fun SettingsHomeTiles(
         )
     ) + SettingsSection.browseOrder.filterNot { it == tracking }.map { section ->
         val summary = when (section) {
-            SettingsSection.GENERAL -> language
+            SettingsSection.GENERAL -> language.ifBlank { stringResource(section.descriptionRes) }
             SettingsSection.CONNECTIONS -> when {
                 runtime.spotifyConnected && lastFmConnected -> stringResource(
                     R.string.settings_both_connected
