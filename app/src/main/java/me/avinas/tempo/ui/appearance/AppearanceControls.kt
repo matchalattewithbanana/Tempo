@@ -339,26 +339,7 @@ internal fun AppearancePresetCard(
     // preview cards on tap caused layout shifts and abrupt visual flashes.
     val shape = MaterialTheme.shapes.extraLarge
     val previewInnerShape = MaterialTheme.shapes.large
-    val label = when (preset) {
-        AppearancePreset.ABYSS -> stringResource(R.string.appearance_abyss)
-        AppearancePreset.OBSIDIAN_GOLD -> stringResource(R.string.appearance_gold)
-        AppearancePreset.AURORA -> stringResource(R.string.appearance_aurora)
-        AppearancePreset.GLACIER -> stringResource(R.string.appearance_glacier)
-        AppearancePreset.EMBER -> stringResource(R.string.appearance_ember)
-        AppearancePreset.SOLSTICE -> stringResource(R.string.appearance_solstice)
-        AppearancePreset.VERDANT -> stringResource(R.string.appearance_verdant)
-        AppearancePreset.SLATE -> stringResource(R.string.appearance_slate)
-        AppearancePreset.MIDNIGHT_BLOOM -> stringResource(R.string.appearance_midnight_bloom)
-        AppearancePreset.SAKURA -> stringResource(R.string.appearance_sakura)
-        AppearancePreset.MATCHA -> stringResource(R.string.appearance_matcha)
-        AppearancePreset.COBALT -> stringResource(R.string.appearance_cobalt)
-        AppearancePreset.PORCELAIN -> stringResource(R.string.appearance_porcelain)
-        AppearancePreset.TERRACOTTA -> stringResource(R.string.appearance_terracotta)
-        AppearancePreset.CITRINE -> stringResource(R.string.appearance_citrine)
-        AppearancePreset.MOCHA -> stringResource(R.string.appearance_mocha)
-        AppearancePreset.LAGOON -> stringResource(R.string.appearance_lagoon)
-        AppearancePreset.LILAC -> stringResource(R.string.appearance_lilac)
-    }
+    val label = presetLabel(preset)
     val description = when (preset) {
         AppearancePreset.ABYSS -> stringResource(R.string.appearance_abyss_desc)
         AppearancePreset.OBSIDIAN_GOLD -> stringResource(R.string.appearance_gold_desc)
@@ -684,4 +665,26 @@ internal fun appearanceToneLabel(tone: AppearanceTone): Int = when (tone) {
     AppearanceTone.OLED -> R.string.appearance_oled
     AppearanceTone.LIGHT -> R.string.appearance_light
     AppearanceTone.SYSTEM -> R.string.appearance_system
+}
+
+@Composable
+internal fun presetLabel(preset: AppearancePreset): String = when (preset) {
+    AppearancePreset.ABYSS -> stringResource(R.string.appearance_abyss)
+    AppearancePreset.OBSIDIAN_GOLD -> stringResource(R.string.appearance_gold)
+    AppearancePreset.AURORA -> stringResource(R.string.appearance_aurora)
+    AppearancePreset.GLACIER -> stringResource(R.string.appearance_glacier)
+    AppearancePreset.EMBER -> stringResource(R.string.appearance_ember)
+    AppearancePreset.SOLSTICE -> stringResource(R.string.appearance_solstice)
+    AppearancePreset.VERDANT -> stringResource(R.string.appearance_verdant)
+    AppearancePreset.SLATE -> stringResource(R.string.appearance_slate)
+    AppearancePreset.MIDNIGHT_BLOOM -> stringResource(R.string.appearance_midnight_bloom)
+    AppearancePreset.SAKURA -> stringResource(R.string.appearance_sakura)
+    AppearancePreset.MATCHA -> stringResource(R.string.appearance_matcha)
+    AppearancePreset.COBALT -> stringResource(R.string.appearance_cobalt)
+    AppearancePreset.PORCELAIN -> stringResource(R.string.appearance_porcelain)
+    AppearancePreset.TERRACOTTA -> stringResource(R.string.appearance_terracotta)
+    AppearancePreset.CITRINE -> stringResource(R.string.appearance_citrine)
+    AppearancePreset.MOCHA -> stringResource(R.string.appearance_mocha)
+    AppearancePreset.LAGOON -> stringResource(R.string.appearance_lagoon)
+    AppearancePreset.LILAC -> stringResource(R.string.appearance_lilac)
 }

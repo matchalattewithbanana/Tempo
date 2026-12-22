@@ -40,21 +40,12 @@ internal fun DataSettingsSection(
     ) {
         item(key = SettingsGroup.DATA_BACKUPS.itemKey) {
             SettingsSectionHeader(stringResource(R.string.settings_data_backup_section))
-            val backupStatus = if (!backupOverview.isGoogleDriveEnabled) {
-                R.string.settings_backup_overview_disabled
-            } else {
-                when (backupOverview.lastBackupStatus) {
-                    BackupStatus.NEVER -> R.string.settings_backup_overview_never
-                    BackupStatus.SUCCESS -> R.string.settings_backup_overview_success
-                    BackupStatus.FAILED -> R.string.settings_backup_overview_failed
-                    BackupStatus.IN_PROGRESS -> R.string.settings_backup_overview_running
-                }
-            }
+            val backupStatus = backupOverview.statusLabel()
             val backupSubtitle = backupOverview.lastBackupTime
                 ?.takeIf { it > 0L && it <= System.currentTimeMillis() }
                 ?.let { timestamp ->
                     val formatted = DateFormat.getDateTimeInstance(
-                        DateFormat.SHORT,
+                        DateFormat.MEDIUM,
                         DateFormat.SHORT
                     ).format(Date(timestamp))
                     stringResource(R.string.settings_backup_overview_last_success, formatted)

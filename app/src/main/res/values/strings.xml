@@ -1731,7 +1731,7 @@
     <string name="settings_category_browse">Choose an area</string>
     <string name="settings_category_general">General</string>
     <string name="settings_category_general_desc">Profile, language and notifications</string>
-    <string name="settings_category_tracking">Music tracking</string>
+    <string name="settings_category_tracking">Tracking health</string>
     <string name="settings_category_tracking_desc">Player access, filtering and battery protection</string>
     <string name="settings_category_connections">Connections &amp; sync</string>
     <string name="settings_category_connections_desc">Spotify, Last.fm and desktop connections</string>
@@ -1747,8 +1747,8 @@
     <string name="settings_health_permission_required">Permission needed before listening can be detected</string>
     <string name="settings_health_waiting">Waiting for the listener to connect</string>
     <string name="settings_health_stale">No recent listener heartbeat; check background protection</string>
-    <string name="settings_health_connected">Connected recently; not proof that a play was saved</string>
-    <string name="settings_health_last_signal">Last player signal</string>
+    <string name="settings_health_connected">Listener connected</string>
+    <string name="settings_health_last_signal">Last player activity</string>
     <string name="settings_health_just_now">Just now</string>
     <string name="settings_health_minutes_ago">%1$d minutes ago</string>
     <string name="settings_health_no_signal">No player callback recorded yet</string>
@@ -2653,4 +2653,20 @@
     <string name="history_include_inferred_tracking_description">Include plays inferred from notifications or recovered after an interruption.</string>
     <string name="history_tracking_inferred">Inferred from notification</string>
     <string name="history_tracking_recovered">Estimated after interruption</string>
+    <string name="settings_days_ago">%1$d d ago</string>
+    <string name="settings_hours_ago">%1$d h ago</string>
+    <string name="settings_hours_minutes_ago">%1$d h %2$d min ago</string>
+    <string name="settings_min_ago">%1$d min ago</string>
+    <string name="settings_fix">Fix</string>
+    <string name="settings_idle">Idle</string>
+    <string name="settings_possible_outage">Possible outage</string>
+    <string name="settings_listener_connected">Listener connected</string>
+    <string name="settings_access_needed">Access needed</string>
+    <string name="settings_last_activity_summary">Last activity: %1$s</string>
+    <string name="settings_both_connected">Spotify and Last.fm connected</string>
+    <string name="settings_spotify_active">Spotify connected</string>
+    <string name="settings_lastfm_active">Last.fm connected</string>
+    <string name="settings_no_accounts">No music accounts connected</string>
+    <string name="settings_version_summary">Version %1$s</string>
+    <string name="settings_breadcrumb">%1$s › %2$s</string>
 </resources>

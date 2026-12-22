@@ -256,6 +256,11 @@ fun SettingsScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (settingsSection == null) {
                     SettingsOverview(
+                        runtime = runtimeStatus,
+                        language = currentLanguageSubtitle,
+                        version = versionName,
+                        backup = backupOverview,
+                        lastFmConnected = uiState.isLastFmConnected,
                         query = settingsSearch,
                         onQueryChange = { settingsSearch = it },
                         listState = settingsScrollState,

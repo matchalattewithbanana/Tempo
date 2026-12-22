@@ -449,6 +449,13 @@ constructor(
      */
     suspend fun observeRuntimeStatus(section: SettingsSection?) {
         when (section) {
+            null -> {
+                refreshConnectionsRuntimeStatus()
+                while (true) {
+                    refreshTrackingRuntimeStatus()
+                    delay(RUNTIME_STATUS_REFRESH_MS)
+                }
+            }
             SettingsSection.TRACKING -> {
                 while (true) {
                     refreshTrackingRuntimeStatus()

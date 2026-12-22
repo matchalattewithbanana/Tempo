@@ -48,18 +48,10 @@ internal fun TrackingSettingsSection(
         modifier = modifier
     ) {
         item(key = SettingsGroup.TRACKING_SOURCE.itemKey) {
-            val trackingHealth = trackingHeartbeat?.let { heartbeat ->
-                evaluateTrackingHealth(
-                    permissionGranted = notificationListenerGranted,
-                    listenerConnected = heartbeat.listenerConnected,
-                    lastHeartbeatAtMs = heartbeat.lastServiceAliveAt,
-                    lastNotificationCallbackAtMs = heartbeat.lastNotificationCallbackAt,
-                    lastMediaSessionCallbackAtMs = heartbeat.lastMediaSessionCallbackAt,
-                    nowMs = trackingStatusCheckedAt,
-                    lastListenerConnectedAtMs = heartbeat.lastListenerConnectedAt,
-                    lastListenerDisconnectedAtMs = heartbeat.lastListenerDisconnectedAt
-                )
-            }
+            val trackingHealth = trackingHeartbeat?.health(
+                notificationListenerGranted,
+                trackingStatusCheckedAt
+            )
             val listenerStatus = stringResource(
                 when (trackingHealth?.listenerState) {
                     null -> R.string.ui_loading
@@ -80,23 +72,17 @@ internal fun TrackingSettingsSection(
                         showArrow = false
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsOption(
+                    val (status, label) = activityStatus(trackingHealth?.activity())
+                    me.avinas.tempo.designsystem.TempoSettingsRow(
                         title = stringResource(R.string.settings_health_last_signal),
-                        subtitle = trackingHealth?.lastPlayerSignalAgeMs?.let { ageMs ->
-                            val minutes = ageMs / 60_000L
-                            if (minutes < 1L) {
-                                stringResource(R.string.settings_health_just_now)
-                            } else {
-                                stringResource(R.string.settings_health_minutes_ago, minutes)
-                            }
-                        } ?: stringResource(
-                            if (trackingHealth == null) {
-                                R.string.ui_loading
-                            } else {
-                                R.string.settings_health_no_signal
-                            }
-                        ),
-                        showArrow = false
+                        subtitle = if (trackingHealth ==
+                            null
+                        ) {
+                            stringResource(R.string.ui_loading)
+                        } else {
+                            playerActivityLabel(trackingHealth.lastPlayerSignalAgeMs)
+                        },
+                        trailing = { me.avinas.tempo.designsystem.TempoStatusChip(status, label) }
                     )
                     trackingHealth?.listenerGap?.let { gap ->
                         val format = DateFormat.getDateFormat(context)

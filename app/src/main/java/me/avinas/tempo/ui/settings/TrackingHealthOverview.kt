@@ -59,3 +59,26 @@ internal fun evaluateTrackingHealth(
 
 private fun ageAt(nowMs: Long, eventAtMs: Long): Long? =
     if (eventAtMs <= 0L || eventAtMs > nowMs) null else nowMs - eventAtMs
+
+internal enum class PlayerActivity { ACTIVE, IDLE, POSSIBLE_OUTAGE, ACCESS_REQUIRED }
+
+internal fun TrackingHealthOverview.activity(): PlayerActivity = when {
+    listenerState == TrackingListenerState.PERMISSION_REQUIRED -> PlayerActivity.ACCESS_REQUIRED
+    listenerState != TrackingListenerState.CONNECTED -> PlayerActivity.POSSIBLE_OUTAGE
+    lastPlayerSignalAgeMs == null ||
+        lastPlayerSignalAgeMs >= TrackingServiceHeartbeat.HEARTBEAT_INTERVAL_MS ->
+        PlayerActivity.IDLE
+    else -> PlayerActivity.ACTIVE
+}
+
+internal fun TrackingServiceHeartbeat.Snapshot.health(granted: Boolean, now: Long) =
+    evaluateTrackingHealth(
+        granted,
+        listenerConnected,
+        lastServiceAliveAt,
+        lastNotificationCallbackAt,
+        lastMediaSessionCallbackAt,
+        now,
+        lastListenerConnectedAt,
+        lastListenerDisconnectedAt
+    )
