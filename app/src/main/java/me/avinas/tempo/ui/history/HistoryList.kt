@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -470,7 +471,8 @@ private fun TrackingGaps(gaps: List<TrackingServiceHeartbeat.Gap>) {
     val context = LocalContext.current
     val date = DateFormat.getDateFormat(context)
     val time = DateFormat.getTimeFormat(context)
-    fun stamp(ms: Long): String = context.getString(
+    val resources = LocalResources.current
+    fun stamp(ms: Long): String = resources.getString(
         R.string.settings_health_gap_datetime,
         date.format(Date(ms)),
         time.format(Date(ms))
