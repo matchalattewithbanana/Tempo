@@ -2640,6 +2640,10 @@
     <string name="settings_health_gap_active">Disconnected since %1$s</string>
     <string name="settings_health_gap_closed">%1$s to %2$s</string>
     <string name="settings_health_gap_datetime">%1$s, %2$s</string>
+    <string name="tracking_trace_totals">Since recording began\nPlays finalized before saving  %1$d\nListener disconnects  %2$d\nMusic detected during gaps  %3$d\nOlder trace records discarded  %4$d</string>
+    <string name="history_listener_gap">Tracking disconnected. Some plays may be missing.</string>
+    <string name="history_hide_gaps">Show latest interruption</string>
+    <string name="history_more_gaps">Show recent interruptions</string>
     <string name="tracking_trace_record">Record a tracking trace</string>
     <string name="tracking_trace_description">Keeps recent playback signals in memory without song or player names. Turn this off to clear the trace.</string>
     <string name="tracking_trace_save">Save tracking trace</string>

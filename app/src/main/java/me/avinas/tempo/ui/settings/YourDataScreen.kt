@@ -449,6 +449,17 @@ private fun TrackingTraceControls(viewModel: DiagnosticsViewModel, uiState: Diag
         enabled = !uiState.trackingTraceExportBusy
     )
     if (enabled) {
+        val totals by viewModel.trackingTraceSummary.collectAsStateWithLifecycle()
+        Text(
+            text = stringResource(
+                R.string.tracking_trace_totals,
+                totals.finalized,
+                totals.disconnects,
+                totals.musicGaps,
+                totals.dropped
+            ),
+            style = MaterialTheme.typography.bodyMedium
+        )
         OutlinedButton(
             onClick = { saveTrace.launch("tempo-tracking-trace.jsonl") },
             enabled = !uiState.trackingTraceExportBusy

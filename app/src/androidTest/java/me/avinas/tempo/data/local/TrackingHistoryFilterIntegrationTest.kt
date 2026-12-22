@@ -16,8 +16,19 @@ class TrackingHistoryFilterIntegrationTest {
     @Test
     fun filtersBeforePagingWithoutHidingLegacyAndImportedPlays() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build().use { database ->
-            val trackId = database.trackDao().insert(Track(title = "Song", artist = "Artist"))
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val trackId = database.trackDao().insert(
+                Track(
+                    title = "Song",
+                    artist = "Artist",
+                    album = null,
+                    duration = 120_000L,
+                    albumArtUrl = null,
+                    spotifyId = null,
+                    musicbrainzId = null
+                )
+            )
             val base = ListeningEvent(
                 track_id = trackId,
                 timestamp = 1L,
@@ -58,6 +69,8 @@ class TrackingHistoryFilterIntegrationTest {
                 )
                     .map { it.timestamp }
             )
+        } finally {
+            database.close()
         }
     }
 }

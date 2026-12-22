@@ -467,6 +467,7 @@ class MusicTrackingService : NotificationListenerService() {
         serviceScope.launch(Dispatchers.Main) {
             TrackingTrace.local.enabled.collectLatest { enabled ->
                 if (!enabled) return@collectLatest
+                recordPowerState()
                 trackingOverlapEvidence = TrackingOverlapEvidence { activePlayers ->
                     TrackingTrace.local.record(
                         TrackingTrace.Event.PLAYER_OVERLAP,
@@ -2546,6 +2547,8 @@ class MusicTrackingService : NotificationListenerService() {
             }
         }
 
+        session.traceFinalized(playDuration)
+
         // Completion is unknown when the player never supplied a reliable
         // track duration. Guessing a typical 3.5-minute song can mislabel
         // genuine listens as full plays or skips.
@@ -3228,12 +3231,27 @@ class MusicTrackingService : NotificationListenerService() {
     inner class PackageSpecificCallback(private val packageName: String) :
         MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            TrackingTrace.local.record(
-                TrackingTrace.Event.PLAYER_STATE,
-                state = state?.state,
-                positionMs = state?.position,
-                speed = state?.playbackSpeed
-            )
+            val trace = TrackingTrace.local
+            if (trace.enabled.value) {
+                val info = runCatching { mediaSessions[packageName]?.playbackInfo }.getOrNull()
+                trace.record(
+                    TrackingTrace.Event.PLAYER_STATE,
+                    remote = info?.let {
+                        it.playbackType ==
+                            MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+                    },
+                    muted = info?.takeIf {
+                        it.maxVolume > 0 &&
+                            it.volumeControl != android.media.VolumeProvider.VOLUME_CONTROL_FIXED
+                    }?.let {
+                        it.currentVolume ==
+                            0
+                    },
+                    state = state?.state,
+                    positionMs = state?.position,
+                    speed = state?.playbackSpeed
+                )
+            }
             TrackingServiceHeartbeat.markMediaSessionCallback(applicationContext)
             mediaSessions[packageName]?.let { controller ->
                 processMediaControllerState(controller)
@@ -3719,17 +3737,21 @@ class MusicTrackingService : NotificationListenerService() {
     @Volatile
     private var cachedPauseOnLowBattery: Boolean = true
 
-    /**
-     * Returns true if tracking should be paused because:
-     *   1. The user has "Pause tracking on low battery" enabled (default: true).
-     *   2. The device is unplugged and at or below [BatteryUtils.CRITICAL_BATTERY_LEVEL] (20%).
-     *
-     * Uses [BatteryUtils]' shared cached implementation (refreshed every 2 minutes) so
-     * there is no duplicate BatteryManager polling across the app.
-     */
+    private fun recordPowerState() {
+        val trace = TrackingTrace.local
+        if (!trace.enabled.value) return
+        val power = BatteryUtils.snapshot(this)
+        val event = if (power.externallyPowered) {
+            TrackingTrace.Event.EXTERNAL_POWER
+        } else {
+            TrackingTrace.Event.ON_BATTERY
+        }
+        trace.record(event, state = power.level)
+    }
 
     /** Battery broadcasts already arrive in this running service; no foreground-service restart. */
     private fun applyBatteryPolicy() {
+        recordPowerState()
         serviceScope.launch {
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (shouldPauseForBattery()) {

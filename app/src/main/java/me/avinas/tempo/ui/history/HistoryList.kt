@@ -1,5 +1,6 @@
 package me.avinas.tempo.ui.history
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,17 +49,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.dao.HistoryItem
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.service.TrackingServiceHeartbeat
 import me.avinas.tempo.ui.components.CachedAsyncImage
 import me.avinas.tempo.ui.components.LoadErrorNotice
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
@@ -195,6 +200,10 @@ fun HistoryListContent(
     onClearSearch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val gaps by remember(context) {
+        TrackingServiceHeartbeat.observeGaps(context.applicationContext)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     // NOTE: no manual scroll-to-item clamp here. The previous workaround
     // computed its own item count and issued requestScrollToItem() mid-fling,
     // fighting the fling's remeasure and triggering the subcompose
@@ -212,6 +221,9 @@ fun HistoryListContent(
             modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 960.dp).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (gaps.isNotEmpty() && searchQuery.isBlank()) {
+                item(key = "tracking_gaps") { TrackingGaps(gaps) }
+            }
             // View Mode Toggle Banner (only show if user has archive data in SEPARATED mode)
             if (hasArchiveData && viewMode == HistoryViewMode.SEPARATED) {
                 item(key = "view_mode_banner") {
@@ -447,6 +459,54 @@ fun HistoryListContent(
                     ) {
                         Text(stringResource(R.string.history_load_more_archive))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackingGaps(gaps: List<TrackingServiceHeartbeat.Gap>) {
+    val context = LocalContext.current
+    val date = DateFormat.getDateFormat(context)
+    val time = DateFormat.getTimeFormat(context)
+    fun stamp(ms: Long): String = context.getString(
+        R.string.settings_health_gap_datetime,
+        date.format(Date(ms)),
+        time.format(Date(ms))
+    )
+    var expanded by remember { mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.history_listener_gap),
+                style = MaterialTheme.typography.titleSmall
+            )
+            for (gap in if (expanded) gaps else gaps.take(1)) {
+                Text(
+                    text = if (gap.end == null) {
+                        stringResource(R.string.settings_health_gap_active, stamp(gap.start))
+                    } else {
+                        stringResource(
+                            R.string.settings_health_gap_closed,
+                            stamp(gap.start),
+                            stamp(gap.end)
+                        )
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            if (gaps.size > 1) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.history_hide_gaps else R.string.history_more_gaps
+                        )
+                    )
                 }
             }
         }

@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from summarize_tracking_trace import compare_plays, summarize
+from summarize_tracking_trace import audit, compare_plays, summarize
 
 
 def trace(*records, dropped=0):
@@ -11,6 +11,52 @@ def trace(*records, dropped=0):
 
 
 class TrackingTraceSummaryTest(unittest.TestCase):
+    def test_replay_respects_pauses_concurrent_sessions_and_recovery(self):
+        rows = [{"version": 1, "dropped": 2}]
+        for elapsed, handle, edge, attrs in [
+            (0, 5, "PAUSED", {}),
+            (1, 6, "STARTED", {"state": 1, "duration_ms": 200}),
+            (10, 7, "STARTED", {"state": 0, "duration_ms": 0}),
+            (20, 7, "RESUMED", {}),
+            (25, 7, "RESUMED", {}),
+            (30, 6, "PAUSED", {}),
+            (40, 6, "PAUSED", {}),
+            (50, 7, "FINALIZED", {"duration_ms": 30}),
+            (60, 6, "RESUMED", {}),
+            (70, 6, "FINALIZED", {"duration_ms": 230}),
+            (71, 8, "STARTED", {"state": 1, "duration_ms": 0}),
+        ]:
+            rows.append(dict(elapsed_ms=elapsed, session=handle, event="SESSION_" + edge, **attrs))
+        result = summarize(map(json.dumps, rows))
+        self.assertEqual(result, summarize(map(json.dumps, rows)))
+        self.assertEqual(result["sessions_missing_start"], 1)
+        self.assertEqual(result["sessions_without_finalization"], 1)
+        self.assertEqual(result["replayed_sessions"], [
+            dict(session=7, elapsed_play_ms=30, finalized_ms=30, difference_ms=0),
+            dict(session=6, elapsed_play_ms=239, finalized_ms=230, difference_ms=-9),
+        ])
+        with self.assertRaises(ValueError):
+            summarize(map(json.dumps, rows + [dict(rows[-2], elapsed_ms=72)]))
+
+    def test_shadow_budget_counts_only_closed_intervals(self):
+        rows = [{"version": 1, "dropped": 0}]
+        for elapsed, active in [(10, 2), (13, 3), (18, 1), (30, 2)]:
+            rows.append(dict(elapsed_ms=elapsed, state=active, event="PLAYER_OVERLAP"))
+        result = summarize(map(json.dumps, rows))
+        self.assertEqual(13, result["shadow_excess_player_ms"])
+        self.assertTrue(result["overlap_open_at_end"])
+
+    def test_slo_limits_use_worst_sample_and_require_evidence(self):
+        empty = compare_plays([])
+        measurements = ['{"detection_ms":120000,"history_delay_ms":2000}', '{"history_delay_ms":2001}']
+        result = audit(empty, measurements)
+        self.assertEqual("unmeasured", result["recall_percent"]["status"])
+        self.assertEqual("pass", result["detection_ms"]["status"])
+        self.assertEqual("fail", result["history_delay_ms"]["status"])
+        self.assertEqual("unmeasured", result["order_mismatches"]["status"])
+        with self.assertRaises(ValueError):
+            audit(empty, ['{"recall_percent":100}'])
+
     def test_compares_missing_duplicate_and_unmatched_plays(self):
         rows = [
             {"expected_ms": 50000, "observed_ms": [52000, 50000]},
