@@ -1,6 +1,12 @@
 package me.avinas.tempo.service
 
 import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * Lightweight process-independent heartbeat for the notification listener.
@@ -12,6 +18,7 @@ import android.content.Context
 object TrackingServiceHeartbeat {
     private const val PREFS_NAME = "tempo_tracking_service_heartbeat"
 
+    private const val KEY_RECENT_GAPS = "recent_listener_gaps"
     private const val KEY_LISTENER_CONNECTED = "listener_connected"
     private const val KEY_LAST_SERVICE_CREATED_AT = "last_service_created_at"
     private const val KEY_LAST_SERVICE_ALIVE_AT = "last_service_alive_at"
@@ -45,8 +52,17 @@ object TrackingServiceHeartbeat {
 
     @Synchronized
     fun markListenerConnected(context: Context, now: Long = System.currentTimeMillis()) {
-        prefs(context).edit()
-            .putBoolean(KEY_LISTENER_CONNECTED, true)
+        val store = prefs(context)
+        val gaps = recentGaps(store)
+        val edit = store.edit()
+        if (gaps.firstOrNull()?.end == null && gaps.isNotEmpty()) {
+            val current = gaps.first()
+            edit.putString(
+                KEY_RECENT_GAPS,
+                encode(listOf(current.copy(end = maxOf(now, current.start))) + gaps.drop(1))
+            )
+        }
+        edit.putBoolean(KEY_LISTENER_CONNECTED, true)
             .putLong(KEY_LAST_LISTENER_CONNECTED_AT, now)
             .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
             .apply()
@@ -60,9 +76,42 @@ object TrackingServiceHeartbeat {
             .putLong(KEY_LAST_SERVICE_ALIVE_AT, now)
         if (store.getBoolean(KEY_LISTENER_CONNECTED, false)) {
             edit.putLong(KEY_LAST_LISTENER_DISCONNECTED_AT, now)
+            edit.putString(KEY_RECENT_GAPS, encode(listOf(Gap(now, null)) + recentGaps(store)))
         }
         edit.apply()
     }
+
+    internal data class Gap(val start: Long, val end: Long?)
+
+    internal fun encode(gaps: List<Gap>) = gaps.take(20).joinToString(",") {
+        "${it.start}:${it.end ?: 0L}"
+    }
+
+    internal fun decode(value: String): List<Gap> = value.split(',').take(20).mapNotNull { row ->
+        val start = row.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+        val end = row.substringAfter(':', "").toLongOrNull() ?: return@mapNotNull null
+        if (start <= 0L || (end != 0L && end < start)) return@mapNotNull null
+        Gap(start, end.takeIf { it > 0L })
+    }
+
+    private fun recentGaps(store: SharedPreferences): List<Gap> {
+        store.getString(KEY_RECENT_GAPS, null)?.let { return decode(it) }
+        val start = store.getLong(KEY_LAST_LISTENER_DISCONNECTED_AT, 0L)
+        if (start <= 0L) return emptyList()
+        val end = store.getLong(KEY_LAST_LISTENER_CONNECTED_AT, 0L).takeIf { it >= start }
+        if (end == null && store.getBoolean(KEY_LISTENER_CONNECTED, false)) return emptyList()
+        return listOf(Gap(start, end))
+    }
+
+    internal fun observeGaps(context: Context) = callbackFlow {
+        val store = prefs(context)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_RECENT_GAPS || key == null) trySend(recentGaps(store))
+        }
+        store.registerOnSharedPreferenceChangeListener(listener)
+        trySend(recentGaps(store))
+        awaitClose { store.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate().flowOn(Dispatchers.IO)
 
     fun markNotificationCallback(context: Context, now: Long = System.currentTimeMillis()) =
         markCallback(context, KEY_LAST_NOTIFICATION_CALLBACK_AT, now)

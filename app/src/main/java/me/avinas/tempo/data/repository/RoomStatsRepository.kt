@@ -2035,14 +2035,16 @@ class RoomStatsRepository @Inject constructor(
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        includeInferredTracking: Boolean
     ): PaginatedResult<HistoryItem> {
         // Construct separate cache key for each filter combination
         val rangeKey = "${timeRange?.name}_${startTime}_$endTime"
         val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
-        val key = "history_${rangeKey}_${queryKey}_${skipKey}_${filterKey}_${page}_$pageSize"
+        val key = "history_${rangeKey}_${queryKey}_${skipKey}_${filterKey}_" +
+            "${page}_${pageSize}_$includeInferredTracking"
 
         return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val finalStartTime = startTime ?: timeRange?.getStartTimestamp()
@@ -2057,7 +2059,8 @@ class RoomStatsRepository @Inject constructor(
                 filterPodcasts = filterPodcasts,
                 filterAudiobooks = filterAudiobooks,
                 limit = pageSize,
-                offset = offset
+                offset = offset,
+                includeInferredTracking = includeInferredTracking
             )
 
             // Infer hasMore from page saturation to avoid running filtered count
@@ -2082,14 +2085,15 @@ class RoomStatsRepository @Inject constructor(
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        includeInferredTracking: Boolean
     ): PaginatedResult<HistoryItem> {
         val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key =
             "history_live_${queryKey}_${startTime}_${endTime}_" +
-                "${skipKey}_${filterKey}_${page}_$pageSize"
+                "${skipKey}_${filterKey}_${page}_${pageSize}_$includeInferredTracking"
 
         return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val offset = page * pageSize
@@ -2102,7 +2106,8 @@ class RoomStatsRepository @Inject constructor(
                 filterPodcasts = filterPodcasts,
                 filterAudiobooks = filterAudiobooks,
                 limit = pageSize,
-                offset = offset
+                offset = offset,
+                includeInferredTracking = includeInferredTracking
             )
 
             val hasMore = items.size == pageSize
@@ -2125,14 +2130,15 @@ class RoomStatsRepository @Inject constructor(
         filterPodcasts: Boolean,
         filterAudiobooks: Boolean,
         page: Int,
-        pageSize: Int
+        pageSize: Int,
+        includeInferredTracking: Boolean
     ): PaginatedResult<HistoryItem> {
         val queryKey = StatsCacheKeyParts.text(searchQuery)
         val skipKey = if (includeSkips) "with_skips" else "no_skips"
         val filterKey = "pod${if (filterPodcasts) 1 else 0}_audio${if (filterAudiobooks) 1 else 0}"
         val key =
             "history_lastfm_${queryKey}_${startTime}_${endTime}_" +
-                "${skipKey}_${filterKey}_${page}_$pageSize"
+                "${skipKey}_${filterKey}_${page}_${pageSize}_$includeInferredTracking"
 
         return getCached(key, StatsHistoryWindow(startTime, endTime)) {
             val offset = page * pageSize
@@ -2145,7 +2151,8 @@ class RoomStatsRepository @Inject constructor(
                 filterPodcasts = filterPodcasts,
                 filterAudiobooks = filterAudiobooks,
                 limit = pageSize,
-                offset = offset
+                offset = offset,
+                includeInferredTracking = includeInferredTracking
             )
 
             val hasMore = items.size == pageSize

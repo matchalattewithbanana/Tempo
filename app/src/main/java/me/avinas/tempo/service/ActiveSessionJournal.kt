@@ -32,6 +32,7 @@ internal class ActiveSessionJournal(
         this(SessionPersistence(context.applicationContext), scope, awaitPreviousRun)
     private val checkpointMutex = Mutex()
     private var autoSaveJob: Job? = null
+    private var activeCadence = false
 
     // Accessed only under checkpointMutex; null means no acknowledged snapshot.
     private var lastCheckpoint: Map<String, SessionState>? = null
@@ -70,14 +71,18 @@ internal class ActiveSessionJournal(
         }
     }
 
+    @Synchronized
     fun ensureAutoSave(sessions: () -> Collection<PlaybackSession>) {
-        if (autoSaveJob?.isActive == true) return
+        val playing = sessions().any { it.isPlaying }
+        if (autoSaveJob?.isActive == true && activeCadence == playing) return
+        autoSaveJob?.cancel()
+        activeCadence = playing
         autoSaveJob =
             scope.launch {
                 // First checkpoint is immediate; the interval is only for ongoing progress.
                 checkpointCurrent(sessions)
                 while (isActive) {
-                    delay(AUTO_SAVE_INTERVAL_MS)
+                    delay(if (playing) PLAYING_INTERVAL_MS else PAUSED_INTERVAL_MS)
                     val snapshot = sessions()
                     if (snapshot.isEmpty()) break
                     checkpointCurrent(sessions)
@@ -85,6 +90,7 @@ internal class ActiveSessionJournal(
             }
     }
 
+    @Synchronized
     fun stopAutoSaveAndCheckpoint(sessions: () -> Collection<PlaybackSession>) {
         // Null means this idle state was already finalized. Avoid a SharedPreferences commit on
         // every notification/lifecycle update while nothing is playing.
@@ -94,6 +100,7 @@ internal class ActiveSessionJournal(
         scope.launch { checkpointCurrent(sessions) }
     }
 
+    @Synchronized
     fun cancelAutoSave() {
         autoSaveJob?.cancel()
         autoSaveJob = null
@@ -175,6 +182,7 @@ internal class ActiveSessionJournal(
 
     private companion object {
         const val TAG = "ActiveSessionJournal"
-        const val AUTO_SAVE_INTERVAL_MS = 30_000L
+        const val PLAYING_INTERVAL_MS = 10_000L
+        const val PAUSED_INTERVAL_MS = 30_000L
     }
 }

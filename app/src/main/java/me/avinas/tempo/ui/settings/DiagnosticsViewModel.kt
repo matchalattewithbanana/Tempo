@@ -61,6 +61,7 @@ class DiagnosticsViewModel @Inject constructor(
     val uiState: StateFlow<DiagnosticsUiState> = _uiState.asStateFlow()
 
     private val trackingTrace = TrackingTrace.local
+    internal val trackingTraceSummary = trackingTrace.summary
     val trackingTraceEnabled = trackingTrace.enabled
 
     private var refreshJob: Job? = null

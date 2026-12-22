@@ -339,7 +339,8 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        includeInferredTracking: Boolean = true
     ): PaginatedResult<HistoryItem>
 
     /**
@@ -354,7 +355,8 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        includeInferredTracking: Boolean = true
     ): PaginatedResult<HistoryItem>
 
     /**
@@ -368,7 +370,8 @@ interface StatsRepository {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         page: Int = 0,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        includeInferredTracking: Boolean = true
     ): PaginatedResult<HistoryItem>
 
     // Detail Screens

@@ -52,5 +52,121 @@ candidate when possible, and the trace records only the number of active
 sessions when the decision or count changes. This evaluates the rule
 without changing how Tempo counts plays.
 
-The device oracle, metadata corpus, app and OEM validation, and rollout of
-playback arbitration remain open.
+For supported YouTube players, a trace also marks when the proposed
+metadata cleaner would produce a different title or artist. The candidate
+preserves version qualifiers and needs album or recording evidence before
+changing how Tempo links a play to a track. The trace contains only the
+marker.
+
+Run `python3 scripts/summarize_tracking_trace.py tempo-tracking-trace.jsonl`
+to measure the observed disconnect windows and their overlap with Android's
+music activity. The report separates incomplete windows and reports dropped
+records explicitly.
+
+The device oracle, real-title corpus, app and OEM validation, and rollout
+of playback arbitration remain open.
+
+## Capture and reconciliation checks
+
+History shows inferred notification plays and estimated recovery plays by
+default. The playback filter can hide those rows. Legacy rows with unknown
+provenance stay visible. Filtering runs before pagination.
+
+The reconciliation suite exercises both arrival orders and both batch orders.
+A matched first-party export with a positive measured duration takes precedence
+over an inferred or recovered Android play. Player-reported Android plays and
+legacy rows keep their existing precedence. Source observations survive a
+replacement. The match window and the identity of each source observation
+stay independent of this decision.
+
+The journal requests a checkpoint every ten seconds during playback and every
+thirty seconds while paused. It skips writes for identical snapshots. The
+virtual-time test measures the scheduled checkpoint. Real process loss also
+depends on storage latency and Android scheduling.
+
+## Device evidence still needed
+
+Use the same playback sequence with trace recording disabled and enabled.
+Record Android version, device, player version, charging state, elapsed time,
+energy usage and the known play boundaries alongside each redacted export.
+Compare captured plays against that reference for recall, extra plays, and
+median and 95th percentile duration error. Measure the delay to History and
+the last durable checkpoint separately. A trace only covers the interval
+when the service was running. Count dropped records and incomplete intervals
+separately when evaluating outages.
+
+The trace and synthetic test results alone cannot establish the field targets.
+The per-player matrix needs real recordings and the YouTube preview needs a
+reviewed corpus of 1,000 titles before promotion.
+
+## Comparing a scripted run
+
+Use `python3 scripts/summarize_tracking_trace.py trace.jsonl --reference plays.jsonl`.
+The optional reference file contains one JSON object per independently matched
+play, in milliseconds. Match each observed play to at most one reference.
+Keep observations in capture order. Use an empty list for missed plays and
+a null expectation for unrelated extra plays.
+
+```jsonl
+{"expected_ms":60000,"observed_ms":[61000,61000]}
+{"expected_ms":30000,"observed_ms":[]}
+{"expected_ms":null,"observed_ms":[32000]}
+```
+
+Recall divides matched references by expected plays. Extra rate divides
+duplicates and unmatched plays by observed plays. Duration error uses the
+first matching observation and reports the median and nearest-rank p95.
+An undefined metric is null. The trace report flags changes of at least one
+second in wall time relative to elapsed time between consecutive samples.
+All outage intervals use elapsed time.
+
+## Session replay and field checks
+
+Start recording before starting playback. Each new session gets a temporary
+number scoped to that recording. Sessions that were already open have no
+number and do not contribute to the finalization counter. A start carries the
+initial playing state (1 for playing, 0 for paused) and any recovered duration.
+The summary adds the elapsed intervals between resume and pause edges, then
+compares this total with the duration finalized before persistence. A difference
+can reflect duration capping or the time between measurement and recording.
+Finalization does not establish that Room committed a play. A missing start
+or missing finalization is reported separately. Short plays can end without
+finalization. Ring eviction can leave only part of a session.
+
+While enabled, Diagnostics displays counts since recording began. The export
+covers only the retained ring. Player callbacks may indicate remote playback
+and zero reported volume on adjustable routes. Neither signal establishes
+audibility. Power events carry battery percentage at recording start and
+policy changes. Shadow excess time sums the elapsed time for each simultaneous
+player beyond the first between observed overlap edges. Open intervals have
+no assumed end. These observations leave playback counting rules unchanged.
+
+History shows the latest listener interruption with an expandable list of up
+to 20 recent interruptions on this installation. Only start and reconnect
+timestamps are retained. A listener interruption can occur during silence.
+An abrupt process death without a disconnect callback can leave no marker.
+
+For scheduled CI, the clock test adds 256 random seeds to the 64 fixed seeds.
+To check reviewed YouTube metadata, set the test environment variable
+`TEMPO_REVIEWED_TITLES` to a local UTF-8 TSV with no header. Each row contains
+input title, input artist, expected title and expected artist. The test
+requires at least 1,000 distinct input pairs and 99% exact pair accuracy.
+Without that corpus the check is skipped. Keep the file outside the repository.
+
+For an audit, add `--measurements device.jsonl` to the reference command.
+Record independent observations from the same run. Use one or more fields per
+row, omit unknown measurements and report zero only after checking.
+
+| Field | Observation |
+| --- | --- |
+| `detection_ms` | Audible outage onset to first detection |
+| `recovery_or_nudge_ms` | Outage onset to recovery or a visible prompt |
+| `kill_loss_ms` | Known listening time lost after forced termination and recovery |
+| `history_delay_ms` | Playback end to visible persisted play |
+| `order_mismatches` | Different outcomes when reversing matched live and import order |
+| `unexplained_gaps` | Known outages without a corresponding explanation |
+
+The report evaluates worst observed values alongside the independent play
+comparison and labels missing evidence unmeasured. Keep results separate by
+player version, OEM, Android API and power state. Repeat each matrix cell
+after player updates. Exclude truncated traces from field certification.

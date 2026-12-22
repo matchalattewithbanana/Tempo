@@ -13,7 +13,9 @@ internal object ListeningEventReconciliation {
     data class Slot(
         val play: ListeningImportPolicy.Play,
         val existingId: Long? = null,
-        val trackId: Long
+        val trackId: Long,
+        val trackingConfidence: String? = null,
+        val durationBasis: String? = null
     )
 
     class Candidates(private val equivalentByTrackId: Map<Long, List<Long>>) {
@@ -75,7 +77,9 @@ internal object ListeningEventReconciliation {
     fun shouldReplace(
         conflict: Slot,
         incoming: ListeningImportPolicy.Play,
-        replaceExistingOnMatch: Boolean
+        replaceExistingOnMatch: Boolean,
+        incomingConfidence: String? = null,
+        incomingDurationBasis: String? = null
     ): Boolean {
         if (conflict.existingId == null) return false
         val sameSource = incoming.source == conflict.play.source
@@ -86,8 +90,37 @@ internal object ListeningEventReconciliation {
         ) {
             return false
         }
+        // Resolve only an already matched pair. Provenance never widens the search window.
+        if (isInferredAndroid(conflict.play, conflict.trackingConfidence) &&
+            isMeasuredExport(incoming, incomingDurationBasis)
+        ) {
+            return true
+        }
+        if (isMeasuredExport(conflict.play, conflict.durationBasis) &&
+            isInferredAndroid(incoming, incomingConfidence)
+        ) {
+            return false
+        }
         return incoming.authority > conflict.play.authority ||
             replaceExistingOnMatch && sameSource && incoming.authority == conflict.play.authority
+    }
+
+    private fun isMeasuredExport(play: ListeningImportPolicy.Play, basis: String?): Boolean =
+        play.profile == SourceProfile.FIRST_PARTY_EXPORT && basis == "measured" && play.duration > 0
+
+    private fun isInferredAndroid(play: ListeningImportPolicy.Play, confidence: String?): Boolean =
+        play.profile == SourceProfile.OBSERVED_ANDROID &&
+            (confidence == "inferred" || confidence == "estimated")
+
+    // Process the winner first within an incoming batch, where new slots have no database ID.
+    private fun batchPriority(event: ListeningEvent, play: ListeningImportPolicy.Play): Int = when {
+        isMeasuredExport(play, event.durationBasis) ->
+            SourceProfile.FIRST_PARTY_EXPORT.authority +
+                2
+        isInferredAndroid(play, event.trackingConfidence) ->
+            SourceProfile.FIRST_PARTY_EXPORT.authority +
+                1
+        else -> play.authority
     }
 
     data class Plan(
@@ -148,7 +181,7 @@ internal object ListeningEventReconciliation {
                 .map { it to ListeningImportPolicy.Play(it) }
                 .sortedWith(
                     compareByDescending<Pair<ListeningEvent, ListeningImportPolicy.Play>> {
-                        it.second.authority
+                        batchPriority(it.first, it.second)
                     }.thenBy { it.second.timestamp }
                 )
 
@@ -178,7 +211,14 @@ internal object ListeningEventReconciliation {
             }
             var carried: Set<Observation> = emptySet()
             if (conflict != null) {
-                if (!shouldReplace(conflict, play, replaceExistingOnMatch)) {
+                val replace = shouldReplace(
+                    conflict,
+                    play,
+                    replaceExistingOnMatch,
+                    event.trackingConfidence,
+                    event.durationBasis
+                )
+                if (!replace) {
                     claim(conflict, observation)
                     skipped++
                     continue
@@ -189,7 +229,12 @@ internal object ListeningEventReconciliation {
             }
 
             toInsert += event
-            val inserted = Slot(play = play, trackId = event.track_id)
+            val inserted = Slot(
+                play = play,
+                trackId = event.track_id,
+                trackingConfidence = event.trackingConfidence,
+                durationBasis = event.durationBasis
+            )
             candidates.add(inserted)
             insertedSlots.add(inserted)
             if (conflict != null) {

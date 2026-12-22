@@ -89,7 +89,8 @@ internal data class PlaybackSession(
     // FIX: Flag to track if we've received the first valid position update
     // This prevents the initial position from being counted as played time
     var hasReceivedInitialPosition: Boolean = false,
-    val capturePath: TrackingCapturePath? = null
+    val capturePath: TrackingCapturePath? = null,
+    private val trace: TrackingTrace = TrackingTrace.local
 ) {
     val startOffsetMinutes = DeviceTimeZone.offsetMinutesAt(startTimestamp, clock.deviceZone())
 
@@ -124,6 +125,18 @@ internal data class PlaybackSession(
     // Recovered or explicitly supplied playtime; do not treat later media
     // position advances as wall-clock minutes (seeks and 2x speed differ).
     private val recoveredListeningMs: Long = accumulatedPositionMs.coerceAtLeast(0L)
+    private val traceHandle = trace.startSession(isPlaying, recoveredListeningMs)
+
+    fun traceFinalized(durationMs: Long) {
+        traceHandle?.let {
+            trace.record(
+                TrackingTrace.Event.SESSION_FINALIZED,
+                handle = it,
+                durationMs = durationMs
+            )
+        }
+    }
+
     private var wallClockPlayedMs: Long = 0L
 
     private val startedElapsedMs = clock.elapsedTimeMillis()
@@ -312,6 +325,7 @@ internal data class PlaybackSession(
             lastPauseElapsedMs = elapsed
             lastStateChangeElapsedMs = elapsed
             isPlaying = false
+            traceHandle?.let { trace.record(TrackingTrace.Event.SESSION_PAUSED, handle = it) }
             pauseCount++
             lastPauseTimestamp = clock.wallTimeMillis()
             Log.d("PlaybackSession", "Paused '$title' (pause #$pauseCount)")
@@ -339,6 +353,7 @@ internal data class PlaybackSession(
             }
 
             isPlaying = true
+            traceHandle?.let { trace.record(TrackingTrace.Event.SESSION_RESUMED, handle = it) }
             lastResumeMonotonicMs = elapsed
             lastStateChangeElapsedMs = elapsed
             // Reset position update time so we don't accumulate the pause gap

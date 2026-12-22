@@ -467,8 +467,7 @@ class MusicTrackingService : NotificationListenerService() {
         serviceScope.launch(Dispatchers.Main) {
             TrackingTrace.local.enabled.collectLatest { enabled ->
                 if (!enabled) return@collectLatest
-                val audioManager =
-                    getSystemService(AudioManager::class.java) ?: return@collectLatest
+                recordPowerState()
                 trackingOverlapEvidence = TrackingOverlapEvidence { activePlayers ->
                     TrackingTrace.local.record(
                         TrackingTrace.Event.PLAYER_OVERLAP,
@@ -956,7 +955,8 @@ class MusicTrackingService : NotificationListenerService() {
                             ?: getOrInsertTrack(
                                 state.trackTitle,
                                 state.trackArtist,
-                                state.trackAlbum
+                                state.trackAlbum,
+                                sourcePackage = state.packageName
                             ).id
                     check(trackId > 0L) { "Could not resolve recovered session track" }
 
@@ -1741,7 +1741,13 @@ class MusicTrackingService : NotificationListenerService() {
                 // A notification refresh does not prove that a paused player resumed.
                 // Prefer its actual MediaSession state when available.
                 when (controllerState) {
-                    PlaybackState.STATE_PAUSED -> {
+                    PlaybackState.STATE_PAUSED,
+                    PlaybackState.STATE_BUFFERING,
+                    PlaybackState.STATE_CONNECTING,
+                    PlaybackState.STATE_ERROR,
+                    PlaybackState.STATE_SKIPPING_TO_NEXT,
+                    PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+                    PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> {
                         if (session.isPlaying) {
                             session.pause()
                             serviceScope.launch {
@@ -1826,7 +1832,8 @@ class MusicTrackingService : NotificationListenerService() {
                 // Asynchronously resolve and insert track before persisting child records
                 serviceScope.launch {
                     try {
-                        val track = getOrInsertTrack(title, artist, album)
+                        val track =
+                            getOrInsertTrack(title, artist, album, sourcePackage = packageName)
                         newSession.trackId = track.id
 
                         // Try to get duration from track or enriched metadata
@@ -1919,8 +1926,16 @@ class MusicTrackingService : NotificationListenerService() {
         title: String,
         artist: String,
         album: String?,
+        sourcePackage: String,
         metadata: LocalMediaMetadata? = null
     ): Track {
+        val trace = TrackingTrace.local
+        if (trace.enabled.value &&
+            YouTubeTrackingMetadata.preview(sourcePackage, title, artist) != null
+        ) {
+            trace.record(TrackingTrace.Event.YOUTUBE_METADATA_CANDIDATE)
+        }
+
         val cleanTitle =
             me.avinas.tempo.utils.ArtistParser
                 .cleanTrackTitle(title)
@@ -2427,7 +2442,12 @@ class MusicTrackingService : NotificationListenerService() {
             if (trackId == null) {
                 // Try to find the track by title/artist as a last resort
                 try {
-                    val track = getOrInsertTrack(session.title, session.artist, session.album)
+                    val track = getOrInsertTrack(
+                        session.title,
+                        session.artist,
+                        session.album,
+                        sourcePackage = session.packageName
+                    )
                     Log.d(
                         TAG,
                         "Found/created track ${track.id} for deferred save of '${session.title}'"
@@ -2526,6 +2546,8 @@ class MusicTrackingService : NotificationListenerService() {
                 }
             }
         }
+
+        session.traceFinalized(playDuration)
 
         // Completion is unknown when the player never supplied a reliable
         // track duration. Guessing a typical 3.5-minute song can mislabel
@@ -2812,6 +2834,16 @@ class MusicTrackingService : NotificationListenerService() {
                 }
             }
             return
+        }
+
+        // Transient player states can arrive with missing or next-track metadata.
+        // Freeze the existing clock before identity matching can discard the callback.
+        if (state != null && state != PlaybackState.STATE_PLAYING) {
+            val current = playbackStates[packageName]
+            if (current?.isPlaying == true) {
+                current.pause()
+                serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
+            }
         }
 
         // Need metadata to process further
@@ -3129,7 +3161,13 @@ class MusicTrackingService : NotificationListenerService() {
                         val richMetadata =
                             LocalMediaMetadata.fromMediaMetadata(metadata, packageName)
                                 ?: localMetadata
-                        val track = getOrInsertTrack(title, artist, album, richMetadata)
+                        val track = getOrInsertTrack(
+                            title,
+                            artist,
+                            album,
+                            sourcePackage = packageName,
+                            metadata = richMetadata
+                        )
                         newSession.trackId = track.id
                         Log.d(TAG, "Track ID ${track.id} assigned for '$title' (via MediaSession)")
 
@@ -3193,12 +3231,27 @@ class MusicTrackingService : NotificationListenerService() {
     inner class PackageSpecificCallback(private val packageName: String) :
         MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            TrackingTrace.local.record(
-                TrackingTrace.Event.PLAYER_STATE,
-                state = state?.state,
-                positionMs = state?.position,
-                speed = state?.playbackSpeed
-            )
+            val trace = TrackingTrace.local
+            if (trace.enabled.value) {
+                val info = runCatching { mediaSessions[packageName]?.playbackInfo }.getOrNull()
+                trace.record(
+                    TrackingTrace.Event.PLAYER_STATE,
+                    remote = info?.let {
+                        it.playbackType ==
+                            MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+                    },
+                    muted = info?.takeIf {
+                        it.maxVolume > 0 &&
+                            it.volumeControl != android.media.VolumeProvider.VOLUME_CONTROL_FIXED
+                    }?.let {
+                        it.currentVolume ==
+                            0
+                    },
+                    state = state?.state,
+                    positionMs = state?.position,
+                    speed = state?.playbackSpeed
+                )
+            }
             TrackingServiceHeartbeat.markMediaSessionCallback(applicationContext)
             mediaSessions[packageName]?.let { controller ->
                 processMediaControllerState(controller)
@@ -3684,17 +3737,21 @@ class MusicTrackingService : NotificationListenerService() {
     @Volatile
     private var cachedPauseOnLowBattery: Boolean = true
 
-    /**
-     * Returns true if tracking should be paused because:
-     *   1. The user has "Pause tracking on low battery" enabled (default: true).
-     *   2. The device is unplugged and at or below [BatteryUtils.CRITICAL_BATTERY_LEVEL] (20%).
-     *
-     * Uses [BatteryUtils]' shared cached implementation (refreshed every 2 minutes) so
-     * there is no duplicate BatteryManager polling across the app.
-     */
+    private fun recordPowerState() {
+        val trace = TrackingTrace.local
+        if (!trace.enabled.value) return
+        val power = BatteryUtils.snapshot(this)
+        val event = if (power.externallyPowered) {
+            TrackingTrace.Event.EXTERNAL_POWER
+        } else {
+            TrackingTrace.Event.ON_BATTERY
+        }
+        trace.record(event, state = power.level)
+    }
 
     /** Battery broadcasts already arrive in this running service; no foreground-service restart. */
     private fun applyBatteryPolicy() {
+        recordPowerState()
         serviceScope.launch {
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (shouldPauseForBattery()) {

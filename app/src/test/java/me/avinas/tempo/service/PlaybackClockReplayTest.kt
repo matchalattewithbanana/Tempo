@@ -55,7 +55,11 @@ class PlaybackClockReplayTest {
 
     @Test
     fun seededTracesReplayDeterministicallyAfterClockChanges() {
-        for (seed in 0..63) {
+        val seeds = (0..63).toMutableList()
+        if (System.getenv("GITHUB_EVENT_NAME") == "schedule") {
+            seeds.addAll(List(256) { Random.nextInt() })
+        }
+        for (seed in seeds) {
             val first = replay(seed)
             assertEquals("seed $seed", first, replay(seed))
             assertTrue(first.completion in 0..100)
@@ -99,6 +103,56 @@ class PlaybackClockReplayTest {
             -300,
             session(Clock(winter, zone = ZoneId.of("America/New_York"))).startOffsetMinutes
         )
+    }
+
+    @Test
+    fun gaplessAndCrossfadeShadowTimeExcludesSimultaneousPlayback() {
+        for (overlap in listOf(0L, 3000L, 8000L, 12000L)) {
+            val clock = Clock(1_700_000_000_000L)
+            val edges = mutableListOf<Pair<Long, Int>>()
+            val evidence = TrackingOverlapEvidence { edges.add(clock.elapsed to it) }
+            val first = session(clock)
+            evidence.sample(listOfNotNull(first.overlapCandidate()))
+            clock.advance(60000L - overlap)
+            if (overlap == 0L) first.pause()
+            val second =
+                PlaybackSession("second", "B", "Artist", null, clock = clock, isPlaying = true)
+            evidence.sample(listOfNotNull(first.overlapCandidate(), second.overlapCandidate()))
+            clock.advance(overlap)
+            first.pause()
+            evidence.sample(listOfNotNull(first.overlapCandidate(), second.overlapCandidate()))
+            clock.advance(60000L - overlap)
+            second.pause()
+            val excluded = if (overlap == 0L) {
+                assertTrue(edges.isEmpty())
+                0L
+            } else {
+                assertEquals(listOf(2, 1), edges.map { it.second })
+                edges.last().first - edges.first().first
+            }
+            val observed =
+                first.calculateCurrentPlayDuration() + second.calculateCurrentPlayDuration()
+            assertEquals(120000L, observed)
+            assertEquals(clock.elapsed - 1000L, observed - excluded)
+        }
+    }
+
+    @Test
+    fun repeatedTracksAndSixHourInterruptionsNeverCountPausedTime() {
+        val clock = Clock(1_700_000_000_000L)
+        for (length in listOf(10000L, 25000L, 31000L, 180000L)) {
+            repeat(10) {
+                val play = session(clock)
+                clock.advance(length / 2)
+                play.pause()
+                clock.advance(21600000L)
+                play.resume()
+                clock.advance(length / 2)
+                play.pause()
+                assertEquals(length, play.calculateCurrentPlayDuration())
+                assertEquals(21600000L, play.totalPauseDurationMs)
+            }
+        }
     }
 
     private fun replay(seed: Int): Result {

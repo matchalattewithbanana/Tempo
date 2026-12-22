@@ -257,6 +257,7 @@ class HistoryViewModel @Inject constructor(
                         startTime = currentState.rangeStart(),
                         endTime = null,
                         includeSkips = currentState.showSkips,
+                        includeInferredTracking = currentState.includeInferredTracking,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
                         page = page
@@ -268,6 +269,7 @@ class HistoryViewModel @Inject constructor(
                         startTime = currentState.rangeStart(),
                         endTime = null,
                         includeSkips = currentState.showSkips,
+                        includeInferredTracking = currentState.includeInferredTracking,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
                         page = page
@@ -299,6 +301,7 @@ class HistoryViewModel @Inject constructor(
                         startTime = currentState.rangeStart(),
                         endTime = null,
                         includeSkips = currentState.showSkips,
+                        includeInferredTracking = currentState.includeInferredTracking,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
                         page = page
@@ -368,7 +371,7 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
-    fun onFilterChanged(rangeDays: Int?, showSkips: Boolean) {
+    fun onFilterChanged(rangeDays: Int?, showSkips: Boolean, includeInferredTracking: Boolean) {
         searchJob?.cancel()
         // Deliberate (the filter sheet was applied), unlike the per-keystroke search callback.
         tracker.track(FeatureFirstUsed(TempoFeature.HISTORY_FILTER))
@@ -377,6 +380,7 @@ class HistoryViewModel @Inject constructor(
                 rangeDays = rangeDays,
                 searchPending = false,
                 showSkips = showSkips,
+                includeInferredTracking = includeInferredTracking,
                 page = 0,
                 rawItems = emptyList(),
                 groupedItems = emptyMap(),
@@ -523,6 +527,7 @@ class HistoryViewModel @Inject constructor(
                         startTime = currentState.rangeStart(),
                         endTime = null,
                         includeSkips = currentState.showSkips,
+                        includeInferredTracking = currentState.includeInferredTracking,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
                         page = page
@@ -569,6 +574,7 @@ class HistoryViewModel @Inject constructor(
                         startTime = currentState.rangeStart(),
                         endTime = null,
                         includeSkips = currentState.showSkips,
+                        includeInferredTracking = currentState.includeInferredTracking,
                         filterPodcasts = filterPodcasts,
                         filterAudiobooks = filterAudiobooks,
                         page = page
@@ -645,6 +651,7 @@ class HistoryViewModel @Inject constructor(
                     startTime = currentState.rangeStart(),
                     endTime = null,
                     includeSkips = currentState.showSkips,
+                    includeInferredTracking = currentState.includeInferredTracking,
                     filterPodcasts = filterPodcasts,
                     filterAudiobooks = filterAudiobooks,
                     page = page

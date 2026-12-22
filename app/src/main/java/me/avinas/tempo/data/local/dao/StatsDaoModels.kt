@@ -58,7 +58,8 @@ data class HistoryItem(
     val album: String?,
     val content_type: String = "MUSIC",
     val album_art_url: String?,
-    val source: String = ""
+    val source: String = "",
+    val trackingConfidence: String? = null
 )
 
 data class YearStatsRaw(val play_count: Int, val total_time_ms: Long, val unique_artists: Int)

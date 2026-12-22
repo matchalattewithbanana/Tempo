@@ -55,6 +55,47 @@ class TrackingTraceTest {
         assertFalse(records[2].containsKey("speed"))
     }
 
+    @Test
+    fun sessionEdgesAreAnonymousAndCannotCrossRecordings() {
+        val recorder = TrackingTrace(clock)
+        recorder.setEnabled(true)
+        val session =
+            PlaybackSession(
+                "private.package",
+                "private title",
+                "private artist",
+                null,
+                clock = clock,
+                trace = recorder
+            )
+        session.resume()
+        session.resume()
+        clock.elapsed += 31000L
+        session.pause()
+        session.pause()
+        session.traceFinalized(session.calculateCurrentPlayDuration())
+        val dump = StringWriter().also(recorder::writeTo).toString()
+        assertFalse(dump.contains("private"))
+        assertFalse(dump.contains(session.sessionId))
+        assertEquals(4, dump.lines().count { it.contains("\"session\":1") })
+        assertEquals(1, dump.lines().count { it.contains("\"duration_ms\":31000") })
+        assertEquals(1L, recorder.summary.value.finalized)
+        recorder.setEnabled(false)
+        recorder.setEnabled(true)
+        session.resume()
+        assertEquals(TrackingTrace.Summary(), recorder.summary.value)
+        assertEquals(1, StringWriter().also(recorder::writeTo).toString().trim().lines().size)
+    }
+
+    @Test
+    fun recentInterruptionsAreBoundedAndMalformedIntervalsAreIgnored() {
+        val gaps = listOf(TrackingServiceHeartbeat.Gap(500L, null)) +
+            (30L downTo 1L).map { TrackingServiceHeartbeat.Gap(it, it + 1L) }
+        val encoded = TrackingServiceHeartbeat.encode(gaps)
+        assertEquals(gaps.take(20), TrackingServiceHeartbeat.decode(encoded))
+        assertEquals(gaps.take(1), TrackingServiceHeartbeat.decode("oops,0:1,5:3,500:0"))
+    }
+
     private fun export(): List<Map<*, *>> = StringWriter().also(trace::writeTo)
         .toString().lineSequence().filter(String::isNotBlank).map { line ->
             JsonReader.of(Buffer().writeUtf8(line)).use { it.readJsonValue() as Map<*, *> }
