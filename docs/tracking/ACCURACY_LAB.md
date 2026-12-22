@@ -98,3 +98,24 @@ separately when evaluating outages.
 The trace and synthetic test results alone cannot establish the field targets.
 The per-player matrix needs real recordings and the YouTube preview needs a
 reviewed corpus of 1,000 titles before promotion.
+
+## Comparing a scripted run
+
+Use `python3 scripts/summarize_tracking_trace.py trace.jsonl --reference plays.jsonl`.
+The optional reference file contains one JSON object per independently matched
+play, in milliseconds. Match each observed play to at most one reference.
+Keep observations in capture order. Use an empty list for missed plays and
+a null expectation for unrelated extra plays.
+
+```jsonl
+{"expected_ms":60000,"observed_ms":[61000,61000]}
+{"expected_ms":30000,"observed_ms":[]}
+{"expected_ms":null,"observed_ms":[32000]}
+```
+
+Recall divides matched references by expected plays. Extra rate divides
+duplicates and unmatched plays by observed plays. Duration error uses the
+first matching observation and reports the median and nearest-rank p95.
+An undefined metric is null. The trace report flags changes of at least one
+second in wall time relative to elapsed time between consecutive samples.
+All outage intervals use elapsed time.

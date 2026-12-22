@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter
 import json
+from statistics import median
 from pathlib import Path
 
 
@@ -25,6 +26,8 @@ def summarize(lines):
     listener_disconnect_durations = []
     music_gap_durations = []
     counts = Counter()
+    clock_corrections = []
+    previous_drift = None
 
     for line in rows:
         if not line.strip():
@@ -36,6 +39,14 @@ def summarize(lines):
         if elapsed < last_elapsed:
             raise ValueError("elapsed_ms must be in recording order")
         last_elapsed = elapsed
+        if "wall_delta_ms" in event:
+            wall = event["wall_delta_ms"]
+            if type(wall) is not int:
+                raise ValueError("wall_delta_ms must be an integer")
+            drift = wall - elapsed
+            if previous_drift is not None and abs(drift - previous_drift) >= 1000:
+                clock_corrections.append(drift - previous_drift)
+            previous_drift = drift
 
         match event["event"]:
             case "LISTENER_DISCONNECTED":
@@ -57,6 +68,7 @@ def summarize(lines):
 
     return {
         "records_dropped": dropped,
+        "clock_corrections_ms": clock_corrections,
         "listener_disconnect_durations_ms": listener_disconnect_durations,
         "listener_disconnect_open_at_end": listener_disconnected_at is not None,
         "music_during_disconnect_durations_ms": music_gap_durations,
@@ -67,13 +79,54 @@ def summarize(lines):
     }
 
 
+def compare_plays(lines):
+    """Score independently matched reference plays, counting each extra observation once."""
+    expected = matched = observed = 0
+    errors = []
+    for line in lines:
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if not isinstance(row, dict) or "expected_ms" not in row:
+            raise ValueError("Each reference row requires expected_ms")
+        actual = row.get("observed_ms")
+        if not isinstance(actual, list):
+            raise ValueError("observed_ms must be a list")
+        for duration in actual:
+            nonnegative_int(duration, "observed_ms")
+        observed += len(actual)
+        if row["expected_ms"] is None:
+            continue
+        duration = nonnegative_int(row["expected_ms"], "expected_ms")
+        expected += 1
+        if actual:
+            matched += 1
+            errors.append(abs(actual[0] - duration))
+
+    errors.sort()
+    return {
+        "expected_plays": expected,
+        "observed_plays": observed,
+        "missing_plays": expected - matched,
+        "extra_plays": observed - matched,
+        "recall_percent": 100 * matched / expected if expected else None,
+        "extra_percent": 100 * (observed - matched) / observed if observed else None,
+        "median_error_ms": median(errors) if errors else None,
+        "p95_error_ms": errors[(95 * len(errors) - 1) // 100] if errors else None,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path)
+    parser.add_argument("--reference", type=Path, help="Independently matched play rows in JSON Lines")
     args = parser.parse_args()
     try:
         with args.trace.open(encoding="utf-8") as lines:
             report = summarize(lines)
+        if args.reference:
+            with args.reference.open(encoding="utf-8") as lines:
+                report["play_comparison"] = compare_plays(lines)
     except (OSError, ValueError) as failure:
         parser.error(str(failure))
     print(json.dumps(report, indent=2))

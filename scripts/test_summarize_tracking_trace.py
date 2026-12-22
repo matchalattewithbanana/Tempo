@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from summarize_tracking_trace import summarize
+from summarize_tracking_trace import compare_plays, summarize
 
 
 def trace(*records, dropped=0):
@@ -11,6 +11,32 @@ def trace(*records, dropped=0):
 
 
 class TrackingTraceSummaryTest(unittest.TestCase):
+    def test_compares_missing_duplicate_and_unmatched_plays(self):
+        rows = [
+            {"expected_ms": 50000, "observed_ms": [52000, 50000]},
+            {"expected_ms": 40000, "observed_ms": []},
+            {"expected_ms": 30000, "observed_ms": [27000]},
+            {"expected_ms": None, "observed_ms": [10000]},
+        ]
+        report = compare_plays(map(json.dumps, rows))
+        self.assertEqual(report["missing_plays"], 1)
+        self.assertEqual(report["extra_plays"], 2)
+        self.assertEqual(report["extra_percent"], 50)
+        self.assertAlmostEqual(report["recall_percent"], 200 / 3)
+        self.assertEqual(report["median_error_ms"], 2500)
+        self.assertEqual(report["p95_error_ms"], 3000)
+        self.assertIsNone(compare_plays([])["recall_percent"])
+
+    def test_wall_clock_jump_does_not_change_the_elapsed_window(self):
+        rows = [
+            {"version": 1, "dropped": 0},
+            {"elapsed_ms": 0, "wall_delta_ms": 0, "event": "LISTENER_DISCONNECTED"},
+            {"elapsed_ms": 5000, "wall_delta_ms": -3595000, "event": "LISTENER_CONNECTED"},
+        ]
+        report = summarize(map(json.dumps, rows))
+        self.assertEqual(report["clock_corrections_ms"], [-3600000])
+        self.assertEqual(report["listener_disconnect_durations_ms"], [5000])
+
     def test_summarizes_closed_windows_and_reports_an_open_outage(self):
         report = summarize(trace(
             (0, "LISTENER_DISCONNECTED"),
