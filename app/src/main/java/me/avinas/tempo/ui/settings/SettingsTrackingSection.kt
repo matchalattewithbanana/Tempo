@@ -5,25 +5,19 @@ import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.util.Date
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsToggle
+import me.avinas.tempo.service.SpotifyBroadcastPresence
 import me.avinas.tempo.service.TrackingServiceHeartbeat
-import me.avinas.tempo.ui.components.SettingsOption
-import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
-import me.avinas.tempo.ui.components.TempoSettingsGroup
 import me.avinas.tempo.utils.OemBackgroundHelper
 
 @Composable
@@ -31,6 +25,8 @@ internal fun TrackingSettingsSection(
     state: LazyListState,
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
+    spotifyBroadcastEnabled: Boolean,
+    onSpotifyBroadcastEnabledChange: (Boolean) -> Unit,
     notificationListenerGranted: Boolean,
     trackingHeartbeat: TrackingServiceHeartbeat.Snapshot?,
     trackingStatusCheckedAt: Long,
@@ -44,7 +40,13 @@ internal fun TrackingSettingsSection(
     val resources = LocalResources.current
     SettingsSectionList(
         state = state,
-        tone = SettingsSection.TRACKING.tone,
+        section = SettingsSection.TRACKING,
+        subtitle = playerActivityLabel(
+            trackingHeartbeat?.health(
+                notificationListenerGranted,
+                trackingStatusCheckedAt
+            )?.lastPlayerSignalAgeMs
+        ),
         modifier = modifier
     ) {
         item(key = SettingsGroup.TRACKING_SOURCE.itemKey) {
@@ -63,111 +65,111 @@ internal fun TrackingSettingsSection(
                 }
             )
 
-            SettingsSectionHeader(stringResource(R.string.settings_tracking_access_status))
+            TempoSettingsHeading(
+                stringResource(R.string.settings_tracking_access_status),
+                first = true
+            )
             TempoSettingsGroup {
-                Column {
-                    SettingsOption(
-                        title = stringResource(R.string.settings_health_listener),
-                        subtitle = listenerStatus,
-                        showArrow = false
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val (status, label) = activityStatus(trackingHealth?.activity())
-                    me.avinas.tempo.designsystem.TempoSettingsRow(
-                        title = stringResource(R.string.settings_health_last_signal),
-                        subtitle = if (trackingHealth ==
-                            null
-                        ) {
-                            stringResource(R.string.ui_loading)
-                        } else {
-                            playerActivityLabel(trackingHealth.lastPlayerSignalAgeMs)
-                        },
-                        trailing = { me.avinas.tempo.designsystem.TempoStatusChip(status, label) }
-                    )
-                    trackingHealth?.listenerGap?.let { gap ->
-                        val format = DateFormat.getDateFormat(context)
-                        val time = DateFormat.getTimeFormat(context)
-                        fun formatTime(ms: Long): String {
-                            val date = Date(ms)
-                            return resources.getString(
-                                R.string.settings_health_gap_datetime,
-                                format.format(date),
-                                time.format(date)
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsOption(
-                            title = stringResource(R.string.settings_health_last_disconnection),
-                            subtitle = if (gap.reconnectedAtMs == null) {
-                                stringResource(
-                                    R.string.settings_health_gap_active,
-                                    formatTime(gap.disconnectedAtMs)
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.settings_health_gap_closed,
-                                    formatTime(gap.disconnectedAtMs),
-                                    formatTime(gap.reconnectedAtMs)
-                                )
-                            },
-                            showArrow = false
+                TempoSettingsOption(
+                    title = stringResource(R.string.settings_health_listener),
+                    subtitle = listenerStatus,
+                    showArrow = false
+                )
+
+                val (status, label) = activityStatus(trackingHealth?.activity())
+                me.avinas.tempo.designsystem.TempoSettingsRow(
+                    title = stringResource(R.string.settings_health_last_signal),
+                    subtitle = if (trackingHealth ==
+                        null
+                    ) {
+                        stringResource(R.string.ui_loading)
+                    } else {
+                        playerActivityLabel(trackingHealth.lastPlayerSignalAgeMs)
+                    },
+                    trailing = { me.avinas.tempo.designsystem.TempoStatusChip(status, label) }
+                )
+                trackingHealth?.listenerGap?.let { gap ->
+                    val format = DateFormat.getDateFormat(context)
+                    val time = DateFormat.getTimeFormat(context)
+                    fun formatTime(ms: Long): String {
+                        val date = Date(ms)
+                        return resources.getString(
+                            R.string.settings_health_gap_datetime,
+                            format.format(date),
+                            time.format(date)
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsOption(
-                        title = stringResource(R.string.settings_manage_permissions),
-                        subtitle = stringResource(R.string.settings_tracking_access_title) + " · " +
+
+                    TempoSettingsOption(
+                        title = stringResource(R.string.settings_health_last_disconnection),
+                        subtitle = if (gap.reconnectedAtMs == null) {
                             stringResource(
-                                if (notificationListenerGranted) {
-                                    R.string.settings_tracking_access_granted
-                                } else {
-                                    R.string.settings_tracking_access_missing
-                                }
-                            ),
-                        onClick = {
-                            try {
-                                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(
-                                    context,
-                                    resources.getString(
-                                        R.string.settings_notification_settings_error
-                                    ),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsOption(
-                        title = stringResource(R.string.settings_manage_apps),
-                        subtitle = stringResource(R.string.settings_manage_apps_desc),
-                        onClick = { onNavigate(SettingsDestination.SUPPORTED_APPS) }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_pause_tracking_low_battery),
-                        subtitle = if (uiState.pauseTrackingOnLowBattery) {
-                            stringResource(
-                                R.string.settings_pause_tracking_power_aware_desc,
-                                batteryLevel
+                                R.string.settings_health_gap_active,
+                                formatTime(gap.disconnectedAtMs)
                             )
                         } else {
-                            stringResource(R.string.settings_pause_tracking_off_desc)
+                            stringResource(
+                                R.string.settings_health_gap_closed,
+                                formatTime(gap.disconnectedAtMs),
+                                formatTime(gap.reconnectedAtMs)
+                            )
                         },
-                        checked = uiState.pauseTrackingOnLowBattery,
-                        onCheckedChange = viewModel::togglePauseTrackingOnLowBattery
+                        showArrow = false
                     )
                 }
+
+                TempoSettingsOption(
+                    title = stringResource(R.string.settings_manage_permissions),
+                    subtitle = stringResource(R.string.settings_tracking_access_title) + " · " +
+                        stringResource(
+                            if (notificationListenerGranted) {
+                                R.string.settings_tracking_access_granted
+                            } else {
+                                R.string.settings_tracking_access_missing
+                            }
+                        ),
+                    onClick = {
+                        try {
+                            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(
+                                context,
+                                resources.getString(
+                                    R.string.settings_notification_settings_error
+                                ),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+
+                TempoSettingsOption(
+                    title = stringResource(R.string.settings_manage_apps),
+                    subtitle = stringResource(R.string.settings_manage_apps_desc),
+                    onClick = { onNavigate(SettingsDestination.SUPPORTED_APPS) }
+                )
+
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_pause_tracking_low_battery),
+                    subtitle = if (uiState.pauseTrackingOnLowBattery) {
+                        stringResource(
+                            R.string.settings_pause_tracking_power_aware_desc,
+                            batteryLevel
+                        )
+                    } else {
+                        stringResource(R.string.settings_pause_tracking_off_desc)
+                    },
+                    checked = uiState.pauseTrackingOnLowBattery,
+                    onCheckedChange = viewModel::togglePauseTrackingOnLowBattery
+                )
             }
-            Spacer(modifier = Modifier.height(24.dp))
 
             if (isXiaomiDevice) {
-                SettingsSectionHeader(stringResource(R.string.settings_background_protection))
+                TempoSettingsHeading(stringResource(R.string.settings_background_protection))
                 TempoSettingsGroup {
-                    SettingsOption(
+                    TempoSettingsOption(
                         title = if (autostartState == OemBackgroundHelper.AutostartState.DISABLED) {
                             stringResource(R.string.settings_configure_required)
                         } else {
@@ -177,43 +179,61 @@ internal fun TrackingSettingsSection(
                         onClick = { onNavigate(SettingsDestination.BACKGROUND_PROTECTION) }
                     )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
         item(key = SettingsGroup.TRACKING_FILTERING.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_content_filtering))
+            TempoSettingsHeading(stringResource(R.string.settings_content_filtering))
             TempoSettingsGroup {
-                Column {
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_filter_podcasts),
-                        subtitle = stringResource(R.string.settings_filter_podcasts_desc),
-                        checked = uiState.filterPodcasts,
-                        onCheckedChange = viewModel::toggleFilterPodcasts
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_filter_audiobooks),
-                        subtitle = stringResource(R.string.settings_filter_audiobooks_desc),
-                        checked = uiState.filterAudiobooks,
-                        onCheckedChange = viewModel::toggleFilterAudiobooks
-                    )
-                }
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_spotify_device_broadcasts),
+                    subtitle = stringResource(R.string.settings_spotify_device_broadcasts_desc),
+                    checked = spotifyBroadcastEnabled,
+                    onCheckedChange = { enabled ->
+                        SpotifyBroadcastPresence.setEnabled(context, enabled)
+                        onSpotifyBroadcastEnabledChange(enabled)
+                    }
+                )
+
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_smart_merge),
+                    subtitle = stringResource(R.string.settings_smart_merge_desc),
+                    checked = uiState.mergeAlternateVersions,
+                    onCheckedChange = viewModel::toggleMergeAlternateVersions
+                )
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_filter_podcasts),
+                    subtitle = stringResource(R.string.settings_filter_podcasts_desc),
+                    checked = uiState.filterPodcasts,
+                    onCheckedChange = viewModel::toggleFilterPodcasts
+                )
+
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_filter_audiobooks),
+                    subtitle = stringResource(R.string.settings_filter_audiobooks_desc),
+                    checked = uiState.filterAudiobooks,
+                    onCheckedChange = viewModel::toggleFilterAudiobooks
+                )
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = SettingsGroup.TRACKING_STATISTICS.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_advanced_stats))
+            TempoSettingsHeading(stringResource(R.string.settings_advanced_stats))
+            me.avinas.tempo.designsystem.TempoStatusChip(
+                me.avinas.tempo.designsystem.TempoStatus.INFO,
+                stringResource(R.string.settings_experimental),
+                modifier = Modifier.padding(
+                    bottom = me.avinas.tempo.designsystem.TempoSpacing.small
+                )
+            )
             TempoSettingsGroup {
-                SettingsSwitch(
+                TempoSettingsToggle(
                     title = stringResource(R.string.settings_extended_audio),
                     subtitle = stringResource(R.string.settings_extended_audio_desc),
                     checked = uiState.extendedAudioAnalysisEnabled,
                     onCheckedChange = viewModel::toggleExtendedAudioAnalysis
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

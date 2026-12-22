@@ -76,7 +76,7 @@ class SettingsCatalogTest {
             assertTrue(
                 entries.any {
                     it.titleRes == me.avinas.tempo.R.string.settings_spotify_device_broadcasts &&
-                        it.group == SettingsGroup.CONNECTIONS_SERVICES
+                        it.group == SettingsGroup.TRACKING_FILTERING
                 }
             )
             assertTrue(

@@ -457,6 +457,7 @@ constructor(
                 }
             }
             SettingsSection.TRACKING -> {
+                refreshConnectionsRuntimeStatus()
                 while (true) {
                     refreshTrackingRuntimeStatus()
                     delay(RUNTIME_STATUS_REFRESH_MS)

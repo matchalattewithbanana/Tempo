@@ -5,8 +5,11 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -27,7 +30,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
 import me.avinas.tempo.data.drive.BackupSettings
 import me.avinas.tempo.data.drive.BackupStatus
@@ -149,7 +151,9 @@ internal fun SettingsOverview(
                 state = listState,
                 contentPadding = PaddingValues(
                     top = TempoSpacing.small,
-                    bottom = TempoSpacing.section
+                    bottom =
+                    TempoSpacing.section +
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 ),
                 modifier = Modifier
                     .widthIn(max = TempoSettingsTokens.maxWidth)

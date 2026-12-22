@@ -76,7 +76,7 @@ fun SettingsScreen(
             // Search targets semantic groups; compute their index only once
             // the current visibility policy is known.
             settingsScrollState.scrollToItem(
-                group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0
+                (group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0) + 1
             )
             requestedSettingGroup = null
         }
@@ -253,7 +253,7 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) { TempoSnackbar(it) } }
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 if (settingsSection == null) {
                     SettingsOverview(
                         runtime = runtimeStatus,
@@ -298,6 +298,8 @@ fun SettingsScreen(
                             uiState = uiState,
                             viewModel = viewModel,
                             notificationListenerGranted = runtimeStatus.notificationListenerGranted,
+                            spotifyBroadcastEnabled = runtimeStatus.spotifyBroadcastEnabled,
+                            onSpotifyBroadcastEnabledChange = viewModel::updateSpotifyBroadcastUi,
                             trackingHeartbeat = runtimeStatus.trackingHeartbeat,
                             trackingStatusCheckedAt = runtimeStatus.trackingStatusCheckedAt,
                             batteryLevel = runtimeStatus.batteryLevel,
@@ -315,11 +317,9 @@ fun SettingsScreen(
                             spotifyClientId = runtimeStatus.spotifyClientId,
                             onSpotifyClientIdChange = viewModel::updateSpotifyClientIdDraft,
                             onSpotifyConnectedChange = viewModel::updateSpotifyConnectionUi,
-                            spotifyBroadcastEnabled = runtimeStatus.spotifyBroadcastEnabled,
-                            onSpotifyBroadcastEnabledChange = viewModel::updateSpotifyBroadcastUi,
                             batteryLevel = runtimeStatus.batteryLevel,
                             isBatteryCritical = runtimeStatus.isBatteryCritical,
-                            isLowBattery = runtimeStatus.isLowBattery,
+
                             onNavigate = onNavigate,
                             modifier = Modifier.weight(1f)
                         )
