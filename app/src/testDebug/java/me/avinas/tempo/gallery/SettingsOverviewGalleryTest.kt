@@ -35,7 +35,7 @@ class SettingsOverviewGalleryTest {
         for (preset in presets) {
             for (tone in listOf(AppearanceTone.LIGHT, AppearanceTone.DARK)) {
                 for (scale in listOf(100, 150, 200)) {
-                    val path = "$root/settings/overview/$preset/$tone/before_$scale.png"
+                    val path = "$root/settings/overview/$preset/$tone/after_$scale.png"
                     captureRoboImage(filePath = path) {
                         CompositionLocalProvider(
                             LocalDensity provides
@@ -59,7 +59,8 @@ class SettingsOverviewGalleryTest {
                                         analyticsConfigured = false,
                                         spotifyConnected = false,
                                         spotifyAccountLoaded = true,
-                                        isXiaomiDevice = false
+                                        isXiaomiDevice = false,
+                                        version = "1.0"
                                     )
                                 }
                             }
