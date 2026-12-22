@@ -2640,4 +2640,9 @@
     <string name="settings_health_gap_active">Disconnected since %1$s</string>
     <string name="settings_health_gap_closed">%1$s to %2$s</string>
     <string name="settings_health_gap_datetime">%1$s, %2$s</string>
+    <string name="tracking_trace_record">Record a tracking trace</string>
+    <string name="tracking_trace_description">Keeps recent playback signals in memory without song or player names. Turn this off to clear the trace.</string>
+    <string name="tracking_trace_save">Save tracking trace</string>
+    <string name="tracking_trace_saved">Tracking trace saved.</string>
+    <string name="tracking_trace_save_failed">Couldn\'t save the tracking trace. Try again.</string>
 </resources>

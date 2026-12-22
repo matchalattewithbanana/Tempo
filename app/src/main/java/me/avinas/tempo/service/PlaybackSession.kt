@@ -144,6 +144,13 @@ internal data class PlaybackSession(
     }
 
     @Synchronized
+    internal fun overlapCandidate(): TrackingOverlapEvidence.ActivePlayer? = if (isPlaying) {
+        TrackingOverlapEvidence.ActivePlayer(packageName, lastResumeMonotonicMs)
+    } else {
+        null
+    }
+
+    @Synchronized
     fun eventWindow(): PlaybackEventWindow = PlaybackEventWindow.forSession(
         startedAtMs = startTimestamp,
         nowMs = clock.wallTimeMillis(),

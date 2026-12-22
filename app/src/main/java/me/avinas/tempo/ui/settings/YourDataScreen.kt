@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.AnalyticsCatalog
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
@@ -345,6 +346,7 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                     description = stringResource(R.string.diagnostics_intro),
                     onExpand = viewModel::refresh
                 ) {
+                    TrackingTraceControls(viewModel, uiState)
                     val report = uiState.report
                     when {
                         uiState.isLoading -> {
@@ -425,6 +427,45 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TrackingTraceControls(viewModel: DiagnosticsViewModel, uiState: DiagnosticsUiState) {
+    val enabled by viewModel.trackingTraceEnabled.collectAsStateWithLifecycle()
+    val saveTrace =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/x-ndjson")
+        ) { uri ->
+            if (uri != null) viewModel.exportTrackingTrace(uri)
+        }
+
+    TempoSwitchRow(
+        title = stringResource(R.string.tracking_trace_record),
+        subtitle = stringResource(R.string.tracking_trace_description),
+        checked = enabled,
+        onCheckedChange = viewModel::setTrackingTraceEnabled,
+        enabled = !uiState.trackingTraceExportBusy
+    )
+    if (enabled) {
+        OutlinedButton(
+            onClick = { saveTrace.launch("tempo-tracking-trace.jsonl") },
+            enabled = !uiState.trackingTraceExportBusy
+        ) {
+            Text(stringResource(R.string.tracking_trace_save))
+        }
+        uiState.trackingTraceExportResult?.let { saved ->
+            val message = if (saved) {
+                R.string.tracking_trace_saved
+            } else {
+                R.string.tracking_trace_save_failed
+            }
+            Text(
+                text = stringResource(message),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }

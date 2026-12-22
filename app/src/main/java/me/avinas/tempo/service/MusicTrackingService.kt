@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -34,10 +35,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -62,6 +65,7 @@ import me.avinas.tempo.data.repository.StatsRepository
 import me.avinas.tempo.data.repository.TrackAliasRepository
 import me.avinas.tempo.data.repository.TrackRepository
 import me.avinas.tempo.receiver.BatteryStateReceiver
+import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 import me.avinas.tempo.utils.BatteryUtils
 import me.avinas.tempo.utils.ForegroundNotificationGuard
 import me.avinas.tempo.utils.TrackCandidate
@@ -307,6 +311,11 @@ class MusicTrackingService : NotificationListenerService() {
     @Volatile
     private var isListenerConnected = false
     private val connectionLock = Any()
+    private var listenerRebindJob: Job? = null
+    private var trackingAudioObserver: TrackingAudioObserver? = null
+
+    @Volatile
+    private var trackingOverlapEvidence: TrackingOverlapEvidence? = null
 
     // Cheap liveness signal for ServiceHealthWorker. This avoids heavier polling
     // while still letting the app notice when OEM battery management kills the listener.
@@ -449,6 +458,35 @@ class MusicTrackingService : NotificationListenerService() {
         Log.i(TAG, "MusicTrackingService created")
         serviceStartTime.set(System.currentTimeMillis())
         TrackingServiceHeartbeat.markServiceCreated(this)
+        TrackingTrace.local.record(TrackingTrace.Event.SERVICE_STARTED)
+        serviceScope.launch(Dispatchers.Main) {
+            TrackingTrace.local.enabled.collectLatest { enabled ->
+                if (!enabled) return@collectLatest
+                val audioManager =
+                    getSystemService(AudioManager::class.java) ?: return@collectLatest
+                trackingOverlapEvidence = TrackingOverlapEvidence { activePlayers ->
+                    TrackingTrace.local.record(
+                        TrackingTrace.Event.PLAYER_OVERLAP,
+                        state = activePlayers
+                    )
+                }
+                sampleTrackingOverlap()
+                try {
+                    val audioManager = getSystemService(AudioManager::class.java)
+                    if (audioManager != null) {
+                        val observer = TrackingAudioObserver(audioManager, TrackingTrace.local) {
+                            isListenerConnected
+                        }
+                        trackingAudioObserver = observer
+                        observer.observe()
+                    }
+                    awaitCancellation()
+                } finally {
+                    trackingAudioObserver = null
+                    trackingOverlapEvidence = null
+                }
+            }
+        }
         startHeartbeat()
         trackingRules = TrackingRulesPreferences(applicationContext)
 
@@ -1088,7 +1126,12 @@ class MusicTrackingService : NotificationListenerService() {
         }
     }
 
+    private fun sampleTrackingOverlap() {
+        trackingOverlapEvidence?.sample(playbackStates.values.mapNotNull { it.overlapCandidate() })
+    }
+
     private fun updateServiceLifecycle() {
+        sampleTrackingOverlap()
         val hasActive = hasActivePlayback()
 
         if (hasActive) {
@@ -1371,7 +1414,10 @@ class MusicTrackingService : NotificationListenerService() {
             }
             isListenerConnected = true
         }
+        listenerRebindJob?.cancel()
         TrackingServiceHeartbeat.markListenerConnected(this)
+        TrackingTrace.local.record(TrackingTrace.Event.LISTENER_CONNECTED)
+        trackingAudioObserver?.sample()
 
         Log.i(TAG, "NotificationListener connected - scanning active notifications")
 
@@ -1422,18 +1468,37 @@ class MusicTrackingService : NotificationListenerService() {
             isListenerConnected = false
         }
         TrackingServiceHeartbeat.markListenerDisconnected(this)
+        TrackingTrace.local.record(TrackingTrace.Event.LISTENER_DISCONNECTED)
+        trackingAudioObserver?.sample()
         observedMediaNotificationKeys.clear()
         if (::mediaSessions.isInitialized) mediaSessions.release()
         // Without a connected listener we cannot know whether the player is still
         // playing; stop the monotonic clocks rather than counting an unobserved gap.
         playbackStates.values.forEach { it.pause() }
+        sampleTrackingOverlap()
         serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
 
         super.onListenerDisconnected()
         Log.w(TAG, "NotificationListener disconnected - attempting reconnect")
 
-        // Request rebind
-        requestRebind(ComponentName(this, MusicTrackingService::class.java))
+        if (listenerRebindJob?.isActive == true) return
+        listenerRebindJob = serviceScope.launch(Dispatchers.Main) {
+            ListenerRebindPolicy.run(
+                shouldContinue = {
+                    !isListenerConnected &&
+                        isNotificationListenerEnabled(applicationContext)
+                }
+            ) {
+                try {
+                    requestRebind(
+                        ComponentName(this@MusicTrackingService, MusicTrackingService::class.java)
+                    )
+                    TrackingTrace.local.record(TrackingTrace.Event.LISTENER_REBIND)
+                } catch (failure: RuntimeException) {
+                    Log.w(TAG, "Listener rebind request failed", failure)
+                }
+            }
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -1441,6 +1506,7 @@ class MusicTrackingService : NotificationListenerService() {
         if (!isMusicNotification(sbn)) return
         rememberMediaNotification(sbn)
         TrackingServiceHeartbeat.markNotificationCallback(this)
+        TrackingTrace.local.record(TrackingTrace.Event.NOTIFICATION_POSTED)
 
         Log.d(TAG, "Music notification posted: ${sbn.packageName}")
         processNotificationPosted(sbn)
@@ -1462,6 +1528,7 @@ class MusicTrackingService : NotificationListenerService() {
         if (packageKeys?.isNotEmpty() == true) return
 
         TrackingServiceHeartbeat.markNotificationCallback(this)
+        TrackingTrace.local.record(TrackingTrace.Event.NOTIFICATION_REMOVED)
         // Some players briefly replace their notification while their media session keeps
         // playing. The session callback, not an unrelated notification, ends the play.
         val controllerPlaying = try {
@@ -3106,6 +3173,12 @@ class MusicTrackingService : NotificationListenerService() {
     inner class PackageSpecificCallback(private val packageName: String) :
         MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
+            TrackingTrace.local.record(
+                TrackingTrace.Event.PLAYER_STATE,
+                state = state?.state,
+                positionMs = state?.position,
+                speed = state?.playbackSpeed
+            )
             TrackingServiceHeartbeat.markMediaSessionCallback(applicationContext)
             mediaSessions[packageName]?.let { controller ->
                 processMediaControllerState(controller)
@@ -3114,6 +3187,7 @@ class MusicTrackingService : NotificationListenerService() {
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
+            TrackingTrace.local.record(TrackingTrace.Event.PLAYER_METADATA_CHANGED)
             TrackingServiceHeartbeat.markMediaSessionCallback(applicationContext)
             mediaSessions[packageName]?.let { controller ->
                 processMediaControllerState(controller)
@@ -3126,6 +3200,7 @@ class MusicTrackingService : NotificationListenerService() {
             // A destroyed old token may race a replacement registration. Only the callback still
             // owned by this package is allowed to detach the controller/session.
             if (!mediaSessions.detachIfCurrent(packageName, this)) return
+            TrackingTrace.local.record(TrackingTrace.Event.PLAYER_DESTROYED)
 
             TrackingServiceHeartbeat.markMediaSessionCallback(applicationContext)
             Log.d(TAG, "Session destroyed for $packageName")
@@ -3456,6 +3531,7 @@ class MusicTrackingService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        TrackingTrace.local.record(TrackingTrace.Event.SERVICE_STOPPED)
         Log.i(TAG, "MusicTrackingService destroyed - saving active sessions")
 
         if (::trackingRules.isInitialized) trackingRules.unregisterListener(durationRulesListener)
@@ -3602,6 +3678,7 @@ class MusicTrackingService : NotificationListenerService() {
         serviceScope.launch {
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (shouldPauseForBattery()) {
+                    TrackingTrace.local.record(TrackingTrace.Event.LOW_BATTERY_PAUSE)
                     for (session in playbackStates.values.toList()) {
                         if (playbackStates.remove(session.packageName, session)) {
                             SpotifyBroadcastPresence.clearForPackage(session.packageName)
@@ -3611,6 +3688,7 @@ class MusicTrackingService : NotificationListenerService() {
                     }
                     updateServiceLifecycle()
                 } else {
+                    TrackingTrace.local.record(TrackingTrace.Event.CAPTURE_AVAILABLE)
                     // Existing controllers may not emit a new callback on power connection.
                     reevaluateActiveContent()
                 }
