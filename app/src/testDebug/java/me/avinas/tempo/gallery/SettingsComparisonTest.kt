@@ -21,8 +21,10 @@ import me.avinas.tempo.designsystem.TempoSettingsToggle
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoStatus
 import me.avinas.tempo.designsystem.TempoStatusChip
+import me.avinas.tempo.ui.appearance.AppearanceRuntimePolicy
 import me.avinas.tempo.ui.appearance.AppearanceSettings
 import me.avinas.tempo.ui.appearance.AppearanceTone
+import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicyOverride
 import me.avinas.tempo.ui.components.SettingsOption
 import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.SettingsSwitch
@@ -51,7 +53,11 @@ class SettingsComparisonTest {
                 for (version in listOf("before", "after")) {
                     captureRoboImage(filePath = "$root/settings/$tone/${version}_$scale.png") {
                         val density = Density(LocalDensity.current.density, scale / 100f)
-                        CompositionLocalProvider(LocalDensity provides density) {
+                        CompositionLocalProvider(
+                            LocalDensity provides density,
+                            LocalAppearanceRuntimePolicyOverride provides
+                                AppearanceRuntimePolicy(reduceMotion = true)
+                        ) {
                             TempoTheme(
                                 appearance = AppearanceSettings(tone = tone, reduceMotion = true),
                                 preview = true
@@ -93,7 +99,7 @@ class SettingsComparisonTest {
                 section.icon,
                 swatch.iconContainer,
                 swatch.foreground
-            ) { TempoStatusChip(TempoStatus.OK, stringResource(R.string.settings_health_listener)) }
+            ) { TempoStatusChip(TempoStatus.OK, stringResource(R.string.common_ok)) }
             TempoSettingsSectionHeader(heading, swatch.iconContainer, first = true)
             TempoSettingsGroup {
                 TempoSettingsRow(title, subtitle = subtitle)
