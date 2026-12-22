@@ -73,7 +73,7 @@ import me.avinas.tempo.data.local.entities.UserPreferences
         DesktopPairingSession::class, // Desktop Satellite pairing sessions
         DetectedApp::class // Default-deny inbox: media apps rejected as unrecognized
     ],
-    version = 64, // Migration 63->64: import manifests and event provenance
+    version = 65, // Migration 64->65: live tracking provenance
     // Schema exported to app/schemas/ — commit these files so migration gaps are caught at build
     // time
     exportSchema = true
@@ -122,7 +122,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val TAG = "AppDatabase"
 
         /** Current Room schema version — keep in sync with the @Database(version = ...) annotation. */
-        const val VERSION = 64
+        const val VERSION = 65
 
         /**
          * Migration from version 6 to 7: Add enhanced tracking columns to listening_events.
@@ -3191,9 +3191,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /**
-         * All migrations in order.
-         */
+        /** Existing rows retain unknown live tracking provenance. */
+        val MIGRATION_64_65 = object : Migration(64, 65) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // The onOpen callback recreates this optional index after Room validates.
+                db.execSQL("DROP INDEX IF EXISTS index_tracks_title_lower")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN tracking_capture_path TEXT")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN tracking_duration_method TEXT")
+                db.execSQL("ALTER TABLE listening_events ADD COLUMN tracking_confidence TEXT")
+            }
+        }
+
+        /** All migrations in order. */
         val ALL_MIGRATIONS =
             arrayOf(
                 MIGRATION_6_7,
@@ -3262,7 +3271,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_60_61, // Durable source-observation ownership
                 MIGRATION_61_62, // Persistent album identities
                 MIGRATION_62_63, // Independent track and artist metadata overrides
-                MIGRATION_63_64 // Import manifests and event provenance
+                MIGRATION_63_64, // Import manifests and event provenance
+                MIGRATION_64_65 // Live tracking provenance
             )
     }
 }

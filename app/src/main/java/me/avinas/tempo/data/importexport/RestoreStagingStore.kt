@@ -48,7 +48,10 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 timestamp_basis TEXT,
                 duration_basis TEXT,
                 skip_basis TEXT,
-                import_flags INTEGER
+                import_flags INTEGER,
+                tracking_capture_path TEXT,
+                tracking_duration_method TEXT,
+                tracking_confidence TEXT
             )
             """.trimIndent()
         )
@@ -101,7 +104,7 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
 
     fun stage(event: ListeningEvent, evidence: List<BackupListeningObservation> = emptyList()) {
         val values =
-            ContentValues(23).apply {
+            ContentValues(27).apply {
                 put("track_id", event.track_id)
                 put("timestamp", event.timestamp)
                 put("play_duration", event.playDuration)
@@ -125,6 +128,9 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 put("duration_basis", event.durationBasis)
                 put("skip_basis", event.skipBasis)
                 putNullableInt("import_flags", event.importFlags)
+                put("tracking_capture_path", event.trackingCapturePath)
+                put("tracking_duration_method", event.trackingDurationMethod)
+                put("tracking_confidence", event.trackingConfidence)
             }
         val owner = database.insertOrThrow("listening_events_stage", null, values)
         check(owner > 0) { "Unable to stage listening event" }
@@ -252,7 +258,10 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                         timestampBasis = cursor.stringOrNull(20),
                         durationBasis = cursor.stringOrNull(21),
                         skipBasis = cursor.stringOrNull(22),
-                        importFlags = cursor.intOrNull(23)
+                        importFlags = cursor.intOrNull(23),
+                        trackingCapturePath = cursor.stringOrNull(24),
+                        trackingDurationMethod = cursor.stringOrNull(25),
+                        trackingConfidence = cursor.stringOrNull(26)
                     ),
                     if (cursor.getInt(18) != 0) readEvidence(cursor.getLong(17)) else emptyList()
                 )
@@ -372,7 +381,10 @@ internal class RestoreStagingStore(private val file: File) : Closeable {
                 "timestamp_basis",
                 "duration_basis",
                 "skip_basis",
-                "import_flags"
+                "import_flags",
+                "tracking_capture_path",
+                "tracking_duration_method",
+                "tracking_confidence"
             )
 
         val ARCHIVE_COLUMNS =

@@ -4,6 +4,12 @@ import android.util.Log
 import java.time.ZoneId
 import me.avinas.tempo.data.local.DeviceTimeZone
 
+enum class TrackingCapturePath(val wireValue: String) {
+    NOTIFICATION("notification"),
+    MEDIA_SESSION("media_session"),
+    PLAYER_BROADCAST("player_broadcast")
+}
+
 internal interface PlaybackClock {
     fun wallTimeMillis(): Long
 
@@ -82,7 +88,8 @@ internal data class PlaybackSession(
     var wasInterrupted: Boolean = false,
     // FIX: Flag to track if we've received the first valid position update
     // This prevents the initial position from being counted as played time
-    var hasReceivedInitialPosition: Boolean = false
+    var hasReceivedInitialPosition: Boolean = false,
+    val capturePath: TrackingCapturePath? = null
 ) {
     val startOffsetMinutes = DeviceTimeZone.offsetMinutesAt(startTimestamp, clock.deviceZone())
 

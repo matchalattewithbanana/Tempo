@@ -107,7 +107,10 @@ data class ListeningEvent(
     @ColumnInfo(name = "timestamp_basis") val timestampBasis: String? = null,
     @ColumnInfo(name = "duration_basis") val durationBasis: String? = null,
     @ColumnInfo(name = "skip_basis") val skipBasis: String? = null,
-    @ColumnInfo(name = "import_flags") val importFlags: Int? = null
+    @ColumnInfo(name = "import_flags") val importFlags: Int? = null,
+    @ColumnInfo(name = "tracking_capture_path") val trackingCapturePath: String? = null,
+    @ColumnInfo(name = "tracking_duration_method") val trackingDurationMethod: String? = null,
+    @ColumnInfo(name = "tracking_confidence") val trackingConfidence: String? = null
 ) {
     /** Volume was explicitly 0 (muted). Legacy records (null) are treated as audible. */
     val isZeroVolume: Boolean get() = volumeLevel == 0
