@@ -3,8 +3,6 @@ package me.avinas.tempo.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,33 +11,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,25 +36,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.theme.GlassBorderSoft
-import me.avinas.tempo.ui.theme.TempoError
-import me.avinas.tempo.ui.theme.TempoSuccess
+import me.avinas.tempo.designsystem.TempoIcons
+import me.avinas.tempo.designsystem.TempoSettingsCookie
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSettingsRow
+import me.avinas.tempo.designsystem.TempoSettingsSectionHeader
+import me.avinas.tempo.designsystem.TempoSpacing
+import me.avinas.tempo.designsystem.TempoStatus
+import me.avinas.tempo.designsystem.TempoStatusChip
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.utils.OemBackgroundHelper
 
 /**
@@ -136,186 +124,102 @@ fun BackgroundProtectionScreen(onNavigateBack: () -> Unit, modifier: Modifier = 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = padding.calculateBottomPadding() + TempoSpacing.section)
                     .padding(16.dp)
             ) {
-                // Device Status Card
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
-                    variant = GlassCardVariant.LowProminence
+                val category = SettingsSection.TRACKING
+                val swatch = tempoTileSwatch(category.tone)
+                TempoSettingsHeader(
+                    title = stringResource(R.string.settings_background_protection),
+                    subtitle = osName,
+                    icon = category.icon,
+                    container = swatch.iconContainer,
+                    foreground = swatch.foreground
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PhoneAndroid,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.supported_apps_title),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = 0.78f
-                                )
-                            )
-                            Text(
-                                text = osName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        // Autostart status
-                        val (statusIcon, statusColor, statusText) = when (autostartState) {
-                            OemBackgroundHelper.AutostartState.ENABLED ->
-                                Triple(Icons.Default.CheckCircle, TempoSuccess, "Autostart ON")
-                            OemBackgroundHelper.AutostartState.DISABLED ->
-                                Triple(Icons.Default.Warning, TempoError, "Autostart OFF")
-                            OemBackgroundHelper.AutostartState.UNKNOWN ->
-                                Triple(
-                                    Icons.AutoMirrored.Filled.HelpOutline,
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                                    "Unknown"
-                                )
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            Icon(
-                                imageVector = statusIcon,
-                                contentDescription = null,
-                                tint = statusColor,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = statusColor
-                            )
-                        }
+                    val (state, text) = when (autostartState) {
+                        OemBackgroundHelper.AutostartState.ENABLED ->
+                            TempoStatus.OK to
+                                R.string.settings_autostart_on
+                        OemBackgroundHelper.AutostartState.DISABLED ->
+                            TempoStatus.WARNING to
+                                R.string.settings_autostart_off
+                        OemBackgroundHelper.AutostartState.UNKNOWN ->
+                            TempoStatus.UNKNOWN to
+                                R.string.settings_autostart_unknown
                     }
+                    TempoStatusChip(state, stringResource(text))
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Warning banner
                 if (autostartState == OemBackgroundHelper.AutostartState.DISABLED) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = TempoError.copy(alpha = 0.2f)
-                        ),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = TempoError,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.bg_protection_autostart_disabled),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                // Explanation
-                Text(
-                    text = stringResource(R.string.bg_protection_title),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.bg_protection_xiaomi_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Settings Steps
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(0.dp),
-                    variant = GlassCardVariant.LowProminence
-                ) {
-                    Column {
-                        // Step 1: Autostart
-                        SettingsStep(
-                            stepNumber = 1,
-                            title = "Enable Autostart",
-                            description = "Allow Tempo to start automatically",
-                            icon = Icons.Default.PlayArrow,
-                            isCompleted =
-                            autostartState == OemBackgroundHelper.AutostartState.ENABLED,
-                            onClick = { OemBackgroundHelper.openAutostartSettings(context) }
-                        )
-
-                        HorizontalDivider(color = GlassBorderSoft)
-
-                        // Step 2: Battery Saver
-                        SettingsStep(
-                            stepNumber = 2,
-                            title = "Battery Saver → No restrictions",
-                            description = "Security > Battery > App Battery Saver",
-                            icon = Icons.Default.BatteryFull,
-                            onClick = { OemBackgroundHelper.openBatterySaverSettings(context) }
-                        )
-
-                        HorizontalDivider(color = GlassBorderSoft)
-
-                        // Step 3: Lock in Recent Apps
-                        SettingsStep(
-                            stepNumber = 3,
-                            title = "Lock App in Recent Apps",
-                            description = "Open recents → drag Tempo down to lock it",
-                            icon = Icons.Default.Lock,
-                            showOpenButton = false
-                        )
-
-                        HorizontalDivider(color = GlassBorderSoft)
-
-                        // Step 4: Boost Speed Lock
-                        SettingsStep(
-                            stepNumber = 4,
-                            title = "Lock in Boost Speed",
-                            description = "Security > Boost speed > Lock applications",
-                            icon = Icons.Default.Speed,
-                            onClick = { OemBackgroundHelper.openAppLockSettings(context) }
-                        )
-
-                        HorizontalDivider(color = GlassBorderSoft)
-
-                        // Step 5: MIUI Optimizations (Advanced)
-                        SettingsStep(
-                            stepNumber = 5,
-                            title = "Disable MIUI Optimizations",
-                            description = "Developer Options (Advanced users)",
-                            icon = Icons.Default.Code,
-                            onClick = { OemBackgroundHelper.openDeveloperOptions(context) }
+                    TempoSettingsGroup {
+                        TempoSettingsOption(
+                            title = stringResource(R.string.bg_protection_enable_autostart),
+                            subtitle = stringResource(R.string.bg_protection_autostart_disabled),
+                            onClick = { OemBackgroundHelper.openAutostartSettings(context) },
+                            trailingIcon = TempoIcons.externalLink
                         )
                     }
                 }
+                TempoSettingsSectionHeader(
+                    stringResource(R.string.bg_protection_title),
+                    swatch.iconContainer
+                )
+                Text(
+                    stringResource(R.string.bg_protection_xiaomi_desc),
+                    modifier = Modifier.padding(bottom = TempoSpacing.small),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TempoSettingsGroup {
+                    // Step 1: Autostart
+                    SettingsStep(
+                        stepNumber = 1,
+                        title = stringResource(R.string.bg_protection_enable_autostart),
+                        description = stringResource(R.string.settings_protection_step_1),
+                        icon = Icons.Default.PlayArrow,
+                        isCompleted =
+                        autostartState == OemBackgroundHelper.AutostartState.ENABLED,
+                        onClick = { OemBackgroundHelper.openAutostartSettings(context) }
+                    )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                    // Step 2: Battery Saver
+                    SettingsStep(
+                        stepNumber = 2,
+                        title = stringResource(R.string.bg_protection_battery_saver),
+                        description = stringResource(R.string.settings_protection_step_2),
+                        icon = Icons.Default.BatteryFull,
+                        onClick = { OemBackgroundHelper.openBatterySaverSettings(context) }
+                    )
+
+                    // Step 3: Lock in Recent Apps
+                    SettingsStep(
+                        stepNumber = 3,
+                        title = stringResource(R.string.bg_protection_lock_app),
+                        description = stringResource(R.string.settings_protection_step_3),
+                        icon = Icons.Default.Lock,
+                        showOpenButton = false
+                    )
+
+                    // Step 4: Boost Speed Lock
+                    SettingsStep(
+                        stepNumber = 4,
+                        title = stringResource(R.string.bg_protection_lock_boost),
+                        description = stringResource(R.string.settings_protection_step_4),
+                        icon = Icons.Default.Speed,
+                        onClick = { OemBackgroundHelper.openAppLockSettings(context) }
+                    )
+
+                    // Step 5: MIUI Optimizations (Advanced)
+                    SettingsStep(
+                        stepNumber = 5,
+                        title = stringResource(R.string.bg_protection_disable_miui),
+                        description = stringResource(R.string.settings_protection_step_5),
+                        icon = Icons.Default.Code,
+                        onClick = { OemBackgroundHelper.openDeveloperOptions(context) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(TempoSpacing.section))
 
                 // Help Link
                 OutlinedButton(
@@ -350,81 +254,24 @@ private fun SettingsStep(
     showOpenButton: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Step number circle
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .background(
-                    color = if (isCompleted) {
-                        TempoSuccess
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                    },
-                    shape = RoundedCornerShape(16.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isCompleted) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Completed",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
+    val swatch = tempoTileSwatch(SettingsSection.TRACKING.tone)
+    TempoSettingsRow(
+        title = stringResource(R.string.settings_numbered_step, stepNumber, title),
+        subtitle = description,
+        onClick = if (showOpenButton) onClick else null,
+        leading = { TempoSettingsCookie(icon, swatch.iconContainer, swatch.foreground) },
+        trailing = when {
+            isCompleted -> (
+                {
+                    TempoStatusChip(TempoStatus.OK, stringResource(R.string.profile_completed))
+                }
                 )
-            } else {
-                Text(
-                    text = stepNumber.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+            showOpenButton && onClick != null -> (
+                {
+                    Icon(TempoIcons.externalLink, stringResource(R.string.settings_open))
+                }
                 )
-            }
+            else -> null
         }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        // Icon
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp)
-        )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        // Text content
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-            )
-        }
-
-        // Open button
-        if (showOpenButton && onClick != null) {
-            TextButton(
-                onClick = onClick,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(stringResource(R.string.settings_open))
-            }
-        }
-    }
+    )
 }

@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -41,7 +40,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -81,10 +79,15 @@ import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoFilterChip
 import me.avinas.tempo.designsystem.TempoIconAction
 import me.avinas.tempo.designsystem.TempoMotion
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsRow
+import me.avinas.tempo.designsystem.TempoSettingsToggle
+import me.avinas.tempo.designsystem.TempoSettingsTokens
 import me.avinas.tempo.designsystem.TempoSpacing
-import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.ConnectedButtonGroup
+import me.avinas.tempo.ui.components.TempoTileTone
 import me.avinas.tempo.ui.components.shouldUseFilterChips
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.ui.theme.AppFontFamily
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 
@@ -103,57 +106,46 @@ internal fun AppearanceSection(
         label = "appearance_section_chevron"
     )
     val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(
-        targetValue = if (expanded) colors.surfaceContainerHigh else colors.surfaceContainerLow,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "appearance_section_tonal"
-    )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = container
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .semantics {
-                        stateDescription = if (expanded) expandedLabel else collapsedLabel
-                    }
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    stringResource(title),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = colors.onSurface
-                )
+    val swatch = tempoTileSwatch(TempoTileTone.SKY)
+    TempoSettingsGroup {
+        TempoSettingsRow(
+            title = stringResource(title),
+            modifier = Modifier.semantics {
+                heading()
+                stateDescription = if (expanded) expandedLabel else collapsedLabel
+            },
+            onClick = { expanded = !expanded },
+            leading = {
+                Surface(
+                    modifier = Modifier.size(TempoSpacing.tiny, TempoSettingsTokens.bar),
+                    color = swatch.iconContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {}
+            },
+            trailing = {
                 Icon(
                     Icons.Default.KeyboardArrowDown,
-                    contentDescription = null,
+                    null,
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.graphicsLayer { rotationZ = chevronDegrees }
                 )
             }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(
-                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
-                ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
-                exit = shrinkVertically(
-                    animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
-                ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
-            ) {
-                Column {
-                    HorizontalDivider(color = colors.outlineVariant)
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) { content() }
-                }
+        )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
+            ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = shrinkVertically(
+                animationSpec = TempoMotion.spatial<androidx.compose.ui.unit.IntSize>()
+            ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+        ) {
+            Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainer) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(TempoSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TempoSpacing.medium),
+                    content = content
+                )
             }
         }
     }
@@ -167,7 +159,7 @@ internal fun SettingToggle(
     enabled: Boolean,
     onChange: (Boolean) -> Unit
 ) {
-    TempoSwitchRow(
+    TempoSettingsToggle(
         title = stringResource(label),
         checked = checked,
         enabled = enabled,

@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -43,10 +42,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import me.avinas.tempo.R
-import me.avinas.tempo.ui.components.DeepOceanBackground
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 
 /**
@@ -112,20 +113,21 @@ fun EnrichmentReportScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = padding.calculateBottomPadding() + TempoSpacing.section)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Description (non-technical)
-                GlassCard(variant = GlassCardVariant.LowProminence) {
-                    Text(
-                        text = stringResource(R.string.enrichment_report_description),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
+                val category = SettingsSection.DATA
+                val swatch = tempoTileSwatch(category.tone)
+                TempoSettingsHeader(
+                    title = stringResource(R.string.enrichment_report_title),
+                    subtitle = stringResource(R.string.enrichment_report_description),
+                    icon = category.icon,
+                    container = swatch.iconContainer,
+                    foreground = swatch.foreground
+                )
                 // Coverage bars
                 GlassCard(variant = GlassCardVariant.LowProminence) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

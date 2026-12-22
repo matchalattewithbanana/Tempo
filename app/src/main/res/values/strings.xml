@@ -537,14 +537,14 @@
     <string name="supported_apps_add">Add App</string>
 
     <!-- Background Protection (Xiaomi) -->
-    <string name="bg_protection_title">Configure Settings</string>
+    <string name="bg_protection_title">Configure settings</string>
     <string name="bg_protection_xiaomi_desc">Xiaomi devices aggressively kill background apps. Complete these steps to ensure Tempo works reliably.</string>
     <string name="bg_protection_autostart_disabled">Autostart is disabled. Tempo may stop working in the background.</string>
-    <string name="bg_protection_enable_autostart">Enable Autostart</string>
-    <string name="bg_protection_battery_saver">Battery Saver → No restrictions</string>
-    <string name="bg_protection_lock_app">Lock App in Recent Apps</string>
-    <string name="bg_protection_lock_boost">Lock in Boost Speed</string>
-    <string name="bg_protection_disable_miui">Disable MIUI Optimizations</string>
+    <string name="bg_protection_enable_autostart">Enable autostart</string>
+    <string name="bg_protection_battery_saver">Battery saver → No restrictions</string>
+    <string name="bg_protection_lock_app">Lock Tempo in recent apps</string>
+    <string name="bg_protection_lock_boost">Lock in Boost speed</string>
+    <string name="bg_protection_disable_miui">Disable MIUI optimizations</string>
 
     <!-- Xiaomi First-Time Guidance Popup -->
     <string name="xiaomi_guidance_title">Extra Setup Required</string>
@@ -715,7 +715,7 @@
     <string name="settings_backup_restore_desc">Export or import your data</string>
     <string name="enrichment_report_settings_option">Enrichment report</string>
     <string name="enrichment_report_settings_option_desc">See how much of your library has cover art and details, and enrich everything at once</string>
-    <string name="enrichment_report_title">Enrichment Report</string>
+    <string name="enrichment_report_title">Enrichment report</string>
     <string name="enrichment_report_description">Tempo automatically fetches cover art, genres, and song details from online sources like MusicBrainz and Spotify. Below is how much of your library is currently filled in. Songs you open that are missing cover art are fetched automatically; you can also enrich everything at once.</string>
     <string name="enrichment_report_total_tracks">Total songs</string>
     <string name="enrichment_report_enriched">Enriched</string>
@@ -860,7 +860,7 @@
     <!-- Browser extension plays: the extension's "Export Plays" file, imported in the app -->
     <string name="settings_import_extension">Import from browser extension</string>
     <string name="settings_import_extension_desc">Add plays exported from the Tempo Stats extension to your history</string>
-    <string name="extension_import_title">Import Extension Plays</string>
+    <string name="extension_import_title">Import extension plays</string>
     <string name="extension_import_headline">Bring your browser plays into Tempo</string>
     <string name="extension_import_how_to">1. Open the Tempo Stats browser extension\n2. Go to its Settings tab and tap Export Plays\n3. Pick the downloaded tempo-plays file below</string>
     <string name="extension_import_choose_file">Choose export file</string>
@@ -2687,4 +2687,13 @@
     <string name="settings_apps_unsupported">Not supported</string>
     <string name="settings_add_player">Add app</string>
     <string name="settings_refresh_backups">Refresh backups</string>
+    <string name="settings_autostart_on">Autostart on</string>
+    <string name="settings_autostart_off">Autostart off</string>
+    <string name="settings_autostart_unknown">Autostart unknown</string>
+    <string name="settings_numbered_step">%1$d. %2$s</string>
+    <string name="settings_protection_step_1">Allow Tempo to start automatically</string>
+    <string name="settings_protection_step_2">Security › Battery › App battery saver</string>
+    <string name="settings_protection_step_3">Open recent apps and drag Tempo down to lock it</string>
+    <string name="settings_protection_step_4">Security › Boost speed › Lock applications</string>
+    <string name="settings_protection_step_5">Developer options for advanced users</string>
 </resources>

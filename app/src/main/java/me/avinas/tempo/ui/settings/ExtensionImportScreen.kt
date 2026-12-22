@@ -51,8 +51,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.desktop.ExtensionPlaysImportService
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.ui.imports.ImportStep
 import me.avinas.tempo.ui.imports.ImportStepHeading
 import me.avinas.tempo.ui.imports.rememberImportReview
@@ -140,13 +143,21 @@ fun ExtensionImportScreen(
                 modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = padding.calculateBottomPadding() + TempoSpacing.section)
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
-
+                val category = SettingsSection.DATA
+                val swatch = tempoTileSwatch(category.tone)
+                TempoSettingsHeader(
+                    title = stringResource(R.string.extension_import_title),
+                    subtitle = stringResource(R.string.settings_import_extension_desc),
+                    icon = category.icon,
+                    container = swatch.iconContainer,
+                    foreground = swatch.foreground
+                )
                 ImportStepHeading(
                     when {
                         uiState is ExtensionImportUiState.Importing -> ImportStep.PROGRESS
