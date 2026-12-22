@@ -52,5 +52,16 @@ candidate when possible, and the trace records only the number of active
 sessions when the decision or count changes. This evaluates the rule
 without changing how Tempo counts plays.
 
-The device oracle, metadata corpus, app and OEM validation, and rollout of
-playback arbitration remain open.
+For supported YouTube players, a trace also marks when the proposed
+metadata cleaner would produce a different title or artist. The candidate
+preserves version qualifiers and needs album or recording evidence before
+changing how Tempo links a play to a track. The trace contains only the
+marker.
+
+Run `python3 scripts/summarize_tracking_trace.py tempo-tracking-trace.jsonl`
+to measure the observed disconnect windows and their overlap with Android's
+music activity. The report separates incomplete windows and reports dropped
+records explicitly.
+
+The device oracle, real-title corpus, app and OEM validation, and rollout
+of playback arbitration remain open.
