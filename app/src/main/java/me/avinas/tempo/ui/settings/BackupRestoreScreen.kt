@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
@@ -66,14 +63,13 @@ import me.avinas.tempo.R
 import me.avinas.tempo.data.importexport.BackupAppearanceStatus
 import me.avinas.tempo.data.importexport.BackupExportFormat
 import me.avinas.tempo.data.importexport.ImportExportResult
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.RestoreFlow
-import me.avinas.tempo.ui.components.SettingsSectionHeader
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoEmblemStyle
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import me.avinas.tempo.ui.components.TempoSettingsCategoryHero
 import me.avinas.tempo.ui.components.TempoSnackbar
 
 /**
@@ -318,23 +314,27 @@ fun BackupRestoreScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             // Subpages use a readable centered pane at expanded widths.
             // Compose only the visible backup sections instead of the entire page.
-            LazyColumn(
-                modifier = Modifier
-                    .padding(padding)
-                    .widthIn(max = 960.dp)
-                    .fillMaxSize()
-                    .padding(16.dp)
+            SettingsSectionList(
+                state = androidx.compose.foundation.lazy.rememberLazyListState(),
+                section = SettingsSection.DATA,
+                showHeader = false,
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())
             ) {
                 item(key = "overview") {
-                    TempoSettingsCategoryHero(
+                    val category = SettingsSection.DATA
+                    val colors = me.avinas.tempo.ui.components.tempoTileSwatch(category.tone)
+                    TempoSettingsHeader(
                         title = stringResource(R.string.settings_backup_restore),
-                        subtitle = stringResource(R.string.backup_restore_appearance_scope),
-                        icon = Icons.Default.CloudDownload,
-                        style = TempoEmblemStyle.MEMORY
+                        subtitle = stringResource(backupSettings.statusLabel()),
+                        icon = category.icon,
+                        container = colors.iconContainer,
+                        foreground = colors.foreground
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.backup_restore_appearance_scope),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     DataOverviewSection(uiState)
-                    Spacer(Modifier.height(16.dp))
                 }
                 item(key = "drive") {
                     GoogleDriveSection(
@@ -350,7 +350,6 @@ fun BackupRestoreScreen(
                         onDelete = viewModel::deleteDriveBackup,
                         onRefreshBackups = viewModel::loadDriveBackups
                     )
-                    Spacer(Modifier.height(24.dp))
                 }
                 item(key = "automatic") {
                     AutomaticBackupSection(
@@ -358,7 +357,6 @@ fun BackupRestoreScreen(
                         onSetInterval = viewModel::setBackupInterval,
                         onSetWifiOnly = viewModel::setWifiOnly
                     )
-                    Spacer(Modifier.height(24.dp))
                 }
                 item(key = "local") {
                     LocalBackupSection(
@@ -377,11 +375,10 @@ fun BackupRestoreScreen(
                             )
                         }
                     )
-                    Spacer(Modifier.height(24.dp))
                 }
                 item(key = "tips") {
+                    Spacer(Modifier.height(TempoSpacing.section))
                     BackupTipsCard()
-                    Spacer(Modifier.height(32.dp))
                 }
             }
         }
@@ -570,7 +567,7 @@ fun BackupRestoreScreen(
 
 @Composable
 private fun DataOverviewSection(uiState: BackupRestoreUiState) {
-    SettingsSectionHeader(stringResource(R.string.backup_restore_data_header))
+    TempoSettingsHeading(stringResource(R.string.backup_restore_data_header))
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),

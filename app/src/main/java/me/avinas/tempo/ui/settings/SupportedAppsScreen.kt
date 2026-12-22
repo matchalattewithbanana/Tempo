@@ -1,56 +1,30 @@
 package me.avinas.tempo.ui.settings
 
-import android.graphics.drawable.Drawable
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -65,43 +39,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import me.avinas.tempo.R
-import me.avinas.tempo.data.InstalledApp
-import me.avinas.tempo.data.local.entities.ManualContentMark
 import me.avinas.tempo.data.preferences.TrackingRulesPreferences
-import me.avinas.tempo.data.preferences.TrackingRulesPreferences.ContentOverrideType
-import me.avinas.tempo.data.preferences.TrackingRulesPreferences.DurationMode
-import me.avinas.tempo.ui.components.DeepOceanBackground
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SettingsSectionHeader
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSettingsSectionHeader
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.components.TempoDialogShape
 import me.avinas.tempo.ui.components.TempoLinearLoadingIndicator
-import me.avinas.tempo.ui.theme.GlassBorderSoft
-import me.avinas.tempo.ui.theme.GlassFrostSoft
-import me.avinas.tempo.ui.theme.TempoDarkSurfaceElevated
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TempoSuccessBright
-import me.avinas.tempo.ui.theme.TempoSurfaceDialog
-import me.avinas.tempo.ui.theme.TextOnAccent
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextQuaternary
-import me.avinas.tempo.ui.theme.TextSecondary
-import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.components.tempoTileSwatch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -162,7 +115,7 @@ fun SupportedAppsScreen(
                     IconButton(onClick = { showAddAppDialog = true }) {
                         Icon(
                             Icons.Default.Add,
-                            contentDescription = "Add App",
+                            contentDescription = stringResource(R.string.settings_add_player),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -180,7 +133,7 @@ fun SupportedAppsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(top = padding.calculateTopPadding())
             ) {
                 // Persistent, native Material search avoids rebuilding a nested
                 // glass card every keystroke. Search results update off-main.
@@ -210,7 +163,12 @@ fun SupportedAppsScreen(
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = stringResource(
+                                            R.string.stats_search_clear
+                                        )
+                                    )
                                 }
                             }
                         },
@@ -244,14 +202,25 @@ fun SupportedAppsScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        contentPadding = PaddingValues(
+                            start = TempoSpacing.large,
+                            end = TempoSpacing.large,
+                            bottom = padding.calculateBottomPadding() + TempoSpacing.section
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(TempoSpacing.small)
                     ) {
                         if (uiState.searchQuery.isBlank()) {
                             item(key = "header_tracking_rules") {
-                                SettingsSectionHeader(
-                                    stringResource(R.string.tracking_rules_section)
+                                val category = SettingsSection.TRACKING
+                                val swatch = tempoTileSwatch(category.tone)
+                                TempoSettingsHeader(
+                                    title = stringResource(R.string.settings_manage_apps),
+                                    subtitle = stringResource(R.string.settings_manage_apps_desc),
+                                    icon = category.icon,
+                                    container = swatch.iconContainer,
+                                    foreground = swatch.foreground
                                 )
+                                AppsHeading(stringResource(R.string.tracking_rules_section))
                             }
                             item(key = "tracking_rules") {
                                 TrackingRulesCard(
@@ -275,7 +244,7 @@ fun SupportedAppsScreen(
                         // Allow instead of silently going untracked.
                         if (uiState.detectedApps.isNotEmpty()) {
                             item(key = "header_detected_apps") {
-                                SettingsSectionHeader("Detected — not tracked")
+                                AppsHeading(stringResource(R.string.settings_apps_detected))
                             }
                             item(key = "detected_apps_help") {
                                 Text(
@@ -288,21 +257,15 @@ fun SupportedAppsScreen(
                                 )
                             }
                             item(key = "list_detected_apps") {
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
-                                        uiState.detectedApps.forEachIndexed { index, app ->
-                                            DetectedAppItem(
-                                                app = app,
-                                                onAllow = {
-                                                    viewModel.allowDetectedApp(app.packageName)
-                                                },
-                                                onBlock = { viewModel.blockApp(app.packageName) },
-                                                showDivider = index < uiState.detectedApps.size - 1
-                                            )
-                                        }
+                                TempoSettingsGroup {
+                                    uiState.detectedApps.forEach { app ->
+                                        DetectedAppItem(
+                                            app = app,
+                                            onAllow = {
+                                                viewModel.allowDetectedApp(app.packageName)
+                                            },
+                                            onBlock = { viewModel.blockApp(app.packageName) }
+                                        )
                                     }
                                 }
                             }
@@ -310,38 +273,31 @@ fun SupportedAppsScreen(
 
                         if (uiState.preinstalledApps.isNotEmpty()) {
                             item(key = "header_music_apps") {
-                                SettingsSectionHeader("Music Apps")
+                                AppsHeading(stringResource(R.string.settings_apps_music))
                             }
                             item(key = "list_music_apps") {
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
-                                        uiState.preinstalledApps.forEachIndexed { index, app ->
-                                            AppPreferenceItem(
-                                                app = app,
-                                                onToggle = { enabled ->
-                                                    viewModel.toggleAppEnabled(
-                                                        app.packageName,
-                                                        enabled
-                                                    )
-                                                },
-                                                onBlock = { viewModel.blockApp(app.packageName) },
-                                                onDurationClick = {
-                                                    durationPackage =
-                                                        app.packageName
-                                                },
-                                                durationSummary = appDurationSummary(
-                                                    trackingRules,
+                                TempoSettingsGroup {
+                                    uiState.preinstalledApps.forEach { app ->
+                                        AppPreferenceItem(
+                                            app = app,
+                                            onToggle = { enabled ->
+                                                viewModel.toggleAppEnabled(
+                                                    app.packageName,
+                                                    enabled
+                                                )
+                                            },
+                                            onBlock = { viewModel.blockApp(app.packageName) },
+                                            onDurationClick = {
+                                                durationPackage =
                                                     app.packageName
-                                                ),
-                                                showDivider =
-                                                index < uiState.preinstalledApps.size - 1,
-                                                isInstalled =
-                                                app.packageName in uiState.installedPackageNames
-                                            )
-                                        }
+                                            },
+                                            durationSummary = appDurationSummary(
+                                                trackingRules,
+                                                app.packageName
+                                            ),
+                                            isInstalled =
+                                            app.packageName in uiState.installedPackageNames
+                                        )
                                     }
                                 }
                             }
@@ -349,39 +305,32 @@ fun SupportedAppsScreen(
 
                         if (uiState.userAddedApps.isNotEmpty()) {
                             item(key = "header_user_apps") {
-                                SettingsSectionHeader("Your Apps")
+                                AppsHeading(stringResource(R.string.settings_apps_your))
                             }
                             item(key = "list_user_apps") {
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
-                                        uiState.userAddedApps.forEachIndexed { index, app ->
-                                            AppPreferenceItem(
-                                                app = app,
-                                                onToggle = { enabled ->
-                                                    viewModel.toggleAppEnabled(
-                                                        app.packageName,
-                                                        enabled
-                                                    )
-                                                },
-                                                onRemove = { viewModel.removeApp(app.packageName) },
-                                                onDurationClick = {
-                                                    durationPackage =
-                                                        app.packageName
-                                                },
-                                                durationSummary = appDurationSummary(
-                                                    trackingRules,
+                                TempoSettingsGroup {
+                                    uiState.userAddedApps.forEach { app ->
+                                        AppPreferenceItem(
+                                            app = app,
+                                            onToggle = { enabled ->
+                                                viewModel.toggleAppEnabled(
+                                                    app.packageName,
+                                                    enabled
+                                                )
+                                            },
+                                            onRemove = { viewModel.removeApp(app.packageName) },
+                                            onDurationClick = {
+                                                durationPackage =
                                                     app.packageName
-                                                ),
-                                                showDivider =
-                                                index < uiState.userAddedApps.size - 1,
-                                                isUserAdded = true,
-                                                isInstalled =
-                                                app.packageName in uiState.installedPackageNames
-                                            )
-                                        }
+                                            },
+                                            durationSummary = appDurationSummary(
+                                                trackingRules,
+                                                app.packageName
+                                            ),
+                                            isUserAdded = true,
+                                            isInstalled =
+                                            app.packageName in uiState.installedPackageNames
+                                        )
                                     }
                                 }
                             }
@@ -394,7 +343,7 @@ fun SupportedAppsScreen(
                             uiState.searchResults.isNotEmpty()
                         ) {
                             item(key = "header_search_results") {
-                                SettingsSectionHeader("Other installed apps")
+                                AppsHeading(stringResource(R.string.settings_apps_other))
                             }
                             item(key = "search_results_help") {
                                 Text(
@@ -409,15 +358,11 @@ fun SupportedAppsScreen(
                             items(uiState.searchResults, key = {
                                 "search_" + it.packageName
                             }) { app ->
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
+                                TempoSettingsGroup {
                                     AllowableAppItem(
                                         app = app,
                                         onAllow = { viewModel.allowApp(app.packageName) },
-                                        onBlock = { viewModel.blockApp(app.packageName) },
-                                        showDivider = false
+                                        onBlock = { viewModel.blockApp(app.packageName) }
                                     )
                                 }
                             }
@@ -425,23 +370,17 @@ fun SupportedAppsScreen(
 
                         if (uiState.blockedApps.isNotEmpty()) {
                             item(key = "header_blocked_apps") {
-                                SettingsSectionHeader("Blocked Apps")
+                                AppsHeading(stringResource(R.string.settings_apps_blocked))
                             }
                             item(key = "list_blocked_apps") {
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
-                                        uiState.blockedApps.forEachIndexed { index, app ->
-                                            BlockedAppItem(
-                                                app = app,
-                                                onUnblock = {
-                                                    viewModel.unblockApp(app.packageName)
-                                                },
-                                                showDivider = index < uiState.blockedApps.size - 1
-                                            )
-                                        }
+                                TempoSettingsGroup {
+                                    uiState.blockedApps.forEach { app ->
+                                        BlockedAppItem(
+                                            app = app,
+                                            onUnblock = {
+                                                viewModel.unblockApp(app.packageName)
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -453,7 +392,7 @@ fun SupportedAppsScreen(
                         // all was that code-only lists never rendered.
                         if (uiState.neverTrackedApps.isNotEmpty()) {
                             item(key = "header_never_tracked") {
-                                SettingsSectionHeader("Not supported")
+                                AppsHeading(stringResource(R.string.settings_apps_unsupported))
                             }
                             item(key = "never_tracked_help") {
                                 Text(
@@ -466,18 +405,11 @@ fun SupportedAppsScreen(
                                 )
                             }
                             item(key = "list_never_tracked") {
-                                GlassCard(
-                                    contentPadding = PaddingValues(0.dp),
-                                    variant = GlassCardVariant.LowProminence
-                                ) {
-                                    Column(modifier = Modifier.animateContentSize()) {
-                                        uiState.neverTrackedApps.forEachIndexed { index, app ->
-                                            NeverTrackedAppItem(
-                                                app = app,
-                                                showDivider =
-                                                index < uiState.neverTrackedApps.size - 1
-                                            )
-                                        }
+                                TempoSettingsGroup {
+                                    uiState.neverTrackedApps.forEach { app ->
+                                        NeverTrackedAppItem(
+                                            app = app
+                                        )
                                     }
                                 }
                             }
@@ -589,4 +521,9 @@ fun SupportedAppsScreen(
             onDismiss = { showContentOverridesDialog = false }
         )
     }
+}
+
+@Composable
+private fun AppsHeading(title: String) {
+    TempoSettingsSectionHeader(title, tempoTileSwatch(SettingsSection.TRACKING.tone).iconContainer)
 }

@@ -530,7 +530,7 @@
     <string name="backup_last_backup">Last backup: %1$s</string>
 
     <!-- Supported Apps screen -->
-    <string name="supported_apps_title">Detected Device</string>
+    <string name="supported_apps_title">Detected device</string>
     <string name="supported_apps_desc">Enable apps to track music listening. Block apps to exclude them completely. Tap + to add a custom app.</string>
     <string name="supported_apps_installed">Installed • Start listening to track</string>
     <string name="supported_apps_no_apps">No apps found</string>
@@ -2679,4 +2679,12 @@
     <string name="settings_spotify_default">Leave the field empty to use the built-in client ID.</string>
     <string name="settings_spotify_saved">Client ID saved. Test the connection by signing in with Spotify.</string>
     <string name="settings_spotify_disconnect_message">Disconnect Spotify and stop automatic verification? Your listening history will stay on this device.</string>
+    <string name="settings_apps_detected">Detected — not tracked</string>
+    <string name="settings_apps_music">Music apps</string>
+    <string name="settings_apps_your">Your apps</string>
+    <string name="settings_apps_other">Other installed apps</string>
+    <string name="settings_apps_blocked">Blocked apps</string>
+    <string name="settings_apps_unsupported">Not supported</string>
+    <string name="settings_add_player">Add app</string>
+    <string name="settings_refresh_backups">Refresh backups</string>
 </resources>
