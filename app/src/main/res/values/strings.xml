@@ -2645,4 +2645,8 @@
     <string name="tracking_trace_save">Save tracking trace</string>
     <string name="tracking_trace_saved">Tracking trace saved.</string>
     <string name="tracking_trace_save_failed">Couldn\'t save the tracking trace. Try again.</string>
+    <string name="history_include_inferred_tracking">Show inferred and recovered plays</string>
+    <string name="history_include_inferred_tracking_description">Include plays inferred from notifications or recovered after an interruption.</string>
+    <string name="history_tracking_inferred">Inferred from notification</string>
+    <string name="history_tracking_recovered">Estimated after interruption</string>
 </resources>

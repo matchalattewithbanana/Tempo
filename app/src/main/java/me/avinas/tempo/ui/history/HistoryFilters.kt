@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.TempoSwitch
+import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.components.ConnectedButtonGroup
 import me.avinas.tempo.ui.theme.KickerSmall
 import me.avinas.tempo.ui.util.observableLocale
@@ -46,12 +47,14 @@ import me.avinas.tempo.ui.util.observableLocale
 fun HistoryFilterSheetContent(
     currentShowSkips: Boolean,
     currentDays: Int?,
-    onApply: (Int?, Boolean) -> Unit,
+    currentIncludeInferredTracking: Boolean,
+    onApply: (Int?, Boolean, Boolean) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showSkips by remember { mutableStateOf(currentShowSkips) }
     var selectedRange by remember { mutableStateOf(currentDays) }
+    var includeInferredTracking by remember { mutableStateOf(currentIncludeInferredTracking) }
     val haptics = LocalHapticFeedback.current
 
     Column(
@@ -81,7 +84,8 @@ fun HistoryFilterSheetContent(
                     onReset()
                 },
                 enabled = currentDays != null || !currentShowSkips ||
-                    selectedRange != null || !showSkips
+                    selectedRange != null || !showSkips ||
+                    !currentIncludeInferredTracking || !includeInferredTracking
             ) {
                 Text(stringResource(R.string.history_reset))
             }
@@ -161,12 +165,20 @@ fun HistoryFilterSheetContent(
             }
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+        TempoSwitchRow(
+            title = stringResource(R.string.history_include_inferred_tracking),
+            subtitle = stringResource(R.string.history_include_inferred_tracking_description),
+            checked = includeInferredTracking,
+            onCheckedChange = { includeInferredTracking = it }
+        )
+
         Spacer(modifier = Modifier.height(32.dp))
 
         Button(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onApply(selectedRange, showSkips)
+                onApply(selectedRange, showSkips, includeInferredTracking)
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {

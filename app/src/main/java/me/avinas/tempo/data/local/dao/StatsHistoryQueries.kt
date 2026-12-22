@@ -21,7 +21,8 @@ interface StatsHistoryQueries {
             t.album,
             t.content_type,
             COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-            le.source
+            le.source,
+            le.tracking_confidence AS trackingConfidence
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -33,6 +34,8 @@ interface StatsHistoryQueries {
                 t.title LIKE '%' || :searchQuery || '%' OR 
                 t.artist LIKE '%' || :searchQuery || '%' OR 
                 t.album LIKE '%' || :searchQuery || '%') AND
+            (:includeInferredTracking = 1 OR le.tracking_confidence IS NULL OR
+                le.tracking_confidence NOT IN ('inferred', 'estimated')) AND
             (:filterPodcasts = 0 OR t.content_type != 'PODCAST') AND
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
@@ -47,7 +50,8 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int
+        offset: Int,
+        includeInferredTracking: Boolean = true
     ): List<HistoryItem>
 
     /**
@@ -67,7 +71,8 @@ interface StatsHistoryQueries {
             t.album,
             t.content_type,
             COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-            le.source
+            le.source,
+            le.tracking_confidence AS trackingConfidence
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -80,6 +85,8 @@ interface StatsHistoryQueries {
                 t.title LIKE '%' || :searchQuery || '%' OR 
                 t.artist LIKE '%' || :searchQuery || '%' OR 
                 t.album LIKE '%' || :searchQuery || '%') AND
+            (:includeInferredTracking = 1 OR le.tracking_confidence IS NULL OR
+                le.tracking_confidence NOT IN ('inferred', 'estimated')) AND
             (:filterPodcasts = 0 OR t.content_type != 'PODCAST') AND
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
@@ -94,7 +101,8 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int
+        offset: Int,
+        includeInferredTracking: Boolean = true
     ): List<HistoryItem>
 
     /** Only Last.fm imported events: the "active set" (top/loved tracks) for "Last.fm History". */
@@ -111,7 +119,8 @@ interface StatsHistoryQueries {
             t.album,
             t.content_type,
             COALESCE(NULLIF(em.album_art_url, ''), NULLIF(t.album_art_url, '')) as album_art_url,
-            le.source
+            le.source,
+            le.tracking_confidence AS trackingConfidence
         FROM listening_events le
         INNER JOIN tracks t ON le.track_id = t.id
         LEFT JOIN enriched_metadata em ON t.id = em.track_id
@@ -124,6 +133,8 @@ interface StatsHistoryQueries {
                 t.title LIKE '%' || :searchQuery || '%' OR 
                 t.artist LIKE '%' || :searchQuery || '%' OR 
                 t.album LIKE '%' || :searchQuery || '%') AND
+            (:includeInferredTracking = 1 OR le.tracking_confidence IS NULL OR
+                le.tracking_confidence NOT IN ('inferred', 'estimated')) AND
             (:filterPodcasts = 0 OR t.content_type != 'PODCAST') AND
             (:filterAudiobooks = 0 OR t.content_type != 'AUDIOBOOK')
         ORDER BY le.timestamp DESC
@@ -138,7 +149,8 @@ interface StatsHistoryQueries {
         filterPodcasts: Boolean = true,
         filterAudiobooks: Boolean = true,
         limit: Int,
-        offset: Int
+        offset: Int,
+        includeInferredTracking: Boolean = true
     ): List<HistoryItem>
 
     @Query(

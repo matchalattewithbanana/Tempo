@@ -200,12 +200,13 @@ fun HistoryScreen(
             HistoryFilterSheetContent(
                 currentShowSkips = uiState.showSkips,
                 currentDays = uiState.rangeDays,
-                onApply = { days, skips ->
-                    viewModel.onFilterChanged(days, skips)
+                currentIncludeInferredTracking = uiState.includeInferredTracking,
+                onApply = { days, skips, includeInferredTracking ->
+                    viewModel.onFilterChanged(days, skips, includeInferredTracking)
                     showFilterSheet = false
                 },
                 onReset = {
-                    viewModel.onFilterChanged(null, true)
+                    viewModel.onFilterChanged(null, true, true)
                     showFilterSheet = false
                 }
             )
@@ -361,7 +362,8 @@ fun HistoryScreen(
                                 }
 
                                 // Filter Button
-                                val isFilterActive = uiState.rangeDays != null || !uiState.showSkips
+                                val isFilterActive = uiState.rangeDays != null ||
+                                    !uiState.showSkips || !uiState.includeInferredTracking
                                 val filterState = stringResource(
                                     if (isFilterActive) {
                                         R.string.history_filters_active

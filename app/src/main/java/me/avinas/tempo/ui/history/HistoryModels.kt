@@ -68,6 +68,7 @@ data class HistoryUiState(
     val searchPending: Boolean = false,
     val rangeDays: Int? = null,
     val showSkips: Boolean = true,
+    val includeInferredTracking: Boolean = true,
     val showCoachMark: Boolean = false,
     // User feedback
     val feedbackMessage: String? = null,

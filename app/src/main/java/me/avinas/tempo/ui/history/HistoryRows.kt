@@ -226,6 +226,18 @@ fun HistoryListItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val trackingLabel = when (item.trackingConfidence) {
+                        "inferred" -> R.string.history_tracking_inferred
+                        "estimated" -> R.string.history_tracking_recovered
+                        else -> null
+                    }
+                    trackingLabel?.let {
+                        Text(
+                            text = stringResource(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(10.dp))
