@@ -118,9 +118,14 @@ fun TempoSettingsHeader(
 
 /** Heading for a group of related actions. */
 @Composable
-fun TempoSettingsSectionHeader(title: String, accent: Color, first: Boolean = false) {
+fun TempoSettingsSectionHeader(
+    title: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    first: Boolean = false
+) {
     Row(
-        Modifier.padding(
+        modifier.padding(
             top = if (first) TempoSpacing.small else TempoSpacing.section,
             bottom = TempoSpacing.small
         ),

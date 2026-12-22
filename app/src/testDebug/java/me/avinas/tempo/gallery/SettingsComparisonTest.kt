@@ -58,7 +58,7 @@ class SettingsComparisonTest {
                             ) {
                                 Surface {
                                     Column(Modifier.fillMaxWidth().padding(TempoSpacing.large)) {
-                                        sample(version == "before")
+                                        Sample(version == "before")
                                     }
                                 }
                             }
@@ -70,7 +70,7 @@ class SettingsComparisonTest {
     }
 
     @Composable
-    private fun sample(before: Boolean) {
+    private fun Sample(before: Boolean) {
         val section = SettingsSection.TRACKING
         val swatch = tempoTileSwatch(section.tone)
         val heading = stringResource(R.string.settings_tracking_access_status)
