@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -34,10 +35,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -309,6 +312,10 @@ class MusicTrackingService : NotificationListenerService() {
     private var isListenerConnected = false
     private val connectionLock = Any()
     private var listenerRebindJob: Job? = null
+    private var trackingAudioObserver: TrackingAudioObserver? = null
+
+    @Volatile
+    private var trackingOverlapEvidence: TrackingOverlapEvidence? = null
 
     // Cheap liveness signal for ServiceHealthWorker. This avoids heavier polling
     // while still letting the app notice when OEM battery management kills the listener.
@@ -452,6 +459,34 @@ class MusicTrackingService : NotificationListenerService() {
         serviceStartTime.set(System.currentTimeMillis())
         TrackingServiceHeartbeat.markServiceCreated(this)
         TrackingTrace.local.record(TrackingTrace.Event.SERVICE_STARTED)
+        serviceScope.launch(Dispatchers.Main) {
+            TrackingTrace.local.enabled.collectLatest { enabled ->
+                if (!enabled) return@collectLatest
+                val audioManager =
+                    getSystemService(AudioManager::class.java) ?: return@collectLatest
+                trackingOverlapEvidence = TrackingOverlapEvidence { activePlayers ->
+                    TrackingTrace.local.record(
+                        TrackingTrace.Event.PLAYER_OVERLAP,
+                        state = activePlayers
+                    )
+                }
+                sampleTrackingOverlap()
+                try {
+                    val audioManager = getSystemService(AudioManager::class.java)
+                    if (audioManager != null) {
+                        val observer = TrackingAudioObserver(audioManager, TrackingTrace.local) {
+                            isListenerConnected
+                        }
+                        trackingAudioObserver = observer
+                        observer.observe()
+                    }
+                    awaitCancellation()
+                } finally {
+                    trackingAudioObserver = null
+                    trackingOverlapEvidence = null
+                }
+            }
+        }
         startHeartbeat()
         trackingRules = TrackingRulesPreferences(applicationContext)
 
@@ -1091,7 +1126,12 @@ class MusicTrackingService : NotificationListenerService() {
         }
     }
 
+    private fun sampleTrackingOverlap() {
+        trackingOverlapEvidence?.sample(playbackStates.values.mapNotNull { it.overlapCandidate() })
+    }
+
     private fun updateServiceLifecycle() {
+        sampleTrackingOverlap()
         val hasActive = hasActivePlayback()
 
         if (hasActive) {
@@ -1377,6 +1417,7 @@ class MusicTrackingService : NotificationListenerService() {
         listenerRebindJob?.cancel()
         TrackingServiceHeartbeat.markListenerConnected(this)
         TrackingTrace.local.record(TrackingTrace.Event.LISTENER_CONNECTED)
+        trackingAudioObserver?.sample()
 
         Log.i(TAG, "NotificationListener connected - scanning active notifications")
 
@@ -1428,11 +1469,13 @@ class MusicTrackingService : NotificationListenerService() {
         }
         TrackingServiceHeartbeat.markListenerDisconnected(this)
         TrackingTrace.local.record(TrackingTrace.Event.LISTENER_DISCONNECTED)
+        trackingAudioObserver?.sample()
         observedMediaNotificationKeys.clear()
         if (::mediaSessions.isInitialized) mediaSessions.release()
         // Without a connected listener we cannot know whether the player is still
         // playing; stop the monotonic clocks rather than counting an unobserved gap.
         playbackStates.values.forEach { it.pause() }
+        sampleTrackingOverlap()
         serviceScope.launch { sessionJournal.checkpointCurrent { recoverableSessions() } }
 
         super.onListenerDisconnected()

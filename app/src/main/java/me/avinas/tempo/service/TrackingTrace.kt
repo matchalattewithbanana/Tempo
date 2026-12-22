@@ -22,7 +22,12 @@ internal class TrackingTrace(private val clock: PlaybackClock, private val capac
         PLAYER_METADATA_CHANGED,
         PLAYER_DESTROYED,
         LOW_BATTERY_PAUSE,
-        CAPTURE_AVAILABLE
+        CAPTURE_AVAILABLE,
+        MUSIC_ACTIVE,
+        MUSIC_INACTIVE,
+        MUSIC_DURING_DISCONNECT,
+        MUSIC_DURING_DISCONNECT_ENDED,
+        PLAYER_OVERLAP
     }
 
     private data class Record(

@@ -39,5 +39,18 @@ seconds while notification access remains enabled. A successful reconnect
 cancels pending attempts. The virtual-time tests cover that request schedule.
 Actual recovery depends on Android rebinding the listener.
 
-The device oracle, audio activity cross-check, playback arbitration,
-metadata corpus, and app and OEM validation remain open.
+While recording, Tempo also samples Android's aggregate music activity.
+A trace marks when music activity overlaps a listener disconnect, and when
+that overlap ends. The signal can include activity from an untracked app.
+Tempo uses these markers for diagnostics without writing listening events.
+Activity before service creation or after service teardown is outside the
+capture window.
+
+Trace capture also previews a primary player when local sessions overlap.
+The most recently resumed session is the candidate. Ties keep the prior
+candidate when possible, and the trace records only the number of active
+sessions when the decision or count changes. This evaluates the rule
+without changing how Tempo counts plays.
+
+The device oracle, metadata corpus, app and OEM validation, and rollout of
+playback arbitration remain open.
