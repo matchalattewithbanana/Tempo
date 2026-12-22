@@ -17,5 +17,27 @@ Settings presents the most recent observed listener disconnection or reconnect
 window from existing local lifecycle timestamps. It does not infer missing plays
 from quiet callbacks or collect additional player metadata.
 
-The device oracle, opt-in runtime traces, capture resilience, playback
-arbitration, metadata corpus, and app/OEM validation remain open.
+## Local trace capture
+
+In Settings, open Data & diagnostics and enable **Record a tracking trace**.
+Tempo retains the latest 1,024 signals in process memory. Turning the switch
+off or restarting the app clears that recording. **Save tracking trace** opens
+the system document picker to save a JSON Lines snapshot. Tempo never uploads
+the trace automatically.
+
+The first line contains `version` and `dropped`. Each later line includes
+`elapsed_ms`, `wall_delta_ms`, and `event`. Playback state callbacks can
+also carry `state`, `position_ms`, and `speed`. The clocks are relative
+to the start of recording. The trace covers music notifications, media
+callbacks, battery policy transitions, and listener and service lifecycle.
+It omits song metadata, package and device identifiers, and absolute clock
+values. The synthetic replay suite remains the source of deterministic
+session fixtures.
+
+An observed listener disconnect triggers rebind requests at 0, 15, and 60
+seconds while notification access remains enabled. A successful reconnect
+cancels pending attempts. The virtual-time tests cover that request schedule.
+Actual recovery depends on Android rebinding the listener.
+
+The device oracle, audio activity cross-check, playback arbitration,
+metadata corpus, and app and OEM validation remain open.

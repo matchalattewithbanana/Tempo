@@ -36,6 +36,7 @@ import me.avinas.tempo.data.repository.EnrichedMetadataRepository
 import me.avinas.tempo.service.OfflineEventStore
 import me.avinas.tempo.service.SessionRecoveryStore
 import me.avinas.tempo.service.TrackingServiceHeartbeat
+import me.avinas.tempo.service.TrackingTrace
 import me.avinas.tempo.ui.onboarding.isBatteryOptimizationDisabled
 import me.avinas.tempo.ui.permissions.isNotificationListenerEnabled
 
@@ -58,6 +59,9 @@ class DiagnosticsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(DiagnosticsUiState())
     val uiState: StateFlow<DiagnosticsUiState> = _uiState.asStateFlow()
+
+    private val trackingTrace = TrackingTrace.local
+    val trackingTraceEnabled = trackingTrace.enabled
 
     private var refreshJob: Job? = null
     private var reportRequested = false
@@ -146,6 +150,34 @@ class DiagnosticsViewModel @Inject constructor(
             _uiState.value =
                 _uiState.value.copy(discardingRecovery = false, recoveryDiscardFailed = !discarded)
             refreshInternal()
+        }
+    }
+
+    fun setTrackingTraceEnabled(enabled: Boolean) {
+        if (_uiState.value.trackingTraceExportBusy) return
+        trackingTrace.setEnabled(enabled)
+        _uiState.update { it.copy(trackingTraceExportResult = null) }
+    }
+
+    fun exportTrackingTrace(uri: Uri) {
+        if (!trackingTraceEnabled.value || _uiState.value.trackingTraceExportBusy) return
+        _uiState.update {
+            it.copy(trackingTraceExportBusy = true, trackingTraceExportResult = null)
+        }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val stream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+                    stream.bufferedWriter(Charsets.UTF_8).use(trackingTrace::writeTo)
+                }
+                _uiState.update { it.copy(trackingTraceExportResult = true) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(trackingTraceExportResult = false) }
+            } finally {
+                _uiState.update { it.copy(trackingTraceExportBusy = false) }
+            }
         }
     }
 
@@ -281,6 +313,8 @@ data class DiagnosticsUiState(
     val quarantinedSessionCount: Int? = null,
     val sessionRecoveryBusy: Boolean = false,
     val sessionRecoveryResult: Boolean? = null,
+    val trackingTraceExportBusy: Boolean = false,
+    val trackingTraceExportResult: Boolean? = null,
     val archiveRepairBusy: Boolean = false,
     val archiveRepairFailed: Boolean = false,
     val archiveRepairResult: ArchiveSummaryMaintenance.Result? = null
