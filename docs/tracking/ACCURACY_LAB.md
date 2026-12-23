@@ -4,6 +4,10 @@ The lab runs the production playback session with separate controllable wall
 and elapsed clocks. The inputs are synthetic and contain no account data or
 recording metadata. It replays 64 seeded position and pause traces twice and
 compares listening time, pause time, coverage, and saved wall-clock coordinates.
+A separate 48-case matrix covers six play lengths, four pause lengths and
+forward or backward wall-clock corrections. It checks measured play and pause
+time, completion bounds, and event window ordering. These combinations do
+not establish device behavior or cover the full real-player scenario list.
 
 Elapsed time determines listening, paused time, playback progress sanity, and
 the recent-play window. Live events retain the timezone offset at session
