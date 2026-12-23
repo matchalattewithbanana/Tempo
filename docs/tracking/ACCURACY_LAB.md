@@ -51,7 +51,11 @@ A trace marks when music activity overlaps a listener disconnect, and when
 that overlap ends. The signal can include activity from an untracked app.
 Tempo uses these markers for diagnostics without writing listening events.
 Activity before service creation or after service teardown is outside the
-capture window.
+capture window. While tracing, a separate marker identifies periods when music
+is active, the listener is connected, and no Tempo session is playing. This
+is an observation rather than proof of a missed play. Other apps, unsupported
+players, remote playback, and timing between callbacks can all produce it.
+The report shows completed observed intervals and whether one remains open.
 
 Trace capture also previews a primary player when local sessions overlap.
 The most recently resumed session is the candidate. Ties keep the prior

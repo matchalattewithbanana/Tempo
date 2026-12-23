@@ -23,8 +23,10 @@ def summarize(lines):
     last_elapsed = -1
     listener_disconnected_at = None
     music_gap_started_at = None
+    music_no_session_started_at = None
     listener_disconnect_durations = []
     music_gap_durations = []
+    music_no_session_durations = []
     counts = Counter()
     clock_corrections = []
     previous_drift = None
@@ -104,6 +106,13 @@ def summarize(lines):
                 if music_gap_started_at is not None:
                     music_gap_durations.append(elapsed - music_gap_started_at)
                     music_gap_started_at = None
+            case "MUSIC_WITHOUT_SESSION":
+                if music_no_session_started_at is None:
+                    music_no_session_started_at = elapsed
+            case "MUSIC_WITHOUT_SESSION_ENDED":
+                if music_no_session_started_at is not None:
+                    music_no_session_durations.append(elapsed - music_no_session_started_at)
+                    music_no_session_started_at = None
             case "PLAYER_OVERLAP":
                 counts["PLAYER_OVERLAP"] += 1
                 if previous_overlap is not None:
@@ -127,6 +136,8 @@ def summarize(lines):
         "listener_disconnect_open_at_end": listener_disconnected_at is not None,
         "music_during_disconnect_durations_ms": music_gap_durations,
         "music_during_disconnect_open_at_end": music_gap_started_at is not None,
+        "music_without_session_durations_ms": music_no_session_durations,
+        "music_without_session_open_at_end": music_no_session_started_at is not None,
         "rebind_requests": counts["LISTENER_REBIND"],
         "shadow_excess_player_ms": excess_ms,
         "overlap_open_at_end": previous_overlap is not None,

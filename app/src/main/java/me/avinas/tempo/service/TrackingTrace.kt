@@ -33,6 +33,8 @@ internal class TrackingTrace(private val clock: PlaybackClock, private val capac
         MUSIC_INACTIVE,
         MUSIC_DURING_DISCONNECT,
         MUSIC_DURING_DISCONNECT_ENDED,
+        MUSIC_WITHOUT_SESSION,
+        MUSIC_WITHOUT_SESSION_ENDED,
         PLAYER_OVERLAP,
         YOUTUBE_METADATA_CANDIDATE
     }

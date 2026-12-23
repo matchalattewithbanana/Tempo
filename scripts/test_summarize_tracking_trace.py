@@ -102,6 +102,16 @@ class TrackingTraceSummaryTest(unittest.TestCase):
         self.assertEqual(report["overlap_changes"], 1)
         self.assertEqual(report["metadata_candidates"], 1)
 
+    def test_connected_music_without_session_is_reported_without_inventing_open_duration(self):
+        report = summarize(trace(
+            (0, "MUSIC_WITHOUT_SESSION_ENDED"),
+            (100, "MUSIC_WITHOUT_SESSION"),
+            (300, "MUSIC_WITHOUT_SESSION_ENDED"),
+            (400, "MUSIC_WITHOUT_SESSION"),
+        ))
+        self.assertEqual([200], report["music_without_session_durations_ms"])
+        self.assertTrue(report["music_without_session_open_at_end"])
+
     def test_dropped_prefix_does_not_invent_an_outage_duration(self):
         report = summarize(trace((1000, "LISTENER_CONNECTED"), dropped=20))
         self.assertEqual(report["records_dropped"], 20)

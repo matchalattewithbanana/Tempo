@@ -478,9 +478,12 @@ class MusicTrackingService : NotificationListenerService() {
                 try {
                     val audioManager = getSystemService(AudioManager::class.java)
                     if (audioManager != null) {
-                        val observer = TrackingAudioObserver(audioManager, TrackingTrace.local) {
-                            isListenerConnected
-                        }
+                        val observer = TrackingAudioObserver(
+                            audioManager,
+                            TrackingTrace.local,
+                            { isListenerConnected },
+                            { playbackStates.values.any { it.isPlaying } }
+                        )
                         trackingAudioObserver = observer
                         observer.observe()
                     }
@@ -1136,6 +1139,7 @@ class MusicTrackingService : NotificationListenerService() {
 
     private fun sampleTrackingOverlap() {
         trackingOverlapEvidence?.sample(playbackStates.values.mapNotNull { it.overlapCandidate() })
+        trackingAudioObserver?.sample()
     }
 
     private fun updateServiceLifecycle() {

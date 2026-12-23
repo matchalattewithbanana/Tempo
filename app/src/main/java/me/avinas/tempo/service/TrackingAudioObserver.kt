@@ -9,7 +9,8 @@ import kotlinx.coroutines.awaitCancellation
 internal class TrackingAudioObserver(
     private val audioManager: AudioManager,
     private val trace: TrackingTrace,
-    private val isListenerConnected: () -> Boolean
+    private val isListenerConnected: () -> Boolean,
+    private val hasPlayingSession: () -> Boolean
 ) {
     private val evidence = TrackingAudioEvidence { event -> trace.record(event) }
 
@@ -49,7 +50,7 @@ internal class TrackingAudioObserver(
             Log.w(TAG, "Could not read aggregate music activity", failure)
             return
         }
-        evidence.sample(musicActive, isListenerConnected())
+        evidence.sample(musicActive, isListenerConnected(), hasPlayingSession())
     }
 
     private companion object {
