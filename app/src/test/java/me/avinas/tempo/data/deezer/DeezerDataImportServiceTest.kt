@@ -40,6 +40,43 @@ class DeezerDataImportServiceTest {
     }
 
     @Test
+    fun recognizesStrictArtistVariantsAcrossCollaborationCredits() {
+        val isrc = "USABC2600006"
+        val entries =
+            listOf(
+                entry(isrc, "The Café Quartet"),
+                entry(isrc, "Cafe Quartet, Guest Band"),
+                entry(isrc, "The Guest Band")
+            )
+
+        assertTrue(DeezerDataImportService.findIncomingAmbiguousIsrcs(entries).isEmpty())
+    }
+
+    @Test
+    fun distinguishesUnmatchableCreditsFromIgnoredPlaceholders() {
+        val blankFirst = "USABC2600007"
+        val blankLast = "USABC2600008"
+        val bothBlank = "USABC2600009"
+        val placeholderFirst = "USABC2600010"
+        val entries =
+            listOf(
+                entry(blankFirst, "!!!"),
+                entry(blankFirst, "Cafe Quartet"),
+                entry(blankLast, "Cafe Quartet"),
+                entry(blankLast, "!!!"),
+                entry(bothBlank, "!!!"),
+                entry(bothBlank, "!!!"),
+                entry(placeholderFirst, "Unknown Artist"),
+                entry(placeholderFirst, "Cafe Quartet")
+            )
+
+        assertEquals(
+            setOf(blankFirst, blankLast, bothBlank),
+            DeezerDataImportService.findIncomingAmbiguousIsrcs(entries)
+        )
+    }
+
+    @Test
     fun preservesDeezerArtistEntitiesThatContainCollaborationCharacters() {
         assertEquals(
             listOf("Alpha & Beta"),
