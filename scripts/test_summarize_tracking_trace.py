@@ -73,6 +73,14 @@ class TrackingTraceSummaryTest(unittest.TestCase):
         self.assertEqual(report["p95_error_ms"], 3000)
         self.assertIsNone(compare_plays([])["recall_percent"])
 
+    def test_truncated_trace_cannot_certify_a_passing_field_measurement(self):
+        reference = compare_plays(['{"expected_ms":30000,"observed_ms":[30000]}'])
+        truncated = summarize(trace((0, "LISTENER_CONNECTED"), dropped=1))
+        report = audit(reference, ['{"detection_ms":1000}'], truncated)
+        self.assertEqual("invalid_trace", report["recall_percent"]["status"])
+        self.assertEqual("invalid_trace", report["detection_ms"]["status"])
+        self.assertEqual("invalid_trace", report["kill_loss_ms"]["status"])
+
     def test_wall_clock_jump_does_not_change_the_elapsed_window(self):
         rows = [
             {"version": 1, "dropped": 0},

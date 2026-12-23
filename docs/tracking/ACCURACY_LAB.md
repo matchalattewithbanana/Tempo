@@ -183,6 +183,19 @@ The report evaluates worst observed values alongside the independent play
 comparison and labels missing evidence unmeasured. Keep results separate by
 player version, OEM, Android API and power state. Repeat each matrix cell
 after player updates. Exclude truncated traces from field certification.
+The report marks every target `invalid_trace` when records were evicted, even
+if an individual measurement would otherwise meet its threshold. The value
+remains visible for diagnosis; a fresh complete capture is needed to certify it.
+
+To collect results across player and OEM combinations without publishing the
+recordings, run `python3 scripts/tracking_coverage.py manifest.json`. The local
+manifest has `version: 1` and a `runs` array. Each run names `player`,
+`player_version`, `oem`, `android_version`, `power_state`, and the local
+`trace`, `reference`, and `measurements` file paths. Paths are relative to the
+manifest. Empty manifests and missing runs do not imply coverage; incomplete,
+failed and truncated evidence cannot pass. A passing run only describes its
+supplied samples; it does not certify the full player or OEM. Use independently observed ground
+truth, not inferred plays, for the reference and measurements files.
 
 ## Metadata callback fallback
 

@@ -183,7 +183,7 @@ def compare_plays(lines):
     }
 
 
-def audit(comparison, measurements):
+def audit(comparison, measurements, trace_report=None):
     """Report limits separately so absence of samples can never imply a pass."""
     limits = {
         "recall_percent": (99, True),
@@ -219,6 +219,8 @@ def audit(comparison, measurements):
         if value is not None:
             met = value >= target if minimum else value <= target
             status = "pass" if met else "fail"
+        if trace_report is not None and trace_report["trace_truncated"]:
+            status = "invalid_trace"
         results[name] = {"value": value, "limit": target, "status": status}
     return results
 
@@ -237,7 +239,9 @@ def main():
                 report["play_comparison"] = compare_plays(lines)
         if args.measurements:
             with args.measurements.open(encoding="utf-8") as lines:
-                report["targets"] = audit(report.get("play_comparison", compare_plays([])), lines)
+                report["targets"] = audit(
+                    report.get("play_comparison", compare_plays([])), lines, report
+                )
     except (OSError, ValueError) as failure:
         parser.error(str(failure))
     print(json.dumps(report, indent=2))
