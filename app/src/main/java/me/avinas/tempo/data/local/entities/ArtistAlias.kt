@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Represents an alias mapping for artist deduplication.
@@ -30,6 +31,7 @@ import androidx.room.PrimaryKey
         Index(value = ["target_artist_id"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class ArtistAlias(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

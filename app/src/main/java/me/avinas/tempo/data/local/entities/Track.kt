@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Represents a music track in the database.
@@ -37,6 +38,7 @@ import androidx.room.PrimaryKey
         Index(value = ["content_type"]) // For content filtering
     ]
 )
+@JsonClass(generateAdapter = true)
 data class Track(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,

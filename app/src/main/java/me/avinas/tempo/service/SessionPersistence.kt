@@ -3,10 +3,10 @@ package me.avinas.tempo.service
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,9 +40,7 @@ internal class SessionPersistence(private val context: Context) : SessionJournal
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
 
     private val sessionListType = Types.newParameterizedType(
         List::class.java,
@@ -140,6 +138,7 @@ internal class SessionPersistence(private val context: Context) : SessionJournal
     }
 }
 
+@JsonClass(generateAdapter = true)
 data class SerializableSession(
     val sessionId: String,
     val packageName: String,

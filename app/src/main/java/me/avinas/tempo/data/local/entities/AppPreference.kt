@@ -2,6 +2,7 @@ package me.avinas.tempo.data.local.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Entity for storing user preferences about which apps to track for music listening.
@@ -14,6 +15,7 @@ import androidx.room.PrimaryKey
  * Priority: isBlocked takes precedence over isEnabled
  */
 @Entity(tableName = "app_preferences")
+@JsonClass(generateAdapter = true)
 data class AppPreference(
     /** Android package name (e.g., "com.spotify.music") */
     @PrimaryKey val packageName: String,

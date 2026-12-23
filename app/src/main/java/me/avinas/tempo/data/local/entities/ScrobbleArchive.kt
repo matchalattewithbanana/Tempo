@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Compressed archive storage for long-tail scrobbles.
@@ -32,6 +33,7 @@ import androidx.room.PrimaryKey
         Index(value = ["play_count"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class ScrobbleArchive(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Cached enriched metadata from MusicBrainz and optionally Spotify, stored to avoid
@@ -29,6 +30,7 @@ import androidx.room.PrimaryKey
         Index(value = ["spotify_enrichment_status"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class EnrichedMetadata(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
