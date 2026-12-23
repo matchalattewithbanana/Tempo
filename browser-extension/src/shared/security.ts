@@ -4,7 +4,6 @@
  */
 
 export interface TempoHeaders extends Record<string, string> {
-  'Authorization': string;
   'X-Tempo-Signature': string;
   'X-Tempo-Timestamp': string;
   'X-Tempo-Nonce': string;
@@ -34,12 +33,7 @@ async function importHmacKey(token: string): Promise<CryptoKey> {
   return key;
 }
 
-export async function signRequest(token: string, body = '{}'): Promise<TempoHeaders> {
-  const timestamp = Math.floor(Date.now() / 1000);
-  const nonce     = crypto.randomUUID();
-
-  const signedMessage = body + '\n' + timestamp + '\n' + nonce;
-
+async function hmac(token: string, signedMessage: string): Promise<string> {
   const key = await importHmacKey(token);
   const raw = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signedMessage));
   const bytes = new Uint8Array(raw);
@@ -48,25 +42,39 @@ export async function signRequest(token: string, body = '{}'): Promise<TempoHead
     signature += _hexTable[bytes[i]];
   }
 
-  return {
-    'Authorization':     `Bearer ${token}`,
-    'X-Tempo-Signature': signature,
-    'X-Tempo-Timestamp': String(timestamp),
-    'X-Tempo-Nonce':     nonce,
-  };
+  return signature;
 }
 
-/**
- * Build a full fetch headers object for a JSON request.
- * Includes Content-Type along with the security headers.
- */
-export async function buildJsonHeaders(
-  token: string,
-  body = '{}'
-): Promise<Record<string, string>> {
+// Matches DesktopDiscoveryProof. A request proof cannot be reflected as a reply.
+export async function probePhone(ip: string, port: number, token: string, signal: AbortSignal) {
+  if (!token) throw new Error('Missing pairing token');
+  const nonce = crypto.randomUUID().replaceAll('-', '');
+  const response = await fetch(`http://${ip}:${port}/api/pair/probe`, {
+    signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
+    headers: {
+      'X-Tempo-Probe-Nonce': nonce,
+      'X-Tempo-Probe-Proof': await hmac(token, `tempo-discovery-request-v1\n${nonce}`),
+    },
+  });
+  const status = response.status;
+  if (!response.ok) return { status, device: null };
+  const data = await response.json();
+  const expected = await hmac(token, `tempo-discovery-response-v1\n${nonce}`);
+  const valid = data?.ok === true && typeof data.proof === 'string' && constantTimeEqual(data.proof, expected);
+  return { status, device: valid ? validatePingResponse(data) : null };
+}
+
+export function rotatedToken(token: string): Promise<string> {
+  return hmac(token, 'tempo-token-rotation-v1');
+}
+
+export async function signRequest(token: string, body: string): Promise<TempoHeaders> {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const nonce = crypto.randomUUID();
   return {
-    'Content-Type': 'application/json',
-    ...(await signRequest(token, body)),
+    'X-Tempo-Signature': await hmac(token, body + '\n' + timestamp + '\n' + nonce),
+    'X-Tempo-Timestamp': String(timestamp),
+    'X-Tempo-Nonce':     nonce,
   };
 }
 

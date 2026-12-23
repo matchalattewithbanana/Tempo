@@ -30,6 +30,7 @@ interface SettingsStorageResult {
 }
 
 interface PairingStorageRecord {
+  proofVersion?: number;
   phoneIp?: string;
   phonePort?: number;
   authToken?: string;
@@ -675,6 +676,11 @@ async function readPairing(): Promise<PairingInfo | null> {
   const localResult = await chrome.storage.local.get('pairing') as PairingStorageResult;
   const localPairing = localResult.pairing;
   if (!localPairing) return null;
+  // Legacy bearer keys and their deterministic successors may already be public.
+  if (localPairing.proofVersion !== 1) {
+    await removePairingUnlocked();
+    return null;
+  }
 
   const sessionResult = await chrome.storage.session.get('authToken') as SessionTokenStorageResult;
   const authToken = (localPairing.authToken ?? sessionResult.authToken ?? '').trim();
@@ -714,7 +720,7 @@ async function writePairing(pairing: PairingInfo): Promise<void> {
   const { authToken, ...localData } = pairing;
   await chrome.storage.session.set({ authToken });
   await new Promise<void>((resolve) => {
-    chrome.storage.local.set({ pairing: { ...localData, authToken } }, resolve);
+    chrome.storage.local.set({ pairing: { ...localData, authToken, proofVersion: 1 } }, resolve);
   });
   _pairingCache = pairing;
 }

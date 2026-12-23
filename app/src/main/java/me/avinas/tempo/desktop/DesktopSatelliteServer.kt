@@ -357,7 +357,8 @@ class DesktopSatelliteServer @Inject constructor(
             resp.addHeader(
                 "Access-Control-Allow-Headers",
                 "Authorization, Content-Type, X-Tempo-Signature, X-Tempo-Timestamp, " +
-                    "X-Tempo-Nonce, X-Tempo-Encrypted, X-Tempo-Compressed"
+                    "X-Tempo-Nonce, X-Tempo-Encrypted, X-Tempo-Compressed, " +
+                    "X-Tempo-Probe-Nonce, X-Tempo-Probe-Proof"
             )
             resp.addHeader("Access-Control-Max-Age", "86400")
             resp.addHeader("Cache-Control", "no-store")
@@ -383,7 +384,18 @@ class DesktopSatelliteServer @Inject constructor(
         }
 
         private fun authenticateRequest(session: IHTTPSession, bodyBytes: ByteArray): String? {
-            val headerToken = extractBearerToken(session) ?: return null
+            // Browser sync proves possession with the existing signed ciphertext.
+            // Only allow this mode for encrypted plays; other clients still use bearer auth.
+            val headerToken = if (
+                session.uri == "/api/plays" &&
+                session.headers[ENCRYPTED_HEADER] == "1" &&
+                session.headers[AUTHORIZATION_HEADER] == null
+            ) {
+                val active = pairingManager.getActiveSessionBlocking() ?: return null
+                TokenEncryptor.decrypt(active.authToken) ?: active.authToken
+            } else {
+                extractBearerToken(session) ?: return null
+            }
             if (!isValidToken(headerToken)) return null
 
             val signature = session.headers[SIGNATURE_HEADER].orEmpty()
@@ -743,7 +755,8 @@ class DesktopSatelliteServer @Inject constructor(
                                 syncSuccessCount++
                                 IngestOutcome(
                                     Response.Status.OK,
-                                    """{"ok":true,$nextTokenPart"accepted":${result.accepted},""" +
+                                    """{"request_nonce":${JSONObject.quote(session.headers[NONCE_HEADER])},""" +
+                                        """"ok":true,$nextTokenPart"accepted":${result.accepted},""" +
                                         """"duplicates":${result.duplicates}}"""
                                 )
                             }

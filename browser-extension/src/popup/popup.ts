@@ -8,11 +8,11 @@
 import { MessageType } from '../shared/types';
 import type { NowPlaying, Play, Settings, PairingInfo, YoutubeChannelSuggestion, ConnectionHealth } from '../shared/types';
 import type { SocketState } from '../shared/types';
-import { signRequest, validatePingResponse, pairingAgeDays } from '../shared/security';
+import { probePhone, pairingAgeDays } from '../shared/security';
 import type { SyncStatus } from '../background/sync';
 
 
-const QR_TOKEN_KEY    = 'tempo_pairing_token';
+const QR_TOKEN_KEY    = 'tempo_pairing_token_proof_v1';
 const QR_EXPIRY_KEY   = 'tempo_pairing_token_expiry';
 const QR_TOKEN_TTL_MS = 10 * 60 * 1000;   // 10 minutes
 const SERVER_PORT     = 8765;
@@ -92,33 +92,17 @@ async function getLocalIPsViaWebRTC(): Promise<string[]> {
 // with an 800ms abort timeout. Non-existent hosts fail in <10ms (TCP RST or
 // ARP miss), so 254 parallel fetches typically complete in well under 1 second.
 //
-async function discoveryPing(ip: string, token: string): Promise<string | null> {
+async function discoveryPing(ip: string, token: string, timeoutMs = 800): Promise<string | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 800);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    // signRequest() sends HMAC(token, body) — matches Android verification
-    const headers = await signRequest(token);
-
-    const res = await fetch(`http://${ip}:${SERVER_PORT}/api/ping`, {
-      signal: controller.signal,
-      headers,
-    });
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      return validatePingResponse(data) ?? (data.device_name ?? ip);
-    }
-    // Log non-ok responses from reachable hosts — helps diagnose auth failures
-    if (res.status !== 0) {
-      console.debug(`[Tempo] ping ${ip} → HTTP ${res.status}`);
-    }
-    return null;
+    return (await probePhone(ip, SERVER_PORT, token, controller.signal)).device;
   } catch {
-    clearTimeout(timer);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
-
 
 type DiscoveryState = 'qr' | 'scanning' | 'manual' | 'success';
 
@@ -884,26 +868,7 @@ function stopDiscovery() {
 // start of every discovery pass, completely independent of the IP batch.
 //
 async function mdnsPing(token: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000); // 3 s — mDNS needs time
-  try {
-    const headers = await signRequest(token);
-    const res = await fetch(`http://${MDNS_HOSTNAME}:${SERVER_PORT}/api/ping`, {
-      signal: controller.signal,
-      headers,
-    });
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      console.log('[Tempo] mDNS probe succeeded:', data);
-      return validatePingResponse(data) ?? (data.device_name ?? MDNS_HOSTNAME);
-    }
-    console.debug(`[Tempo] mDNS probe → HTTP ${res.status}`);
-    return null;
-  } catch {
-    clearTimeout(timer);
-    return null;
-  }
+  return discoveryPing(MDNS_HOSTNAME, token, 3000);
 }
 
 async function startAutoDiscovery(token: string) {

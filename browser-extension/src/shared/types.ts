@@ -97,13 +97,13 @@ export interface Play {
 
 /** Payload sent to the phone's /api/plays endpoint. */
 export interface SyncPayload {
-  auth_token: string;
   device_name: string;
   plays: SyncPlay[];
 }
 
 /** Response from the phone's /api/plays endpoint. */
 export interface SyncResponse {
+  request_nonce: string;
   ok: boolean;
   accepted?: number;
   duplicates?: number;

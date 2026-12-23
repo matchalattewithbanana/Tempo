@@ -1,7 +1,7 @@
 // Smoke test for sync error taxonomy + backoff helpers (pure functions).
 import * as esbuild from 'esbuild';
 import { mkdtempSync } from 'fs';
-import { webcrypto } from 'node:crypto';
+import { createHmac, webcrypto } from 'node:crypto';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
@@ -11,7 +11,7 @@ const out = join(dir, 'sync.mjs');
 
 await esbuild.build({
   stdin: {
-    contents: "export * from './src/background/sync'; export { handleSocketPairingMessage } from './src/background/socket-pairing'; export { PhoneSocket } from './src/background/websocket'; export { updateRecoveredAddress } from './src/background/pairing-recovery'; export { decryptBody, signWsMessage } from './src/shared/security';",
+    contents: "export * from './src/background/sync'; export { handleSocketPairingMessage } from './src/background/socket-pairing'; export { PhoneSocket } from './src/background/websocket'; export { updateRecoveredAddress } from './src/background/pairing-recovery'; export { probePhone, encryptBody, decryptBody, signWsMessage } from './src/shared/security';",
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -96,7 +96,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   const requests = [];
   const alarms = [];
   let grant = false;
-  let revokeAtBattery = false;
+  let revokeAfterProbe = false;
   let livePort = 8765;
 
   globalThis.chrome = {
@@ -143,13 +143,47 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
     cleanupOldRecords: async () => {},
     enforceMaxRecords: async () => {},
   };
-  globalThis.fetch = async url => {
+  const mac = (key, message) => createHmac('sha256', key).update(message).digest('hex');
+  let respond;
+  const refreshRequests = [];
+  globalThis.fetch = async (_url, { headers }) => Response.json({
+    ok: true, device_name: 'Impostor', proof: headers['X-Tempo-Probe-Proof'],
+  });
+  check('reflected probe cannot authenticate a phone',
+    !(await mod.probePhone('fixture.local', 8765, pairing.authToken, new AbortController().signal)).device);
+  globalThis.fetch = async (url, options) => {
+    const token = pairing.authToken;
+    const headers = options.headers;
+    if (headers.Authorization || JSON.stringify(options).includes(token) || options.redirect !== 'error') {
+      throw new Error('Unsafe phone request');
+    }
+    const res = await respond(url, options);
+    if (!res.ok) return res;
+    if (url.endsWith('/api/pair/probe')) {
+      const nonce = headers['X-Tempo-Probe-Nonce'];
+      const message = 'tempo-discovery-request-v1\n' + nonce;
+      let key = token;
+      if (mac(token, message) !== headers['X-Tempo-Probe-Proof']) {
+        key = mac(token, 'tempo-token-rotation-v1');
+        refreshRequests.push(url);
+      }
+      if (mac(key, message) !== headers['X-Tempo-Probe-Proof']) throw new Error('Bad proof');
+      return Response.json({ ok: true, device_name: 'Phone', proof: mac(key, 'tempo-discovery-response-v1\n' + nonce) });
+    }
+    const nonce = headers['X-Tempo-Nonce'];
+    const signed = [options.body, headers['X-Tempo-Timestamp'], nonce].join('\n');
+    if (headers['X-Tempo-Signature'] !== mac(token, signed)) throw new Error('Bad signature');
+    const data = { ...await res.json(), request_nonce: nonce };
+    return new Response(await mod.encryptBody(JSON.stringify(data), token));
+  };
+
+  respond = async url => {
     requests.push(url);
     const endpoint = new URL(url);
     if (endpoint.hostname !== pairing.phoneIp || Number(endpoint.port) !== livePort) {
       return new Response(null, { status: 503 });
     }
-    if (endpoint.pathname === '/api/battery' && revokeAtBattery) grant = false;
+    if (endpoint.pathname === '/api/pair/probe' && revokeAfterProbe) grant = false;
     return Response.json({ ok: true });
   };
 
@@ -163,17 +197,17 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   check('next automatic sync avoids redundant failure work', await sync() === 0 && syncResults.length === 1);
 
   grant = true;
-  revokeAtBattery = true;
+  revokeAfterProbe = true;
   check('revoking after discovery prevents transmission', await sync() === 'permission_required');
   check('nothing is posted after revocation', !requests.some(url => url.endsWith('/api/plays')));
   check('both records survive mid-sync revocation', plays.every(play => play.status === 'queued'));
 
   console.log('\n[5] Permission restoration and history recovery');
-  revokeAtBattery = false;
+  revokeAfterProbe = false;
   grant = true;
   livePort = 9876;
   check('grant lets ordinary sync drain both records', await sync() === 2 && plays.every(play => play.status === 'synced'));
-  check('same host at a different port is probed', requests.includes('http://tempo-paired.local:9877/api/ping'));
+  check('same host at a different port is probed', requests.includes('http://tempo-paired.local:9877/api/pair/probe'));
   check('successful port reaches delivery URL', requests.includes('http://tempo-paired.local:9876/api/plays'));
   check('successful endpoint is persisted and recorded',
     pairing.phonePort === 9876 && successes.some(endpoint => endpoint.ip === pairing.phoneIp && endpoint.port === 9876));
@@ -209,7 +243,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
     clearSyncCheckpoint: async () => { checkpoint = null; },
     saveSyncCheckpoint: async value => { checkpoint = value; },
   });
-  globalThis.fetch = async (url, options) => {
+  respond = async (url, options) => {
     if (!url.endsWith('/api/plays')) return Response.json({ ok: true });
     const payload = JSON.parse(await mod.decryptBody(options.body, currentToken));
     const ids = payload.plays.map(play => play.session_id);
@@ -258,7 +292,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   globalThis.tempoSmokeStorage.markPlaysSynced = async () => { throw new Error('Terminated before acknowledgement'); };
   let accepted = 0;
   const phoneSessions = new Set();
-  globalThis.fetch = async (url, options) => {
+  respond = async (url, options) => {
     if (url.endsWith('/api/plays')) {
       const payload = JSON.parse(await mod.decryptBody(options.body, currentToken));
       accepted++;
@@ -279,7 +313,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   let requestStarted;
   const started = new Promise(resolve => { requestStarted = resolve; });
   const responseGate = new Promise(resolve => { releaseResponse = resolve; });
-  globalThis.fetch = async url => {
+  respond = async url => {
     if (url.endsWith('/api/plays')) {
       requestStarted();
       await responseGate;
@@ -294,7 +328,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   check('stale response aborts without replacing the new pairing', await oldSync === 'unknown' &&
     pairing.phoneIp === 'replacement.local' && pairing.authToken === 'replacement-token');
   check('old acknowledgement does not remove the queued play', plays.at(-1).status === 'queued');
-  globalThis.fetch = async () => Response.json({ ok: true });
+  respond = async () => Response.json({ ok: true });
   check('replacement pairing can sync the queued play', await sync() === 1 && plays.at(-1).status === 'synced' &&
     pairing.authToken === 'replacement-token');
 
@@ -321,7 +355,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   let startReject, releaseReject;
   const rejectStarted = new Promise(resolve => { startReject = resolve; });
   const rejectGate = new Promise(resolve => { releaseReject = resolve; });
-  globalThis.fetch = async url => {
+  respond = async url => {
     if (url.endsWith('/api/plays')) { startReject(); await rejectGate; return new Response('rejected', { status: 422 }); }
     return Response.json({ ok: true });
   };
@@ -333,7 +367,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   let startPing, releasePing;
   const pingStarted = new Promise(resolve => { startPing = resolve; });
   const pingGate = new Promise(resolve => { releasePing = resolve; });
-  globalThis.fetch = async () => { startPing(); await pingGate; return new Response(null, { status: 401 }); };
+  respond = async () => { startPing(); await pingGate; return new Response(null, { status: 401 }); };
   let invalidationNotified = false;
   const heartbeat = mod.executeHeartbeat(false, () => { invalidationNotified = true; });
   await pingStarted;
@@ -428,7 +462,7 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   let startRate, releaseRate;
   const rateStarted = new Promise(resolve => { startRate = resolve; });
   const rateGate = new Promise(resolve => { releaseRate = resolve; });
-  globalThis.fetch = async url => {
+  respond = async url => {
     if (url.endsWith('/api/plays')) { startRate(); await rateGate; return new Response('rate_limited', { status: 429, headers: { 'Retry-After': '3600' } }); }
     return Response.json({ ok: true });
   };
@@ -443,15 +477,15 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   await globalThis.tempoSmokeStorage.updatePairingIfCurrent(pairing, { authToken: 'seventh-rotated' });
   check('popup recovery cannot overwrite a rotated token', await mod.updateRecoveredAddress(beforeRotation.generation, beforeRotation.authToken, 'stale.local') === null && pairing.authToken === 'seventh-rotated');
   check('current popup recovery updates only address', (await mod.updateRecoveredAddress(pairing.generation, pairing.authToken, 'current.local'))?.authToken === 'seventh-rotated' && pairing.phoneIp === 'current.local');
-  globalThis.fetch = async () => Response.json({ ok: true });
+  respond = async () => Response.json({ ok: true });
   check('replacement can immediately sync after stale 429', await sync() === 1);
   plays.push({ id: count + 6, sessionId: 'rate-current', status: 'queued' });
-  globalThis.fetch = async url => url.endsWith('/api/plays')
+  respond = async url => url.endsWith('/api/plays')
     ? new Response('rate_limited', { status: 429, headers: { 'Retry-After': '3600' } })
     : Response.json({ ok: true });
   check('current pairing still receives a cooldown', await sync() === 'rate_limited' && mod.getSyncStatus(1).rateLimitedUntil > Date.now());
   await globalThis.tempoSmokeStorage.savePairing({ phoneIp: 'eighth.local', phonePort: 8765, authToken: 'eighth', pairedAt: pairing.pairedAt });
-  globalThis.fetch = async () => Response.json({ ok: true });
+  respond = async () => Response.json({ ok: true });
   check('completed old cooldown does not carry over to a later re-pair', await sync() === 1);
 
   console.log('\n[15] Stale 401 does not refresh the replacement pairing');
@@ -459,10 +493,9 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   let startAuth, releaseAuth;
   const authStarted = new Promise(resolve => { startAuth = resolve; });
   const authGate = new Promise(resolve => { releaseAuth = resolve; });
-  const refreshRequests = [];
-  globalThis.fetch = async url => {
+  refreshRequests.length = 0;
+  respond = async url => {
     if (url.endsWith('/api/plays')) { startAuth(); await authGate; return new Response('unauthorized', { status: 401 }); }
-    if (url.endsWith('/api/auth/refresh')) { refreshRequests.push(url); return Response.json({ next_token: 'unexpected' }); }
     return Response.json({ ok: true });
   };
   const staleAuth = sync();
@@ -470,13 +503,27 @@ console.log('\n[4] Permission blocks delivery without changing queued records');
   await globalThis.tempoSmokeStorage.savePairing({ phoneIp: 'ninth.local', phonePort: 8765, authToken: 'ninth', pairedAt: 'ninth' });
   releaseAuth();
   check('old 401 cannot refresh replacement credentials', await staleAuth === 'auth' && refreshRequests.length === 0 && pairing.authToken === 'ninth' && plays.at(-1).status === 'queued');
-  globalThis.fetch = async url => {
+  respond = async url => {
     if (url.endsWith('/api/plays')) return new Response('unauthorized', { status: 401 });
-    if (url.endsWith('/api/auth/refresh')) { refreshRequests.push(url); return Response.json({ next_token: 'ninth-refreshed' }); }
     return Response.json({ ok: true });
   };
-  check('current 401 still refreshes its own credentials', await sync() === 'auth' && refreshRequests.length === 1 && pairing.authToken === 'ninth-refreshed');
+  check('current 401 still refreshes its own credentials', await sync() === 'auth' && refreshRequests.length === 1 && pairing.authToken === mac('ninth', 'tempo-token-rotation-v1'));
 
+
+  const verifiedFetch = globalThis.fetch;
+  const beforeForgery = pairing.authToken;
+  respond = async () => Response.json({ ok: true });
+  let attempts = 0;
+  globalThis.fetch = async (url, options) => {
+    if (!url.endsWith('/api/plays')) return verifiedFetch(url, options);
+    const forged = { ok: true, next_token: 'unverified', request_nonce: 'different-request' };
+    if (++attempts === 1) return Response.json({ ...forged, request_nonce: options.headers['X-Tempo-Nonce'] });
+    return new Response(await mod.encryptBody(JSON.stringify(forged), beforeForgery));
+  };
+  await sync();
+  check('plaintext and mismatched encrypted replies leave the batch and token intact',
+    attempts > 1 && pairing.authToken === beforeForgery && plays.at(-1).status === 'queued');
+  globalThis.fetch = verifiedFetch;
 }
 
 console.log('\n[16] Real storage serializes pairing changes with guarded work');
@@ -494,8 +541,13 @@ console.log('\n[16] Real storage serializes pairing changes with guarded work');
   globalThis.chrome.storage = { local: area(local), session: area(session), onChanged: { addListener() {} } };
   const a = { phoneIp: 'a', phonePort: 8765, authToken: 'a', pairedAt: 'a', generation: 'a', deviceName: 'A' };
   const b = { ...a, phoneIp: 'b', authToken: 'b', pairedAt: 'b', generation: 'b' };
+  local.pairing = { authToken: 'exposed', generation: 'old' };
+  session.authToken = 'exposed';
+  const prior = await import(pathToFileURL(storageOut).href + '?legacy');
+  check('legacy bearer pairing is retired', await prior.getPairing() === null && !local.pairing && !session.authToken);
   local.pairing = { phoneIp: 'legacy', phonePort: 8765, authToken: 'legacy', pairedAt: null };
   const localSet = globalThis.chrome.storage.local.set;
+  local.pairing.proofVersion = 1;
   globalThis.chrome.storage.local.set = async () => { throw new Error('migration write failed'); };
   let timer;
   const failure = await Promise.race([

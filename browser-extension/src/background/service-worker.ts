@@ -11,7 +11,7 @@ import { shouldTrack, extractSiteHost, getSourceAppHost, isPlainYouTubeHost } fr
 import { normalize, cleanTitle, cleanArtist, parseYoutubeVideo } from './normalize';
 import * as storage from './storage';
 import { syncToPhone, getSyncStatus, initAutoSync, adjustSyncInterval, initHeartbeat, initTokenRefresh, executeHeartbeat, refreshToken, restoreBackoffState, SYNC_ALARM_NAME, RETRY_ALARM_NAME, HEARTBEAT_ALARM_NAME, TOKEN_REFRESH_ALARM_NAME, removeHostPermission } from './sync';
-import { signRequest, validatePingResponse } from '../shared/security';
+import { probePhone } from '../shared/security';
 import { PhoneSocket, RECONNECT_ALARM_NAME, KEEPALIVE_ALARM_NAME, clearStaleAlarms } from './websocket';
 import { handleSocketPairingMessage } from './socket-pairing';
 import { updateRecoveredAddress } from './pairing-recovery';
@@ -709,23 +709,14 @@ async function handleMessage(message: any, sender: chrome.runtime.MessageSender)
         return { ok: false, error: 'Invalid ip/port' };
       }
 
-      const headers: Record<string, string> = token
-        ? await signRequest(token).catch(() => ({} as Record<string, string>))
-        : {};
-
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
         const start = performance.now();
-        const res = await fetch(`http://${ip}:${port}/api/ping`, { signal: controller.signal, headers });
+        const { device, status } = await probePhone(ip, port, token, controller.signal);
         const latencyMs = Math.round(performance.now() - start);
-        clearTimeout(timeout);
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          const device = validatePingResponse(data) ?? (data.device_name ?? '');
-          return { ok: true, device, latencyMs };
-        }
-        return { ok: false, error: `HTTP ${res.status}`, latencyMs };
+        if (device) return { ok: true, device, latencyMs };
+        return { ok: false, error: `Phone verification failed (HTTP ${status})`, latencyMs };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         const isPermissionError =
@@ -738,6 +729,8 @@ async function handleMessage(message: any, sender: chrome.runtime.MessageSender)
           return { ok: false, needsPermission: true, origin };
         }
         return { ok: false, error: msg.includes('abort') ? 'Timed out' : 'Unreachable' };
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
