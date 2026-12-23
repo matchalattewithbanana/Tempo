@@ -64,6 +64,7 @@ import me.avinas.tempo.designsystem.TempoSettingsHeader
 import me.avinas.tempo.designsystem.TempoSettingsRow
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoSwitchRow
+import me.avinas.tempo.diagnostics.DebugHeapDumpControls
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
@@ -351,6 +352,7 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                     onExpand = viewModel::refresh
                 ) {
                     TrackingTraceControls(viewModel, uiState)
+                    DebugHeapDumpControls()
                     val report = uiState.report
                     when {
                         uiState.isLoading -> {
