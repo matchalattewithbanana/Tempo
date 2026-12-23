@@ -57,7 +57,9 @@ class SpotifyJsonHistoryReaderLimitsTest {
     @Test
     fun legacyArrayRejectsOversizedTitleInLaterRecord() {
         val title = "x".repeat(1024 * 1024)
-        val json = """[{"trackName":"Song","artistName":"Artist"},{"trackName":"$title","artistName":"Artist"}]"""
+        val json =
+            """[{"trackName":"Song","artistName":"Artist"},""" +
+                """{"trackName":"$title","artistName":"Artist"}]"""
         assertSizeLimit("StreamingHistory0.json", json.byteInputStream())
     }
 
@@ -75,15 +77,17 @@ class SpotifyJsonHistoryReaderLimitsTest {
     @Test
     fun formatDetectionRejectsOversizedWhitespaceAndSchemaLookahead() {
         val padding = " ".repeat(1024 * 1024)
-        assertSizeLimit("export.json", "${padding}[]".byteInputStream())
-        assertSizeLimit("endsong_0.json", "${padding}[]".byteInputStream())
+        assertSizeLimit("export.json", "$padding[]".byteInputStream())
+        assertSizeLimit("endsong_0.json", "$padding[]".byteInputStream())
         assertSizeLimit("export.json", """[{"ignored":"$padding","ts":null}]""".byteInputStream())
     }
 
     @Test
     fun genericExtendedArrayDetectsLateSchemaKeyAndStreamsPastOneMegabyte() {
         val ignored = "x".repeat(400_000)
-        val row = """{"ignored":"$ignored","master_metadata_track_name":"Song","master_metadata_album_artist_name":"Artist","ts":"2025-01-01T00:00:00Z"}"""
+        val row =
+            """{"ignored":"$ignored","master_metadata_track_name":"Song",""" +
+                """"master_metadata_album_artist_name":"Artist","ts":"2025-01-01T00:00:00Z"}"""
         val result = reader.parse(" \n[$row,$row,$row]".byteInputStream(), "export.json", Buffer())
 
         assertEquals(3, result.entryCount)
