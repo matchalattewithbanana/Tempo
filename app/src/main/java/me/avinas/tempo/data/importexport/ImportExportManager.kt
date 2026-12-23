@@ -61,7 +61,7 @@ class ImportExportManager @Inject constructor(
     val progress: StateFlow<ImportExportProgress?> = _progress.asStateFlow()
 
     /**
-     * Export all data to a ZIP at [uri].
+     * Export all data to a ZIP at the external document selected by the user.
      *
      * The archive is fully written and validated into a private cache file FIRST,
      * and only then copied to [uri], so a failed or interrupted export can never
@@ -72,6 +72,12 @@ class ImportExportManager @Inject constructor(
         includeLocalImages: Boolean = true,
         format: BackupExportFormat = BackupExportFormat.FULL
     ): ImportExportResult = withContext(Dispatchers.IO) {
+        if (!BackupDestination.isExternalDocument(context, uri)) {
+            return@withContext ImportExportResult.Error(
+                "Choose a valid document to save the backup"
+            )
+        }
+
         val operationLease = operationGate.tryAcquire()
         if (operationLease == null) {
             return@withContext ImportExportResult.Error(
