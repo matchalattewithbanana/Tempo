@@ -342,7 +342,10 @@ class MusicTrackingService : NotificationListenerService() {
     // Bounded, thread-safe LRU: entries can hold album-art bitmaps, so an unbounded
     // map would retain one bitmap per unique track played for the service's lifetime
     // (the listener can stay alive for weeks).
-    private val localMetadataCache = android.util.LruCache<Long, LocalMediaMetadata>(64)
+    private val localMetadataCache = LocalMetadataCache { metadata ->
+        val bitmap = metadata.albumArtBitmap
+        bitmap == null || localAlbumArtStore.save(bitmap, metadata.title, metadata.artist) != null
+    }
 
     // Dedup sets to prevent log spam
 
@@ -3601,6 +3604,11 @@ class MusicTrackingService : NotificationListenerService() {
     private fun getCurrentMusicStreamVolume(): Int {
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
         return audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        localMetadataCache.onTrimMemory(level)
     }
 
     override fun onDestroy() {
