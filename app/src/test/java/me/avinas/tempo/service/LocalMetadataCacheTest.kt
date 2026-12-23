@@ -20,9 +20,11 @@ class LocalMetadataCacheTest {
         assertTrue(cache.put(1, first))
         assertTrue(cache.put(2, second))
         assertNull(cache.get(1))
+        assertFalse(requireNotNull(first.albumArtBitmap).isRecycled)
         assertNotNull(cache.get(2))
         cache.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
         assertNull(cache.get(2))
+        assertFalse(requireNotNull(second.albumArtBitmap).isRecycled)
     }
 
     @Test
