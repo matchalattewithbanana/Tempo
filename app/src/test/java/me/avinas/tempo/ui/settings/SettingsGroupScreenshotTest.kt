@@ -12,13 +12,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsRow
+import me.avinas.tempo.designsystem.TempoSettingsSectionHeader
 import me.avinas.tempo.ui.appearance.AppearanceRuntimePolicy
 import me.avinas.tempo.ui.appearance.AppearanceSettings
 import me.avinas.tempo.ui.appearance.AppearanceTone
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicyOverride
-import me.avinas.tempo.ui.components.SettingsOption
-import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.TempoSettingsGroup
 import me.avinas.tempo.ui.theme.TempoTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,9 +57,12 @@ class SettingsGroupScreenshotTest {
                             .background(MaterialTheme.colorScheme.background)
                             .padding(16.dp)
                     ) {
-                        SettingsSectionHeader(stringResource(R.string.settings_about_resources))
+                        TempoSettingsSectionHeader(
+                            stringResource(R.string.settings_about_resources),
+                            MaterialTheme.colorScheme.primary
+                        )
                         TempoSettingsGroup {
-                            SettingsOption(
+                            TempoSettingsRow(
                                 title = stringResource(R.string.settings_data_diagnostics),
                                 subtitle = stringResource(R.string.settings_data_diagnostics_desc),
                                 onClick = {}
