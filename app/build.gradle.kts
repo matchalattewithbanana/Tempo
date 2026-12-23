@@ -24,8 +24,8 @@ val localProperties =
 // cannot be read back, so these two must never drift apart.
 // versionCode is a monotonically increasing Android install version, independent
 // from the SemVer display/tag version. Never decrement it when changing branches.
-val appVersionCode = 4830
-val appVersionName = "5.3.0-beta"
+val appVersionCode = 4831
+val appVersionName = "5.3.0"
 
 android {
     namespace = "me.avinas.tempo"
@@ -40,13 +40,19 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreFile = localProperties.getProperty("STORE_FILE")
-            if (keystoreFile != null) {
-                storeFile = file(keystoreFile)
-                storePassword = localProperties.getProperty("STORE_PASSWORD")
-                keyAlias = localProperties.getProperty("KEY_ALIAS")
-                keyPassword = localProperties.getProperty("KEY_PASSWORD")
-            }
+            val keystoreFile =
+                providers.environmentVariable("TEMPO_DEBUG_KEYSTORE_PATH").orNull
+                    ?: localProperties.getProperty("STORE_FILE")
+            storeFile = keystoreFile?.let { file(it) }
+            storePassword =
+                providers.environmentVariable("TEMPO_DEBUG_STORE_PASSWORD").orNull
+                    ?: localProperties.getProperty("STORE_PASSWORD")
+            keyAlias =
+                providers.environmentVariable("TEMPO_DEBUG_KEY_ALIAS").orNull
+                    ?: localProperties.getProperty("KEY_ALIAS")
+            keyPassword =
+                providers.environmentVariable("TEMPO_DEBUG_KEY_PASSWORD").orNull
+                    ?: localProperties.getProperty("KEY_PASSWORD")
         }
 
         // Optional stable debug signing for GitHub-built APKs. The same key is

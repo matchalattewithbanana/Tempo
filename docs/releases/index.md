@@ -8,6 +8,8 @@ Before reinstalling or changing signing identity, export and verify a backup. Gi
 
 ## Release notes
 
+- [5.3.0 stable](v5.3.0.md)
+- [5.3.0 beta](v5.3.0-beta.md)
 - [4.10.25 beta](v4.10.25-beta.md)
 - [4.9.9](v4.9.9.md)
 - [4.9.0](v4.9.0.md)

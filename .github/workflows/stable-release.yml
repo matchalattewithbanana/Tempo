@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       version: ${{ steps.release.outputs.version }}
+      publish_stable: ${{ steps.release_request.outputs.publish_stable || inputs.publish_stable }}
     env:
       GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
       TEMPO_DEBUG_STORE_PASSWORD: ${{ secrets.TEMPO_DEBUG_STORE_PASSWORD }}
@@ -47,6 +48,7 @@ jobs:
         id: release
         run: python3 .github/scripts/release-bundle.py stable >> "$GITHUB_OUTPUT"
       - name: Validate declarative stable release request
+        id: release_request
         if: github.event_name == 'push'
         env:
           VERSION: ${{ steps.release.outputs.version }}
@@ -57,9 +59,18 @@ jobs:
           from pathlib import Path
 
           request = json.loads(Path(".github/stable-release-request.json").read_text())
-          expected = {"channel": "stable", "version": os.environ["VERSION"], "publish": True}
-          if request != expected:
-              raise SystemExit(f"Invalid stable release request: expected {expected!r}, got {request!r}")
+          if (
+              request.get("channel") != "stable"
+              or request.get("version") != os.environ["VERSION"]
+              or type(request.get("publish")) is not bool
+              or set(request) != {"channel", "version", "publish"}
+          ):
+              raise SystemExit(
+                  "Stable release request must contain exactly channel=stable, "
+                  f"version={os.environ['VERSION']!r}, and a boolean publish value; got {request!r}"
+              )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"publish_stable={str(request['publish']).lower()}\n")
           PY
       - uses: actions/setup-java@v4
         with:
@@ -70,20 +81,18 @@ jobs:
         env:
           TEMPO_DEBUG_KEYSTORE_BASE64: ${{ secrets.TEMPO_DEBUG_KEYSTORE_BASE64 }}
           TEMPO_BETA_SIGNER_SHA256: fa14beee34664d2c41bc5db00f630b564992da649fa66cb4e62c523915c95407
-          PUBLISH_STABLE: ${{ github.event_name == 'push' || inputs.publish_stable }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$PUBLISH_STABLE" == true ]]; then
-            bash .github/scripts/beta-signing.sh check-config
-          fi
+          bash .github/scripts/beta-signing.sh check-config
           umask 077
           if [[ -n "$TEMPO_DEBUG_KEYSTORE_BASE64" ]]; then
             printf '%s' "$TEMPO_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tempo-debug.jks"
             test -s "$RUNNER_TEMP/tempo-debug.jks"
             echo "TEMPO_DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/tempo-debug.jks" >> "$GITHUB_ENV"
           else
-            echo "Validation-only build with the runner debug signer."
+            echo "::error::A stable release APK requires the established signing keystore."
+            exit 1
           fi
       - run: chmod +x gradlew
       - name: Test signing verification
@@ -119,32 +128,34 @@ jobs:
           name: android-lint-reports
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: warn
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Assemble signed release APK and archive R8 mapping
+        run: ./gradlew :app:assembleRelease :app:archiveReleaseMapping --stacktrace
+      - name: Retain release R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo-release-mapping
+          path: mappings/mapping-${{ steps.release.outputs.version }}-${{ steps.release.outputs.version_code }}.txt
+          if-no-files-found: error
+          retention-days: 90
       - name: Require committed Room schema before publication
-        if: ${{ github.event_name == 'push' || inputs.publish_stable }}
+        if: ${{ steps.release_request.outputs.publish_stable == 'true' || inputs.publish_stable }}
         run: python3 .github/scripts/check_room_schema.py
       - name: Verify APK and expected version
         env:
           TEMPO_BETA_SIGNER_SHA256: fa14beee34664d2c41bc5db00f630b564992da649fa66cb4e62c523915c95407
-          PUBLISH_STABLE: ${{ github.event_name == 'push' || inputs.publish_stable }}
           VERSION: ${{ steps.release.outputs.version }}
           VERSION_CODE: ${{ steps.release.outputs.version_code }}
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
-          apks=(app/build/outputs/apk/debug/*.apk)
+          apks=(app/build/outputs/apk/release/*.apk)
           test "${#apks[@]}" -eq 1
           apk="${apks[0]}"
           build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
           signer="$build_tools/apksigner"
           "$signer" verify --print-certs "$apk"
-          if [[ "$PUBLISH_STABLE" == true ]]; then
-            bash .github/scripts/beta-signing.sh verify "$signer" "$apk"
-          else
-            "$signer" verify "$apk"
-          fi
+          bash .github/scripts/beta-signing.sh verify "$signer" "$apk"
           badging="$("$build_tools/aapt" dump badging "$apk")"
           printf '%s\n' "$badging" | grep -F "package: name='me.avinas.tempo' versionCode='$VERSION_CODE' versionName='$VERSION'"
           echo "TEMPO_APK=$apk" >> "$GITHUB_ENV"
@@ -217,7 +228,7 @@ jobs:
   publish:
     name: Publish immutable GitHub release
     needs: [validate, platform]
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_stable) }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.validate.outputs.publish_stable == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

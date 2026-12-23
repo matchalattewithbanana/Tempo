@@ -4,6 +4,12 @@ Fork-specific changes. Published tags and artifacts are listed in the [release c
 
 ## Unreleased
 
+## 5.3.0 — Profile, Now Playing and faster tab returns
+
+- Prepare the 5.3.0 beta candidate for stable GitHub release with Android version code 4831 and browser manifest version 5.3.0.1.
+- Configure the distributed Android APK to use the minified Gradle `release` variant, signed with the established GitHub release identity.
+- [Release notes](docs/releases/v5.3.0.md).
+
 ## 5.3.0-beta — Profile, Now Playing and faster tab returns
 
 - Rework Profile with a tiered identity card, a tap-to-flip progress view, direct avatar editing, and a denser badge archive.

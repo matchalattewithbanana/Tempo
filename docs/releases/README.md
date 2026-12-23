@@ -4,6 +4,7 @@
 
 | Version | Android code | Published | Purpose | Source / notes |
 | --- | --- | --- | --- | --- |
+| 5.3.0 | 4831 | Prepared; validation pending | Stable promotion; Gradle release APK | [notes](v5.3.0.md) |
 | 5.2.84 | 4829 | Release requested; see workflow | Reliability, performance and Material UI refinements | [notes](v5.2.84.md) |
 | [5.2.5](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.5) | 4828 | 29 Nov 2026 IST | Automatic desktop pairing | [notes](v5.2.5.md) |
 | [5.2.4](https://github.com/matchalattewithbanana/Tempo/releases/tag/v5.2.4) | 4827 | 29 Nov 2026 IST | Desktop Link connection recovery | [notes](v5.2.4.md) |
@@ -16,9 +17,9 @@
 | [4.8.16-fork.2-beta.1](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.8.16-fork.2-beta.1) | 4817 | 17 Nov 2026 | Historical Appearance Studio beta | `f99c502` · [notes](v4.8.16-fork.2-beta.1.md) |
 | [4.8.16-fork.1](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.8.16-fork.1) | 4816 | 16 Nov 2026 | Historical first fork preview | `11000a1` · [notes](v4.8.16-fork.1.md) |
 
-## Current beta
+## Current beta candidate
 
-[Tempo 4.10.25 Beta](https://github.com/matchalattewithbanana/Tempo/releases/tag/v4.10.25-beta) is published as a GitHub prerelease with the Android APK, Chromium ZIP, Firefox ZIP and SHA-256 checksum file. The release was built from source commit [`fbdfd57`](https://github.com/matchalattewithbanana/Tempo/commit/fbdfd5769f8bf26c1720c49fafb956a5399a0f4f) and passed the gated [validation run](https://github.com/matchalattewithbanana/Tempo/actions/runs/44825331651). The version was calculated from 116 source commits after `v4.9.9`, using bounded carry-over versioning.
+[Tempo 5.3.0 Beta](v5.3.0-beta.md) is the source candidate promoted by the prepared stable release. Its publication status is not asserted here; see GitHub Releases for published assets.
 
 This is a public-testing beta, not a stable Play Store release. Physical-device checks remain outstanding.
 
