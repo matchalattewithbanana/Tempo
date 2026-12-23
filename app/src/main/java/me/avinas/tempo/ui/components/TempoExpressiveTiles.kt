@@ -76,13 +76,6 @@ internal fun tileForegroundFor(container: Color, iconContainer: Color, preferred
 fun tempoTileSwatch(tone: TempoTileTone): TempoTileSwatch {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalTempoPalette.current.isDark
-    val seed = when (tone) {
-        TempoTileTone.AQUA -> TileColors.Aqua
-        TempoTileTone.SKY -> TileColors.Sky
-        TempoTileTone.LILAC -> TileColors.Lilac
-        TempoTileTone.ROSE -> TileColors.Rose
-        TempoTileTone.AMBER -> TileColors.Amber
-    }
     val shape = when (tone) {
         TempoTileTone.AQUA -> MaterialShapes.Clover4Leaf.toShape()
         TempoTileTone.SKY -> MaterialShapes.Cookie6Sided.toShape()
@@ -90,13 +83,29 @@ fun tempoTileSwatch(tone: TempoTileTone): TempoTileSwatch {
         TempoTileTone.ROSE -> MaterialShapes.Cookie9Sided.toShape()
         TempoTileTone.AMBER -> MaterialShapes.Sunny.toShape()
     }
-    val base = scheme.surfaceContainerLow
+    return settingsTileSwatch(tone, scheme.surfaceContainerLow, scheme.onSurface, dark, shape)
+}
+
+internal fun settingsTileSwatch(
+    tone: TempoTileTone,
+    base: Color,
+    foreground: Color,
+    dark: Boolean,
+    shape: Shape
+): TempoTileSwatch {
+    val seed = when (tone) {
+        TempoTileTone.AQUA -> TileColors.Aqua
+        TempoTileTone.SKY -> TileColors.Sky
+        TempoTileTone.LILAC -> TileColors.Lilac
+        TempoTileTone.ROSE -> TileColors.Rose
+        TempoTileTone.AMBER -> TileColors.Amber
+    }
     val container = lerp(base, seed, if (dark) 0.21f else 0.32f)
     val iconContainer = lerp(container, seed, if (dark) 0.24f else 0.36f)
     return TempoTileSwatch(
         container,
         iconContainer,
-        tileForegroundFor(container, iconContainer, scheme.onSurface),
+        tileForegroundFor(container, iconContainer, foreground),
         shape
     )
 }

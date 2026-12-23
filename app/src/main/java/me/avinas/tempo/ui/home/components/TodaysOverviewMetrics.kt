@@ -2,18 +2,8 @@
 
 package me.avinas.tempo.ui.home.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,90 +14,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.palette.graphics.Palette
-import coil3.BitmapImage
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import me.avinas.tempo.R
 import me.avinas.tempo.data.stats.HourlyDistribution
-import me.avinas.tempo.data.stats.ListeningOverview
 import me.avinas.tempo.data.stats.PeriodComparison
-import me.avinas.tempo.data.stats.TimeRange
-import me.avinas.tempo.data.stats.TopArtist
-import me.avinas.tempo.data.stats.TopTrack
+import me.avinas.tempo.designsystem.TempoSettingsSectionHeader
 import me.avinas.tempo.designsystem.TempoStatBlock
+import me.avinas.tempo.designsystem.TempoStatus
+import me.avinas.tempo.designsystem.TempoStatusChip
 import me.avinas.tempo.designsystem.TempoTypography
-import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
-import me.avinas.tempo.ui.components.ArtAtmosphereLayer
-import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.FrostedIconButton
-import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
-import me.avinas.tempo.ui.components.SectionCatalogKicker
-import me.avinas.tempo.ui.details.conditionedAccent
-import me.avinas.tempo.ui.profile.readableProfileColor
-import me.avinas.tempo.ui.stats.StatsShareDialog
-import me.avinas.tempo.ui.stats.StatsTab
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassBorderSoft
 import me.avinas.tempo.ui.theme.GlassFrostSoft
@@ -295,8 +238,6 @@ internal fun PeakHoursCard(hourlyDistribution: List<HourlyDistribution>, accent:
     val peak = remember(hourlyDistribution) {
         hourlyDistribution.filter { it.playCount > 0 }.maxByOrNull { it.playCount }
     }
-    val isDay = peak?.let { it.hour in 6..17 } ?: true
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -306,52 +247,21 @@ internal fun PeakHoursCard(hourlyDistribution: List<HourlyDistribution>, accent:
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                SectionCatalogKicker(
-                    number = "01",
-                    label = "LISTENING RHYTHM"
+            TempoSettingsSectionHeader(
+                stringResource(R.string.home_listening_rhythm),
+                accent,
+                first = true
+            )
+            if (peak != null) {
+                TempoStatusChip(
+                    TempoStatus.INFO,
+                    pluralStringResource(
+                        R.plurals.home_hour_plays,
+                        peak.playCount,
+                        peak.playCount,
+                        formatHourLabel(peak.hour)
+                    )
                 )
-
-                if (peak != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(100.dp))
-                            .background(accent.copy(alpha = 0.12f))
-                            .border(0.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        val peakIcon = if (isDay) {
-                            Icons.Rounded.WbSunny
-                        } else {
-                            Icons.Rounded.NightsStay
-                        }
-                        Icon(
-                            imageVector = peakIcon,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        val hourLabel = formatHourLabel(peak.hour)
-                        Text(
-                            text = pluralStringResource(
-                                R.plurals.home_hour_plays,
-                                peak.playCount,
-                                peak.playCount,
-                                hourLabel
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = TempoTypography.labelTiny.fontSize,
-                            fontWeight = FontWeight.SemiBold,
-                            color = accent
-                        )
-                    }
-                }
             }
 
             TodaysHoursChart(

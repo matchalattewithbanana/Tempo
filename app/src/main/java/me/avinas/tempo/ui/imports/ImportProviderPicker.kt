@@ -1,12 +1,8 @@
 package me.avinas.tempo.ui.imports
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,10 +14,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
-import me.avinas.tempo.designsystem.TempoListItem
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.ui.settings.SettingsDestination
+import me.avinas.tempo.ui.settings.SettingsSection
+import me.avinas.tempo.ui.settings.SettingsSectionList
+import me.avinas.tempo.ui.settings.TempoSettingsOption
 
 private val providers = listOf(
     SettingsDestination.SPOTIFY_JSON_IMPORT,
@@ -56,23 +56,32 @@ internal fun ImportProviderPicker(
             )
         }
     ) { insets ->
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .padding(insets)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        SettingsSectionList(
+            state = rememberLazyListState(),
+            section = SettingsSection.DATA,
+            showHeader = false,
+            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding())
         ) {
-            ImportStepHeading(ImportStep.PROVIDER)
-            providers.forEachIndexed { index, provider ->
-                TempoListItem(
-                    title = stringResource(provider.titleRes),
-                    subtitle = stringResource(provider.subtitleRes),
-                    index = index,
-                    count = providers.size,
-                    onClick = { onChoose(provider) },
-                    modifier = Modifier.fillMaxWidth()
+            item(key = "provider-picker") {
+                val section = SettingsSection.DATA
+                val tone = tempoTileSwatch(section.tone)
+                TempoSettingsHeader(
+                    title = stringResource(R.string.settings_import_history),
+                    subtitle = stringResource(R.string.settings_import_providers),
+                    icon = section.icon,
+                    container = tone.iconContainer,
+                    foreground = tone.foreground
                 )
+                ImportStepHeading(ImportStep.PROVIDER)
+                TempoSettingsGroup {
+                    providers.forEach { provider ->
+                        TempoSettingsOption(
+                            title = stringResource(provider.titleRes),
+                            subtitle = stringResource(provider.subtitleRes),
+                            onClick = { onChoose(provider) }
+                        )
+                    }
+                }
             }
         }
     }

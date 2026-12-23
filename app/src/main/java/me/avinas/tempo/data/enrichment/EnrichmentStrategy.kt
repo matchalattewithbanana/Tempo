@@ -532,7 +532,15 @@ class ReccoBeatsEnrichmentSource @Inject constructor(
             )
         }
 
-        val result = reccoBeatsService.enrichTrack(track, currentMetadata, previewUrl)
+        val wifiOnly = try {
+            val key = androidx.datastore.preferences.core.booleanPreferencesKey(
+                "extended_audio_wifi_only"
+            )
+            context.dataStore.data.firstOrNull()?.get(key) ?: false
+        } catch (e: Exception) {
+            true
+        }
+        val result = reccoBeatsService.enrichTrack(track, currentMetadata, previewUrl, wifiOnly)
 
         when (result) {
             is ReccoBeatsEnrichmentService.ReccoBeatsResult.Success -> {

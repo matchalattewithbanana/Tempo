@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,10 +73,13 @@ import me.avinas.tempo.designsystem.TempoCircularProgress
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
 import me.avinas.tempo.designsystem.TempoDialogAlternative
 import me.avinas.tempo.designsystem.TempoIconAction
+import me.avinas.tempo.designsystem.TempoSettingsHeader
 import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoTextField
 import me.avinas.tempo.ui.components.ShareTheme
+import me.avinas.tempo.ui.components.TempoTileTone
 import me.avinas.tempo.ui.components.shareThemeLabel
+import me.avinas.tempo.ui.components.tempoTileSwatch
 import me.avinas.tempo.ui.effects.tempoAmbientBackdrop
 import me.avinas.tempo.ui.stats.formatStatsDuration
 import me.avinas.tempo.ui.stats.statsDurationLabel
@@ -267,29 +271,21 @@ fun AppearanceScreen(
         // Compose only the visible studio sections. Previously the entire studio,
         // including presets, fonts and saved looks, was composed on every preference edit.
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).tempoAmbientBackdrop(),
-            contentPadding = PaddingValues(18.dp),
+            modifier = Modifier.fillMaxSize().padding(
+                top = padding.calculateTopPadding()
+            ).tempoAmbientBackdrop(),
+            contentPadding = PaddingValues(
+                start = TempoSpacing.large,
+                end = TempoSpacing.large,
+                top = TempoSpacing.small,
+                bottom =
+                padding.calculateBottomPadding() + TempoSpacing.section
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "preview") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        stringResource(R.string.appearance_gallery_heading),
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                    Text(
-                        stringResource(R.string.appearance_gallery_description),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    ChoiceRow(
-                        R.string.appearance_tone_heading,
-                        AppearanceTone.entries,
-                        draft.tone,
-                        !busy,
-                        ::appearanceToneLabel
-                    ) {
-                        draft = draft.copy(tone = it)
-                    }
+                    AppearanceSettingsHeading(draft, busy) { draft = draft.copy(tone = it) }
                     ChoiceRow(
                         R.string.appearance_accent_source,
                         AppearanceAccentSource.entries.filter {
@@ -987,4 +983,33 @@ private fun navigationStyleLabel(style: AppearanceNavigationStyle): Int = when (
     AppearanceNavigationStyle.BAR -> R.string.appearance_short_bar
     AppearanceNavigationStyle.FLOATING -> R.string.appearance_floating_dock
     AppearanceNavigationStyle.EXPRESSIVE -> R.string.appearance_expressive_dock
+}
+
+@Composable
+internal fun AppearanceSettingsHeading(
+    draft: AppearanceSettings,
+    busy: Boolean,
+    onTone: (AppearanceTone) -> Unit
+) {
+    val tone = tempoTileSwatch(TempoTileTone.SKY)
+    TempoSettingsHeader(
+        stringResource(R.string.appearance_gallery_heading),
+        presetLabel(draft.preset),
+        Icons.Rounded.Palette,
+        tone.iconContainer,
+        tone.foreground
+    )
+    Text(
+        stringResource(R.string.appearance_gallery_description),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    ChoiceRow(
+        R.string.appearance_tone_heading,
+        AppearanceTone.entries,
+        draft.tone,
+        !busy,
+        ::appearanceToneLabel
+    ) {
+        onTone(it)
+    }
 }

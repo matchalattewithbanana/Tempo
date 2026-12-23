@@ -1,7 +1,11 @@
 package me.avinas.tempo.data.enrichment
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.squareup.moshi.Moshi
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -26,6 +30,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
  */
 @Singleton
 class ReccoBeatsEnrichmentService @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val reccoBeatsApi: ReccoBeatsApi,
     private val enrichedMetadataDao: EnrichedMetadataDao,
     private val moshi: Moshi,
@@ -71,7 +76,8 @@ class ReccoBeatsEnrichmentService @Inject constructor(
     suspend fun enrichTrack(
         track: Track,
         existingMetadata: EnrichedMetadata?,
-        previewUrl: String? = null
+        previewUrl: String? = null,
+        wifiOnly: Boolean = false
     ): ReccoBeatsResult {
         return try {
             if (ArtistParser.isUnknownArtist(track.artist)) {
@@ -123,7 +129,7 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                 try {
                     Log.d(TAG, "Trying ReccoBeats audio analysis with preview URL")
                     delay(RATE_LIMIT_DELAY_MS)
-                    val analysisResult = analyzePreviewAudio(previewUrl)
+                    val analysisResult = analyzePreviewAudio(previewUrl, wifiOnly)
                     if (analysisResult is ReccoBeatsResult.Success) {
                         updateMetadataWithReccoBeats(track.id, existingMetadata, analysisResult)
                         return analysisResult
@@ -308,8 +314,24 @@ class ReccoBeatsEnrichmentService @Inject constructor(
      * Download the preview audio and upload it to ReccoBeats for analysis. Last resort, for
      * tracks their database does not have.
      */
-    private suspend fun analyzePreviewAudio(previewUrl: String): ReccoBeatsResult {
+    private fun isWifiConnected(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = manager.activeNetwork ?: return false
+        return manager.getNetworkCapabilities(network)?.hasTransport(
+            NetworkCapabilities.TRANSPORT_WIFI
+        ) == true
+    }
+
+    private suspend fun analyzePreviewAudio(
+        previewUrl: String,
+        wifiOnly: Boolean
+    ): ReccoBeatsResult {
         return try {
+            if (wifiOnly &&
+                !isWifiConnected()
+            ) {
+                return ReccoBeatsResult.Error("Wi-Fi required", true)
+            }
             // Download the preview audio
             val downloadRequest = Request.Builder()
                 .url(previewUrl)
@@ -342,6 +364,11 @@ class ReccoBeatsEnrichmentService @Inject constructor(
                 requestBody
             )
 
+            if (wifiOnly &&
+                !isWifiConnected()
+            ) {
+                return ReccoBeatsResult.Error("Wi-Fi required", true)
+            }
             // Upload to ReccoBeats for analysis
             val analysisResponse = reccoBeatsApi.analyzeAudioFile(multipartBody)
 

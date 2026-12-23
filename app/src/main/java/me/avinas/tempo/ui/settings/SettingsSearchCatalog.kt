@@ -105,13 +105,13 @@ internal object SettingsSearchCatalog {
             SettingsSearchRequirement.SPOTIFY_CONNECTED
         ),
         SettingsSearchEntry(
-            SettingsGroup.CONNECTIONS_SERVICES,
+            SettingsGroup.TRACKING_FILTERING,
             R.string.settings_spotify_device_broadcasts,
             R.string.settings_spotify_device_broadcasts_desc
         ),
 
         SettingsSearchEntry(
-            SettingsGroup.DATA_IMPORTS,
+            SettingsGroup.TRACKING_FILTERING,
             R.string.settings_smart_merge,
             R.string.settings_smart_merge_desc
         ),

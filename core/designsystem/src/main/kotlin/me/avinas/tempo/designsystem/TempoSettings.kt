@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -175,13 +176,14 @@ fun TempoSettingsRow(
     } else {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     }
+    val stackTrailing = LocalDensity.current.fontScale >= 1.3f
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.then(action).fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         TempoRow(
-            action.fillMaxWidth().heightIn(min = TempoSettingsTokens.row)
+            Modifier.fillMaxWidth().heightIn(min = TempoSettingsTokens.row)
                 .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium)
@@ -201,8 +203,11 @@ fun TempoSettingsRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (stackTrailing && trailing != null) {
+                    trailing()
+                }
             }
-            trailing?.invoke()
+            if (!stackTrailing) trailing?.invoke()
         }
     }
 }

@@ -42,6 +42,7 @@ import me.avinas.tempo.data.local.AppDatabase
 import me.avinas.tempo.data.local.entities.AlbumArtSource
 import me.avinas.tempo.data.local.entities.EnrichmentStatus
 import me.avinas.tempo.data.profile.ProfileIdentityManager
+import me.avinas.tempo.data.remote.spotify.SpotifyApi
 import me.avinas.tempo.data.remote.spotify.SpotifyAuthManager
 import me.avinas.tempo.data.remote.spotify.SpotifyTokenStorage
 import me.avinas.tempo.data.repository.ListeningHistoryMaintenance
@@ -73,6 +74,7 @@ constructor(
     private val analyticsFeatureLedger: me.avinas.tempo.data.analytics.AnalyticsFeatureLedger,
     private val coverArtSourcePreference: CoverArtSourcePreference,
     private val backupSettingsManager: BackupSettingsManager,
+    private val spotifyApi: Lazy<SpotifyApi>,
     private val spotifyAuthManager: Lazy<SpotifyAuthManager>,
     private val spotifyTokenStorage: Lazy<SpotifyTokenStorage>,
     private val appDataResetter: AppDataResetter
@@ -99,7 +101,6 @@ constructor(
     private val _historyQuality = MutableStateFlow(HistoryQualityUiState())
     val historyQuality: StateFlow<HistoryQualityUiState> = _historyQuality.asStateFlow()
 
-    private var spotifyClientIdDraftDirty = false
     private val _runtimeStatus =
         MutableStateFlow(
             SettingsRuntimeStatus(
@@ -116,6 +117,7 @@ constructor(
     private val notifAchievementsKey = booleanPreferencesKey("notif_achievements")
     private val notifChallengesKey = booleanPreferencesKey("notif_daily_challenges")
     private val extendedAudioAnalysisKey = booleanPreferencesKey("extended_audio_analysis")
+    private val audioWifiOnlyKey = booleanPreferencesKey("extended_audio_wifi_only")
     private val userNameKey =
         androidx.datastore.preferences.core
             .stringPreferencesKey("user_name")
@@ -138,6 +140,7 @@ constructor(
                     dailyChallengesEnabled = dataStorePrefs[notifChallengesKey] ?: true,
                     extendedAudioAnalysisEnabled =
                     dataStorePrefs[extendedAudioAnalysisKey] ?: false,
+                    audioWifiOnly = dataStorePrefs[audioWifiOnlyKey] ?: false,
                     // Load preference directly from DataStore snapshot to avoid race conditions.
                     // decode() returns null both for "absent" and "not a known provider", and
                     // null *is* the Automatic value — falling back to the previous state here
@@ -188,7 +191,8 @@ constructor(
                         achievementsEnabled = preferences[notifAchievementsKey] ?: true,
                         dailyChallengesEnabled = preferences[notifChallengesKey] ?: true,
                         extendedAudioAnalysisEnabled =
-                        preferences[extendedAudioAnalysisKey] ?: false
+                        preferences[extendedAudioAnalysisKey] ?: false,
+                        audioWifiOnly = preferences[audioWifiOnlyKey] ?: false
                     )
                 }
             }
@@ -330,6 +334,10 @@ constructor(
         }
     }
 
+    fun toggleAudioWifiOnly(enabled: Boolean) {
+        viewModelScope.launch { context.dataStore.edit { it[audioWifiOnlyKey] = enabled } }
+    }
+
     fun toggleExtendedAudioAnalysis(enabled: Boolean) {
         viewModelScope.launch {
             context.dataStore.edit { it[extendedAudioAnalysisKey] = enabled }
@@ -449,7 +457,15 @@ constructor(
      */
     suspend fun observeRuntimeStatus(section: SettingsSection?) {
         when (section) {
+            null -> {
+                refreshConnectionsRuntimeStatus()
+                while (true) {
+                    refreshTrackingRuntimeStatus()
+                    delay(RUNTIME_STATUS_REFRESH_MS)
+                }
+            }
             SettingsSection.TRACKING -> {
+                refreshConnectionsRuntimeStatus()
                 while (true) {
                     refreshTrackingRuntimeStatus()
                     delay(RUNTIME_STATUS_REFRESH_MS)
@@ -534,12 +550,7 @@ constructor(
             current.copy(
                 spotifyConnected = snapshot.spotifyConnected,
                 spotifyAccountLoaded = true,
-                spotifyClientId =
-                if (!spotifyClientIdDraftDirty) {
-                    snapshot.spotifyClientId
-                } else {
-                    current.spotifyClientId
-                },
+                spotifyClientId = snapshot.spotifyClientId,
                 spotifyBroadcastEnabled = snapshot.spotifyBroadcastEnabled,
                 batteryLevel = snapshot.battery.level,
                 externallyPowered = snapshot.battery.externallyPowered
@@ -550,35 +561,37 @@ constructor(
         }
     }
 
-    fun updateSpotifyClientIdDraft(value: String) {
-        spotifyClientIdDraftDirty = true
-        _runtimeStatus.update { it.copy(spotifyClientId = value) }
-    }
-
-    fun updateSpotifyConnectionUi(connected: Boolean) {
-        if (!connected) spotifyClientIdDraftDirty = false
-        _runtimeStatus.update {
-            it.copy(spotifyConnected = connected, spotifyAccountLoaded = true)
-        }
-    }
-
     fun updateSpotifyBroadcastUi(enabled: Boolean) {
         _runtimeStatus.update { it.copy(spotifyBroadcastEnabled = enabled) }
     }
 
-    suspend fun startSpotifyAuthorization(clientId: String): Intent? = withContext(Dispatchers.IO) {
-        val auth = spotifyAuthManager.get()
-        val value = clientId.trim()
-        if (auth.isConnected()) return@withContext null
-        if (value.isNotEmpty() && !value.matches(Regex("[0-9a-fA-F]{32}"))) {
-            return@withContext null
+    suspend fun saveSpotifyClientId(value: String) {
+        require(validSpotifyClientId(value, SpotifyAuthManager.CLIENT_ID))
+        withContext(Dispatchers.IO) {
+            val auth = spotifyAuthManager.get()
+            check(!auth.isConnected())
+            auth.setClientId(value)
         }
-        auth.setClientId(value)
-        if (auth.isConfigured()) auth.startLoginFlow() else null
+        refreshConnectionsRuntimeStatus()
+    }
+
+    suspend fun startSpotifyAuthorization(): Intent? = withContext(Dispatchers.IO) {
+        val auth = spotifyAuthManager.get()
+        if (auth.isConnected() || !auth.isConfigured()) return@withContext null
+        auth.startLoginFlow()
+    }
+
+    suspend fun testSpotifyConnection(): Boolean {
+        val auth = spotifyAuthManager.get()
+        val token = withContext(Dispatchers.IO) { auth.getValidAccessToken() } ?: return false
+        val response = spotifyApi.get().getCurrentUser("Bearer $token")
+        response.errorBody()?.close()
+        return response.isSuccessful
     }
 
     suspend fun disconnectSpotify(): Unit = withContext(Dispatchers.IO) {
         spotifyAuthManager.get().disconnect()
+        _runtimeStatus.update { it.copy(spotifyConnected = false) }
         SpotifyPollingWorker.cancel(context)
         userPreferencesDao.saveSpotifyApiOnlyMode(false)
         _uiState.update { it.copy(spotifyApiOnlyMode = false) }
@@ -773,6 +786,7 @@ data class SettingsUiState(
     val achievementsEnabled: Boolean = true,
     val dailyChallengesEnabled: Boolean = true,
     val extendedAudioAnalysisEnabled: Boolean = false,
+    val audioWifiOnly: Boolean = false,
     val preferredCoverSource: AlbumArtSource? = null,
     val isSpotifyConnected: Boolean = false,
     val spotifyUsername: String? = null,

@@ -74,4 +74,17 @@ class TrackingHealthOverviewTest {
         assertNull(overview(connected = false, disconnectedAt = now + 1L).listenerGap)
         assertNull(overview(permission = false, disconnectedAt = now - 2L).listenerGap)
     }
+
+    @Test
+    fun idleRequiresAHealthyListenerAndDoesNotImplyAnOutage() {
+        assertEquals(PlayerActivity.IDLE, overview(notificationAt = 0L, mediaAt = 0L).activity())
+        assertEquals(PlayerActivity.ACTIVE, overview().activity())
+        assertEquals(PlayerActivity.POSSIBLE_OUTAGE, overview(connected = false).activity())
+        assertEquals(PlayerActivity.ACCESS_REQUIRED, overview(permission = false).activity())
+        val boundary = now - 5 * 60_000L
+        assertEquals(
+            PlayerActivity.IDLE,
+            overview(notificationAt = 0, mediaAt = boundary).activity()
+        )
+    }
 }

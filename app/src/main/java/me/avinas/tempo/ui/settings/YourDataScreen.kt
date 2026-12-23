@@ -4,18 +4,15 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -26,7 +23,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,29 +48,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.avinas.tempo.R
 import me.avinas.tempo.data.analytics.AnalyticsCatalog
 import me.avinas.tempo.designsystem.TempoConfirmationDialog
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsHeader
+import me.avinas.tempo.designsystem.TempoSettingsRow
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.designsystem.TempoSwitchRow
 import me.avinas.tempo.ui.appearance.LocalAppearanceRuntimePolicy
-import me.avinas.tempo.ui.components.DeepOceanBackground
 import me.avinas.tempo.ui.components.GlassCard
-import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoCircularLoadingIndicator
-import me.avinas.tempo.ui.theme.GlassBorderSoft
-import me.avinas.tempo.ui.theme.TempoPrimary
-import me.avinas.tempo.ui.theme.TextPrimary
-import me.avinas.tempo.ui.theme.TextTertiary
+import me.avinas.tempo.ui.components.tempoTileSwatch
 
 /**
  * The single "Data & diagnostics" surface: what Tempo sends on its own, and how it is
@@ -180,17 +173,21 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                 modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = padding.calculateBottomPadding() + TempoSpacing.section)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.your_data_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                val category = SettingsSection.DATA
+                val swatch = tempoTileSwatch(category.tone)
+                TempoSettingsHeader(
+                    title = stringResource(R.string.settings_data_diagnostics),
+                    subtitle = stringResource(R.string.your_data_intro),
+                    icon = category.icon,
+                    container = swatch.iconContainer,
+                    foreground = swatch.foreground
                 )
-
                 if (uiState.recoveryRequired) {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,34 +302,41 @@ fun YourDataScreen(onNavigateBack: () -> Unit, viewModel: DiagnosticsViewModel =
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                     )
 
-                    AnalyticsCatalog.entries.forEachIndexed { index, entry ->
-                        if (index > 0) HorizontalDivider(color = GlassBorderSoft)
-                        Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                            Text(
-                                text = entry.event,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = entry.what,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = entry.properties.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = 0.78f
-                                )
-                            )
+                    TempoSettingsGroup {
+                        AnalyticsCatalog.entries.forEach { entry ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(TempoSpacing.medium)) {
+                                    Text(
+                                        text = entry.event,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = entry.what,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(
+                                            alpha = 0.75f
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = entry.properties.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = 0.78f
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
-
                     Text(
                         text = stringResource(R.string.what_we_collect_footer),
                         style = MaterialTheme.typography.bodySmall,
@@ -506,49 +510,32 @@ private fun CollapsibleCard(
         if (expanded) latestOnExpand()
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().then(
-            if (reduceMotion) Modifier else Modifier.animateContentSize()
-        ),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.extraLarge
+    TempoSettingsGroup(
+        modifier = Modifier.then(if (reduceMotion) Modifier else Modifier.animateContentSize())
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .semantics { stateDescription = expansionLabel }
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .heightIn(min = 48.dp)
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
+        TempoSettingsRow(
+            title = title,
+            subtitle = description,
+            modifier = Modifier.semantics { stateDescription = expansionLabel },
+            onClick = { expanded = !expanded },
+            trailing = {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    Icons.Filled.KeyboardArrowDown,
+                    null,
                     modifier = Modifier.rotate(if (expanded) 180f else 0f)
                 )
             }
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (expanded) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                content()
+        )
+        if (expanded) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(TempoSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TempoSpacing.small),
+                    content = content
+                )
             }
         }
     }

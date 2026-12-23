@@ -67,6 +67,7 @@ fun SettingsScreen(
     var settingsSection by rememberSaveable {
         mutableStateOf(if (profileOnly) SettingsSection.GENERAL else null)
     }
+    var spotifyOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSearch by rememberSaveable { mutableStateOf("") }
     var requestedSettingGroup by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
     val settingsScrollState = key(settingsSection) { rememberLazyListState() }
@@ -76,7 +77,7 @@ fun SettingsScreen(
             // Search targets semantic groups; compute their index only once
             // the current visibility policy is known.
             settingsScrollState.scrollToItem(
-                group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0
+                (group.scrollIndexOrNull(uiState.analyticsConfigured) ?: 0) + 1
             )
             requestedSettingGroup = null
         }
@@ -87,6 +88,7 @@ fun SettingsScreen(
     }
     val clearOrClose = {
         when {
+            spotifyOpen -> spotifyOpen = false
             profileOnly -> onNavigateBack()
             settingsSection != null -> {
                 settingsSection = null
@@ -224,7 +226,9 @@ fun SettingsScreen(
                 title = {
                     Text(
                         style = MaterialTheme.typography.titleLargeEmphasized,
-                        text = if (profileOnly) {
+                        text = if (spotifyOpen) {
+                            stringResource(R.string.settings_spotify_service_title)
+                        } else if (profileOnly) {
                             stringResource(R.string.profile_edit_identity)
                         } else {
                             settingsSection?.let { stringResource(it.titleRes) }
@@ -253,9 +257,25 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) { TempoSnackbar(it) } }
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                if (settingsSection == null) {
+            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                if (spotifyOpen) {
+                    SpotifyConnectScreen(
+                        runtime = runtimeStatus,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else if (settingsSection == null) {
                     SettingsOverview(
+                        onSpotify = {
+                            settingsSection = SettingsSection.CONNECTIONS
+                            spotifyOpen = true
+                        },
+                        runtime = runtimeStatus,
+                        language = currentLanguageSubtitle,
+                        version = versionName,
+                        backup = backupOverview,
+                        lastFmConnected = uiState.isLastFmConnected,
                         query = settingsSearch,
                         onQueryChange = { settingsSearch = it },
                         listState = settingsScrollState,
@@ -280,7 +300,13 @@ fun SettingsScreen(
                         SettingsSection.GENERAL -> GeneralSettingsSection(
                             state = settingsScrollState,
                             uiState = uiState,
-                            viewModel = viewModel,
+                            onRemoveProfileImage = viewModel::removeProfileImage,
+                            onToggleDailySummary = viewModel::toggleDailySummary,
+                            onToggleWeeklyRecap = viewModel::toggleWeeklyRecap,
+                            onToggleDailyChallenges = viewModel::toggleDailyChallenges,
+                            onToggleAchievements = viewModel::toggleAchievements,
+                            onToggleGamificationEnabled = viewModel::toggleGamificationEnabled,
+                            onToggleHideStreaks = viewModel::toggleHideStreaks,
                             currentLanguageSubtitle = currentLanguageSubtitle,
                             onEditName = { activeDialog = SettingsDialog.EDIT_NAME },
                             onPickProfileImage = { profileImageLauncher.launch("image/*") },
@@ -291,8 +317,15 @@ fun SettingsScreen(
                         SettingsSection.TRACKING -> TrackingSettingsSection(
                             state = settingsScrollState,
                             uiState = uiState,
-                            viewModel = viewModel,
+                            onLowBatteryPause = viewModel::togglePauseTrackingOnLowBattery,
+                            onMergeVersions = viewModel::toggleMergeAlternateVersions,
+                            onToggleFilterPodcasts = viewModel::toggleFilterPodcasts,
+                            onToggleFilterAudiobooks = viewModel::toggleFilterAudiobooks,
+                            onToggleExtendedAudioAnalysis = viewModel::toggleExtendedAudioAnalysis,
+                            onToggleAudioWifiOnly = viewModel::toggleAudioWifiOnly,
                             notificationListenerGranted = runtimeStatus.notificationListenerGranted,
+                            spotifyBroadcastEnabled = runtimeStatus.spotifyBroadcastEnabled,
+                            onSpotifyBroadcastEnabledChange = viewModel::updateSpotifyBroadcastUi,
                             trackingHeartbeat = runtimeStatus.trackingHeartbeat,
                             trackingStatusCheckedAt = runtimeStatus.trackingStatusCheckedAt,
                             batteryLevel = runtimeStatus.batteryLevel,
@@ -304,24 +337,19 @@ fun SettingsScreen(
                         SettingsSection.CONNECTIONS -> ConnectionsSettingsSection(
                             state = settingsScrollState,
                             uiState = uiState,
-                            viewModel = viewModel,
                             spotifyConnected = runtimeStatus.spotifyConnected,
-                            spotifyAccountLoaded = runtimeStatus.spotifyAccountLoaded,
-                            spotifyClientId = runtimeStatus.spotifyClientId,
-                            onSpotifyClientIdChange = viewModel::updateSpotifyClientIdDraft,
-                            onSpotifyConnectedChange = viewModel::updateSpotifyConnectionUi,
-                            spotifyBroadcastEnabled = runtimeStatus.spotifyBroadcastEnabled,
-                            onSpotifyBroadcastEnabledChange = viewModel::updateSpotifyBroadcastUi,
+                            onSpotify = { spotifyOpen = true },
                             batteryLevel = runtimeStatus.batteryLevel,
                             isBatteryCritical = runtimeStatus.isBatteryCritical,
-                            isLowBattery = runtimeStatus.isLowBattery,
+
                             onNavigate = onNavigate,
                             modifier = Modifier.weight(1f)
                         )
                         SettingsSection.DATA -> DataSettingsSection(
                             state = settingsScrollState,
                             uiState = uiState,
-                            viewModel = viewModel,
+                            onSetAnalyticsEnabled = viewModel::setAnalyticsEnabled,
+                            onResetAnalyticsId = viewModel::resetAnalyticsId,
                             backupOverview = backupOverview,
                             selectedCoverSourceName = selectedCoverSourceName,
                             onNavigate = onNavigate,

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,9 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,21 +27,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.avinas.tempo.R
+import me.avinas.tempo.designsystem.TempoSettingsGroup
+import me.avinas.tempo.designsystem.TempoSettingsToggle
+import me.avinas.tempo.designsystem.TempoSpacing
 import me.avinas.tempo.ui.components.CachedAsyncImage
-import me.avinas.tempo.ui.components.SettingsOption
-import me.avinas.tempo.ui.components.SettingsSectionHeader
-import me.avinas.tempo.ui.components.SettingsSwitch
-import me.avinas.tempo.ui.components.TempoSettingsGroup
 
 @Composable
 internal fun GeneralSettingsSection(
     state: LazyListState,
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onRemoveProfileImage: () -> Unit,
+    onToggleDailySummary: (Boolean) -> Unit,
+    onToggleWeeklyRecap: (Boolean) -> Unit,
+    onToggleDailyChallenges: (Boolean) -> Unit,
+    onToggleAchievements: (Boolean) -> Unit,
+    onToggleGamificationEnabled: (Boolean) -> Unit,
+    onToggleHideStreaks: (Boolean) -> Unit,
     currentLanguageSubtitle: String,
     onEditName: () -> Unit,
     onPickProfileImage: () -> Unit,
@@ -53,19 +57,32 @@ internal fun GeneralSettingsSection(
 ) {
     SettingsSectionList(
         state = state,
-        tone = SettingsSection.GENERAL.tone,
+        section = SettingsSection.GENERAL,
+        showHeader = !profileOnly,
+        subtitle = currentLanguageSubtitle,
         modifier = modifier
     ) {
         item(key = SettingsGroup.GENERAL_PROFILE.itemKey) {
-            if (!profileOnly) SettingsSectionHeader(stringResource(R.string.settings_profile))
+            if (!profileOnly) {
+                TempoSettingsHeading(
+                    stringResource(R.string.settings_profile),
+                    first = true
+                )
+            }
             TempoSettingsGroup {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier.background(
+                        MaterialTheme.colorScheme.surfaceContainer
+                    ).padding(TempoSpacing.large)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            modifier = Modifier.size(64.dp).clickable(onClick = onPickProfileImage),
+                            modifier = Modifier.size(
+                                64.dp
+                            ).clickable(role = Role.Button, onClick = onPickProfileImage),
                             contentAlignment = Alignment.BottomEnd
                         ) {
                             Box(
@@ -125,7 +142,9 @@ internal fun GeneralSettingsSection(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(onClick = onEditName)
+                                .heightIn(
+                                    min = TempoSpacing.touchTarget
+                                ).clickable(role = Role.Button, onClick = onEditName)
                                 .padding(vertical = 8.dp)
                         ) {
                             Text(
@@ -142,17 +161,10 @@ internal fun GeneralSettingsSection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        IconButton(onClick = onEditName) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.settings_update_name),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                     if (!uiState.profileImagePath.isNullOrBlank()) {
                         TextButton(
-                            onClick = viewModel::removeProfileImage,
+                            onClick = onRemoveProfileImage,
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Text(
@@ -163,81 +175,72 @@ internal fun GeneralSettingsSection(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
 
         if (profileOnly) return@SettingsSectionList
 
         item(key = SettingsGroup.GENERAL_LANGUAGE.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_language))
+            TempoSettingsHeading(stringResource(R.string.settings_language))
             TempoSettingsGroup {
-                SettingsOption(
+                TempoSettingsOption(
                     title = stringResource(R.string.settings_language_title),
                     subtitle = currentLanguageSubtitle,
                     onClick = onSelectLanguage
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = SettingsGroup.GENERAL_NOTIFICATIONS.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_notifications))
+            TempoSettingsHeading(stringResource(R.string.settings_notifications))
             TempoSettingsGroup {
-                Column {
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_daily_summary),
-                        subtitle = stringResource(R.string.settings_daily_summary_desc),
-                        checked = uiState.dailySummaryEnabled,
-                        onCheckedChange = viewModel::toggleDailySummary
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_daily_summary),
+                    subtitle = stringResource(R.string.settings_daily_summary_desc),
+                    checked = uiState.dailySummaryEnabled,
+                    onCheckedChange = onToggleDailySummary
+                )
+
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_weekly_recap),
+                    subtitle = stringResource(R.string.settings_weekly_recap_desc),
+                    checked = uiState.weeklyRecapEnabled,
+                    onCheckedChange = onToggleWeeklyRecap
+                )
+                if (uiState.isGamificationEnabled) {
+                    TempoSettingsToggle(
+                        title = stringResource(R.string.settings_daily_challenges),
+                        subtitle = stringResource(R.string.settings_daily_challenges_desc),
+                        checked = uiState.dailyChallengesEnabled,
+                        onCheckedChange = onToggleDailyChallenges
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_weekly_recap),
-                        subtitle = stringResource(R.string.settings_weekly_recap_desc),
-                        checked = uiState.weeklyRecapEnabled,
-                        onCheckedChange = viewModel::toggleWeeklyRecap
+
+                    TempoSettingsToggle(
+                        title = stringResource(R.string.settings_achievements),
+                        subtitle = stringResource(R.string.settings_achievements_desc),
+                        checked = uiState.achievementsEnabled,
+                        onCheckedChange = onToggleAchievements
                     )
-                    if (uiState.isGamificationEnabled) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsSwitch(
-                            title = stringResource(R.string.settings_daily_challenges),
-                            subtitle = stringResource(R.string.settings_daily_challenges_desc),
-                            checked = uiState.dailyChallengesEnabled,
-                            onCheckedChange = viewModel::toggleDailyChallenges
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SettingsSwitch(
-                            title = stringResource(R.string.settings_achievements),
-                            subtitle = stringResource(R.string.settings_achievements_desc),
-                            checked = uiState.achievementsEnabled,
-                            onCheckedChange = viewModel::toggleAchievements
-                        )
-                    }
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = SettingsGroup.GENERAL_PROGRESS.itemKey) {
-            SettingsSectionHeader(stringResource(R.string.settings_listening_goals))
+            TempoSettingsHeading(stringResource(R.string.settings_listening_goals))
             TempoSettingsGroup {
-                Column {
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_enable_gamification),
-                        subtitle = stringResource(R.string.settings_enable_gamification_desc),
-                        checked = uiState.isGamificationEnabled,
-                        onCheckedChange = viewModel::toggleGamificationEnabled
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_hide_streaks),
-                        subtitle = stringResource(R.string.settings_hide_streaks_desc),
-                        checked = uiState.hideStreaks,
-                        onCheckedChange = viewModel::toggleHideStreaks
-                    )
-                }
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_enable_gamification),
+                    subtitle = stringResource(R.string.settings_enable_gamification_desc),
+                    checked = uiState.isGamificationEnabled,
+                    onCheckedChange = onToggleGamificationEnabled
+                )
+
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_hide_streaks),
+                    subtitle = stringResource(R.string.settings_hide_streaks_desc),
+                    checked = uiState.hideStreaks,
+                    onCheckedChange = onToggleHideStreaks
+                )
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

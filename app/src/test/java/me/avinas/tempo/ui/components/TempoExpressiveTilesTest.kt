@@ -1,7 +1,12 @@
 package me.avinas.tempo.ui.components
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
+import me.avinas.tempo.ui.appearance.AppearancePaletteResolver
+import me.avinas.tempo.ui.appearance.AppearancePreset
+import me.avinas.tempo.ui.appearance.AppearanceSettings
+import me.avinas.tempo.ui.appearance.AppearanceTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,4 +42,36 @@ class TempoExpressiveTilesTest {
             assertTrue(contrast(chosen, icon) >= 4.5f)
         }
     }
+
+    @Test
+    fun distinctReadableSettingsTones() {
+        for (preset in AppearancePreset.entries) {
+            for (tone in AppearanceTone.entries) {
+                val palette = AppearancePaletteResolver.resolve(AppearanceSettings(preset, tone))
+                val distinct = mutableListOf<Color>()
+                for (tile in TempoTileTone.entries) {
+                    val swatch = settingsTileSwatch(
+                        tile,
+                        palette.surface,
+                        palette.onSurface,
+                        palette.isDark,
+                        RectangleShape
+                    )
+                    val label = "$preset $tone $tile"
+                    val base = swatch.container
+                    assertTrue(label, contrast(swatch.foreground, base) >= 4.5f)
+                    assertTrue(label, contrast(swatch.foreground, swatch.iconContainer) >= 4.5f)
+                    // Ignore differences smaller than six sRGB steps on every channel.
+                    if (distinct.none { closeColors(it, base) }) distinct.add(base)
+                }
+                assertTrue("$preset $tone", distinct.size >= 4)
+            }
+        }
+    }
+
+    private fun closeColors(a: Color, b: Color): Boolean = maxOf(
+        kotlin.math.abs(a.red - b.red),
+        kotlin.math.abs(a.green - b.green),
+        kotlin.math.abs(a.blue - b.blue)
+    ) < 6f / 255f
 }

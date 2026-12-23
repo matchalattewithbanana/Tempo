@@ -34,8 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.avinas.tempo.R
 import me.avinas.tempo.designsystem.AccentColors
+import me.avinas.tempo.designsystem.TempoSettingsSectionHeader
 import me.avinas.tempo.ui.theme.CaptionSmall
 import me.avinas.tempo.ui.theme.DisplayFontFamily
 import me.avinas.tempo.ui.theme.GlassFrostMedium
@@ -103,10 +102,11 @@ internal fun EditorialSectionHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium
+            TempoSettingsSectionHeader(
+                title,
+                MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+                first = true
             )
             if (trailing != null) Spacer(Modifier.width(8.dp))
             if (trailing != null) {

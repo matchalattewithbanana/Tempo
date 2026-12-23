@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +42,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import me.avinas.tempo.R
 import me.avinas.tempo.data.local.entities.DailyChallenge
+import me.avinas.tempo.designsystem.TempoStatus
+import me.avinas.tempo.designsystem.TempoStatusChip
 import me.avinas.tempo.ui.components.GlassCard
 import me.avinas.tempo.ui.components.GlassCardVariant
 import me.avinas.tempo.ui.components.TempoEmblem
@@ -415,33 +416,7 @@ private fun ChallengeCard(challenge: DailyChallenge, modifier: Modifier = Modifi
                 )
 
                 if (isCompleted) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier =
-                        Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .background(TempoSuccessDeep.copy(alpha = 0.12f))
-                            .border(
-                                0.8.dp,
-                                TempoSuccessDeep.copy(alpha = 0.25f),
-                                MaterialTheme.shapes.small
-                            )
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = TempoSuccessDeep,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.profile_completed),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = profileTextColor(TempoSuccessDeep)
-                        )
-                    }
+                    TempoStatusChip(TempoStatus.OK, stringResource(R.string.profile_completed))
                 } else {
                     ChallengePercentText(progress = animatedProgress, accent = accent)
                 }

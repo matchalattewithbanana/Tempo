@@ -20,11 +20,11 @@ class SettingsSearchNavigationTest {
         verifyRoute("podcasts", R.string.settings_filter_podcasts, SettingsGroup.TRACKING_FILTERING)
     }
 
-    @Test fun broadcastSearchTargetsConnectionsEvenWithoutSpotifyApi() {
+    @Test fun broadcastSearchTargetsTrackingEvenWithoutSpotifyApi() {
         verifyRoute(
             "broadcasts",
             R.string.settings_spotify_device_broadcasts,
-            SettingsGroup.CONNECTIONS_SERVICES
+            SettingsGroup.TRACKING_FILTERING
         )
     }
 
