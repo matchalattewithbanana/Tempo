@@ -1,13 +1,18 @@
 package me.avinas.tempo.data.spotify
 
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.JsonEncodingException
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Moshi
 import java.io.BufferedInputStream
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import me.avinas.tempo.data.imports.BudgetedImportZipStream
 import okio.Buffer
 import okio.BufferedSink
+import okio.BufferedSource
+import okio.ForwardingSource
 import okio.buffer
 import okio.source
 
@@ -17,7 +22,8 @@ internal class SpotifyJsonHistoryReader(
 ) {
     private companion object {
         const val MAX_PARSED_ENTRIES_PER_FILE = 2_000_000
-        const val MAX_NDJSON_LINE_BYTES = 1024L * 1024L
+        const val MAX_JSON_RECORD_BYTES = 1024L * 1024L
+        const val MAX_FORMAT_LOOKAHEAD_BYTES = 1024L * 1024L
         const val MAX_MS_PLAYED = 86_400_000L
         const val MAX_STRING_LENGTH = 500
         const val MAX_ARCHIVE_ENTRIES = 256
@@ -122,7 +128,7 @@ internal class SpotifyJsonHistoryReader(
     }
 
     private fun parseFile(
-        source: okio.BufferedSource,
+        source: BufferedSource,
         fileName: String,
         sink: BufferedSink,
         includePrivateSessions: Boolean,
@@ -144,15 +150,14 @@ internal class SpotifyJsonHistoryReader(
             return parseStreamingHistoryStream(source, sink, rowLimit)
         }
 
-        val peekSource = source.peek()
-        val firstChar = skipWhitespace(peekSource)
+        val firstChar = peekFirstNonWhitespace(source)
 
         return when {
             firstChar == '['.code.toLong() -> {
                 // Detect schema by peeking at the first array element's keys so
                 // generically-named files still route to the correct parser.
                 // ponytail: key-presence check (ts/ms_played vs endTime), order-independent.
-                if (isArrayEndsongSchema(source.peek())) {
+                if (isArrayEndsongSchema(source)) {
                     parseEndsongStream(source, sink, includePrivateSessions, rowLimit)
                 } else {
                     parseStreamingHistoryStream(source, sink, rowLimit)
@@ -171,49 +176,79 @@ internal class SpotifyJsonHistoryReader(
         }
     }
 
-    private fun isArrayEndsongSchema(peekSource: okio.BufferedSource): Boolean {
+    private fun isArrayEndsongSchema(source: BufferedSource): Boolean {
         return try {
-            val reader = JsonReader.of(peekSource)
-            reader.beginArray()
-            if (!reader.hasNext()) return false
-            reader.beginObject()
-            while (reader.hasNext()) {
-                // ponytail: short-circuit once an endsong marker key is seen
-                if (reader.nextName() == "ts") return true
-                reader.skipValue()
+            JsonReadWindow(source.peek(), MAX_FORMAT_LOOKAHEAD_BYTES).buffered.use { preview ->
+                val reader = JsonReader.of(preview)
+                reader.beginArray()
+                if (!reader.hasNext()) return false
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    if (reader.nextName() == "ts") return true
+                    reader.skipValue()
+                }
+                false
             }
+        } catch (e: JsonDataException) {
             false
-        } catch (e: Exception) {
+        } catch (e: JsonEncodingException) {
+            false
+        } catch (e: EOFException) {
             false
         }
     }
 
-    private fun skipWhitespace(source: okio.BufferedSource): Long {
-        while (!source.exhausted()) {
-            val b = source.readByte().toInt()
-            if (!b.toChar().isWhitespace()) {
-                return b.toLong()
+    private fun peekFirstNonWhitespace(source: BufferedSource): Long {
+        JsonReadWindow(source.peek(), MAX_FORMAT_LOOKAHEAD_BYTES).buffered.use { preview ->
+            while (!preview.exhausted()) {
+                val b = preview.readByte().toInt()
+                if (!b.toChar().isWhitespace()) return b.toLong()
+            }
+            return -1
+        }
+    }
+
+    // Limit bytes before Moshi searches for delimiters or decodes tokens, including skipped values.
+    private class JsonReadWindow(source: BufferedSource, private val maxBytes: Long) :
+        ForwardingSource(source) {
+        private var remaining = maxBytes
+        val buffered = buffer()
+
+        fun startRecord() {
+            // Bytes already fetched by Moshi still count toward the next record.
+            remaining = maxBytes - buffered.buffer.size
+        }
+
+        override fun read(sink: Buffer, byteCount: Long): Long {
+            if (byteCount == 0L) return 0L
+            if (remaining == 0L) {
+                throw IOException("Spotify JSON record or format prefix exceeds the size limit")
+            }
+            return super.read(sink, minOf(byteCount, remaining)).also {
+                if (it > 0L) remaining -= it
             }
         }
-        return -1
     }
 
     private fun parseStreamingHistoryStream(
-        source: okio.BufferedSource,
+        source: BufferedSource,
         sink: BufferedSink,
         rowLimit: Int
     ): ParseResult {
-        val reader = JsonReader.of(source)
+        val window = JsonReadWindow(source, MAX_JSON_RECORD_BYTES)
+        val reader = JsonReader.of(window.buffered)
         var entries = 0
         var podcasts = 0
         var malformed = 0
 
         reader.beginArray()
-        while (reader.hasNext()) {
+        while (true) {
+            window.startRecord()
+            if (!reader.hasNext()) break
             checkRowLimit(entries + malformed, rowLimit)
             val entry = try {
                 readStreamingHistoryEntry(reader)
-            } catch (e: Exception) {
+            } catch (e: JsonDataException) {
                 reader.skipValue()
                 malformed++
                 continue
@@ -269,28 +304,27 @@ internal class SpotifyJsonHistoryReader(
     }
 
     private fun parseEndsongStream(
-        source: okio.BufferedSource,
+        source: BufferedSource,
         sink: BufferedSink,
         includePrivateSessions: Boolean,
         rowLimit: Int
     ): ParseResult {
-        val reader = JsonReader.of(source)
-
-        val peekSource = source.peek()
-        val firstChar = skipWhitespace(peekSource)
-
-        if (firstChar == '['.code.toLong()) {
+        if (peekFirstNonWhitespace(source) == '['.code.toLong()) {
+            val window = JsonReadWindow(source, MAX_JSON_RECORD_BYTES)
+            val reader = JsonReader.of(window.buffered)
             var entries = 0
             var podcasts = 0
             var malformed = 0
             var privateSessions = 0
             var audiobooks = 0
             reader.beginArray()
-            while (reader.hasNext()) {
+            while (true) {
+                window.startRecord()
+                if (!reader.hasNext()) break
                 checkRowLimit(entries + malformed + privateSessions, rowLimit)
                 val entry = try {
                     readEndsongEntry(reader)
-                } catch (e: Exception) {
+                } catch (e: JsonDataException) {
                     reader.skipValue()
                     malformed++
                     continue
@@ -316,7 +350,7 @@ internal class SpotifyJsonHistoryReader(
     }
 
     private fun parseEndsongNdjsonStream(
-        source: okio.BufferedSource,
+        source: BufferedSource,
         sink: BufferedSink,
         includePrivateSessions: Boolean,
         rowLimit: Int
@@ -370,14 +404,12 @@ internal class SpotifyJsonHistoryReader(
     }
 
     /** Reads an NDJSON record incrementally so one hostile line cannot allocate the whole file. */
-    private fun readBoundedNdjsonLine(source: okio.BufferedSource): String? {
+    private fun readBoundedNdjsonLine(source: BufferedSource): String? {
         val line = Buffer()
         while (!source.exhausted()) {
             val next = source.readByte()
             if (next == '\n'.code.toByte()) return line.readUtf8().removeSuffix("\r")
-            if (line.size >=
-                MAX_NDJSON_LINE_BYTES
-            ) {
+            if (line.size >= MAX_JSON_RECORD_BYTES) {
                 throw IOException("Spotify JSON line exceeds the size limit")
             }
             line.writeByte(next.toInt())
