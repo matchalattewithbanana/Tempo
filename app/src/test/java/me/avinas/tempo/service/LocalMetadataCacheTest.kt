@@ -28,6 +28,20 @@ class LocalMetadataCacheTest {
     }
 
     @Test
+    fun artworkIsPersistedBeforeAnInsertionCanEvict() {
+        lateinit var cache: LocalMetadataCache
+        var writes = 0
+        cache = LocalMetadataCache(maxBytes = 10_000) {
+            if (writes++ == 1) assertNotNull(cache.get(1))
+            true
+        }
+        assertTrue(cache.put(1, metadata()))
+        assertTrue(cache.put(2, metadata()))
+        assertNull(cache.get(1))
+        assertNotNull(cache.get(2))
+    }
+
+    @Test
     fun failedArtworkPersistenceCannotEvictAnExistingEntry() {
         var canPersist = true
         val cache = LocalMetadataCache(maxBytes = 10_000) { canPersist }
