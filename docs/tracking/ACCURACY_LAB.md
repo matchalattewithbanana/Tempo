@@ -195,3 +195,7 @@ fallback. A fresh Spotify broadcast retains precedence. This adds a metadata
 read while playback is active. Its battery impact and behavior on physical
 players need measurement. It cannot recover a transition if the process or
 polling coroutine is not running.
+
+Unexpected exceptions from a polling iteration are logged and retried after
+two seconds; cancellation still stops the coroutine. This does not recover a
+poll that is blocked indefinitely or identify why the observed device stalled.

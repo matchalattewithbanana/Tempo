@@ -1088,10 +1088,16 @@ class MusicTrackingService : NotificationListenerService() {
                         break
                     }
 
-                    pollMediaSessionPositions()
-
-                    // Use smart adaptive polling interval based on song phase
-                    val interval = calculateSmartPollingInterval()
+                    // An unexpected failure outside an individual controller must not
+                    // terminate polling for the remainder of this playback session.
+                    val interval = trackingPollInterval(
+                        retryIntervalMs = POLL_INTERVAL_UNKNOWN_DURATION_MS,
+                        poll = {
+                            pollMediaSessionPositions()
+                            calculateSmartPollingInterval()
+                        },
+                        onFailure = { Log.w(TAG, "Position poll failed; retrying", it) }
+                    )
                     delay(interval)
                 }
             }
