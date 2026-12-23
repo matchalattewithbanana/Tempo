@@ -36,3 +36,7 @@ internal class LocalMetadataCache(
         const val ENTRY_OVERHEAD_BYTES = 1024L
     }
 }
+
+/** Release a deferred coroutine's bitmap only after its file was committed. */
+internal fun LocalMediaMetadata.forDeferredFallback(localArtUrl: String?): LocalMediaMetadata =
+    if (localArtUrl == null) this else copy(albumArtBitmap = null, albumArtUri = localArtUrl)

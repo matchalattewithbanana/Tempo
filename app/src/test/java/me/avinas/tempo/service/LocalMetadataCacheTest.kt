@@ -55,6 +55,16 @@ class LocalMetadataCacheTest {
         assertNull(cache.get(2))
     }
 
+    @Test
+    fun deferredFallbackKeepsUnpersistedBitmapAndUsesCommittedFileWhenAvailable() {
+        val metadata = metadata()
+        assertNotNull(metadata.forDeferredFallback(null).albumArtBitmap)
+        val committed = metadata.forDeferredFallback("file:///art.jpg")
+        assertNull(committed.albumArtBitmap)
+        assertTrue(committed.getBestAlbumArtSource() == "file:///art.jpg")
+        assertTrue(committed.hasRichMetadata())
+    }
+
     private fun metadata() = LocalMediaMetadata(
         title = "Track",
         artist = "Artist",
