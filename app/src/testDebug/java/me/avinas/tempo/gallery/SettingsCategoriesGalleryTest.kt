@@ -99,6 +99,7 @@ class SettingsCategoriesGalleryTest {
                 onToggleFilterPodcasts = {},
                 onToggleFilterAudiobooks = {},
                 onToggleExtendedAudioAnalysis = {},
+                onToggleAudioWifiOnly = {},
                 spotifyBroadcastEnabled = false,
                 onSpotifyBroadcastEnabledChange = {},
                 notificationListenerGranted = false,

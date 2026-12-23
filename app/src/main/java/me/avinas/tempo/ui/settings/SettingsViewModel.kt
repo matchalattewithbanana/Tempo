@@ -117,6 +117,7 @@ constructor(
     private val notifAchievementsKey = booleanPreferencesKey("notif_achievements")
     private val notifChallengesKey = booleanPreferencesKey("notif_daily_challenges")
     private val extendedAudioAnalysisKey = booleanPreferencesKey("extended_audio_analysis")
+    private val audioWifiOnlyKey = booleanPreferencesKey("extended_audio_wifi_only")
     private val userNameKey =
         androidx.datastore.preferences.core
             .stringPreferencesKey("user_name")
@@ -139,6 +140,7 @@ constructor(
                     dailyChallengesEnabled = dataStorePrefs[notifChallengesKey] ?: true,
                     extendedAudioAnalysisEnabled =
                     dataStorePrefs[extendedAudioAnalysisKey] ?: false,
+                    audioWifiOnly = dataStorePrefs[audioWifiOnlyKey] ?: false,
                     // Load preference directly from DataStore snapshot to avoid race conditions.
                     // decode() returns null both for "absent" and "not a known provider", and
                     // null *is* the Automatic value — falling back to the previous state here
@@ -189,7 +191,8 @@ constructor(
                         achievementsEnabled = preferences[notifAchievementsKey] ?: true,
                         dailyChallengesEnabled = preferences[notifChallengesKey] ?: true,
                         extendedAudioAnalysisEnabled =
-                        preferences[extendedAudioAnalysisKey] ?: false
+                        preferences[extendedAudioAnalysisKey] ?: false,
+                        audioWifiOnly = preferences[audioWifiOnlyKey] ?: false
                     )
                 }
             }
@@ -329,6 +332,10 @@ constructor(
                 EnrichmentWorker.enqueueEnrichAll(context, pending)
             }
         }
+    }
+
+    fun toggleAudioWifiOnly(enabled: Boolean) {
+        viewModelScope.launch { context.dataStore.edit { it[audioWifiOnlyKey] = enabled } }
     }
 
     fun toggleExtendedAudioAnalysis(enabled: Boolean) {
@@ -779,6 +786,7 @@ data class SettingsUiState(
     val achievementsEnabled: Boolean = true,
     val dailyChallengesEnabled: Boolean = true,
     val extendedAudioAnalysisEnabled: Boolean = false,
+    val audioWifiOnly: Boolean = false,
     val preferredCoverSource: AlbumArtSource? = null,
     val isSpotifyConnected: Boolean = false,
     val spotifyUsername: String? = null,

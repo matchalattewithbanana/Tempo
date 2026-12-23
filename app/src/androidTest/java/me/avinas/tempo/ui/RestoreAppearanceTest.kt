@@ -123,10 +123,10 @@ class RestoreAppearanceTest {
             )
         }
         compose.onNodeWithText(
-            "Skip Duplicates"
+            "Skip duplicates"
         ).assertIsDisplayed().performClick()
         compose.onNodeWithText(
-            "Replace Existing"
+            "Replace existing"
         ).assertIsDisplayed().performClick()
         compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf("skip", "replace", "cancel"), selected) }

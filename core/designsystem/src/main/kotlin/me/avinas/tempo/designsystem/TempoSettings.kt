@@ -176,12 +176,12 @@ fun TempoSettingsRow(
         Modifier.clickable(role = Role.Button, onClick = onClick)
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.then(action).fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         TempoRow(
-            action.fillMaxWidth().heightIn(min = TempoSettingsTokens.row)
+            Modifier.fillMaxWidth().heightIn(min = TempoSettingsTokens.row)
                 .padding(horizontal = TempoSpacing.large, vertical = TempoSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TempoSpacing.medium)

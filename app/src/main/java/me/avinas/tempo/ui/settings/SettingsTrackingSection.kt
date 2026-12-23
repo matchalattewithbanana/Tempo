@@ -29,6 +29,7 @@ internal fun TrackingSettingsSection(
     onToggleFilterPodcasts: (Boolean) -> Unit,
     onToggleFilterAudiobooks: (Boolean) -> Unit,
     onToggleExtendedAudioAnalysis: (Boolean) -> Unit,
+    onToggleAudioWifiOnly: (Boolean) -> Unit,
     spotifyBroadcastEnabled: Boolean,
     onSpotifyBroadcastEnabledChange: (Boolean) -> Unit,
     notificationListenerGranted: Boolean,
@@ -236,6 +237,13 @@ internal fun TrackingSettingsSection(
                     subtitle = stringResource(R.string.settings_extended_audio_desc),
                     checked = uiState.extendedAudioAnalysisEnabled,
                     onCheckedChange = onToggleExtendedAudioAnalysis
+                )
+                TempoSettingsToggle(
+                    title = stringResource(R.string.settings_audio_wifi_only),
+                    subtitle = stringResource(R.string.settings_audio_wifi_only_desc),
+                    checked = uiState.audioWifiOnly,
+                    onCheckedChange = onToggleAudioWifiOnly,
+                    enabled = uiState.extendedAudioAnalysisEnabled
                 )
             }
         }

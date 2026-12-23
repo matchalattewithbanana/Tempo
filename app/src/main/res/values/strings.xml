@@ -2699,4 +2699,6 @@
     <string name="home_listening_rhythm">Listening rhythm</string>
     <string name="home_ranking_tracks">Top tracks</string>
     <string name="home_ranking_artists">Top artists</string>
+    <string name="settings_audio_wifi_only">Use Wi-Fi for audio analysis</string>
+    <string name="settings_audio_wifi_only_desc">Only download and upload previews while connected to Wi-Fi.</string>
 </resources>

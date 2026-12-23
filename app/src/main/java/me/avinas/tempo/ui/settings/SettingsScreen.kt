@@ -322,6 +322,7 @@ fun SettingsScreen(
                             onToggleFilterPodcasts = viewModel::toggleFilterPodcasts,
                             onToggleFilterAudiobooks = viewModel::toggleFilterAudiobooks,
                             onToggleExtendedAudioAnalysis = viewModel::toggleExtendedAudioAnalysis,
+                            onToggleAudioWifiOnly = viewModel::toggleAudioWifiOnly,
                             notificationListenerGranted = runtimeStatus.notificationListenerGranted,
                             spotifyBroadcastEnabled = runtimeStatus.spotifyBroadcastEnabled,
                             onSpotifyBroadcastEnabledChange = viewModel::updateSpotifyBroadcastUi,
