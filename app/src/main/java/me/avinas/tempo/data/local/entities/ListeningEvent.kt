@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 import me.avinas.tempo.data.local.DeviceTimeZone
 
 /**
@@ -47,6 +48,7 @@ import me.avinas.tempo.data.local.DeviceTimeZone
         Index(value = ["import_batch_id"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class ListeningEvent(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "track_id") val track_id: Long,

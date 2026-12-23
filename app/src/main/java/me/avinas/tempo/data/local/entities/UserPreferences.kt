@@ -2,8 +2,10 @@ package me.avinas.tempo.data.local.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 @Entity(tableName = "user_preferences")
+@JsonClass(generateAdapter = true)
 data class UserPreferences(
     @PrimaryKey val id: Int = 0,
     val theme: String = "system",

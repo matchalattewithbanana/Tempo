@@ -1,7 +1,6 @@
 package me.avinas.tempo.data.spotify
 
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipEntry
@@ -62,7 +61,7 @@ private fun assertSpotifyFixture(
     input: InputStream = fixture(file)
 ) {
     val root = "/import-lab/spotify"
-    val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+    val moshi = Moshi.Builder().build()
     val service = SpotifyJsonHistoryReader(moshi)
     val staged = Buffer()
     val testClass = SpotifyJsonHistoryReaderTest::class.java

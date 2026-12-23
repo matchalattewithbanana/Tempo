@@ -3,9 +3,11 @@ package me.avinas.tempo.data.local.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /** A manifest for an import run. The source files themselves stay outside the database. */
 @Entity(tableName = "import_batches")
+@JsonClass(generateAdapter = true)
 data class ImportBatch(
     @PrimaryKey val id: String,
     val provider: String,

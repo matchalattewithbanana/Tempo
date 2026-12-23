@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Single-row table tracking the user's XP and level.
@@ -17,6 +18,7 @@ import androidx.room.PrimaryKey
  * This means no hardcoded cap. Levels continue infinitely.
  */
 @Entity(tableName = "user_level")
+@JsonClass(generateAdapter = true)
 data class UserLevel(
     @PrimaryKey val id: Int = 1, // Always 1 (single-row)
     @ColumnInfo(name = "total_xp") val totalXp: Long = 0,
@@ -77,6 +79,7 @@ data class UserLevel(
         Index(value = ["is_earned"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class Badge(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "badge_id") val badgeId: String,
@@ -117,6 +120,7 @@ data class Badge(
         Index(value = ["challenge_id", "date"], unique = true)
     ]
 )
+@JsonClass(generateAdapter = true)
 data class DailyChallenge(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "challenge_id") val challengeId: String,

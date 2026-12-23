@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * User-defined content classifications that override tracking. A mark stores a pattern
@@ -25,6 +26,7 @@ import androidx.room.PrimaryKey
         Index(value = ["pattern_type", "original_artist"]) // For faster artist-level lookups
     ]
 )
+@JsonClass(generateAdapter = true)
 data class ManualContentMark(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

@@ -4,8 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.squareup.moshi.JsonReader
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.text.Normalizer
@@ -216,12 +214,6 @@ constructor(
             return NON_HISTORY_ENTRY_KEYWORDS.any { normalized.contains(it) }
         }
     }
-
-    private val moshi =
-        Moshi
-            .Builder()
-            .add(KotlinJsonAdapterFactory())
-            .build()
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _importState.asStateFlow()

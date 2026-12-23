@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 @Entity(
     tableName = "albums",
@@ -21,6 +22,7 @@ import androidx.room.PrimaryKey
         Index(value = ["musicbrainz_id"], unique = true)
     ]
 )
+@JsonClass(generateAdapter = true)
 data class Album(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,

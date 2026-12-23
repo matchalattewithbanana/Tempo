@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
+import com.squareup.moshi.JsonClass
 
 /** An explicit historical album identity, scoped to its original artist. */
 @Entity(
@@ -25,6 +26,7 @@ import androidx.room.Index
     ],
     indices = [Index(value = ["target_album_id"])]
 )
+@JsonClass(generateAdapter = true)
 data class AlbumAlias(
     @ColumnInfo(name = "artist_id") val artistId: Long,
     @ColumnInfo(name = "original_title") val originalTitle: String,
