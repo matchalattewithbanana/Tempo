@@ -77,8 +77,8 @@ class SpotifyJsonHistoryReaderLimitsTest {
     @Test
     fun formatDetectionRejectsOversizedWhitespaceAndSchemaLookahead() {
         val padding = " ".repeat(1024 * 1024)
-        assertSizeLimit("export.json", "${padding}[]".byteInputStream())
-        assertSizeLimit("endsong_0.json", "${padding}[]".byteInputStream())
+        assertSizeLimit("export.json", "$padding[]".byteInputStream())
+        assertSizeLimit("endsong_0.json", "$padding[]".byteInputStream())
         assertSizeLimit("export.json", """[{"ignored":"$padding","ts":null}]""".byteInputStream())
     }
 
