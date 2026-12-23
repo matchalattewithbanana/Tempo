@@ -57,7 +57,9 @@ class SpotifyJsonHistoryReaderLimitsTest {
     @Test
     fun legacyArrayRejectsOversizedTitleInLaterRecord() {
         val title = "x".repeat(1024 * 1024)
-        val json = """[{"trackName":"Song","artistName":"Artist"},{"trackName":"$title","artistName":"Artist"}]"""
+        val json =
+            """[{"trackName":"Song","artistName":"Artist"},""" +
+                """{"trackName":"$title","artistName":"Artist"}]"""
         assertSizeLimit("StreamingHistory0.json", json.byteInputStream())
     }
 
@@ -83,7 +85,9 @@ class SpotifyJsonHistoryReaderLimitsTest {
     @Test
     fun genericExtendedArrayDetectsLateSchemaKeyAndStreamsPastOneMegabyte() {
         val ignored = "x".repeat(400_000)
-        val row = """{"ignored":"$ignored","master_metadata_track_name":"Song","master_metadata_album_artist_name":"Artist","ts":"2025-01-01T00:00:00Z"}"""
+        val row =
+            """{"ignored":"$ignored","master_metadata_track_name":"Song",""" +
+                """"master_metadata_album_artist_name":"Artist","ts":"2025-01-01T00:00:00Z"}"""
         val result = reader.parse(" \n[$row,$row,$row]".byteInputStream(), "export.json", Buffer())
 
         assertEquals(3, result.entryCount)
@@ -122,7 +126,8 @@ private fun assertSpotifyFixture(
     val adapter = moshi.adapter(ParsedEntry::class.java)
     val actual = buildString {
         appendLine(
-            "title\tartist\tendUtc\tlistenedMs\ttrackId\tskipped\tpodcast\tprivate\toffline\taudiobook"
+            "title\tartist\tendUtc\tlistenedMs\ttrackId\tskipped\tpodcast\tprivate\toffline\t" +
+                "audiobook"
         )
         while (!staged.exhausted()) {
             val entry = checkNotNull(adapter.fromJson(staged.readUtf8LineStrict()))
