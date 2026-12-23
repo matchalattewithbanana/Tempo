@@ -183,3 +183,15 @@ The report evaluates worst observed values alongside the independent play
 comparison and labels missing evidence unmeasured. Keep results separate by
 player version, OEM, Android API and power state. Repeat each matrix cell
 after player updates. Exclude truncated traces from field certification.
+
+## Metadata callback fallback
+
+While a tracked session is playing, the existing position poll samples the
+controller's current title at most once every ten seconds. If the same changed
+title is observed twice at least ten seconds apart, Tempo rechecks the current
+controller and session on the main thread before using the existing transition
+logic. Missing, paused, changing, or reverted metadata does not trigger the
+fallback. A fresh Spotify broadcast retains precedence. This adds a metadata
+read while playback is active. Its battery impact and behavior on physical
+players need measurement. It cannot recover a transition if the process or
+polling coroutine is not running.
