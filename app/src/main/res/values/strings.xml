@@ -661,7 +661,7 @@
     <string name="settings_import_lastfm_desc">Import your scrobble history for deeper insights</string>
 
     <!-- Desktop Sync -->
-    <string name="desktop_link_section_header">Desktop Sync</string>
+    <string name="desktop_link_section_header">Desktop sync</string>
     <string name="desktop_link_settings_title">Sync with desktop</string>
     <string name="desktop_link_settings_subtitle">Track and sync listening from your Mac or PC over local Wi-Fi</string>
     <string name="desktop_link_title">Sync with desktop</string>
@@ -2700,5 +2700,5 @@
     <string name="home_ranking_tracks">Top tracks</string>
     <string name="home_ranking_artists">Top artists</string>
     <string name="settings_audio_wifi_only">Use Wi-Fi for audio analysis</string>
-    <string name="settings_audio_wifi_only_desc">Only download and upload previews while connected to Wi-Fi.</string>
+    <string name="settings_audio_wifi_only_desc">Start preview downloads and uploads only when connected to Wi-Fi.</string>
 </resources>
