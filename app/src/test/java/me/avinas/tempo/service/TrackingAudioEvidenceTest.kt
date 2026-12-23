@@ -45,6 +45,24 @@ class TrackingAudioEvidenceTest {
     }
 
     @Test
+    fun `reconnect without a tracked session closes disconnect and opens session observation`() {
+        evidence.sample(musicActive = true, listenerConnected = false, hasPlayingSession = false)
+        evidence.sample(musicActive = true, listenerConnected = true, hasPlayingSession = false)
+        evidence.sample(musicActive = false, listenerConnected = true, hasPlayingSession = false)
+        assertEquals(
+            listOf(
+                MUSIC_ACTIVE,
+                MUSIC_DURING_DISCONNECT,
+                MUSIC_DURING_DISCONNECT_ENDED,
+                MUSIC_WITHOUT_SESSION,
+                MUSIC_INACTIVE,
+                MUSIC_WITHOUT_SESSION_ENDED
+            ),
+            events
+        )
+    }
+
+    @Test
     fun `music with connected listener but no session is diagnostic evidence only`() {
         evidence.sample(musicActive = true, listenerConnected = true, hasPlayingSession = false)
         evidence.sample(musicActive = true, listenerConnected = true, hasPlayingSession = false)
