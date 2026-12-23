@@ -12,6 +12,7 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import me.avinas.tempo.data.importexport.BackupDestination
 
 /**
  * Persists automatic backup archives in a directory explicitly chosen by the user.
@@ -200,6 +201,11 @@ object LocalBackupStorage {
             MIME_TYPE_ZIP,
             fileName
         ) ?: throw IOException("Unable to create a backup file in the selected folder")
+
+        // The provider controls the returned URI. Reject it before opening or deleting it.
+        if (!BackupDestination.isDocumentInSelectedTree(context, outputUri, treeUri)) {
+            throw IOException("The backup provider returned an invalid destination")
+        }
 
         try {
             val output = resolver.openOutputStream(outputUri, "w")
