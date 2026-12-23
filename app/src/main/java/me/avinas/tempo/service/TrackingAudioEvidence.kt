@@ -7,8 +7,13 @@ package me.avinas.tempo.service
 internal class TrackingAudioEvidence(private val record: (TrackingTrace.Event) -> Unit) {
     private var previous: Observation? = null
 
-    fun sample(musicActive: Boolean, listenerConnected: Boolean) {
-        val current = Observation(musicActive, listenerConnected)
+    @Synchronized
+    fun sample(
+        musicActive: Boolean,
+        listenerConnected: Boolean,
+        hasPlayingSession: Boolean = false
+    ) {
+        val current = Observation(musicActive, listenerConnected, hasPlayingSession)
         val last = previous
         previous = current
 
@@ -32,9 +37,25 @@ internal class TrackingAudioEvidence(private val record: (TrackingTrace.Event) -
                 }
             )
         }
+
+        val wasWithoutSession = last?.withoutSession == true
+        if (wasWithoutSession != current.withoutSession) {
+            record(
+                if (current.withoutSession) {
+                    TrackingTrace.Event.MUSIC_WITHOUT_SESSION
+                } else {
+                    TrackingTrace.Event.MUSIC_WITHOUT_SESSION_ENDED
+                }
+            )
+        }
     }
 
-    private data class Observation(val musicActive: Boolean, val listenerConnected: Boolean) {
+    private data class Observation(
+        val musicActive: Boolean,
+        val listenerConnected: Boolean,
+        val hasPlayingSession: Boolean
+    ) {
         val duringDisconnect get() = musicActive && !listenerConnected
+        val withoutSession get() = musicActive && listenerConnected && !hasPlayingSession
     }
 }

@@ -478,9 +478,12 @@ class MusicTrackingService : NotificationListenerService() {
                 try {
                     val audioManager = getSystemService(AudioManager::class.java)
                     if (audioManager != null) {
-                        val observer = TrackingAudioObserver(audioManager, TrackingTrace.local) {
-                            isListenerConnected
-                        }
+                        val observer = TrackingAudioObserver(
+                            audioManager,
+                            TrackingTrace.local,
+                            { isListenerConnected },
+                            { playbackStates.values.any { it.isPlaying } }
+                        )
                         trackingAudioObserver = observer
                         observer.observe()
                     }
@@ -1058,6 +1061,7 @@ class MusicTrackingService : NotificationListenerService() {
 
     // Position polling job for accurate duration tracking
     private var positionPollingJob: Job? = null
+    private val metadataReconciliation = MediaMetadataReconciliation()
 
     /**
      * One-shot sweep armed when service activity settles, so a session whose source app
@@ -1084,10 +1088,16 @@ class MusicTrackingService : NotificationListenerService() {
                         break
                     }
 
-                    pollMediaSessionPositions()
-
-                    // Use smart adaptive polling interval based on song phase
-                    val interval = calculateSmartPollingInterval()
+                    // An unexpected failure outside an individual controller must not
+                    // terminate polling for the remainder of this playback session.
+                    val interval = trackingPollInterval(
+                        retryIntervalMs = POLL_INTERVAL_UNKNOWN_DURATION_MS,
+                        poll = {
+                            pollMediaSessionPositions()
+                            calculateSmartPollingInterval()
+                        },
+                        onFailure = { Log.w(TAG, "Position poll failed; retrying", it) }
+                    )
                     delay(interval)
                 }
             }
@@ -1136,6 +1146,7 @@ class MusicTrackingService : NotificationListenerService() {
 
     private fun sampleTrackingOverlap() {
         trackingOverlapEvidence?.sample(playbackStates.values.mapNotNull { it.overlapCandidate() })
+        trackingAudioObserver?.sample()
     }
 
     private fun updateServiceLifecycle() {
@@ -1328,6 +1339,55 @@ class MusicTrackingService : NotificationListenerService() {
                 // Skip the redundant Binder read and position calculation in that case.
                 if (hasFreshSpotifyBroadcast(packageName)) return@forEach
                 val playbackState = controller.playbackState ?: return@forEach
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (metadataReconciliation.shouldRead(packageName, now)) {
+                    val observed = controller.metadata?.let {
+                        LocalMediaMetadata.fromMediaMetadata(
+                            it,
+                            packageName,
+                            includeArtwork = false
+                        )
+                    }
+                    if (metadataReconciliation.observe(
+                            packageName,
+                            session.sessionId,
+                            session.title,
+                            observed?.title,
+                            playbackState.state == PlaybackState.STATE_PLAYING,
+                            now
+                        )
+                    ) {
+                        // Use the ordinary callback path and re-read current metadata on the main
+                        // thread. A token/session replacement may have raced the sampled result.
+                        serviceScope.launch(Dispatchers.Main) {
+                            if (mediaSessions[packageName] !== controller ||
+                                playbackStates[packageName]?.sessionId != session.sessionId ||
+                                hasFreshSpotifyBroadcast(packageName)
+                            ) {
+                                return@launch
+                            }
+                            val latestMetadata = controller.metadata ?: return@launch
+                            val latest = LocalMediaMetadata.fromMediaMetadata(
+                                latestMetadata,
+                                packageName,
+                                includeArtwork = false
+                            ) ?: return@launch
+                            val latestState = controller.playbackState ?: return@launch
+                            if (latest.title == observed?.title &&
+                                latestState.state == PlaybackState.STATE_PLAYING
+                            ) {
+                                processPlaybackMetadata(
+                                    packageName,
+                                    latestMetadata,
+                                    latestState,
+                                    TrackingCapturePath.MEDIA_SESSION
+                                )
+                                updateServiceLifecycle()
+                            }
+                        }
+                        return@forEach
+                    }
+                }
 
                 val currentPosition = extrapolatedPlaybackPosition(
                     playbackState,
@@ -2716,6 +2776,7 @@ class MusicTrackingService : NotificationListenerService() {
 
         removedPackages.forEach { packageName ->
             mediaSessions.detach(packageName)
+            metadataReconciliation.forget(packageName)
             val session = playbackStates.remove(packageName)
             if (session != null) {
                 Log.d(TAG, "Session ended for '$packageName' (controller removed)")

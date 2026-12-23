@@ -4,6 +4,13 @@ The lab runs the production playback session with separate controllable wall
 and elapsed clocks. The inputs are synthetic and contain no account data or
 recording metadata. It replays 64 seeded position and pause traces twice and
 compares listening time, pause time, coverage, and saved wall-clock coordinates.
+A separate 48-case matrix covers six play lengths, four pause lengths and
+forward or backward wall-clock corrections. It checks measured play and pause
+time, completion bounds, and event window ordering. These combinations do
+not establish device behavior or cover the full real-player scenario list.
+A session-edge test also exports and replays pause and resume records through
+the production session with a virtual clock and a backward wall-clock jump.
+It does not reconstruct unrecorded player identity or position history.
 
 Elapsed time determines listening, paused time, playback progress sanity, and
 the recent-play window. Live events retain the timezone offset at session
@@ -44,7 +51,11 @@ A trace marks when music activity overlaps a listener disconnect, and when
 that overlap ends. The signal can include activity from an untracked app.
 Tempo uses these markers for diagnostics without writing listening events.
 Activity before service creation or after service teardown is outside the
-capture window.
+capture window. While tracing, a separate marker identifies periods when music
+is active, the listener is connected, and no Tempo session is playing. This
+is an observation rather than proof of a missed play. Other apps, unsupported
+players, remote playback, and timing between callbacks can all produce it.
+The report shows completed observed intervals and whether one remains open.
 
 Trace capture also previews a primary player when local sessions overlap.
 The most recently resumed session is the candidate. Ties keep the prior
@@ -93,7 +104,9 @@ Compare captured plays against that reference for recall, extra plays, and
 median and 95th percentile duration error. Measure the delay to History and
 the last durable checkpoint separately. A trace only covers the interval
 when the service was running. Count dropped records and incomplete intervals
-separately when evaluating outages.
+separately when evaluating outages. The JSON report marks a ring with evicted
+records as `trace_truncated`. A false value only means the ring did not evict
+records, it does not prove capture covered the entire device run.
 
 The trace and synthetic test results alone cannot establish the field targets.
 The per-player matrix needs real recordings and the YouTube preview needs a
@@ -170,3 +183,32 @@ The report evaluates worst observed values alongside the independent play
 comparison and labels missing evidence unmeasured. Keep results separate by
 player version, OEM, Android API and power state. Repeat each matrix cell
 after player updates. Exclude truncated traces from field certification.
+The report marks every target `invalid_trace` when records were evicted, even
+if an individual measurement would otherwise meet its threshold. The value
+remains visible for diagnosis; a fresh complete capture is needed to certify it.
+
+To collect results across player and OEM combinations without publishing the
+recordings, run `python3 scripts/tracking_coverage.py manifest.json`. The local
+manifest has `version: 1` and a `runs` array. Each run names `player`,
+`player_version`, `oem`, `android_version`, `power_state`, and the local
+`trace`, `reference`, and `measurements` file paths. Paths are relative to the
+manifest. Empty manifests and missing runs do not imply coverage; incomplete,
+failed and truncated evidence cannot pass. A passing run only describes its
+supplied samples; it does not certify the full player or OEM. Use independently observed ground
+truth, not inferred plays, for the reference and measurements files.
+
+## Metadata callback fallback
+
+While a tracked session is playing, the existing position poll samples the
+controller's current title at most once every ten seconds. If the same changed
+title is observed twice at least ten seconds apart, Tempo rechecks the current
+controller and session on the main thread before using the existing transition
+logic. Missing, paused, changing, or reverted metadata does not trigger the
+fallback. A fresh Spotify broadcast retains precedence. This adds a metadata
+read while playback is active. Its battery impact and behavior on physical
+players need measurement. It cannot recover a transition if the process or
+polling coroutine is not running.
+
+Unexpected exceptions from a polling iteration are logged and retried after
+two seconds; cancellation still stops the coroutine. This does not recover a
+poll that is blocked indefinitely or identify why the observed device stalled.

@@ -73,6 +73,14 @@ class TrackingTraceSummaryTest(unittest.TestCase):
         self.assertEqual(report["p95_error_ms"], 3000)
         self.assertIsNone(compare_plays([])["recall_percent"])
 
+    def test_truncated_trace_cannot_certify_a_passing_field_measurement(self):
+        reference = compare_plays(['{"expected_ms":30000,"observed_ms":[30000]}'])
+        truncated = summarize(trace((0, "LISTENER_CONNECTED"), dropped=1))
+        report = audit(reference, ['{"detection_ms":1000}'], truncated)
+        self.assertEqual("invalid_trace", report["recall_percent"]["status"])
+        self.assertEqual("invalid_trace", report["detection_ms"]["status"])
+        self.assertEqual("invalid_trace", report["kill_loss_ms"]["status"])
+
     def test_wall_clock_jump_does_not_change_the_elapsed_window(self):
         rows = [
             {"version": 1, "dropped": 0},
@@ -102,9 +110,21 @@ class TrackingTraceSummaryTest(unittest.TestCase):
         self.assertEqual(report["overlap_changes"], 1)
         self.assertEqual(report["metadata_candidates"], 1)
 
+    def test_connected_music_without_session_is_reported_without_inventing_open_duration(self):
+        report = summarize(trace(
+            (0, "MUSIC_WITHOUT_SESSION_ENDED"),
+            (100, "MUSIC_WITHOUT_SESSION"),
+            (300, "MUSIC_WITHOUT_SESSION_ENDED"),
+            (400, "MUSIC_WITHOUT_SESSION"),
+        ))
+        self.assertEqual([200], report["music_without_session_durations_ms"])
+        self.assertTrue(report["music_without_session_open_at_end"])
+
     def test_dropped_prefix_does_not_invent_an_outage_duration(self):
         report = summarize(trace((1000, "LISTENER_CONNECTED"), dropped=20))
         self.assertEqual(report["records_dropped"], 20)
+        self.assertTrue(report["trace_truncated"])
+        self.assertFalse(summarize(trace())["trace_truncated"])
         self.assertEqual(report["listener_disconnect_durations_ms"], [])
 
     def test_rejects_out_of_order_monotonic_time_and_an_unknown_schema(self):

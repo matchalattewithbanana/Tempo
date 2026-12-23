@@ -155,6 +155,34 @@ class PlaybackClockReplayTest {
         }
     }
 
+    @Test
+    fun playbackAndPauseMatrixSurvivesWallClockCorrections() {
+        val lengths = listOf(10_000L, 25_000L, 31_000L, 60_000L, 90_000L, 180_000L)
+        val pauses = listOf(0L, 1_000L, 60_000L, 21_600_000L)
+        val corrections = listOf(-3_600_000L, 86_400_000L)
+        for (length in lengths) {
+            for (pause in pauses) {
+                for (correction in corrections) {
+                    val clock = Clock(1_700_000_000_000L)
+                    val play = session(clock)
+                    val beforePause = length / 2
+                    clock.advance(beforePause)
+                    play.pause()
+                    clock.advance(pause, correction)
+                    play.resume()
+                    clock.advance(length - beforePause)
+                    play.pause()
+                    val label = "length=$length pause=$pause correction=$correction"
+                    assertEquals(label, length, play.calculateCurrentPlayDuration())
+                    assertEquals(label, pause, play.totalPauseDurationMs)
+                    assertTrue(label, play.calculateCompletionPercent() in 0..100)
+                    val window = play.eventWindow()
+                    assertTrue(label, window.endMs >= window.startMs)
+                }
+            }
+        }
+    }
+
     private fun replay(seed: Int): Result {
         val random = Random(seed)
         val clock = Clock(1_700_000_000_000L)

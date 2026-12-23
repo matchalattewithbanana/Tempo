@@ -483,6 +483,38 @@ class MusicTrackingManagerSessionDedupTest {
     }
 
     @Test
+    fun `restored backlog beyond soft limit remains durable when another play arrives`() = runTest {
+        val durable = (0..1000).associate { index ->
+            val item = pending(event(sessionId = "backlog-$index"))
+                .copy(nextAttemptAt = Long.MAX_VALUE)
+            item.key() to item
+        }.toMutableMap()
+        val store = object : PendingEventStorage {
+            override fun load(): List<PendingEvent> = durable.values.toList()
+            override fun stage(event: PendingEvent) {
+                durable[event.key()] = event
+            }
+            override fun save(events: Collection<PendingEvent>) {
+                durable.clear()
+                events.forEach { durable[it.key()] = it }
+            }
+        }
+        val processorScope = CoroutineScope(
+            SupervisorJob(backgroundScope.coroutineContext[Job]) +
+                StandardTestDispatcher(TestCoroutineScheduler())
+        )
+        val manager = MusicTrackingManager(fakeRepository(), processorScope, store)
+        assertTrue(manager.queueEvent(event(sessionId = "new-play"), "new-play"))
+        assertEquals(1002, durable.size)
+        assertTrue(
+            (0..1000).all { index ->
+                durable.values.any { it.sessionId == "backlog-$index" }
+            }
+        )
+        manager.shutdown()
+    }
+
+    @Test
     fun `normal enqueue stages rows without checkpointing restored backlog`() = runTest {
         val restored = pending(event(sessionId = "backlog"))
             .copy(nextAttemptAt = Long.MAX_VALUE)
