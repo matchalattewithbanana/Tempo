@@ -491,7 +491,9 @@ class MusicTrackingManagerSessionDedupTest {
         }.toMutableMap()
         val store = object : PendingEventStorage {
             override fun load(): List<PendingEvent> = durable.values.toList()
-            override fun stage(event: PendingEvent) { durable[event.key()] = event }
+            override fun stage(event: PendingEvent) {
+                durable[event.key()] = event
+            }
             override fun save(events: Collection<PendingEvent>) {
                 durable.clear()
                 events.forEach { durable[it.key()] = it }
@@ -504,9 +506,11 @@ class MusicTrackingManagerSessionDedupTest {
         val manager = MusicTrackingManager(fakeRepository(), processorScope, store)
         assertTrue(manager.queueEvent(event(sessionId = "new-play"), "new-play"))
         assertEquals(1002, durable.size)
-        assertTrue((0..1000).all { index ->
-            durable.values.any { it.sessionId == "backlog-$index" }
-        })
+        assertTrue(
+            (0..1000).all { index ->
+                durable.values.any { it.sessionId == "backlog-$index" }
+            }
+        )
         manager.shutdown()
     }
 
