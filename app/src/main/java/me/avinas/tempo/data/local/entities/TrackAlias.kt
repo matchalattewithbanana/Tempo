@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Represents a "Smart Alias" for track deduplication.
@@ -29,6 +30,7 @@ import androidx.room.PrimaryKey
         Index(value = ["target_track_id"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class TrackAlias(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

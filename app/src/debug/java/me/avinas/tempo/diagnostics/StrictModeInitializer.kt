@@ -7,6 +7,7 @@ import androidx.startup.Initializer
 
 class StrictModeInitializer : Initializer<Unit> {
     override fun create(context: Context) {
+        HeapDumpSettings.apply(context.applicationContext)
         (context.applicationContext as Application)
             .registerActivityLifecycleCallbacks(JankLoggingCallbacks())
         StrictMode.setThreadPolicy(

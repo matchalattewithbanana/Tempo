@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Represents a user-defined known artist/band name that should never be split
@@ -21,6 +22,7 @@ import androidx.room.PrimaryKey
         Index(value = ["normalized_name"], unique = true)
     ]
 )
+@JsonClass(generateAdapter = true)
 data class UserKnownArtist(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

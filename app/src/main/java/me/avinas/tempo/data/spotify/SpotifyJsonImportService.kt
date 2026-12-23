@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -65,9 +64,7 @@ class SpotifyJsonImportService @Inject constructor(
         private const val MIN_MS_PLAYED_FOR_EVENT = 30_000L
     }
 
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
     private val reader = SpotifyJsonHistoryReader(moshi) { Log.w(TAG, it) }
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)

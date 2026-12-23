@@ -342,7 +342,10 @@ class MusicTrackingService : NotificationListenerService() {
     // Bounded, thread-safe LRU: entries can hold album-art bitmaps, so an unbounded
     // map would retain one bitmap per unique track played for the service's lifetime
     // (the listener can stay alive for weeks).
-    private val localMetadataCache = android.util.LruCache<Long, LocalMediaMetadata>(64)
+    private val localMetadataCache = LocalMetadataCache { metadata ->
+        val bitmap = metadata.albumArtBitmap
+        bitmap == null || localAlbumArtStore.save(bitmap, metadata.title, metadata.artist) != null
+    }
 
     // Dedup sets to prevent log spam
 
@@ -3248,10 +3251,13 @@ class MusicTrackingService : NotificationListenerService() {
                             Log.d(TAG, "Updated local metadata cache with art URI: $localArtUrl")
                         }
 
+                        // A committed file can replace the bitmap held across the delay.
+                        val fallbackMetadata = richMetadata.forDeferredFallback(localArtUrl)
                         // Save local metadata as fallback (delayed to let external enrichment run first)
-                        if (richMetadata.hasRichMetadata()) {
+                        if (fallbackMetadata.hasRichMetadata()) {
                             delay(30_000)
-                            val latestMetadata = localMetadataCache.get(track.id) ?: richMetadata
+                            val latestMetadata =
+                                localMetadataCache.get(track.id) ?: fallbackMetadata
                             saveLocalMetadataFallback(track.id, latestMetadata)
                         } else if (localArtUrl != null) {
                             delay(20_000)
@@ -3662,6 +3668,11 @@ class MusicTrackingService : NotificationListenerService() {
     private fun getCurrentMusicStreamVolume(): Int {
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
         return audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        localMetadataCache.onTrimMemory(level)
     }
 
     override fun onDestroy() {

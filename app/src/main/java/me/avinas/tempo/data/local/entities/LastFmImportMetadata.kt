@@ -3,6 +3,7 @@ package me.avinas.tempo.data.local.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * Stores metadata about Last.fm import sessions.
@@ -14,6 +15,7 @@ import androidx.room.PrimaryKey
  * - Sync cursor (for incremental updates)
  */
 @Entity(tableName = "lastfm_import_metadata")
+@JsonClass(generateAdapter = true)
 data class LastFmImportMetadata(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

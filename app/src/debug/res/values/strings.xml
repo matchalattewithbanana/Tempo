@@ -8,4 +8,6 @@
     <string name="gallery_artist">Juniper Coast</string>
     <string name="gallery_song">After the Rain</string>
     <string name="gallery_cover">Sample album cover</string>
+    <string name="debug_automatic_heap_dumps">Automatic heap dumps</string>
+    <string name="debug_automatic_heap_dumps_desc">Turn off during performance and tracking tests.</string>
 </resources>

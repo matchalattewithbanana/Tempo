@@ -2,6 +2,7 @@ package me.avinas.tempo.data.spotify
 
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Moshi
 import java.io.BufferedInputStream
@@ -38,6 +39,7 @@ internal class SpotifyJsonHistoryReader(
         val SKIP_REASONS = setOf("fwdbtn", "backbtn", "donebad")
     }
 
+    @JsonClass(generateAdapter = true)
     data class ParsedEntry(
         val trackName: String,
         val artistName: String,

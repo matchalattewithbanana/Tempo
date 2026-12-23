@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
+import com.squareup.moshi.JsonClass
 
 /**
  * Junction table between tracks and artists. `role` decides what the link means: an artist can be
@@ -33,6 +34,7 @@ import androidx.room.Index
         Index(value = ["artist_id", "role"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class TrackArtist(
     @ColumnInfo(name = "track_id")
     val trackId: Long,

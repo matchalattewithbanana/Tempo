@@ -554,20 +554,13 @@ object ArtistParser {
      * when validating iTunes/Spotify search results.
      */
     fun isStrictSameArtist(artist1: String, artist2: String): Boolean {
-        val norm1 = normalizeForSearch(artist1)
-        val norm2 = normalizeForSearch(artist2)
-
-        // Guard: blank normalized names are never a match (see isSameArtist)
-        if (norm1.isBlank() || norm2.isBlank()) return false
-
-        // Exact match after normalization
-        if (norm1 == norm2) return true
-
-        // Handle "The Artist" vs "Artist"
-        if (norm1.removePrefix("the ") == norm2.removePrefix("the ")) return true
-
-        return false
+        val key = strictArtistKey(artist1) ?: return false
+        return key == strictArtistKey(artist2)
     }
+
+    /** Nonblank strict identity, ignoring at most one leading "the ". */
+    internal fun strictArtistKey(artist: String): String? =
+        normalizeForSearch(artist).takeUnless { it.isBlank() }?.removePrefix("the ")
 
     /**
      * True when any artist in `artists1` matches any in `artists2`; tracks whose artist lists are

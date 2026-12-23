@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 import java.text.Normalizer
 
 /**
@@ -33,6 +34,7 @@ import java.text.Normalizer
         Index(value = ["normalized_name"], unique = true) // For deduplication
     ]
 )
+@JsonClass(generateAdapter = true)
 data class Artist(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
 

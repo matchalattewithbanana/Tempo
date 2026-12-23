@@ -7,6 +7,7 @@ import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.TreeSet
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -229,7 +230,7 @@ class DeezerDataImportService @Inject constructor(
             minimumPlayDurationMs: Long = TrackingRulesPreferences.DEFAULT_MIN_PLAY_DURATION_MS,
             cancellationCheck: (() -> Unit)? = null
         ): Set<String> {
-            val knownArtists = HashMap<String, MutableList<String>>()
+            val knownArtistKeys = HashMap<String, TreeSet<String>>()
             val knownTitles = HashMap<String, String>()
             val ambiguous = HashSet<String>()
 
@@ -253,6 +254,7 @@ class DeezerDataImportService @Inject constructor(
                     knownTitles[isrc] = entry.trackName
                 } else if (!titlesCompatibleForIsrc(previousTitle, entry.trackName)) {
                     ambiguous.add(isrc)
+                    knownArtistKeys.remove(isrc)
                     return@forEachIndexed
                 }
 
@@ -264,27 +266,18 @@ class DeezerDataImportService @Inject constructor(
                         }
                 if (artists.isEmpty()) return@forEachIndexed
 
-                val previous = knownArtists[isrc]
+                val keys = artists.mapNotNull(ArtistParser::strictArtistKey)
+                val previous = knownArtistKeys[isrc]
                 if (previous == null) {
-                    knownArtists[isrc] = artists.toMutableList()
-                    return@forEachIndexed
-                }
-
-                val sharesStrictArtist =
-                    previous.any { previousArtist ->
-                        artists.any { incomingArtist ->
-                            ArtistParser.isStrictSameArtist(previousArtist, incomingArtist)
-                        }
-                    }
-                if (!sharesStrictArtist) {
+                    // Keep an empty set for a row with credits that normalize to blank.
+                    // Such a row has no strict match, unlike a row with only placeholders.
+                    // A tree bounds lookup cost even for keys with equal hash codes.
+                    knownArtistKeys[isrc] = TreeSet(keys)
+                } else if (keys.any { it in previous }) {
+                    previous.addAll(keys)
+                } else {
                     ambiguous.add(isrc)
-                    return@forEachIndexed
-                }
-
-                artists.forEach { incomingArtist ->
-                    if (previous.none { ArtistParser.isStrictSameArtist(it, incomingArtist) }) {
-                        previous.add(incomingArtist)
-                    }
+                    knownArtistKeys.remove(isrc)
                 }
             }
 
