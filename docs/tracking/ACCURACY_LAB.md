@@ -97,7 +97,9 @@ Compare captured plays against that reference for recall, extra plays, and
 median and 95th percentile duration error. Measure the delay to History and
 the last durable checkpoint separately. A trace only covers the interval
 when the service was running. Count dropped records and incomplete intervals
-separately when evaluating outages.
+separately when evaluating outages. The JSON report marks a ring with evicted
+records as `trace_truncated`. A false value only means the ring did not evict
+records, it does not prove capture covered the entire device run.
 
 The trace and synthetic test results alone cannot establish the field targets.
 The per-player matrix needs real recordings and the YouTube preview needs a

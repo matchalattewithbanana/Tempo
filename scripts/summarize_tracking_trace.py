@@ -116,6 +116,7 @@ def summarize(lines):
 
     return {
         "records_dropped": dropped,
+        "trace_truncated": dropped > 0,
         "replayed_sessions": comparisons,
         "sessions_missing_start": len(incomplete),
         "sessions_without_finalization": len(sessions),

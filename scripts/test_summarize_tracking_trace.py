@@ -105,6 +105,8 @@ class TrackingTraceSummaryTest(unittest.TestCase):
     def test_dropped_prefix_does_not_invent_an_outage_duration(self):
         report = summarize(trace((1000, "LISTENER_CONNECTED"), dropped=20))
         self.assertEqual(report["records_dropped"], 20)
+        self.assertTrue(report["trace_truncated"])
+        self.assertFalse(summarize(trace())["trace_truncated"])
         self.assertEqual(report["listener_disconnect_durations_ms"], [])
 
     def test_rejects_out_of_order_monotonic_time_and_an_unknown_schema(self):
