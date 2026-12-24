@@ -254,6 +254,16 @@ android {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        // AGP Compose Preview resolves the variant's resource APK during release task
+        // creation, so keep its unit-test resource variant enabled even in release.
+        @Suppress("UnstableApiUsage")
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]
+            ?.enable = true
+    }
+}
+
 baselineProfile {
     automaticGenerationDuringBuild = false
     saveInSrc = true
